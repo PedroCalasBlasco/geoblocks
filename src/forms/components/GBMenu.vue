@@ -147,7 +147,9 @@ const selectable = computed(() =>
   props.items.filter((entry): entry is MenuItem => entry.type !== 'separator'),
 )
 
-const triggerEl = (): HTMLElement | null => (trigger.value?.$el as HTMLElement | undefined) ?? null
+function triggerEl(): HTMLElement | null {
+  return (trigger.value?.$el as HTMLElement | undefined) ?? null
+}
 
 function roleOf(entry: MenuItem): string {
   if (entry.type === 'checkbox') return 'menuitemcheckbox'

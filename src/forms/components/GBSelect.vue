@@ -265,7 +265,9 @@ const { t } = useLocale()
 const id = useFieldId(() => props.id)
 const labelId = computed(() => `${id.value}-label`)
 const listboxId = computed(() => `${id.value}-listbox`)
-const optionId = (index: number): string => `${id.value}-option-${index}`
+function optionId(index: number): string {
+  return `${id.value}-option-${index}`
+}
 
 const root = ref<HTMLElement | null>(null)
 const combobox = ref<HTMLElement | null>(null)
@@ -276,7 +278,9 @@ const activeIndex = ref(-1)
 const placement = ref<'bottom' | 'top'>('bottom')
 
 // ── Opciones ────────────────────────────────────────────────────────────
-const isGroup = (item: SelectOption | SelectGroup): item is SelectGroup => 'options' in item
+function isGroup(item: SelectOption | SelectGroup): item is SelectGroup {
+  return 'options' in item
+}
 
 const allOptions = computed(() =>
   props.options.flatMap((item) => (isGroup(item) ? item.options : [item])),
@@ -330,7 +334,9 @@ const selectedValues = computed<SelectValue[]>(() => {
   return [value]
 })
 
-const isSelected = (value: SelectValue): boolean => selectedValues.value.includes(value)
+function isSelected(value: SelectValue): boolean {
+  return selectedValues.value.includes(value)
+}
 
 const selectedOptions = computed(() =>
   selectedValues.value.map(

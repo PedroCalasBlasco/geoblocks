@@ -251,7 +251,9 @@ const internalExpanded = ref<string[]>(props.expanded ?? defaultExpandedIds(prop
 const internalOpacities = ref<Record<string, number>>(props.opacities ?? {})
 const selected = computed(() => props.modelValue ?? internalSelected.value)
 const expandedIds = computed(() => props.expanded ?? internalExpanded.value)
-const opacityOf = (id: string): number => (props.opacities ?? internalOpacities.value)[id] ?? 1
+function opacityOf(id: string): number {
+  return (props.opacities ?? internalOpacities.value)[id] ?? 1
+}
 
 const rows = computed(() => visibleRows(props.items, expandedIds.value))
 
@@ -263,7 +265,9 @@ const activeKey = computed(() => {
 })
 const tree = ref<HTMLElement | null>(null)
 
-const rowId = (key: string): string => `${baseId.value}-${key.replace(/[^\w-]/g, '_')}`
+function rowId(key: string): string {
+  return `${baseId.value}-${key.replace(/[^\w-]/g, '_')}`
+}
 
 function stateOf(node: TreeNode): TreeCheckState {
   return checkState(node, selected.value)
@@ -279,12 +283,14 @@ function canSelect(node: TreeNode): boolean {
   return props.selection === 'multiple' || !isGroup(node)
 }
 
-const hasBadge = (node: TreeNode): boolean =>
-  node.badge !== undefined && node.badge !== '' && node.badge !== 0
+function hasBadge(node: TreeNode): boolean {
+  return node.badge !== undefined && node.badge !== '' && node.badge !== 0
+}
 
 /** Slider de opacidad: en las hojas con `opacity` que estén seleccionadas. */
-const showsOpacity = (node: TreeNode): boolean =>
-  Boolean(node.opacity) && !isGroup(node) && selected.value.includes(node.id)
+function showsOpacity(node: TreeNode): boolean {
+  return Boolean(node.opacity) && !isGroup(node) && selected.value.includes(node.id)
+}
 
 function setSelected(ids: string[]): void {
   internalSelected.value = ids
@@ -339,7 +345,9 @@ function onKeydown(event: KeyboardEvent): void {
   const row = rows.value[index]
   if (!row) return
   const node = row.kind === 'node' ? row.node : undefined
-  const handled = (): void => event.preventDefault()
+  function handled(): void {
+    return event.preventDefault()
+  }
 
   switch (event.key) {
     case 'ArrowDown':
@@ -416,7 +424,9 @@ function describedBy(row: TreeRow): string | undefined {
   return ids.length ? ids.join(' ') : undefined
 }
 
-const percent = (value: number): string => `${formatNumber(value)} %`
+function percent(value: number): string {
+  return `${formatNumber(value)} %`
+}
 </script>
 
 <style scoped>

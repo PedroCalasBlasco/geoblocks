@@ -84,7 +84,9 @@ const fill = computed(() => {
   return `${Math.min(100, Math.max(0, ratio * 100))}%`
 })
 
-const read = (event: Event): number => Number((event.target as HTMLInputElement).value)
+function read(event: Event): number {
+  return Number((event.target as HTMLInputElement).value)
+}
 </script>
 
 <style scoped>
