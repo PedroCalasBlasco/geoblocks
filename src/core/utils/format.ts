@@ -41,8 +41,9 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(
   return formatter
 }
 
-const numberFormat = (locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat =>
-  cached('number', locale, options, () => new Intl.NumberFormat(locale, options))
+function numberFormat(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  return cached('number', locale, options, () => new Intl.NumberFormat(locale, options))
+}
 
 export interface FormatNumberOptions extends Intl.NumberFormatOptions {
   /** Etiqueta BCP 47 (p. ej. `'es-ES'`). @default 'es-ES' */
@@ -195,11 +196,12 @@ export function formatDuration(
   // Quedarse con las `maxUnits` mayores (desde la primera no nula), redondeando la última.
   let shown = parts.slice(0, maxUnits)
   if (parts.length > maxUnits) {
-    const msOf = (unit: DurationUnit): number =>
-      defined(
+    function msOf(unit: DurationUnit): number {
+      return defined(
         units.find(([u]) => u === unit),
         'unidad de duración',
       )[1]
+    }
     const [lastUnit, lastAmount] = defined(shown.at(-1), 'unidad de duración')
     const lastMs = msOf(lastUnit)
     const rest = parts.slice(maxUnits).reduce((sum, [unit, amount]) => sum + amount * msOf(unit), 0)
