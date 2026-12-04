@@ -74,6 +74,8 @@ import GBAppUserMenu from '@/layout/components/GBAppUserMenu.vue'
  * dentro de un marco con su contenido de ejemplo. Los props y los listeners
  * (`$attrs`) pasan tal cual a la pieza.
  */
+const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
+
 defineOptions({ inheritAttrs: false })
 defineProps<{
   piece:
@@ -93,8 +95,6 @@ defineProps<{
 // el tipo no se puede conocer aquí.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const attrs = useAttrs() as any
-
-const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
 </script>
 
 <style scoped>

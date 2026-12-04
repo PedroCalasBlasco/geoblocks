@@ -143,6 +143,8 @@ import type { TimelineEmits, TimelineProps } from '@/map/types/TimelineProps'
  * />
  * ```
  */
+let intervalId: number | null = null
+
 const props = withDefaults(defineProps<TimelineProps>(), {
   stepMs: 2000,
   position: 'bottom',
@@ -151,11 +153,15 @@ const props = withDefaults(defineProps<TimelineProps>(), {
   width: undefined,
 })
 
+const emit = defineEmits<TimelineEmits>()
+
 /** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
 const resolvedTheme = useResolvedTheme(() => props.theme)
 
 /** Textos y formatos en el idioma de `provideLocale` (español por defecto). */
 const { t, formatDate } = useLocale()
+
+const isUserSliding = ref(false)
 
 /** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
 const accentStyle = computed(() =>
@@ -167,11 +173,6 @@ const widthStyle = computed(() => {
   if (props.width === undefined || props.width === '') return undefined
   return { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
 })
-
-const emit = defineEmits<TimelineEmits>()
-
-const isUserSliding = ref(false)
-let intervalId: number | null = null
 
 const currentTime = computed<Date | undefined>(() => props.timeline[props.currentTimeIndex])
 
@@ -193,9 +194,27 @@ const endLabel = computed(() =>
     : '',
 )
 
+const playPauseIconPath = computed(() =>
+  props.isPlaying ? 'M6 4h4v16H6ZM14 4h4v16h-4Z' : 'M5 3l14 9-14 9V3Z',
+)
+
 watch(currentTime, (time) => {
   if (time) emit('time-changed', time)
 })
+
+watch(
+  () => props.isPlaying,
+  (playing) => {
+    if (playing) {
+      startPlaybackInterval()
+    } else {
+      clearPlaybackInterval()
+    }
+  },
+  { immediate: true },
+)
+
+onUnmounted(clearPlaybackInterval)
 
 function clearPlaybackInterval(): void {
   if (intervalId !== null) {
@@ -213,20 +232,6 @@ function startPlaybackInterval(): void {
     emit('update:currentTimeIndex', next)
   }, props.stepMs)
 }
-
-watch(
-  () => props.isPlaying,
-  (playing) => {
-    if (playing) {
-      startPlaybackInterval()
-    } else {
-      clearPlaybackInterval()
-    }
-  },
-  { immediate: true },
-)
-
-onUnmounted(clearPlaybackInterval)
 
 function togglePlay(): void {
   emit('update:isPlaying', !props.isPlaying)
@@ -258,10 +263,6 @@ function onSliderStart(): void {
 function onSliderEnd(): void {
   isUserSliding.value = false
 }
-
-const playPauseIconPath = computed(() =>
-  props.isPlaying ? 'M6 4h4v16H6ZM14 4h4v16h-4Z' : 'M5 3l14 9-14 9V3Z',
-)
 </script>
 
 <style scoped>

@@ -73,13 +73,6 @@ import type { FontSizeToken, SpaceToken, ThemeTokens, ZIndexLayer } from '@/core
  * otro (cada panel fuerza el suyo), y debajo los tokens que no dependen del
  * tema (tipografía, espaciado, radios, capas).
  */
-const tokens = shallowRef<ThemeTokens | null>(null)
-const root = ref<HTMLElement | null>(null)
-
-onMounted(() => {
-  if (root.value) tokens.value = readTokens(root.value)
-})
-
 const fontSizes: FontSizeToken[] = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']
 const spaces: SpaceToken[] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16]
 const radii = ['sm', 'md', 'lg', 'full'] as const
@@ -93,6 +86,13 @@ const zLayers: ZIndexLayer[] = [
   'toast',
   'tooltip',
 ]
+
+const tokens = shallowRef<ThemeTokens | null>(null)
+const root = ref<HTMLElement | null>(null)
+
+onMounted(() => {
+  if (root.value) tokens.value = readTokens(root.value)
+})
 </script>
 
 <style scoped>

@@ -200,13 +200,13 @@ const props = withDefaults(defineProps<TimeRangeProps>(), {
   width: undefined,
 })
 
+const emit = defineEmits<TimeRangeEmits>()
+
 /** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
 const resolvedTheme = useResolvedTheme(() => props.theme)
 
 /** Textos y formatos en el idioma de `provideLocale` (español por defecto). */
 const { t, formatDate } = useLocale()
-
-const emit = defineEmits<TimeRangeEmits>()
 
 const startIndex = computed(() => props.currentRange[0])
 const endIndex = computed(() => props.currentRange[1])
@@ -239,6 +239,36 @@ const endLabel = computed(() =>
     : '',
 )
 
+const isFromBackDisabled = computed(() => props.timeline.length === 0 || startIndex.value <= 0)
+const isFromForwardDisabled = computed(
+  () => props.timeline.length === 0 || startIndex.value >= endIndex.value,
+)
+const isToBackDisabled = computed(
+  () => props.timeline.length === 0 || endIndex.value <= startIndex.value,
+)
+const isToForwardDisabled = computed(
+  () => props.timeline.length === 0 || endIndex.value >= maxIndex.value,
+)
+
+/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
+const accentStyle = computed(() =>
+  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
+)
+
+/** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
+const widthStyle = computed(() => {
+  if (props.width === undefined || props.width === '') return undefined
+  return { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
+})
+
+/** Posición/ancho de la barra que resalta el rango seleccionado sobre el track del slider. */
+const fillStyle = computed(() => {
+  if (maxIndex.value === 0) return { left: '0%', width: '100%' }
+  const startPct = (startIndex.value / maxIndex.value) * 100
+  const endPct = (endIndex.value / maxIndex.value) * 100
+  return { left: `${startPct}%`, width: `${endPct - startPct}%` }
+})
+
 watch(
   () => [startTime.value?.getTime(), endTime.value?.getTime()],
   () => {
@@ -251,17 +281,6 @@ watch(
 function setRange(next: [number, number]): void {
   emit('update:currentRange', next)
 }
-
-const isFromBackDisabled = computed(() => props.timeline.length === 0 || startIndex.value <= 0)
-const isFromForwardDisabled = computed(
-  () => props.timeline.length === 0 || startIndex.value >= endIndex.value,
-)
-const isToBackDisabled = computed(
-  () => props.timeline.length === 0 || endIndex.value <= startIndex.value,
-)
-const isToForwardDisabled = computed(
-  () => props.timeline.length === 0 || endIndex.value >= maxIndex.value,
-)
 
 function stepFromBack(): void {
   if (!isFromBackDisabled.value) setRange([startIndex.value - 1, endIndex.value])
@@ -284,25 +303,6 @@ function onEndInput(event: Event): void {
   const value = Number((event.target as HTMLInputElement).value)
   setRange([startIndex.value, Math.max(value, startIndex.value)])
 }
-
-/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
-const accentStyle = computed(() =>
-  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
-)
-
-/** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
-const widthStyle = computed(() => {
-  if (props.width === undefined || props.width === '') return undefined
-  return { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
-})
-
-/** Posición/ancho de la barra que resalta el rango seleccionado sobre el track del slider. */
-const fillStyle = computed(() => {
-  if (maxIndex.value === 0) return { left: '0%', width: '100%' }
-  const startPct = (startIndex.value / maxIndex.value) * 100
-  const endPct = (endIndex.value / maxIndex.value) * 100
-  return { left: `${startPct}%`, width: `${endPct - startPct}%` }
-})
 </script>
 
 <style scoped>

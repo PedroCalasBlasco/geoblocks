@@ -170,6 +170,12 @@ import type {
  * />
  * ```
  */
+const id = `gb-chart-${++instanceCount}`
+
+/** Con muchos puntos, la tabla se recorta: un lector de pantalla no recorre 10 000 filas. */
+const MAX_TABLE_ROWS = 500
+const PAGE = 10
+
 const props = withDefaults(defineProps<ChartProps>(), {
   chartLibrary: 'echarts',
   xAxis: undefined,
@@ -201,8 +207,13 @@ const props = withDefaults(defineProps<ChartProps>(), {
 const emit = defineEmits<ChartEmits>()
 
 const { t, intlLocale } = useLocale()
+
+// ── Barra de herramientas ──
+const slots = useSlots()
+
 const root = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLElement | null>(null)
+
 const {
   spec,
   theme,
@@ -216,27 +227,23 @@ const {
   selectX,
 } = useChart(props, root, canvas, emit)
 
-const id = `gb-chart-${++instanceCount}`
-
 // ── Pantalla completa ──
 const fullscreenSupported = ref(false)
 const isFullscreen = ref(false)
-function onFullscreenChange(): void {
-  isFullscreen.value = Boolean(root.value) && document.fullscreenElement === root.value
-}
-onMounted(() => {
-  fullscreenSupported.value = Boolean(document.fullscreenEnabled)
-  document.addEventListener('fullscreenchange', onFullscreenChange)
-})
-onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscreenChange))
 
-async function toggleFullscreen(): Promise<void> {
-  if (isFullscreen.value) await document.exitFullscreen()
-  else await root.value?.requestFullscreen()
-}
+// Teclado: las flechas recorren los valores de X, como si se moviera el ratón.
+const cursorIndex = ref<number | null>(null)
+const announcement = ref('')
 
-// ── Barra de herramientas ──
-const slots = useSlots()
+const exposed: ChartExposed = {
+  exportImage,
+  exportData,
+  download,
+  toggleFullscreen,
+  resetZoom,
+  getInstance,
+  refresh,
+}
 
 /** Acciones visibles (por defecto, solo "Restablecer zoom" con zoom) y elementos propios. */
 const toolbarActions = computed(() => {
@@ -288,23 +295,6 @@ const showToolbar = computed(
       Boolean(slots['toolbar-start'] || slots['toolbar-end'])),
 )
 
-async function download(format: ChartImageFormat | 'csv'): Promise<void> {
-  let url: string
-  if (format === 'csv') {
-    // Con BOM: sin él, Excel abre el UTF-8 como ANSI y estropea tildes y "m³/s".
-    const blob = new Blob(['﻿', exportData()], { type: 'text/csv;charset=utf-8' })
-    url = URL.createObjectURL(blob)
-  } else {
-    url = await exportImage(format)
-  }
-  if (!url) return
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `${props.fileName ?? t('chart.fileName')}.${format}`
-  link.click()
-  if (format === 'csv') setTimeout(() => URL.revokeObjectURL(url))
-}
-
 // ── Estado ──
 const isEmpty = computed(() => props.series.every((series) => series.data.length === 0))
 const message = computed(() => {
@@ -326,9 +316,6 @@ const description = computed(
 )
 /** Todos los datos en filas: base de la tabla alternativa y del recorrido con el teclado. */
 const dataModel = computed(() => (spec.value ? chartDataTable(spec.value, t) : null))
-
-/** Con muchos puntos, la tabla se recorta: un lector de pantalla no recorre 10 000 filas. */
-const MAX_TABLE_ROWS = 500
 const table = computed(() => {
   const model = dataModel.value
   const current = spec.value
@@ -358,10 +345,39 @@ const table = computed(() => {
   }
 })
 
-// Teclado: las flechas recorren los valores de X, como si se moviera el ratón.
-const cursorIndex = ref<number | null>(null)
-const announcement = ref('')
-const PAGE = 10
+onMounted(() => {
+  fullscreenSupported.value = Boolean(document.fullscreenEnabled)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
+})
+onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscreenChange))
+
+defineExpose(exposed)
+
+function onFullscreenChange(): void {
+  isFullscreen.value = Boolean(root.value) && document.fullscreenElement === root.value
+}
+
+async function toggleFullscreen(): Promise<void> {
+  if (isFullscreen.value) await document.exitFullscreen()
+  else await root.value?.requestFullscreen()
+}
+
+async function download(format: ChartImageFormat | 'csv'): Promise<void> {
+  let url: string
+  if (format === 'csv') {
+    // Con BOM: sin él, Excel abre el UTF-8 como ANSI y estropea tildes y "m³/s".
+    const blob = new Blob(['﻿', exportData()], { type: 'text/csv;charset=utf-8' })
+    url = URL.createObjectURL(blob)
+  } else {
+    url = await exportImage(format)
+  }
+  if (!url) return
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${props.fileName ?? t('chart.fileName')}.${format}`
+  link.click()
+  if (format === 'csv') setTimeout(() => URL.revokeObjectURL(url))
+}
 
 function onKeydown(event: KeyboardEvent): void {
   const xs = dataModel.value?.rows.map((row) => row.x) ?? []
@@ -412,17 +428,6 @@ function clearCursor(): void {
   announcement.value = ''
   moveCursor(null)
 }
-
-const exposed: ChartExposed = {
-  exportImage,
-  exportData,
-  download,
-  toggleFullscreen,
-  resetZoom,
-  getInstance,
-  refresh,
-}
-defineExpose(exposed)
 </script>
 
 <style scoped>

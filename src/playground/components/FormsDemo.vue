@@ -158,14 +158,6 @@ import {
  * todas las primitivas juntas, para ver cómo casan en claro y oscuro y en
  * cada tamaño. Valida al enviar y emite el filtro aplicado.
  */
-const props = defineProps<{
-  size?: ControlSize
-  disabled?: boolean
-  theme?: 'light' | 'dark'
-}>()
-
-const emit = defineEmits<{ submit: [filter: Record<string, unknown>]; reset: [] }>()
-
 const BASINS = [
   { value: 'tajo', label: 'Tajo' },
   { value: 'jarama', label: 'Jarama' },
@@ -190,6 +182,19 @@ interface FilterState {
   onlyAlerts: boolean
   autoRefresh: boolean
 }
+const fetchSuggestions = demoFetchSuggestions(400, false)
+
+const props = defineProps<{
+  size?: ControlSize
+  disabled?: boolean
+  theme?: 'light' | 'dark'
+}>()
+
+const emit = defineEmits<{ submit: [filter: Record<string, unknown>]; reset: [] }>()
+
+const form = reactive(initial())
+const errors = reactive<{ basin?: string; threshold?: string }>({})
+const showFilters = ref(true)
 
 function initial(): FilterState {
   return {
@@ -204,11 +209,6 @@ function initial(): FilterState {
     autoRefresh: true,
   }
 }
-
-const form = reactive(initial())
-const errors = reactive<{ basin?: string; threshold?: string }>({})
-const showFilters = ref(true)
-const fetchSuggestions = demoFetchSuggestions(400, false)
 
 function submit(): void {
   errors.basin = form.basin ? undefined : 'Elige una cuenca'

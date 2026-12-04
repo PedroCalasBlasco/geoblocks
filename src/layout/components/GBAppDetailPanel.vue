@@ -71,6 +71,9 @@ import type { AppDetailPanelEmits, AppDetailPanelProps } from '@/layout/types/Ap
  * </GBAppDetailPanel>
  * ```
  */
+/** Paso de las flechas del teclado (con Mayús, ×4). */
+const KEY_STEP = 16
+
 const props = withDefaults(defineProps<AppDetailPanelProps>(), {
   offset: 0,
   label: undefined,
@@ -82,19 +85,23 @@ const props = withDefaults(defineProps<AppDetailPanelProps>(), {
 })
 
 const emit = defineEmits<AppDetailPanelEmits>()
-const { t } = useLocale()
 
-/** Paso de las flechas del teclado (con Mayús, ×4). */
-const KEY_STEP = 16
+const { t } = useLocale()
 
 const panel = ref<HTMLElement | null>(null)
 // El ancho vive aquí también: el asa funciona aunque el proyecto no enlace `v-model:width`.
 const currentWidth = ref(props.width)
+const resizing = ref(false)
+
+const style = computed(() => ({
+  '--gb-app-detail-offset': `${props.offset}px`,
+  '--gb-app-detail-width': currentWidth.value === undefined ? undefined : `${currentWidth.value}px`,
+}))
+
 watch(
   () => props.width,
   (width) => (currentWidth.value = width),
 )
-const resizing = ref(false)
 
 /** Ancho disponible: del `offset` al borde derecho del contenedor. */
 function available(): number {
@@ -142,11 +149,6 @@ function onKeydown(event: KeyboardEvent): void {
   else return
   event.preventDefault()
 }
-
-const style = computed(() => ({
-  '--gb-app-detail-offset': `${props.offset}px`,
-  '--gb-app-detail-width': currentWidth.value === undefined ? undefined : `${currentWidth.value}px`,
-}))
 </script>
 
 <style scoped>

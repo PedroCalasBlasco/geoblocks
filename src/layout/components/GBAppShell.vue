@@ -174,6 +174,10 @@ import { provideAppShellContext } from '@/layout/composables/useAppShellContext'
  * </GBAppShell>
  * ```
  */
+const id = `gb-app-shell-${++instanceCount}`
+let observer: ResizeObserver | undefined
+let switchTimer: ReturnType<typeof setTimeout> | undefined
+
 const props = withDefaults(defineProps<AppShellProps>(), {
   activeSection: null,
   detailOpen: false,
@@ -210,30 +214,39 @@ defineSlots<{
 
 const { t } = useLocale()
 const theme = useResolvedTheme(() => props.theme, null)
-const id = `gb-app-shell-${++instanceCount}`
 
 // ── Escritorio o móvil: según el ancho del propio layout ──
 const root = ref<HTMLElement | null>(null)
 const width = ref(Infinity)
-const mobile = computed(() => width.value < props.breakpoint)
-// Las piezas de los slots (marca, buscador, menú de usuario) se adaptan solas al móvil.
-provideAppShellContext({ mobile })
-let observer: ResizeObserver | undefined
-onMounted(() => {
-  if (!root.value || typeof ResizeObserver === 'undefined') return
-  width.value = root.value.clientWidth || Infinity
-  observer = new ResizeObserver(([entry]) => {
-    if (entry) width.value = entry.contentRect.width
-  })
-  observer.observe(root.value)
-})
 
 // ── Panel de sección ──
 // Lo que se ve (`shownSection`, `panelOpen`) va un paso por detrás de la
 // prop: al cambiar de sección, el panel se cierra y se reabre con la nueva.
 const shownSection = ref<string | null>(props.activeSection)
 const panelOpen = ref(props.activeSection !== null)
-let switchTimer: ReturnType<typeof setTimeout> | undefined
+
+// ── Móvil: menú y buscador ──
+const menuOpen = ref(false)
+const searchOpen = ref(false)
+
+const mobile = computed(() => width.value < props.breakpoint)
+
+// Las piezas de los slots (marca, buscador, menú de usuario) se adaptan solas al móvil.
+provideAppShellContext({ mobile })
+
+const currentSection = computed<AppSection | undefined>(() =>
+  props.sections.find((section) => section.id === shownSection.value),
+)
+/** Borde izquierdo del detalle en escritorio: tras la barra de iconos y, si está abierto, el panel. */
+const detailLeft = computed(() =>
+  mobile.value ? 0 : props.railWidth + (panelOpen.value ? props.drawerWidth : 0),
+)
+
+const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
+  currentSection.value
+    ? { section: currentSection.value, close: closeSection, mobile: mobile.value }
+    : null,
+)
 
 watch(
   () => props.activeSection,
@@ -256,10 +269,24 @@ watch(
     panelOpen.value = true
   },
 )
+watch(mobile, () => {
+  menuOpen.value = false
+  searchOpen.value = false
+})
 
-const currentSection = computed<AppSection | undefined>(() =>
-  props.sections.find((section) => section.id === shownSection.value),
-)
+onMounted(() => {
+  if (!root.value || typeof ResizeObserver === 'undefined') return
+  width.value = root.value.clientWidth || Infinity
+  observer = new ResizeObserver(([entry]) => {
+    if (entry) width.value = entry.contentRect.width
+  })
+  observer.observe(root.value)
+})
+
+onBeforeUnmount(() => {
+  clearTimeout(switchTimer)
+  observer?.disconnect()
+})
 
 function toggleSection(sectionId: string): void {
   emit('update:activeSection', sectionId === props.activeSection ? null : sectionId)
@@ -272,23 +299,11 @@ function closeSection(): void {
 function closeDetail(): void {
   emit('update:detailOpen', false)
 }
-/** Borde izquierdo del detalle en escritorio: tras la barra de iconos y, si está abierto, el panel. */
-const detailLeft = computed(() =>
-  mobile.value ? 0 : props.railWidth + (panelOpen.value ? props.drawerWidth : 0),
-)
-
-// ── Móvil: menú y buscador ──
-const menuOpen = ref(false)
-const searchOpen = ref(false)
 
 function chooseFromMenu(sectionId: string): void {
   menuOpen.value = false
   toggleSection(sectionId)
 }
-watch(mobile, () => {
-  menuOpen.value = false
-  searchOpen.value = false
-})
 
 /** Escape cierra lo que esté encima: menú o buscador, luego el detalle y por último el panel. */
 function onKeydown(event: KeyboardEvent): void {
@@ -300,17 +315,6 @@ function onKeydown(event: KeyboardEvent): void {
   else return
   event.stopPropagation()
 }
-
-onBeforeUnmount(() => {
-  clearTimeout(switchTimer)
-  observer?.disconnect()
-})
-
-const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
-  currentSection.value
-    ? { section: currentSection.value, close: closeSection, mobile: mobile.value }
-    : null,
-)
 </script>
 
 <style scoped>

@@ -241,6 +241,7 @@ const props = withDefaults(defineProps<TreeListProps>(), {
 })
 
 const emit = defineEmits<TreeListEmits>()
+
 const theme = useResolvedTheme(() => props.theme, null)
 const { t, formatNumber } = useLocale()
 const baseId = useFieldId(() => undefined, 'gb-tree')
@@ -249,21 +250,32 @@ const baseId = useFieldId(() => undefined, 'gb-tree')
 const internalSelected = ref<string[]>(props.modelValue ?? [])
 const internalExpanded = ref<string[]>(props.expanded ?? defaultExpandedIds(props.items))
 const internalOpacities = ref<Record<string, number>>(props.opacities ?? {})
-const selected = computed(() => props.modelValue ?? internalSelected.value)
-const expandedIds = computed(() => props.expanded ?? internalExpanded.value)
-function opacityOf(id: string): number {
-  return (props.opacities ?? internalOpacities.value)[id] ?? 1
-}
-
-const rows = computed(() => visibleRows(props.items, expandedIds.value))
 
 /** Fila con el foco itinerante (la única con tabindex 0). */
 const focusKey = ref<string | null>(null)
+const tree = ref<HTMLElement | null>(null)
+
+const selected = computed(() => props.modelValue ?? internalSelected.value)
+const expandedIds = computed(() => props.expanded ?? internalExpanded.value)
+
+const rows = computed(() => visibleRows(props.items, expandedIds.value))
 const activeKey = computed(() => {
   const keys = rows.value.map((row) => row.key)
   return focusKey.value && keys.includes(focusKey.value) ? focusKey.value : (keys[0] ?? null)
 })
-const tree = ref<HTMLElement | null>(null)
+
+// Si la fila enfocada desaparece (se plegó su grupo), el foco pasa a la que quede activa.
+watch(rows, () => {
+  if (focusKey.value && !rows.value.some((row) => row.key === focusKey.value)) {
+    const inside = tree.value?.contains(document.activeElement)
+    focusKey.value = activeKey.value
+    if (inside && activeKey.value) focusRow(activeKey.value)
+  }
+})
+
+function opacityOf(id: string): number {
+  return (props.opacities ?? internalOpacities.value)[id] ?? 1
+}
 
 function rowId(key: string): string {
   return `${baseId.value}-${key.replace(/[^\w-]/g, '_')}`
@@ -392,15 +404,6 @@ function onKeydown(event: KeyboardEvent): void {
       break
   }
 }
-
-// Si la fila enfocada desaparece (se plegó su grupo), el foco pasa a la que quede activa.
-watch(rows, () => {
-  if (focusKey.value && !rows.value.some((row) => row.key === focusKey.value)) {
-    const inside = tree.value?.contains(document.activeElement)
-    focusKey.value = activeKey.value
-    if (inside && activeKey.value) focusRow(activeKey.value)
-  }
-})
 
 /** `aria-checked` en 'multiple' (con `mixed`); `aria-selected` en las hojas de 'single'. */
 function ariaState(node: TreeNode): Record<string, string | undefined> {

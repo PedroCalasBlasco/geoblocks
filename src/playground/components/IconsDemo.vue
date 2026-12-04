@@ -30,23 +30,13 @@ import type { AppSection } from '@/layout/types/AppShellProps'
  * secciones con cada origen de iconos (todos pasan por `GBIcon`). Los
  * nombres los traduce el `provideIcons` del playground (`utils/icons.ts`).
  */
+const LABELS = ['Capas', 'Avisos', 'Informes', 'Mapas base', 'Ajustes']
+
 const props = withDefaults(defineProps<{ icon?: string; size?: number; label?: string }>(), {
   icon: 'mdi:layers',
   size: 24,
   label: undefined,
 })
-
-const LABELS = ['Capas', 'Avisos', 'Informes', 'Mapas base', 'Ajustes']
-
-/** Las dos últimas, abajo de la barra, como mapas base y ajustes en un visor. */
-function sections(icons: IconValue[]): AppSection[] {
-  return icons.map((icon, index) => ({
-    id: String(index),
-    label: defined(LABELS[index]),
-    icon,
-    position: index >= 3 ? 'bottom' : 'top',
-  }))
-}
 
 const SOURCES: { title: string; code: string; sections: AppSection[] }[] = [
   {
@@ -76,6 +66,16 @@ const SOURCES: { title: string; code: string; sections: AppSection[] }[] = [
     sections: sections(['mdi-layers', 'mdi-alert', 'mdi-file-document', 'mdi-map', 'mdi-tune']),
   },
 ]
+
+/** Las dos últimas, abajo de la barra, como mapas base y ajustes en un visor. */
+function sections(icons: IconValue[]): AppSection[] {
+  return icons.map((icon, index) => ({
+    id: String(index),
+    label: defined(LABELS[index]),
+    icon,
+    position: index >= 3 ? 'bottom' : 'top',
+  }))
+}
 </script>
 
 <style scoped>

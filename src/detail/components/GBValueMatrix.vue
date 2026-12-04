@@ -121,6 +121,7 @@ const props = withDefaults(defineProps<ValueMatrixProps>(), {
 })
 
 const emit = defineEmits<ValueMatrixEmits>()
+
 const format = useMeasureFormat()
 const { formatNumber, formatDate } = useLocale()
 
@@ -157,6 +158,25 @@ const aggregateOptions = computed(() =>
   })),
 )
 
+const legend = computed(() =>
+  hasThresholds(props.thresholds)
+    ? EXCEEDED_LEVELS.slice()
+        .reverse()
+        .flatMap((level) => {
+          const value = props.thresholds?.[level]
+          if (value == null) return []
+          return [
+            {
+              level,
+              text: format.t('detail.thresholdFrom', {
+                value: format.value(value, props.series[0]?.unit),
+              }),
+            },
+          ]
+        })
+    : [],
+)
+
 function cell(
   row: (typeof rows.value)[number],
   start: number,
@@ -179,25 +199,6 @@ function header(start: number): string {
     hourCycle: 'h23',
   })
 }
-
-const legend = computed(() =>
-  hasThresholds(props.thresholds)
-    ? EXCEEDED_LEVELS.slice()
-        .reverse()
-        .flatMap((level) => {
-          const value = props.thresholds?.[level]
-          if (value == null) return []
-          return [
-            {
-              level,
-              text: format.t('detail.thresholdFrom', {
-                value: format.value(value, props.series[0]?.unit),
-              }),
-            },
-          ]
-        })
-    : [],
-)
 </script>
 
 <style scoped>

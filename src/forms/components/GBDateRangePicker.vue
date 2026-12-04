@@ -172,17 +172,27 @@ const props = withDefaults(defineProps<DateRangePickerProps>(), {
 })
 
 const emit = defineEmits<DateRangePickerEmits>()
+
 const { t, formatDate } = useLocale()
 const id = useFieldId(() => props.id)
 
 const root = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
-const calendar = ref<InstanceType<typeof CalendarGrid> | null>(null)
 
 const { isOpen, placement, open, close, onKeydown } = usePopover(root, panel, () => trigger.value, {
   height: 440,
 })
+
+const calendar = ref<InstanceType<typeof CalendarGrid> | null>(null)
+
+/** Último periodo predefinido aplicado, mientras el modelo siga siendo ese periodo. */
+const applied = ref<{ id: string; range: DateRange } | null>(null)
+
+// ── Borrador del calendario ─────────────────────────────────────────────
+const draftStart = ref<Date | null>(null)
+const draftEnd = ref<Date | null>(null)
+const focused = ref(new Date())
 
 const presetList = computed<DateRangePreset[]>(() =>
   props.presets.map((preset) =>
@@ -195,9 +205,6 @@ const presetList = computed<DateRangePreset[]>(() =>
       : preset,
   ),
 )
-
-/** Último periodo predefinido aplicado, mientras el modelo siga siendo ese periodo. */
-const applied = ref<{ id: string; range: DateRange } | null>(null)
 const activePreset = computed(() => {
   const value = props.modelValue
   const last = applied.value
@@ -216,15 +223,14 @@ const valueText = computed(() => {
   })
 })
 
-// ── Borrador del calendario ─────────────────────────────────────────────
-const draftStart = ref<Date | null>(null)
-const draftEnd = ref<Date | null>(null)
-const focused = ref(new Date())
-
 const status = computed(() => {
   if (!draftStart.value || draftEnd.value) return t('dates.pickStart')
   return t('dates.pickEnd')
 })
+
+const canApply = computed(() =>
+  Boolean(draftStart.value && draftEnd.value && draftStart.value <= draftEnd.value),
+)
 
 function openPanel(): void {
   if (props.disabled) return
@@ -263,10 +269,6 @@ function withTimeOf(day: Date, source: Date | null, hours: number, minutes: numb
     source?.getMinutes() ?? minutes,
   )
 }
-
-const canApply = computed(() =>
-  Boolean(draftStart.value && draftEnd.value && draftStart.value <= draftEnd.value),
-)
 
 function apply(): void {
   const start = draftStart.value

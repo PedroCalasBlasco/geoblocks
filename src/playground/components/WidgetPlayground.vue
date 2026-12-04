@@ -172,13 +172,43 @@ import type { LayerCapabilityName } from '@/map/components/GBMap.vue'
  * construida con el helper `geoServerLayer()`; ver `layerExamples.ts`) para
  * probar el sistema de capas de `GBMap` (`useLayerManager`) en el mismo sitio.
  */
+/** Los mismos instantes que usan los controles de tiempo colocados, para poder enlazarlos. */
+const timeline = (getWidgetEntry('time-controls')?.staticProps?.().timeline ?? []) as Date[]
+let nextLogId = 0
+
+/** Estado en vivo de cada capa de ejemplo activada (se rellena con los eventos de `GBMap`). */
+interface LayerStatus {
+  state: 'loading' | 'loaded' | 'error'
+  capabilities?: LayerCapabilities
+  error?: string
+}
+
+const positions: WidgetPosition[] = [
+  'top-left',
+  'top-center',
+  'top-right',
+  'bottom-left',
+  'bottom-center',
+  'bottom-right',
+]
+
 const mapLibrary = ref<MapLibraryOption>('leaflet')
 
 // ── Serie temporal de la feature seleccionada (ver FeatureSeriesPanel) ──
 const chartLibrary = ref<'echarts' | 'chartjs' | 'apexcharts'>('echarts')
 const selectedFeature = ref<FeatureSelectedEvent | null>(null)
-/** Los mismos instantes que usan los controles de tiempo colocados, para poder enlazarlos. */
-const timeline = (getWidgetEntry('time-controls')?.staticProps?.().timeline ?? []) as Date[]
+const placements = ref<WidgetPlacement[]>([])
+const selectedId = ref<string | null>(null)
+const eventLog = ref<LogEntry[]>([])
+
+/** Basemap activo real del mapa (coloca un `GBMapBasemapsSelector` para cambiarlo). */
+const activeBasemap = ref<string>(defined(basemapExamples[0]).id)
+const activeLayerIds = ref<Set<string>>(new Set())
+const layerStatus = ref<Record<string, LayerStatus>>({})
+
+const widgetTypeToAdd = ref<string>(defined(widgetRegistry[0]).id)
+const positionToAdd = ref<WidgetPosition>('top-left')
+
 /** Los primeros controles de tiempo colocados (si hay): su instante se enlaza con la gráfica. */
 const timeControls = computed(() =>
   placements.value.find((placement) => placement.widgetType === 'time-controls'),
@@ -187,6 +217,13 @@ const currentTime = computed(() => {
   const index = timeControls.value?.props.currentTimeIndex
   return typeof index === 'number' ? timeline[index] : undefined
 })
+
+const activeLayers = computed<LayerConfig[]>(() =>
+  layerExamples
+    .filter((example) => activeLayerIds.value.has(example.config.id))
+    .map((example) => example.config),
+)
+
 function onFeatureSelected(event: FeatureSelectedEvent): void {
   selectedFeature.value = event
   onLogEvent('GBMap', 'feature-selected', { layerId: event.layerId, properties: event.properties })
@@ -197,33 +234,11 @@ function onChartTimeSelect(time: Date): void {
   if (timeControls.value)
     timeControls.value.props.currentTimeIndex = nearestTimeIndex(timeline, time)
 }
-const placements = ref<WidgetPlacement[]>([])
-const selectedId = ref<string | null>(null)
-const eventLog = ref<LogEntry[]>([])
-let nextLogId = 0
-
-/** Basemap activo real del mapa (coloca un `GBMapBasemapsSelector` para cambiarlo). */
-const activeBasemap = ref<string>(defined(basemapExamples[0]).id)
 
 function onBasemapChanged(id: string): void {
   activeBasemap.value = id
   onLogEvent('GBMap', 'update:basemap', id)
 }
-
-/** Estado en vivo de cada capa de ejemplo activada (se rellena con los eventos de `GBMap`). */
-interface LayerStatus {
-  state: 'loading' | 'loaded' | 'error'
-  capabilities?: LayerCapabilities
-  error?: string
-}
-const activeLayerIds = ref<Set<string>>(new Set())
-const layerStatus = ref<Record<string, LayerStatus>>({})
-
-const activeLayers = computed<LayerConfig[]>(() =>
-  layerExamples
-    .filter((example) => activeLayerIds.value.has(example.config.id))
-    .map((example) => example.config),
-)
 
 function toggleLayerExample(id: string): void {
   const next = new Set(activeLayerIds.value)
@@ -257,18 +272,6 @@ function onLayerUnloaded(event: { layerId: string }): void {
 function onCapabilityDetected(event: { layerId: string; capability: LayerCapabilityName }): void {
   onLogEvent('GBMap', 'capability-detected', event)
 }
-
-const widgetTypeToAdd = ref<string>(defined(widgetRegistry[0]).id)
-const positionToAdd = ref<WidgetPosition>('top-left')
-
-const positions: WidgetPosition[] = [
-  'top-left',
-  'top-center',
-  'top-right',
-  'bottom-left',
-  'bottom-center',
-  'bottom-right',
-]
 
 function addWidget(): void {
   const entry = getWidgetEntry(widgetTypeToAdd.value)

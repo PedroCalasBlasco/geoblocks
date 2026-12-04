@@ -27,10 +27,6 @@ import { ref, watch } from 'vue'
 const props = defineProps<{ id: string; value: unknown }>()
 const emit = defineEmits<{ change: [value: unknown] }>()
 
-function format(value: unknown): string {
-  return JSON.stringify(value ?? null, null, 2)
-}
-
 const text = ref(format(props.value))
 const error = ref('')
 
@@ -51,6 +47,10 @@ watch(
     }
   },
 )
+
+function format(value: unknown): string {
+  return JSON.stringify(value ?? null, null, 2)
+}
 
 function onInput(event: Event): void {
   text.value = (event.target as HTMLTextAreaElement).value

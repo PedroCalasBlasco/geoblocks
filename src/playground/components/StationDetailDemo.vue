@@ -103,15 +103,15 @@ const emit = defineEmits<{
 const selected = ref<ExceededLevel | null>(null)
 const aggregate = ref<AggregateKind>('max')
 
-function select(level: ExceededLevel | null): void {
-  selected.value = level
-  emit('update:selectedThreshold', level)
-}
-
 /** Con un umbral resaltado, el hidrograma solo dibuja ese. */
 const chartThresholds = computed(() =>
   selected.value ? exampleThresholds.filter((t) => t.level === selected.value) : exampleThresholds,
 )
+
+function select(level: ExceededLevel | null): void {
+  selected.value = level
+  emit('update:selectedThreshold', level)
+}
 </script>
 
 <style scoped>

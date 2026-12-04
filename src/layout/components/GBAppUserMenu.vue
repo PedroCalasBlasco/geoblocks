@@ -64,6 +64,10 @@ import type { AppUserMenuEmits, AppUserMenuProps } from '@/layout/types/AppUserM
  * </GBAppShell>
  * ```
  */
+const THEME_ID = '__gb-dark-theme'
+const LOGOUT_ID = '__gb-logout'
+const LOCALE_PREFIX = '__gb-locale:'
+
 const props = withDefaults(defineProps<AppUserMenuProps>(), {
   user: () => ({}),
   theme: undefined,
@@ -80,13 +84,11 @@ const props = withDefaults(defineProps<AppUserMenuProps>(), {
 })
 
 const emit = defineEmits<AppUserMenuEmits>()
+
 const localeContext = useLocale()
-const { t } = localeContext
 const themeContext = useTheme()
 
-const THEME_ID = '__gb-dark-theme'
-const LOGOUT_ID = '__gb-logout'
-const LOCALE_PREFIX = '__gb-locale:'
+const { t } = localeContext
 
 const currentTheme = computed(() => props.theme ?? themeContext.resolvedMode.value)
 const currentLocale = computed(() => props.locale ?? localeContext.locale.value)

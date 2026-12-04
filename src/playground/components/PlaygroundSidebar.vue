@@ -34,9 +34,6 @@ import { registry, type RegistryEntry } from '../registry'
 import { COMPONENT_CATEGORIES } from '../propTypes'
 import type { LayerKind } from '@/map/types/layers'
 
-const props = defineProps<{ activeId: string }>()
-const emit = defineEmits<{ select: [id: string] }>()
-
 /** Subgrupos dentro de la categoría 'layers': vectoriales antes que ráster. */
 const LAYER_KIND_LABELS: Record<LayerKind, string> = {
   vector: 'Vectoriales',
@@ -49,6 +46,9 @@ interface Subgroup {
   label: string | null
   items: RegistryEntry[]
 }
+
+const props = defineProps<{ activeId: string }>()
+const emit = defineEmits<{ select: [id: string] }>()
 
 /**
  * Cada categoría se divide en subgrupos: para 'layers', por `layerKind`

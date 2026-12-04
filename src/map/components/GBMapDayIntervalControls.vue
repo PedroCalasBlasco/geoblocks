@@ -81,6 +81,25 @@ import type { DayIntervalEmits, DayIntervalProps } from '@/map/types/DayInterval
  * />
  * ```
  */
+const HOUR_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', hourCycle: 'h23' }
+
+interface IntervalView {
+  key: string
+  start: Date
+  end: Date
+  label: string
+  ariaLabel: string
+  isSelected: boolean
+  isCurrent: boolean
+  level: string | null
+}
+
+interface DayView {
+  key: string
+  title: string
+  intervals: IntervalView[]
+}
+
 const props = withDefaults(defineProps<DayIntervalProps>(), {
   alerts: () => [],
   levels: () => ['amarillo', 'naranja', 'rojo'],
@@ -109,90 +128,17 @@ const props = withDefaults(defineProps<DayIntervalProps>(), {
   width: undefined,
 })
 
-/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
-const resolvedTheme = useResolvedTheme(() => props.theme)
-
 const emit = defineEmits<DayIntervalEmits>()
 
-function startOfDay(date: Date): Date {
-  const next = new Date(date)
-  next.setHours(0, 0, 0, 0)
-  return next
-}
-function addDays(date: Date, amount: number): Date {
-  const next = new Date(date)
-  next.setDate(next.getDate() + amount)
-  return next
-}
-function addHours(date: Date, amount: number): Date {
-  const next = new Date(date)
-  next.setHours(next.getHours() + amount)
-  return next
-}
+/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
+const resolvedTheme = useResolvedTheme(() => props.theme)
 
 /** Textos y formatos en el idioma de `provideLocale` (español por defecto). */
 const { t, formatDate } = useLocale()
 
-const HOUR_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', hourCycle: 'h23' }
-
-function formatIntervalLabel(start: Date, end: Date): string {
-  return `${formatDate(start, HOUR_FORMAT)}-${formatDate(end, HOUR_FORMAT)}`
-}
-
-function defaultDayLabel(index: number, date: Date): string {
-  if (index === 0) return t('dayInterval.today')
-  if (index === 1) return t('dayInterval.tomorrow')
-  if (index === 2) return t('dayInterval.dayAfterTomorrow')
-  const label = formatDate(date, 'weekday')
-  return label.charAt(0).toUpperCase() + label.slice(1)
-}
-
 const levelPriority = computed<Record<string, number>>(() =>
   Object.fromEntries(props.levels.map((level, index) => [level, index])),
 )
-
-function topLevelForInterval(start: Date, end: Date): string | null {
-  const intervalStart = start.getTime()
-  const intervalEnd = end.getTime()
-  let top: string | null = null
-
-  for (const alert of props.alerts) {
-    const overlaps = alert.start.getTime() < intervalEnd && alert.end.getTime() > intervalStart
-    if (!overlaps) continue
-    const priority = levelPriority.value[alert.level]
-    if (priority === undefined) continue
-    const topPriority = top === null ? undefined : levelPriority.value[top]
-    if (topPriority === undefined || priority > topPriority) {
-      top = alert.level
-    }
-  }
-
-  return top
-}
-
-function currentIntervalStart(): Date {
-  const next = new Date()
-  next.setMinutes(0, 0, 0)
-  next.setHours(Math.floor(next.getHours() / props.intervalHours) * props.intervalHours)
-  return next
-}
-
-interface IntervalView {
-  key: string
-  start: Date
-  end: Date
-  label: string
-  ariaLabel: string
-  isSelected: boolean
-  isCurrent: boolean
-  level: string | null
-}
-
-interface DayView {
-  key: string
-  title: string
-  intervals: IntervalView[]
-}
 
 const intervalsPerDay = computed(() => Math.max(Math.floor(24 / props.intervalHours), 1))
 
@@ -236,22 +182,6 @@ const dayViews = computed<DayView[]>(() => {
     }
   })
 })
-
-function selectInterval(interval: IntervalView): void {
-  emit('update:selectedIntervalStart', interval.start)
-  emit('interval-changed', { start: interval.start, end: interval.end, level: interval.level })
-}
-
-function pillStyle(interval: IntervalView): Record<string, string> | undefined {
-  if (!interval.level) return undefined
-  const background = props.levelColors[interval.level]
-  if (!background) return undefined
-  return {
-    backgroundColor: background,
-    borderColor: background,
-    color: props.levelTextColors[interval.level] ?? '#ffffff',
-  }
-}
 
 const selectedDayLabel = computed(() =>
   props.selectedIntervalStart ? formatDate(props.selectedIntervalStart, 'dayMonth') : '',
@@ -297,6 +227,76 @@ const gridStyle = computed(() => ({
 const rowStyle = computed(() => ({
   gridTemplateColumns: `repeat(${intervalsPerDay.value}, minmax(0, 1fr))`,
 }))
+
+function startOfDay(date: Date): Date {
+  const next = new Date(date)
+  next.setHours(0, 0, 0, 0)
+  return next
+}
+function addDays(date: Date, amount: number): Date {
+  const next = new Date(date)
+  next.setDate(next.getDate() + amount)
+  return next
+}
+function addHours(date: Date, amount: number): Date {
+  const next = new Date(date)
+  next.setHours(next.getHours() + amount)
+  return next
+}
+
+function formatIntervalLabel(start: Date, end: Date): string {
+  return `${formatDate(start, HOUR_FORMAT)}-${formatDate(end, HOUR_FORMAT)}`
+}
+
+function defaultDayLabel(index: number, date: Date): string {
+  if (index === 0) return t('dayInterval.today')
+  if (index === 1) return t('dayInterval.tomorrow')
+  if (index === 2) return t('dayInterval.dayAfterTomorrow')
+  const label = formatDate(date, 'weekday')
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+function topLevelForInterval(start: Date, end: Date): string | null {
+  const intervalStart = start.getTime()
+  const intervalEnd = end.getTime()
+  let top: string | null = null
+
+  for (const alert of props.alerts) {
+    const overlaps = alert.start.getTime() < intervalEnd && alert.end.getTime() > intervalStart
+    if (!overlaps) continue
+    const priority = levelPriority.value[alert.level]
+    if (priority === undefined) continue
+    const topPriority = top === null ? undefined : levelPriority.value[top]
+    if (topPriority === undefined || priority > topPriority) {
+      top = alert.level
+    }
+  }
+
+  return top
+}
+
+function currentIntervalStart(): Date {
+  const next = new Date()
+  next.setMinutes(0, 0, 0)
+  next.setHours(Math.floor(next.getHours() / props.intervalHours) * props.intervalHours)
+  return next
+}
+
+function selectInterval(interval: IntervalView): void {
+  emit('update:selectedIntervalStart', interval.start)
+  emit('interval-changed', { start: interval.start, end: interval.end, level: interval.level })
+}
+
+function pillStyle(interval: IntervalView): Record<string, string> | undefined {
+  if (!interval.level) return undefined
+  const background = props.levelColors[interval.level]
+  if (!background) return undefined
+  return {
+    backgroundColor: background,
+    borderColor: background,
+    color: props.levelTextColors[interval.level] ?? '#ffffff',
+  }
+}
 </script>
 
 <style scoped>

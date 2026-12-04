@@ -67,6 +67,9 @@ import {
  * </GBMap>
  * ```
  */
+/** Número de segmentos (y de marcas intermedias) de la regla graduada. */
+const SEGMENT_COUNT = 4
+
 const props = withDefaults(defineProps<ScaleProps>(), {
   mode: 'bar',
   units: 'metric',
@@ -81,9 +84,6 @@ const resolvedTheme = useResolvedTheme(() => props.theme)
 
 /** Números en el idioma de `provideLocale` (español por defecto). */
 const { formatNumber } = useLocale()
-
-/** Número de segmentos (y de marcas intermedias) de la regla graduada. */
-const SEGMENT_COUNT = 4
 
 const metersPerPx = computed(() => metersPerPixel(props.center[0], props.zoom))
 

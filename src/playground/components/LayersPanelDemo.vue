@@ -76,11 +76,11 @@ const stations = ref<string[]>(['AR', 'E'])
 const opacities = ref<Record<string, number>>({ E: 0.6 })
 const scenario = ref<string[]>([])
 
-const layers = computed(() => panelLayers([...zones.value, ...stations.value], opacities.value))
-
 /** Eventos: se piden al desplegar el grupo (aquí, un retardo simulado). */
 const events = ref<TreeNode[]>([])
 const loadingEvents = ref(false)
+
+const layers = computed(() => panelLayers([...zones.value, ...stations.value], opacities.value))
 const eventsTree = computed<TreeNode[]>(() => [
   {
     id: 'eventos',

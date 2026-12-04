@@ -65,14 +65,6 @@ import type { AppShellEmits, AppShellProps } from '@/layout/types/AppShellProps'
  * o al elegir una sugerencia del buscador. Los props y v-models del playground pasan tal cual al
  * shell; los contenidos de los slots son de ejemplo.
  */
-// Los booleanos sin valor serían false: se fijan los mismos valores por defecto que el shell.
-const props = withDefaults(defineProps<AppShellProps>(), {
-  activeSection: null,
-  detailCloseButton: true,
-})
-const emit = defineEmits<AppShellEmits>()
-
-const searchText = ref('')
 const fetchSuggestions = appSearchSuggestions()
 const DEMO_ITEMS: Record<string, string[]> = {
   capas: ['Estaciones SAIH', 'Zonas', 'Mapas meteo', 'EFAS', 'Avisos AEMET'],
@@ -81,6 +73,15 @@ const DEMO_ITEMS: Record<string, string[]> = {
   mapasbase: ['IGN', 'OpenStreetMap', 'Satélite', 'Oscuro'],
   ajustes: ['Unidades', 'Idioma', 'Tema'],
 }
+
+// Los booleanos sin valor serían false: se fijan los mismos valores por defecto que el shell.
+const props = withDefaults(defineProps<AppShellProps>(), {
+  activeSection: null,
+  detailCloseButton: true,
+})
+const emit = defineEmits<AppShellEmits>()
+
+const searchText = ref('')
 </script>
 
 <style scoped>

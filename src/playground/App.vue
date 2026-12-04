@@ -171,14 +171,8 @@ import { playgroundIcons } from './utils/icons'
 import { provideLocale, type LocaleCode } from '@/core/composables/useLocale'
 import type { ThemeMode } from '@/core/types/theme'
 
-const { mode, resolvedMode, setMode } = provideTheme('auto')
 const modes: ThemeMode[] = ['light', 'dark', 'auto']
 const MODE_LABELS: Record<ThemeMode, string> = { light: 'Claro', dark: 'Oscuro', auto: 'Auto' }
-
-// Idioma de los textos y formatos de todos los componentes del playground.
-const { locale, setLocale } = provideLocale('es')
-// Iconos por nombre ('mdi:layers', 'tabler:map', 'mdi-layers'), como en un proyecto.
-provideIcons(playgroundIcons)
 const locales: LocaleCode[] = ['es', 'en']
 
 /** Alterna entre la galería de un solo componente, el compositor de widgets sobre un mapa y los tokens de diseño. */
@@ -188,15 +182,24 @@ const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'tokens']
 // La vista (y, en la galería, el componente) va en el hash para poder enlazar
 // directamente a ella: `#tokens`, `#composer`, `#gallery/gb-hydrograph-chart`.
 const [hashView, hashEntry] = window.location.hash.slice(1).split('/')
+let nextLogId = 0
+const ENGINE_LABELS: Record<string, string> = {
+  echarts: 'ECharts (un lienzo canvas)',
+  chartjs: 'Chart.js (un lienzo canvas por panel)',
+  apexcharts: 'ApexCharts (un SVG por panel)',
+}
+
+const { mode, resolvedMode, setMode } = provideTheme('auto')
+
+// Idioma de los textos y formatos de todos los componentes del playground.
+const { locale, setLocale } = provideLocale('es')
+// Iconos por nombre ('mdi:layers', 'tabler:map', 'mdi-layers'), como en un proyecto.
+provideIcons(playgroundIcons)
+
 const viewMode = ref<ViewMode>(VIEW_MODES.find((view) => view === hashView) ?? 'gallery')
 const activeId = ref<string>(
   registry.find((entry) => entry.id === hashEntry)?.id ?? defined(registry[0]).id,
 )
-watch([viewMode, activeId], ([view, id]) =>
-  history.replaceState(null, '', view === 'gallery' ? `#gallery/${id}` : `#${view}`),
-)
-const entry = computed(() => getEntry(activeId.value) ?? defined(registry[0]))
-const category = computed(() => getCategory(entry.value.category))
 
 /**
  * Valores de props del preview. Las claves declaradas en `propsSchema` son
@@ -207,46 +210,17 @@ const category = computed(() => getCategory(entry.value.category))
 const propValues = reactive<Record<string, unknown>>({})
 const slotContent = ref('')
 const logEntries = ref<LogEntry[]>([])
-let nextLogId = 0
-
-function resetState(): void {
-  for (const key of Object.keys(propValues)) delete propValues[key]
-  for (const field of entry.value.propsSchema.filter((f) => !f.docOnly)) {
-    // Copia: el editor JSON no debe tocar los datos de ejemplo del registro.
-    propValues[field.key] =
-      typeof field.default === 'object' ? structuredClone(field.default) : field.default
-  }
-  Object.assign(propValues, entry.value.staticProps ?? {})
-  slotContent.value = entry.value.slotDefault ?? ''
-  logEntries.value = []
-}
-
-watch(activeId, resetState, { immediate: true })
-
-function updateField(key: string, value: unknown): void {
-  propValues[key] = value
-}
-
-function logEvent(name: string, payload?: unknown): void {
-  logEntries.value = [
-    { id: nextLogId++, name, payload, time: new Date().toLocaleTimeString('es-ES') },
-    ...logEntries.value,
-  ].slice(0, 20)
-}
-
-const liveListeners = computed(() => entry.value.bindings?.(propValues, logEvent) ?? {})
 
 /**
  * Motor con el que se ha dibujado de verdad la gráfica (evento `ready`): los
  * tres motores se ven casi iguales a propósito, así que sin esto no se nota el cambio.
  */
 const renderedWith = ref<string | null>(null)
-const ENGINE_LABELS: Record<string, string> = {
-  echarts: 'ECharts (un lienzo canvas)',
-  chartjs: 'Chart.js (un lienzo canvas por panel)',
-  apexcharts: 'ApexCharts (un SVG por panel)',
-}
-watch(activeId, () => (renderedWith.value = null))
+
+const entry = computed(() => getEntry(activeId.value) ?? defined(registry[0]))
+const category = computed(() => getCategory(entry.value.category))
+
+const liveListeners = computed(() => entry.value.bindings?.(propValues, logEvent) ?? {})
 
 const previewProps = computed(() => {
   const listeners = liveListeners.value as Record<
@@ -278,6 +252,36 @@ const code = computed(
       entry.value.slotDefault !== undefined ? slotContent.value : undefined,
     ),
 )
+
+watch([viewMode, activeId], ([view, id]) =>
+  history.replaceState(null, '', view === 'gallery' ? `#gallery/${id}` : `#${view}`),
+)
+
+watch(activeId, resetState, { immediate: true })
+watch(activeId, () => (renderedWith.value = null))
+
+function resetState(): void {
+  for (const key of Object.keys(propValues)) delete propValues[key]
+  for (const field of entry.value.propsSchema.filter((f) => !f.docOnly)) {
+    // Copia: el editor JSON no debe tocar los datos de ejemplo del registro.
+    propValues[field.key] =
+      typeof field.default === 'object' ? structuredClone(field.default) : field.default
+  }
+  Object.assign(propValues, entry.value.staticProps ?? {})
+  slotContent.value = entry.value.slotDefault ?? ''
+  logEntries.value = []
+}
+
+function updateField(key: string, value: unknown): void {
+  propValues[key] = value
+}
+
+function logEvent(name: string, payload?: unknown): void {
+  logEntries.value = [
+    { id: nextLogId++, name, payload, time: new Date().toLocaleTimeString('es-ES') },
+    ...logEntries.value,
+  ].slice(0, 20)
+}
 </script>
 
 <style scoped>

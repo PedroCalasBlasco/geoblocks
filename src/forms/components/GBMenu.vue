@@ -132,6 +132,7 @@ defineSlots<{
   /** Cabecera fija arriba del menú, no elegible (p. ej. el nombre y el correo del usuario). */
   header?(): unknown
 }>()
+
 const theme = useResolvedTheme(() => props.theme, null)
 const menuId = useFieldId(() => undefined, 'gb-menu')
 
@@ -142,10 +143,19 @@ const isOpen = ref(false)
 const placement = ref<'bottom' | 'top'>('bottom')
 const activeIndex = ref(-1)
 
+useClickOutside(root, () => close(false))
+
 /** Opciones elegibles (sin separadores), en el orden en que se pintan. */
 const selectable = computed(() =>
   props.items.filter((entry): entry is MenuItem => entry.type !== 'separator'),
 )
+
+defineExpose({
+  /** Abre el menú con el foco en la primera opción. */
+  open: () => open(),
+  /** Cierra el menú. */
+  close: () => close(false),
+})
 
 function triggerEl(): HTMLElement | null {
   return (trigger.value?.$el as HTMLElement | undefined) ?? null
@@ -202,8 +212,6 @@ function close(restoreFocus = true): void {
   emit('close')
   if (restoreFocus) triggerEl()?.focus()
 }
-
-useClickOutside(root, () => close(false))
 
 function toggle(): void {
   if (isOpen.value) close()
@@ -273,13 +281,6 @@ function onMenuKeydown(event: KeyboardEvent): void {
     }
   }
 }
-
-defineExpose({
-  /** Abre el menú con el foco en la primera opción. */
-  open: () => open(),
-  /** Cierra el menú. */
-  close: () => close(false),
-})
 </script>
 
 <style scoped>

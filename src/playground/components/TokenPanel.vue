@@ -138,10 +138,27 @@ import type { AlertLevel, ThemeTokens } from '@/core/types/theme'
  * `.gb-dark` en su raíz), leídos con `readTokens()` sobre su propio
  * elemento: así la página es también una prueba en vivo de `readTokens`.
  */
+const alertLevels: AlertLevel[] = ['normal', 'amarillo', 'naranja', 'rojo']
+const sequentialLabels = Array.from({ length: 13 }, (_, i) => 100 + i * 50)
+const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1', 'cálido 2', 'cálido 3']
+
 const props = defineProps<{ scheme: 'light' | 'dark' }>()
 
 const root = ref<HTMLElement | null>(null)
 const tokens = shallowRef<ThemeTokens | null>(null)
+
+const interfaceColors = computed(() => {
+  const t = tokens.value
+  if (!t) return []
+  return [
+    { name: 'color-text', value: t.colorText, min: 4.5 },
+    { name: 'color-text-muted', value: t.colorTextMuted, min: 4.5 },
+    { name: 'color-primary', value: t.colorPrimary, min: 4.5 },
+    { name: 'color-danger', value: t.colorDanger, min: 4.5 },
+    { name: 'color-border', value: t.colorBorder, min: 0 },
+    { name: 'color-surface-muted', value: t.colorSurfaceMuted, min: 0 },
+  ]
+})
 
 onMounted(() => {
   if (root.value) tokens.value = readTokens(root.value)
@@ -160,23 +177,6 @@ function toHex(color: string): string {
 function ratio(a: string, b: string): number {
   return a && b ? contrastRatio(a, b) : 0
 }
-
-const interfaceColors = computed(() => {
-  const t = tokens.value
-  if (!t) return []
-  return [
-    { name: 'color-text', value: t.colorText, min: 4.5 },
-    { name: 'color-text-muted', value: t.colorTextMuted, min: 4.5 },
-    { name: 'color-primary', value: t.colorPrimary, min: 4.5 },
-    { name: 'color-danger', value: t.colorDanger, min: 4.5 },
-    { name: 'color-border', value: t.colorBorder, min: 0 },
-    { name: 'color-surface-muted', value: t.colorSurfaceMuted, min: 0 },
-  ]
-})
-
-const alertLevels: AlertLevel[] = ['normal', 'amarillo', 'naranja', 'rojo']
-const sequentialLabels = Array.from({ length: 13 }, (_, i) => 100 + i * 50)
-const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1', 'cálido 2', 'cálido 3']
 </script>
 
 <style scoped>

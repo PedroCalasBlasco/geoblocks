@@ -217,6 +217,20 @@ import GBFormField from './GBFormField.vue'
  * />
  * ```
  */
+type Status = 'idle' | 'loading' | 'done' | 'error'
+
+// ── Búsqueda ────────────────────────────────────────────────────────────
+let timer: ReturnType<typeof setTimeout> | undefined
+let controller: AbortController | undefined
+let requestId = 0
+
+// ── Lista ───────────────────────────────────────────────────────────────
+interface Section {
+  key: string
+  label?: string
+  items: { suggestion: SearchSuggestion; index: number }[]
+}
+
 const props = withDefaults(defineProps<SearchInputProps>(), {
   label: undefined,
   hint: undefined,
@@ -238,40 +252,73 @@ defineSlots<{
 }>()
 
 const emit = defineEmits<SearchInputEmits>()
+
 const { t } = useLocale()
 const id = useFieldId(() => props.id)
-const listboxId = computed(() => `${id.value}-listbox`)
-function optionId(index: number): string {
-  return `${id.value}-option-${index}`
-}
 
 const root = ref<HTMLElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
 const text = ref(props.modelValue)
-watch(
-  () => props.modelValue,
-  (value) => (text.value = value),
-)
-
-type Status = 'idle' | 'loading' | 'done' | 'error'
 const status = ref<Status>('idle')
 const suggestions = ref<SearchSuggestion[]>([])
 const query = ref('')
 const isOpen = ref(false)
 const activeIndex = ref(-1)
 
-// ── Búsqueda ────────────────────────────────────────────────────────────
-let timer: ReturnType<typeof setTimeout> | undefined
-let controller: AbortController | undefined
-let requestId = 0
+useClickOutside(root, close)
+
+const listboxId = computed(() => `${id.value}-listbox`)
+
+/** Sugerencias agrupadas por `group`, en el orden en que llega cada grupo. */
+const sections = computed<Section[]>(() => {
+  const result: Section[] = []
+  suggestions.value.forEach((suggestion, index) => {
+    const key = suggestion.group ?? ''
+    let section = result.find((s) => s.key === `g:${key}`)
+    if (!section) {
+      section = { key: `g:${key}`, label: suggestion.group, items: [] }
+      result.push(section)
+    }
+    section.items.push({ suggestion, index })
+  })
+  return result
+})
+
+/** Orden visual (por grupos), que es el que recorre el teclado. */
+const ordered = computed(() => sections.value.flatMap((section) => section.items))
+
+const showList = computed(() => isOpen.value && status.value !== 'idle')
+
+const announcement = computed(() => {
+  if (status.value === 'loading') return t('search.loading')
+  if (status.value === 'error') return t('search.error')
+  if (status.value !== 'done') return ''
+  const count = suggestions.value.length
+  if (!count) return props.noResultsText ?? t('search.noResults', { query: query.value })
+  return count === 1 ? t('search.oneResult') : t('search.results', { count })
+})
+
+watch(
+  () => props.modelValue,
+  (value) => (text.value = value),
+)
+
+onBeforeUnmount(cancel)
+
+defineExpose({
+  /** Enfoca el campo. */
+  focus: () => input.value?.focus(),
+})
+
+function optionId(index: number): string {
+  return `${id.value}-option-${index}`
+}
 
 function cancel(): void {
   clearTimeout(timer)
   controller?.abort()
   controller = undefined
 }
-
-onBeforeUnmount(cancel)
 
 async function search(value: string): Promise<void> {
   cancel()
@@ -311,42 +358,6 @@ function onInput(event: Event): void {
   timer = setTimeout(() => void search(value), props.debounce)
 }
 
-// ── Lista ───────────────────────────────────────────────────────────────
-interface Section {
-  key: string
-  label?: string
-  items: { suggestion: SearchSuggestion; index: number }[]
-}
-
-/** Sugerencias agrupadas por `group`, en el orden en que llega cada grupo. */
-const sections = computed<Section[]>(() => {
-  const result: Section[] = []
-  suggestions.value.forEach((suggestion, index) => {
-    const key = suggestion.group ?? ''
-    let section = result.find((s) => s.key === `g:${key}`)
-    if (!section) {
-      section = { key: `g:${key}`, label: suggestion.group, items: [] }
-      result.push(section)
-    }
-    section.items.push({ suggestion, index })
-  })
-  return result
-})
-
-/** Orden visual (por grupos), que es el que recorre el teclado. */
-const ordered = computed(() => sections.value.flatMap((section) => section.items))
-
-const showList = computed(() => isOpen.value && status.value !== 'idle')
-
-const announcement = computed(() => {
-  if (status.value === 'loading') return t('search.loading')
-  if (status.value === 'error') return t('search.error')
-  if (status.value !== 'done') return ''
-  const count = suggestions.value.length
-  if (!count) return props.noResultsText ?? t('search.noResults', { query: query.value })
-  return count === 1 ? t('search.oneResult') : t('search.results', { count })
-})
-
 function setActive(position: number): void {
   activeIndex.value = position
   void nextTick(() =>
@@ -367,8 +378,6 @@ function close(): void {
   isOpen.value = false
   activeIndex.value = -1
 }
-
-useClickOutside(root, close)
 
 function onKeydown(event: KeyboardEvent): void {
   const count = ordered.value.length
@@ -448,11 +457,6 @@ function highlight(label: string): { text: string; match: boolean }[] {
     { text: chars.slice(at + needle.length).join(''), match: false },
   ].filter((part) => part.text)
 }
-
-defineExpose({
-  /** Enfoca el campo. */
-  focus: () => input.value?.focus(),
-})
 </script>
 
 <style scoped src="../styles/control-box.css"></style>

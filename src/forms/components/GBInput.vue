@@ -118,13 +118,42 @@ const props = withDefaults(defineProps<InputProps>(), {
 })
 
 const emit = defineEmits<InputEmits>()
+
 const attrs = useAttrs()
 const { t, formatNumber } = useLocale()
+
+/**
+ * Texto que se ve. Se guarda aparte del valor porque, con números, lo que
+ * se escribe no siempre es el valor emitido ("12," emite 12): solo se
+ * reescribe cuando el padre cambia el valor por su cuenta.
+ */
+const text = ref(display(props.modelValue))
+
+const input = ref<HTMLInputElement | null>(null)
 
 const isNumber = computed(() => props.type === 'number')
 const inputAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs
   return rest
+})
+
+const showClear = computed(
+  () => props.clearable && !props.disabled && !props.readonly && text.value !== '',
+)
+
+watch(
+  () => props.modelValue,
+  (value) => {
+    const current = isNumber.value ? parseDecimal(text.value) : text.value
+    if (current !== (value ?? (isNumber.value ? null : ''))) text.value = display(value)
+  },
+)
+
+defineExpose({
+  /** Enfoca el campo. */
+  focus: () => input.value?.focus(),
+  /** Selecciona todo el texto. */
+  select: () => input.value?.select(),
 })
 
 function display(value: string | number | null | undefined): string {
@@ -134,22 +163,6 @@ function display(value: string | number | null | undefined): string {
   }
   return value
 }
-
-/**
- * Texto que se ve. Se guarda aparte del valor porque, con números, lo que
- * se escribe no siempre es el valor emitido ("12," emite 12): solo se
- * reescribe cuando el padre cambia el valor por su cuenta.
- */
-const text = ref(display(props.modelValue))
-watch(
-  () => props.modelValue,
-  (value) => {
-    const current = isNumber.value ? parseDecimal(text.value) : text.value
-    if (current !== (value ?? (isNumber.value ? null : ''))) text.value = display(value)
-  },
-)
-
-const input = ref<HTMLInputElement | null>(null)
 
 function emitText(value: string): void {
   text.value = value
@@ -175,10 +188,6 @@ function onKeydown(event: KeyboardEvent): void {
   emit('update:modelValue', next)
 }
 
-const showClear = computed(
-  () => props.clearable && !props.disabled && !props.readonly && text.value !== '',
-)
-
 function clear(): void {
   emitText('')
   emit('clear')
@@ -191,13 +200,6 @@ function focusFromBox(event: MouseEvent): void {
     input.value?.focus()
   }
 }
-
-defineExpose({
-  /** Enfoca el campo. */
-  focus: () => input.value?.focus(),
-  /** Selecciona todo el texto. */
-  select: () => input.value?.select(),
-})
 </script>
 
 <style scoped src="../styles/control-box.css"></style>

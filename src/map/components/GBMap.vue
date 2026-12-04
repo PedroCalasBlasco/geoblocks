@@ -190,6 +190,172 @@ export type LayerCapabilityName = 'temporal' | 'editable' | 'filterable' | 'sear
 const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
+/** Id fijo de la fuente `raster-dem` que respalda la prop `terrain`. */
+const TERRAIN_SOURCE_ID = 'gb-map-terrain-dem'
+
+/**
+ * El mapa se está moviendo porque cambiaron las props (`v-model:center` o
+ * `zoom`), no el usuario. Ese movimiento no se vuelve a emitir: Leaflet
+ * ajusta el centro a la rejilla de píxeles, y emitirlo pisaría el valor que
+ * acaba de poner el proyecto con otro ligeramente distinto. Solo vale `true`
+ * durante el `setView`/`jumpTo` síncrono del watcher de `center`/`zoom`.
+ */
+let movingFromProps = false
+
+interface MaplibreNamespace {
+  Map: new (options: MapLibreMapOptions) => MapLibreMap
+  NavigationControl: new () => MapLibreNavigationControl
+  setWorkerUrl: (url: string) => void
+}
+
+/**
+ * Leaflet y MapLibre solo se reajustan al cambiar la ventana. Si cambia el
+ * contenedor (un panel lateral que se abre y empuja el mapa, una rejilla...),
+ * hay que avisarles; si no, el mapa queda descuadrado con teselas grises.
+ */
+let resizeObserver: ResizeObserver | undefined
+let resizeFrame = 0
+
+const props = withDefaults(defineProps<GBMapProps>(), {
+  mapLibrary: 'leaflet',
+  layers: () => [],
+  maxBounds: undefined,
+  minZoom: undefined,
+  maxZoom: undefined,
+  bounds: undefined,
+  interactive: true,
+  zoomControl: true,
+  attributionControl: true,
+  pitch: 0,
+  bearing: 0,
+  terrain: undefined,
+  basemaps: () => [],
+  basemap: undefined,
+})
+
+const emit = defineEmits<{
+  /** El mapa terminó de inicializarse (o se reinicializó, p. ej. tras cambiar `mapLibrary`). */
+  'map-ready': [map: L.Map | MapLibreMap]
+  /** El usuario cambió el centro del mapa (pan). Úsalo con `v-model:center`. */
+  'update:center': [center: [number, number]]
+  /** El usuario cambió el zoom del mapa. Úsalo con `v-model:zoom`. */
+  'update:zoom': [zoom: number]
+  /** El usuario cambió la inclinación 3D (solo MapLibre). Úsalo con `v-model:pitch`. */
+  'update:pitch': [pitch: number]
+  /** El usuario rotó el mapa (solo MapLibre). Úsalo con `v-model:bearing`. */
+  'update:bearing': [bearing: number]
+  /** El basemap activo cambió. Úsalo con `v-model:basemap`. */
+  'update:basemap': [id: string]
+  /** Click en el mapa que no ha encontrado ningún feature (para eso está `feature-selected`). */
+  'map-click': [event: { coordinates: [number, number] }]
+  'layer-loaded': [event: LayerLoadedEvent]
+  'layer-error': [event: { layerId: string; error: Error }]
+  'layer-unloaded': [event: { layerId: string }]
+  'layer-visibility-changed': [event: { layerId: string; visible: boolean }]
+  'feature-selected': [event: FeatureSelectedEvent]
+  'capability-detected': [event: { layerId: string; capability: LayerCapabilityName }]
+}>()
+
+/** Textos en el idioma de `provideLocale` (español por defecto). */
+const { t } = useLocale()
+
+const containerEl = ref<HTMLDivElement | null>(null)
+const mapInstance = shallowRef<L.Map | MapLibreMap | null>(null)
+
+const layerManager = useLayerManager(
+  mapInstance,
+  computed(() => props.mapLibrary),
+)
+layerManager.on('layer-loaded', (event) => emit('layer-loaded', event))
+layerManager.on('layer-error', (event) => emit('layer-error', event))
+layerManager.on('layer-unloaded', (event) => emit('layer-unloaded', event))
+layerManager.on('layer-visibility-changed', (event) => emit('layer-visibility-changed', event))
+layerManager.on('feature-selected', (event) => emit('feature-selected', event))
+layerManager.on('capability-detected', (event) => emit('capability-detected', event))
+
+/** Mensaje de error legible cuando la librería de mapas elegida no está instalada. */
+const loadError = ref<string | null>(null)
+
+watch(() => props.mapLibrary, createMap)
+watch(() => props.layers, syncLayers, { deep: true })
+watch(
+  () => props.bounds,
+  (next) => {
+    if (next) fitBounds(next)
+  },
+)
+
+/** Refleja un `center`/`zoom` cambiado externamente (p. ej. desde `v-model`) en el mapa ya creado. */
+watch([() => props.center, () => props.zoom], ([nextCenter, nextZoom]) => {
+  const map = mapInstance.value
+  if (!map) return
+  const current = map.getCenter()
+  if (isSameCenter([current.lat, current.lng], nextCenter) && map.getZoom() === nextZoom) return
+
+  // Sin animación, el movimiento (y sus moveend/zoomend) termina dentro de esta llamada.
+  movingFromProps = true
+  try {
+    if (props.mapLibrary === 'leaflet') {
+      ;(map as L.Map).setView(nextCenter, nextZoom, { animate: false })
+    } else {
+      ;(map as MapLibreMap).jumpTo({ center: [nextCenter[1], nextCenter[0]], zoom: nextZoom })
+    }
+  } finally {
+    movingFromProps = false
+  }
+})
+
+/** Refleja `pitch`/`bearing` cambiados externamente. No tiene efecto en Leaflet (es 2D). */
+watch([() => props.pitch, () => props.bearing], ([nextPitch, nextBearing]) => {
+  const map = mapInstance.value
+  if (!map || props.mapLibrary !== 'maplibre') return
+  const maplibreMap = map as MapLibreMap
+  if (maplibreMap.getPitch() === nextPitch && maplibreMap.getBearing() === nextBearing) return
+  maplibreMap.jumpTo({ pitch: nextPitch, bearing: nextBearing })
+})
+
+/** Activa/reemplaza/quita el terreno 3D cuando cambia `terrain`. No tiene efecto en Leaflet (es 2D). */
+watch(
+  () => props.terrain,
+  (next) => {
+    const map = mapInstance.value
+    if (!map || props.mapLibrary !== 'maplibre') return
+    const maplibreMap = map as MapLibreMap
+    if (next) void applyTerrain(maplibreMap, next)
+    else clearTerrain(maplibreMap)
+  },
+  { deep: true },
+)
+
+/** Cambiar de basemap recrea el mapa entero (misma vía que cambiar `mapLibrary`). */
+watch(() => props.basemap, createMap)
+
+onMounted(() => {
+  observeResize()
+  void createMap()
+})
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  cancelAnimationFrame(resizeFrame)
+  destroyMap()
+})
+
+defineExpose({
+  getMapInstance,
+  mapInstanceRef: mapInstance,
+  /** Capas dinámicas actualmente cargadas (reactivo, de solo lectura). */
+  layers: layerManager.layers,
+  loadingLayers: layerManager.loadingLayers,
+  layerErrors: layerManager.errors,
+  /** Carga/quita/alterna una capa de forma imperativa, además de por la prop `layers`. */
+  loadLayer: layerManager.loadLayer,
+  unloadLayer: layerManager.unloadLayer,
+  toggleLayerVisibility: layerManager.toggleLayerVisibility,
+  getLayersWithCapability: layerManager.getLayersWithCapability,
+  /** Encuadra el mapa a un bbox `[[latSur, lngOeste], [latNorte, lngEste]]`, sin depender de la prop `bounds`. */
+  fitBounds,
+})
+
 /** Basemap usado cuando no se indica `basemaps` (o se indica vacío). */
 function createDefaultBasemap(): BasemapOption & { tileLayer: string } {
   return {
@@ -245,9 +411,6 @@ function disableLeafletInteractions(map: L.Map): void {
   ;(map as unknown as { tap?: { disable: () => void } }).tap?.disable()
 }
 
-/** Id fijo de la fuente `raster-dem` que respalda la prop `terrain`. */
-const TERRAIN_SOURCE_ID = 'gb-map-terrain-dem'
-
 function waitForMaplibreStyleLoaded(map: MapLibreMap): Promise<void> {
   if (map.isStyleLoaded()) return Promise.resolve()
   return new Promise((resolve) => {
@@ -288,74 +451,6 @@ function clearTerrain(map: MapLibreMap): void {
   map.setTerrain(null)
   if (map.getSource(TERRAIN_SOURCE_ID)) map.removeSource(TERRAIN_SOURCE_ID)
 }
-
-const props = withDefaults(defineProps<GBMapProps>(), {
-  mapLibrary: 'leaflet',
-  layers: () => [],
-  maxBounds: undefined,
-  minZoom: undefined,
-  maxZoom: undefined,
-  bounds: undefined,
-  interactive: true,
-  zoomControl: true,
-  attributionControl: true,
-  pitch: 0,
-  bearing: 0,
-  terrain: undefined,
-  basemaps: () => [],
-  basemap: undefined,
-})
-
-const emit = defineEmits<{
-  /** El mapa terminó de inicializarse (o se reinicializó, p. ej. tras cambiar `mapLibrary`). */
-  'map-ready': [map: L.Map | MapLibreMap]
-  /** El usuario cambió el centro del mapa (pan). Úsalo con `v-model:center`. */
-  'update:center': [center: [number, number]]
-  /** El usuario cambió el zoom del mapa. Úsalo con `v-model:zoom`. */
-  'update:zoom': [zoom: number]
-  /** El usuario cambió la inclinación 3D (solo MapLibre). Úsalo con `v-model:pitch`. */
-  'update:pitch': [pitch: number]
-  /** El usuario rotó el mapa (solo MapLibre). Úsalo con `v-model:bearing`. */
-  'update:bearing': [bearing: number]
-  /** El basemap activo cambió. Úsalo con `v-model:basemap`. */
-  'update:basemap': [id: string]
-  /** Click en el mapa que no ha encontrado ningún feature (para eso está `feature-selected`). */
-  'map-click': [event: { coordinates: [number, number] }]
-  'layer-loaded': [event: LayerLoadedEvent]
-  'layer-error': [event: { layerId: string; error: Error }]
-  'layer-unloaded': [event: { layerId: string }]
-  'layer-visibility-changed': [event: { layerId: string; visible: boolean }]
-  'feature-selected': [event: FeatureSelectedEvent]
-  'capability-detected': [event: { layerId: string; capability: LayerCapabilityName }]
-}>()
-
-const containerEl = ref<HTMLDivElement | null>(null)
-const mapInstance = shallowRef<L.Map | MapLibreMap | null>(null)
-
-/**
- * El mapa se está moviendo porque cambiaron las props (`v-model:center` o
- * `zoom`), no el usuario. Ese movimiento no se vuelve a emitir: Leaflet
- * ajusta el centro a la rejilla de píxeles, y emitirlo pisaría el valor que
- * acaba de poner el proyecto con otro ligeramente distinto. Solo vale `true`
- * durante el `setView`/`jumpTo` síncrono del watcher de `center`/`zoom`.
- */
-let movingFromProps = false
-/** Textos en el idioma de `provideLocale` (español por defecto). */
-const { t } = useLocale()
-
-/** Mensaje de error legible cuando la librería de mapas elegida no está instalada. */
-const loadError = ref<string | null>(null)
-
-const layerManager = useLayerManager(
-  mapInstance,
-  computed(() => props.mapLibrary),
-)
-layerManager.on('layer-loaded', (event) => emit('layer-loaded', event))
-layerManager.on('layer-error', (event) => emit('layer-error', event))
-layerManager.on('layer-unloaded', (event) => emit('layer-unloaded', event))
-layerManager.on('layer-visibility-changed', (event) => emit('layer-visibility-changed', event))
-layerManager.on('feature-selected', (event) => emit('feature-selected', event))
-layerManager.on('capability-detected', (event) => emit('capability-detected', event))
 
 /** El basemap activo entre `basemaps`: el que coincide con `basemap`, o el primero si no se indica. */
 function resolveBasemap(): BasemapOption {
@@ -416,12 +511,6 @@ async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
   })
 
   return map
-}
-
-interface MaplibreNamespace {
-  Map: new (options: MapLibreMapOptions) => MapLibreMap
-  NavigationControl: new () => MapLibreNavigationControl
-  setWorkerUrl: (url: string) => void
 }
 
 async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
@@ -556,14 +645,6 @@ async function createMap(): Promise<void> {
     console.error('[GBMap]', error)
   }
 }
-
-/**
- * Leaflet y MapLibre solo se reajustan al cambiar la ventana. Si cambia el
- * contenedor (un panel lateral que se abre y empuja el mapa, una rejilla...),
- * hay que avisarles; si no, el mapa queda descuadrado con teselas grises.
- */
-let resizeObserver: ResizeObserver | undefined
-let resizeFrame = 0
 function observeResize(): void {
   if (!containerEl.value || typeof ResizeObserver === 'undefined') return
   resizeObserver = new ResizeObserver(() => {
@@ -578,70 +659,6 @@ function observeResize(): void {
   resizeObserver.observe(containerEl.value)
 }
 
-onMounted(() => {
-  observeResize()
-  void createMap()
-})
-onBeforeUnmount(() => {
-  resizeObserver?.disconnect()
-  cancelAnimationFrame(resizeFrame)
-  destroyMap()
-})
-
-watch(() => props.mapLibrary, createMap)
-watch(() => props.layers, syncLayers, { deep: true })
-watch(
-  () => props.bounds,
-  (next) => {
-    if (next) fitBounds(next)
-  },
-)
-
-/** Refleja un `center`/`zoom` cambiado externamente (p. ej. desde `v-model`) en el mapa ya creado. */
-watch([() => props.center, () => props.zoom], ([nextCenter, nextZoom]) => {
-  const map = mapInstance.value
-  if (!map) return
-  const current = map.getCenter()
-  if (isSameCenter([current.lat, current.lng], nextCenter) && map.getZoom() === nextZoom) return
-
-  // Sin animación, el movimiento (y sus moveend/zoomend) termina dentro de esta llamada.
-  movingFromProps = true
-  try {
-    if (props.mapLibrary === 'leaflet') {
-      ;(map as L.Map).setView(nextCenter, nextZoom, { animate: false })
-    } else {
-      ;(map as MapLibreMap).jumpTo({ center: [nextCenter[1], nextCenter[0]], zoom: nextZoom })
-    }
-  } finally {
-    movingFromProps = false
-  }
-})
-
-/** Refleja `pitch`/`bearing` cambiados externamente. No tiene efecto en Leaflet (es 2D). */
-watch([() => props.pitch, () => props.bearing], ([nextPitch, nextBearing]) => {
-  const map = mapInstance.value
-  if (!map || props.mapLibrary !== 'maplibre') return
-  const maplibreMap = map as MapLibreMap
-  if (maplibreMap.getPitch() === nextPitch && maplibreMap.getBearing() === nextBearing) return
-  maplibreMap.jumpTo({ pitch: nextPitch, bearing: nextBearing })
-})
-
-/** Activa/reemplaza/quita el terreno 3D cuando cambia `terrain`. No tiene efecto en Leaflet (es 2D). */
-watch(
-  () => props.terrain,
-  (next) => {
-    const map = mapInstance.value
-    if (!map || props.mapLibrary !== 'maplibre') return
-    const maplibreMap = map as MapLibreMap
-    if (next) void applyTerrain(maplibreMap, next)
-    else clearTerrain(maplibreMap)
-  },
-  { deep: true },
-)
-
-/** Cambiar de basemap recrea el mapa entero (misma vía que cambiar `mapLibrary`). */
-watch(() => props.basemap, createMap)
-
 /**
  * Devuelve la instancia real del mapa (`L.Map` o `maplibregl.Map`), o `null`
  * si aún no se inicializó (o si la librería correspondiente no está instalada).
@@ -652,22 +669,6 @@ watch(() => props.basemap, createMap)
 function getMapInstance(): L.Map | MapLibreMap | null {
   return mapInstance.value
 }
-
-defineExpose({
-  getMapInstance,
-  mapInstanceRef: mapInstance,
-  /** Capas dinámicas actualmente cargadas (reactivo, de solo lectura). */
-  layers: layerManager.layers,
-  loadingLayers: layerManager.loadingLayers,
-  layerErrors: layerManager.errors,
-  /** Carga/quita/alterna una capa de forma imperativa, además de por la prop `layers`. */
-  loadLayer: layerManager.loadLayer,
-  unloadLayer: layerManager.unloadLayer,
-  toggleLayerVisibility: layerManager.toggleLayerVisibility,
-  getLayersWithCapability: layerManager.getLayersWithCapability,
-  /** Encuadra el mapa a un bbox `[[latSur, lngOeste], [latNorte, lngEste]]`, sin depender de la prop `bounds`. */
-  fitBounds,
-})
 </script>
 
 <style scoped>

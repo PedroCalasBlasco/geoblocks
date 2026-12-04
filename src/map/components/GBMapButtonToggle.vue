@@ -68,10 +68,10 @@ const props = withDefaults(defineProps<ButtonToggleProps>(), {
   theme: undefined,
 })
 
+const emit = defineEmits<ButtonToggleEmits>()
+
 /** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
 const resolvedTheme = useResolvedTheme(() => props.theme)
-
-const emit = defineEmits<ButtonToggleEmits>()
 
 /** El `value` activo real: el que coincide con `modelValue`, o el primero si no coincide con ninguno (selección obligatoria). */
 const activeValue = computed(() => {
@@ -79,16 +79,16 @@ const activeValue = computed(() => {
   return (match ?? props.options[0])?.value
 })
 
-function select(option: ButtonToggleOption): void {
-  if (option.disabled || option.value === activeValue.value) return
-  emit('update:modelValue', option.value)
-}
-
 const offsetStyle = computed(() => {
   const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
   const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
   return { [vertical]: resolved, [horizontal]: resolved }
 })
+
+function select(option: ButtonToggleOption): void {
+  if (option.disabled || option.value === activeValue.value) return
+  emit('update:modelValue', option.value)
+}
 </script>
 
 <style scoped>

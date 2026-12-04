@@ -85,6 +85,12 @@ import { generateLegend, getLegendCapabilities } from '@/map/legend'
  * </GBMap>
  * ```
  */
+interface LegendSection {
+  layerId: string
+  layerName: string
+  result: LegendItem[] | LegendRamp
+}
+
 const props = withDefaults(defineProps<LegendProps>(), {
   title: undefined,
   collapsible: true,
@@ -99,14 +105,20 @@ const resolvedTheme = useResolvedTheme(() => props.theme)
 /** Textos en el idioma de `provideLocale` (español por defecto). */
 const { t } = useLocale()
 
-interface LegendSection {
-  layerId: string
-  layerName: string
-  result: LegendItem[] | LegendRamp
-}
-
 const sections = ref<LegendSection[]>([])
 const collapsed = ref(false)
+
+const offsetStyle = computed(() => {
+  const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
+  const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
+  return { [vertical]: resolved, [horizontal]: resolved }
+})
+
+watch(
+  () => props.layers,
+  (layers) => void resolveSections(layers),
+  { immediate: true, deep: true },
+)
 
 async function resolveSections(layers: LayerConfig[]): Promise<void> {
   const candidates = layers.filter((layer) => getLegendCapabilities(layer).canGenerateLegend)
@@ -122,12 +134,6 @@ async function resolveSections(layers: LayerConfig[]): Promise<void> {
   )
 }
 
-watch(
-  () => props.layers,
-  (layers) => void resolveSections(layers),
-  { immediate: true, deep: true },
-)
-
 function isRamp(result: LegendItem[] | LegendRamp): result is LegendRamp {
   return !Array.isArray(result)
 }
@@ -139,12 +145,6 @@ function rampGradient(ramp: LegendRamp): string {
   )
   return `linear-gradient(to right, ${stops.join(', ')})`
 }
-
-const offsetStyle = computed(() => {
-  const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
-  const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
-  return { [vertical]: resolved, [horizontal]: resolved }
-})
 </script>
 
 <style scoped>

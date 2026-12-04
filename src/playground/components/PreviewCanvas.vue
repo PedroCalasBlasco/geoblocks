@@ -32,6 +32,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
  * con los anchos predefinidos, para probar el comportamiento responsive, y
  * muestra el ancho real en todo momento.
  */
+let observer: ResizeObserver | undefined
 
 const PRESETS = [
   { label: 'Móvil', width: '375px' },
@@ -44,14 +45,6 @@ const frame = ref<HTMLElement | null>(null)
 const width = ref<string>('100%')
 const measuredWidth = ref(0)
 
-function applyPreset(preset: string): void {
-  width.value = preset
-  // Si el usuario había arrastrado la esquina, el navegador fijó su propio
-  // ancho inline: se limpia para que mande el preset.
-  if (frame.value) frame.value.style.width = preset
-}
-
-let observer: ResizeObserver | undefined
 onMounted(() => {
   if (!frame.value) return
   observer = new ResizeObserver(([entry]) => {
@@ -61,6 +54,13 @@ onMounted(() => {
   observer.observe(frame.value)
 })
 onBeforeUnmount(() => observer?.disconnect())
+
+function applyPreset(preset: string): void {
+  width.value = preset
+  // Si el usuario había arrastrado la esquina, el navegador fijó su propio
+  // ancho inline: se limpia para que mande el preset.
+  if (frame.value) frame.value.style.width = preset
+}
 </script>
 
 <style scoped>

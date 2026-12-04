@@ -90,6 +90,8 @@ import type {
  * partir de `toolbar.items`. Son controlados: emiten la acción o el valor
  * nuevo y la gráfica lo reenvía como `toolbar-action` / `toolbar-change`.
  */
+const SELECT_ALL = '__gb-select-all'
+
 const props = defineProps<{ items: ChartToolbarItem[] }>()
 const emit = defineEmits<{
   action: [event: ChartToolbarActionEvent]
@@ -97,7 +99,6 @@ const emit = defineEmits<{
 }>()
 
 const { t, formatNumber, formatUnit } = useLocale()
-const SELECT_ALL = '__gb-select-all'
 
 function selected(item: ChartToolbarSelect): string[] {
   return Array.isArray(item.value) ? item.value : [item.value]

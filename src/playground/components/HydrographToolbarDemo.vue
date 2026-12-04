@@ -44,6 +44,9 @@ import {
  * y las acciones propias del hidrograma (previsiones, percentiles y enfocar
  * umbral) más las descargas.
  */
+/** Simulaciones de ejemplo: la más reciente y dos anteriores, cada 6 h. */
+const SIMULATIONS = [0, 6, 12].map((hours) => new Date(EXAMPLE_NOW.getTime() - hours * 3_600_000))
+
 const props = defineProps<{ chartLibrary?: ChartLibrary; theme?: 'light' | 'dark' }>()
 const emit = defineEmits<{
   'toolbar-action': [event: ChartToolbarActionEvent]
@@ -55,8 +58,6 @@ const emit = defineEmits<{
 
 const { formatDate } = useLocale()
 
-/** Simulaciones de ejemplo: la más reciente y dos anteriores, cada 6 h. */
-const SIMULATIONS = [0, 6, 12].map((hours) => new Date(EXAMPLE_NOW.getTime() - hours * 3_600_000))
 const simulation = ref(0)
 const rainSource = ref('harmonie')
 

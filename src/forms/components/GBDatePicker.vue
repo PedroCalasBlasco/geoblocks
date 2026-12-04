@@ -149,24 +149,31 @@ const props = withDefaults(defineProps<DatePickerProps>(), {
 })
 
 const emit = defineEmits<DatePickerEmits>()
+
 const { t, formatDate, dateFnsLocale } = useLocale()
 const id = useFieldId(() => props.id)
 
 const root = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const toggle = ref<HTMLButtonElement | null>(null)
-const calendar = ref<InstanceType<typeof CalendarGrid> | null>(null)
 
 const { isOpen, placement, open, close, onKeydown } = usePopover(root, panel, () => toggle.value)
 
-function display(date: Date | null): string {
-  return date ? formatDate(date, { pattern: datePattern(props.withTime) }) : ''
-}
+const calendar = ref<InstanceType<typeof CalendarGrid> | null>(null)
 
 /** Texto del campo: lo escrito mientras no se confirma; si no, la fecha del modelo. */
 const text = ref(display(props.modelValue))
 /** Error de lo escrito (formato o rango); el `error` de la prop tiene prioridad. */
 const inputError = ref<string | null>(null)
+
+// ── Calendario ──────────────────────────────────────────────────────────
+const focused = ref(new Date())
+
+const placeholderText = computed(
+  () => props.placeholder ?? t(props.withTime ? 'dates.placeholderTime' : 'dates.placeholder'),
+)
+const shownError = computed(() => props.error || inputError.value || undefined)
+
 watch(
   () => [props.modelValue, props.withTime, dateFnsLocale.value],
   () => {
@@ -175,10 +182,9 @@ watch(
   },
 )
 
-const placeholderText = computed(
-  () => props.placeholder ?? t(props.withTime ? 'dates.placeholderTime' : 'dates.placeholder'),
-)
-const shownError = computed(() => props.error || inputError.value || undefined)
+function display(date: Date | null): string {
+  return date ? formatDate(date, { pattern: datePattern(props.withTime) }) : ''
+}
 
 function outOfRange(date: Date): boolean {
   // Sin hora se compara por días: elegir el día de `min` vale aunque `min` tenga hora.
@@ -209,9 +215,6 @@ function commitText(): void {
     commit(props.withTime ? date : startOfDay(date))
   }
 }
-
-// ── Calendario ──────────────────────────────────────────────────────────
-const focused = ref(new Date())
 
 function openCalendar(): void {
   if (props.disabled) return

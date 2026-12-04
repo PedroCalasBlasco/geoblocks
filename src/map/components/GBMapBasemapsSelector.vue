@@ -96,16 +96,20 @@ const props = withDefaults(defineProps<BasemapsSelectorProps>(), {
   theme: undefined,
 })
 
+const emit = defineEmits<BasemapsSelectorEmits>()
+
 /** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
 const resolvedTheme = useResolvedTheme(() => props.theme)
 
 /** Textos en el idioma de `provideLocale` (español por defecto). */
 const { t } = useLocale()
 
-const emit = defineEmits<BasemapsSelectorEmits>()
-
 const isOpen = ref(false)
 const rootEl = ref<HTMLElement | null>(null)
+
+useClickOutside(rootEl, () => {
+  isOpen.value = false
+})
 
 const activeBasemap = computed<BasemapOption | undefined>(
   () => props.basemaps.find((option) => option.id === props.basemap) ?? props.basemaps[0],
@@ -115,6 +119,12 @@ const activeBasemap = computed<BasemapOption | undefined>(
 const otherBasemaps = computed<BasemapOption[]>(() =>
   props.basemaps.filter((option) => option.id !== activeBasemap.value?.id),
 )
+
+const offsetStyle = computed(() => {
+  const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
+  const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
+  return { [vertical]: resolved, [horizontal]: resolved }
+})
 
 function initials(name: string | undefined): string {
   return (name ?? '?').trim().charAt(0).toUpperCase() || '?'
@@ -129,16 +139,6 @@ function select(id: string): void {
   isOpen.value = false
   emit('update:basemap', id)
 }
-
-useClickOutside(rootEl, () => {
-  isOpen.value = false
-})
-
-const offsetStyle = computed(() => {
-  const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
-  const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
-  return { [vertical]: resolved, [horizontal]: resolved }
-})
 </script>
 
 <style scoped>

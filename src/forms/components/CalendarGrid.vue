@@ -94,6 +94,8 @@ import { calendarWeeks, isDayDisabled } from '@/forms/utils/dates'
  * Controlado: el mes visible es el del día enfocado (`focused`), y tanto
  * moverse como elegir se emiten al padre (`GBDatePicker`, `GBDateRangePicker`).
  */
+const today = startOfDay(new Date())
+
 const props = defineProps<{
   /** Día enfocado: decide el mes que se ve. */
   focused: Date
@@ -113,6 +115,7 @@ const emit = defineEmits<{
 
 const { t, formatDate, dateFnsLocale } = useLocale()
 const titleId = useFieldId(() => undefined, 'gb-calendar')
+
 const grid = ref<HTMLTableElement | null>(null)
 /** Día bajo el ratón: previsualiza el periodo mientras falta el fin. */
 const hovered = ref<Date | null>(null)
@@ -120,7 +123,6 @@ const hovered = ref<Date | null>(null)
 const weekStartsOn = computed(() => dateFnsLocale.value?.options?.weekStartsOn ?? 1)
 const weeks = computed(() => calendarWeeks(props.focused, weekStartsOn.value))
 const title = computed(() => formatDate(props.focused, { month: 'long', year: 'numeric' }))
-const today = startOfDay(new Date())
 
 const weekdays = computed(() =>
   (weeks.value[0] ?? []).map((day) => ({
@@ -134,6 +136,8 @@ const previewEnd = computed(() => {
   if (!props.rangeStart || props.rangeEnd) return props.rangeEnd ?? null
   return hovered.value ?? props.focused
 })
+
+defineExpose({ focusActive })
 
 function inRange(day: Date): boolean {
   const start = props.rangeStart
@@ -205,8 +209,6 @@ function onKeydown(event: KeyboardEvent): void {
 function focusActive(): void {
   grid.value?.querySelector<HTMLElement>('td[tabindex="0"]')?.focus()
 }
-
-defineExpose({ focusActive })
 </script>
 
 <style scoped>

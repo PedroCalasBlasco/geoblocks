@@ -239,6 +239,16 @@ import GBFormField from './GBFormField.vue'
  * <GBSelect v-model="tipos" label="Tipos" multiple :max-chips="2" :options="tipos" />
  * ```
  */
+interface Section {
+  key: string
+  label?: string
+  options: { option: SelectOption; index: number }[]
+}
+
+// ── Teclado ─────────────────────────────────────────────────────────────
+let typeahead = ''
+let typeaheadTimer: ReturnType<typeof setTimeout> | undefined
+
 const props = withDefaults(defineProps<SelectProps>(), {
   label: undefined,
   hint: undefined,
@@ -263,11 +273,6 @@ defineSlots<{
 
 const { t } = useLocale()
 const id = useFieldId(() => props.id)
-const labelId = computed(() => `${id.value}-label`)
-const listboxId = computed(() => `${id.value}-listbox`)
-function optionId(index: number): string {
-  return `${id.value}-option-${index}`
-}
 
 const root = ref<HTMLElement | null>(null)
 const combobox = ref<HTMLElement | null>(null)
@@ -275,28 +280,17 @@ const isOpen = ref(false)
 const focused = ref(false)
 const query = ref('')
 const activeIndex = ref(-1)
+
+useClickOutside(root, close)
+
 const placement = ref<'bottom' | 'top'>('bottom')
 
-// ── Opciones ────────────────────────────────────────────────────────────
-function isGroup(item: SelectOption | SelectGroup): item is SelectGroup {
-  return 'options' in item
-}
+const labelId = computed(() => `${id.value}-label`)
+const listboxId = computed(() => `${id.value}-listbox`)
 
 const allOptions = computed(() =>
   props.options.flatMap((item) => (isGroup(item) ? item.options : [item])),
 )
-
-function matches(option: SelectOption): boolean {
-  if (!props.searchable || !query.value) return true
-  if (props.filter) return props.filter(option, query.value)
-  return normalizeText(option.label).includes(normalizeText(query.value))
-}
-
-interface Section {
-  key: string
-  label?: string
-  options: { option: SelectOption; index: number }[]
-}
 
 /**
  * Lo que se pinta: los grupos (con título) y las opciones sueltas seguidas,
@@ -334,10 +328,6 @@ const selectedValues = computed<SelectValue[]>(() => {
   return [value]
 })
 
-function isSelected(value: SelectValue): boolean {
-  return selectedValues.value.includes(value)
-}
-
 const selectedOptions = computed(() =>
   selectedValues.value.map(
     (value) =>
@@ -368,6 +358,36 @@ const selectionId = computed(() =>
 const showClear = computed(
   () => props.clearable && !props.disabled && selectedValues.value.length > 0,
 )
+
+onBeforeUnmount(() => clearTimeout(typeaheadTimer))
+
+defineExpose({
+  /** Enfoca el campo. */
+  focus: () => combobox.value?.focus(),
+  /** Abre la lista. */
+  open,
+  /** Cierra la lista. */
+  close,
+})
+
+function optionId(index: number): string {
+  return `${id.value}-option-${index}`
+}
+
+// ── Opciones ────────────────────────────────────────────────────────────
+function isGroup(item: SelectOption | SelectGroup): item is SelectGroup {
+  return 'options' in item
+}
+
+function matches(option: SelectOption): boolean {
+  if (!props.searchable || !query.value) return true
+  if (props.filter) return props.filter(option, query.value)
+  return normalizeText(option.label).includes(normalizeText(query.value))
+}
+
+function isSelected(value: SelectValue): boolean {
+  return selectedValues.value.includes(value)
+}
 
 function emitSelection(values: SelectValue[]): void {
   emit('update:modelValue', props.multiple ? values : (values[0] ?? null))
@@ -455,13 +475,6 @@ function close(): void {
   query.value = ''
   emit('close')
 }
-
-useClickOutside(root, close)
-
-// ── Teclado ─────────────────────────────────────────────────────────────
-let typeahead = ''
-let typeaheadTimer: ReturnType<typeof setTimeout> | undefined
-onBeforeUnmount(() => clearTimeout(typeaheadTimer))
 
 /** Salta a la opción que empieza por lo tecleado en el último medio segundo. */
 function jumpTo(char: string): void {
@@ -570,15 +583,6 @@ function onBoxClick(event: MouseEvent): void {
   if (isOpen.value && !props.searchable) close()
   else open()
 }
-
-defineExpose({
-  /** Enfoca el campo. */
-  focus: () => combobox.value?.focus(),
-  /** Abre la lista. */
-  open,
-  /** Cierra la lista. */
-  close,
-})
 </script>
 
 <style scoped src="../styles/control-box.css"></style>
