@@ -277,7 +277,7 @@ export function resolveSpec(
     index,
     fraction: (panel.weight ?? 1) / totalWeight,
   }))
-  const panelIndexOf = (id: string | undefined) =>
+  const panelIndexOf = (id: string | undefined): number =>
     Math.max(
       panels.findIndex((panel) => panel.id === id),
       0,
@@ -331,7 +331,7 @@ export function resolveSpec(
             ),
     }
   })
-  const axisIndexOf = (id: string | undefined) =>
+  const axisIndexOf = (id: string | undefined): number =>
     Math.max(
       yAxes.findIndex((axis) => axis.id === id),
       0,
@@ -347,7 +347,7 @@ export function resolveSpec(
   // Sobre superficies oscuras, los rellenos translúcidos se ven mucho menos:
   // se refuerza su opacidad para que bandas y barras previstas sigan leyéndose.
   const darkSurface = isDarkColor(tokens.colorSurface)
-  const fillOpacity = (opacity: number) =>
+  const fillOpacity = (opacity: number): number =>
     darkSurface && opacity < 1 ? Math.min(opacity * 1.6, 1) : opacity
   let paletteIndex = 0
   let patternIndex = 0
@@ -493,7 +493,7 @@ export function resolveSpec(
   let xMin: number | undefined
   let xMax: number | undefined
   if (xType !== 'category') {
-    const xs = function* () {
+    const xs = function* (): Generator<number, void, undefined> {
       for (const s of series) {
         for (const [x] of s.points) yield x as number
         for (const [x] of s.ranges) yield x as number
@@ -507,7 +507,7 @@ export function resolveSpec(
   const legendSeries = series.filter((s) => s.legend)
   // Con valores en la leyenda, la leyenda se muestra aunque haya una sola serie.
   const legendOption = props.legend ?? (legendSeries.length >= 2 || Boolean(props.legendValues))
-  const formatX = (x: number | string, format: Parameters<SpecLocale['formatDate']>[1]) =>
+  const formatX = (x: number | string, format: Parameters<SpecLocale['formatDate']>[1]): string =>
     xType === 'time' && typeof x === 'number'
       ? locale.formatDate(x, format)
       : xType === 'value' && typeof x === 'number'

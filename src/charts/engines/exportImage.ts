@@ -27,7 +27,7 @@ const GAP = 16
 /** Píxeles por px CSS del PNG: nítido en pantallas de alta densidad y al imprimir. */
 const SCALE = 2
 
-const escapeXml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+const escapeXml = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** Una entrada de la leyenda exportada: una serie, o el título de un grupo (`legendGroup`). */
 type LegendCell =
@@ -49,7 +49,8 @@ function legendItems(spec: ResolvedChartSpec, hidden: Set<string>): LegendCell[]
     .filter((cells) => cells.length)
 }
 
-const isLine = (series: ResolvedSeries) => series.type === 'line' || series.type === 'scatter'
+const isLine = (series: ResolvedSeries): boolean =>
+  series.type === 'line' || series.type === 'scatter'
 const DASH = { solid: [], dashed: [4, 3], dotted: [1.5, 2.5], dashdot: [5, 2.5, 1.5, 2.5] } as const
 
 type PlacedItem = LegendCell & { x: number; y: number }
@@ -106,7 +107,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-const svgDataUrl = (markup: string) =>
+const svgDataUrl = (markup: string): string =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
 
 async function composePng(

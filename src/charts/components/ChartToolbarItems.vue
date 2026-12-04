@@ -31,7 +31,7 @@ const selected = (item: ChartToolbarSelect): string[] =>
   Array.isArray(item.value) ? item.value : [item.value]
 
 /** Opciones elegibles (no deshabilitadas) de un selector. */
-const enabledValues = (item: ChartToolbarSelect) =>
+const enabledValues = (item: ChartToolbarSelect): string[] =>
   item.options.filter((option) => !option.disabled).map((option) => option.value)
 
 function selectEntries(item: ChartToolbarSelect): MenuEntry[] {
@@ -96,7 +96,7 @@ function menuEntries(item: ChartToolbarMenu): MenuEntry[] {
   )
 }
 
-const isMenuActive = (item: ChartToolbarMenu) => item.items.some((entry) => entry.pressed)
+const isMenuActive = (item: ChartToolbarMenu): boolean => item.items.some((entry) => entry.pressed)
 
 function formatValue(value: number | null, unit?: string): string {
   return unit ? formatUnit(value, unit) : formatNumber(value)

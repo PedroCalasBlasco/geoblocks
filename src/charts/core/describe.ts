@@ -24,7 +24,7 @@ function list(items: string[], intlLocale: string): string {
   return new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(items)
 }
 
-const unique = <T>(items: T[]) => [...new Set(items)]
+const unique = <T>(items: T[]): T[] => [...new Set(items)]
 
 /**
  * Nombre accesible: "Gráfica de líneas y barras: Caudal, Precipitación".

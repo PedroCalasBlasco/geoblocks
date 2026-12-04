@@ -15,7 +15,13 @@ export function usePopover(
   panel: Ref<HTMLElement | null>,
   returnFocus: () => HTMLElement | null | undefined,
   { height = 380, onClose }: { height?: number; onClose?: () => void } = {},
-) {
+): {
+  isOpen: Ref<boolean>
+  placement: Ref<'bottom' | 'top'>
+  open: () => void
+  close: (restoreFocus?: boolean) => void
+  onKeydown: (event: KeyboardEvent) => void
+} {
   const isOpen = ref(false)
   const placement = ref<'bottom' | 'top'>('bottom')
 

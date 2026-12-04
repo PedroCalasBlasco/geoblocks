@@ -25,7 +25,7 @@ import {
   TREE_SLOT_DOC,
 } from './typeDocs'
 import { DEMO_TREE, layersPanelExample } from './utils/treeListExample'
-import type { PropField } from './propTypes'
+import type { EventDoc, PropField } from './propTypes'
 import type { RegistryEntry } from './registry'
 import {
   DEMO_CUSTOM_PRESET,
@@ -82,7 +82,7 @@ function fieldFields(label: string): PropField[] {
   ]
 }
 
-const MODEL_EVENT = (payload: string, description = 'Nuevo valor (para v-model).') => ({
+const MODEL_EVENT = (payload: string, description = 'Nuevo valor (para v-model).'): EventDoc => ({
   name: 'update:modelValue',
   payload,
   description,

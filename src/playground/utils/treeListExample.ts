@@ -1,5 +1,5 @@
 import type { TreeNode } from '@/forms/types/TreeListProps'
-import type { GeoJsonFeatureCollection, LayerConfig } from '@/map/types/layers'
+import type { GeoJsonFeatureCollection, GeoJsonGeometry, LayerConfig } from '@/map/types/layers'
 import type { CodeExample } from '../registry'
 
 /*
@@ -60,7 +60,7 @@ export const DEMO_TREE: TreeNode[] = [
 ]
 
 /** Zona rectangular [oeste, sur, este, norte] como polígono. */
-function box(west: number, south: number, east: number, north: number) {
+function box(west: number, south: number, east: number, north: number): GeoJsonGeometry {
   return {
     type: 'Polygon',
     coordinates: [
@@ -76,7 +76,7 @@ function box(west: number, south: number, east: number, north: number) {
 }
 
 /** Marca de estación: un polígono pequeño (rombo, cuadrado...) alrededor del punto. */
-function mark([lon, lat]: [number, number], sides: number, radius = 0.07) {
+function mark([lon, lat]: [number, number], sides: number, radius = 0.07): GeoJsonGeometry {
   const ring = Array.from({ length: sides + 1 }, (_, i) => {
     const angle = (i / sides) * 2 * Math.PI + Math.PI / 4
     return [lon + radius * Math.cos(angle), lat + radius * 0.78 * Math.sin(angle)]
@@ -98,7 +98,7 @@ function collection(geometries: object[], name: string): GeoJsonFeatureCollectio
 /** Puntos pseudoaleatorios (siempre los mismos) dentro de la cuenca del Tajo. */
 function points(count: number, seed: number): [number, number][] {
   let state = seed
-  const next = () => (state = (state * 9301 + 49297) % 233280) / 233280
+  const next = (): number => (state = (state * 9301 + 49297) % 233280) / 233280
   return Array.from({ length: count }, () => [-6.6 + next() * 5, 39.2 + next() * 1.8])
 }
 

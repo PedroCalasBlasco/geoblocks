@@ -44,15 +44,27 @@ const TYPES = [
   { value: 'piezometro', label: 'Piezómetro' },
 ]
 
-function initial() {
+interface FilterState {
+  search: string
+  period: DateRange | null
+  basin: SelectValue | null
+  types: SelectValue[]
+  stations: SelectValue[]
+  threshold: number | null
+  source: SelectValue | null
+  onlyAlerts: boolean
+  autoRefresh: boolean
+}
+
+function initial(): FilterState {
   return {
     search: '',
-    period: null as DateRange | null,
-    basin: null as SelectValue | null,
-    types: ['aforo'] as SelectValue[],
-    stations: [] as SelectValue[],
-    threshold: 150 as number | null,
-    source: 'observado' as SelectValue | null,
+    period: null,
+    basin: null,
+    types: ['aforo'],
+    stations: [],
+    threshold: 150,
+    source: 'observado',
     onlyAlerts: false,
     autoRefresh: true,
   }

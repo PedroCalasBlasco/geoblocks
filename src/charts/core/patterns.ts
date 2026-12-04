@@ -58,7 +58,7 @@ export function drawPattern(
   ctx.fillStyle = colors.stroke
   ctx.lineWidth = 1.5
   ctx.lineCap = 'square'
-  const line = (x1: number, y1: number, x2: number, y2: number) => {
+  const line = (x1: number, y1: number, x2: number, y2: number): void => {
     ctx.beginPath()
     ctx.moveTo(x1, y1)
     ctx.lineTo(x2, y2)

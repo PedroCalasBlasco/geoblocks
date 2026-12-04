@@ -70,9 +70,12 @@ function fill(series: ResolvedSeries): string | CanvasPattern | ReturnType<typeo
 
 function datasetsFor(series: ResolvedSeries): Dataset[] {
   const common = { gbId: series.id, label: series.name, yAxisID: series.yAxis }
-  const toXY = (points: [number | string, number | null][]) => points.map(([x, y]) => ({ x, y }))
+  const toXY = (
+    points: [number | string, number | null][],
+  ): { x: string | number; y: number | null }[] => points.map(([x, y]) => ({ x, y }))
   if (series.type === 'range') {
-    const valid = (low: number | null, high: number | null) => low !== null && high !== null
+    const valid = (low: number | null, high: number | null): boolean =>
+      low !== null && high !== null
     return [
       {
         ...common,
@@ -155,7 +158,7 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
 
   return spec.panels.map((panel) => {
     const axes = spec.yAxes.filter((axis) => axis.panelIndex === panel.index)
-    const sideCount = (side: 'left' | 'right') =>
+    const sideCount = (side: 'left' | 'right'): number =>
       axes.filter((axis) => axis.position === side).length
     const scales: Record<string, unknown> = {
       x: {
@@ -391,7 +394,7 @@ export const chartjsEngine: ChartEngine = {
       },
     }
 
-    const xValueAt = (chart: ChartInstance, pixelX: number) => {
+    const xValueAt = (chart: ChartInstance, pixelX: number): string | number | null => {
       const value = chart.scales.x!.getValueForPixel(pixelX)
       if (spec.xAxis.type === 'category') {
         const labels = (chart.data.labels ?? []) as string[]
@@ -414,7 +417,7 @@ export const chartjsEngine: ChartEngine = {
 
     let setLegendValues: (x: number | string | null) => void = () => {}
     /** ¿Hay que seguir el cursor? (tooltip o valores en la leyenda). */
-    const tracksHover = () => Boolean(spec.tooltip || (spec.legend && spec.legend.values))
+    const tracksHover = (): boolean => Boolean(spec.tooltip || (spec.legend && spec.legend.values))
 
     function drawLegend(): void {
       setLegendValues = renderLegend(element, frame.legend, spec, hidden, (name) => {
@@ -512,7 +515,7 @@ export const chartjsEngine: ChartEngine = {
         }
         const zoom = options.plugins.zoom as Record<string, Record<string, unknown>>
         if (spec.zoom) {
-          const sync = ({ chart }: { chart: ChartInstance }) => {
+          const sync = ({ chart }: { chart: ChartInstance }): void => {
             const { min, max } = chart.scales.x!
             charts
               .filter((other) => other !== chart)

@@ -40,7 +40,7 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(
   return formatter
 }
 
-const numberFormat = (locale: string, options: Intl.NumberFormatOptions) =>
+const numberFormat = (locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat =>
   cached('number', locale, options, () => new Intl.NumberFormat(locale, options))
 
 export interface FormatNumberOptions extends Intl.NumberFormatOptions {

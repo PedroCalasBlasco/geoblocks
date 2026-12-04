@@ -1,5 +1,5 @@
 import { readonly, ref, unref } from 'vue'
-import type { Ref } from 'vue'
+import type { DeepReadonly, Ref } from 'vue'
 import type * as L from 'leaflet'
 import type { MapLibreMap } from 'maplibre-gl'
 import { getLayerRegistry, toErrorInstance } from '@/map/layers'
@@ -38,6 +38,32 @@ type LayerManagerListener<E extends LayerManagerEventName> = (
 type AnyLayerManagerListener = (payload: unknown) => void
 type BooleanCapabilityKey = Exclude<keyof LayerCapabilities, 'timeRange'>
 
+/** Lo que devuelve {@link useLayerManager}. El estado se expone en solo lectura. */
+export interface LayerManager {
+  /** Capas cargadas, por id. */
+  layers: DeepReadonly<Ref<Map<string, LayerConfig>>>
+  /** Ids de las capas que están cargando. */
+  loadingLayers: DeepReadonly<Ref<Set<string>>>
+  /** Último error de carga de cada capa, por id. */
+  errors: DeepReadonly<Ref<Map<string, Error>>>
+  /** Carga una capa: detecta sus capacidades, la renderiza y aplica su visibilidad inicial. */
+  loadLayer: (layerConfig: LayerConfig) => Promise<void>
+  /** Quita una capa del mapa. */
+  unloadLayer: (layerId: string) => void
+  /** Quita todas las capas. */
+  unloadAll: () => void
+  /** Olvida el estado sin tocar el mapa (p. ej. cuando el mapa ya se ha destruido). */
+  reset: () => void
+  /** Alterna la visibilidad de una capa cargada. */
+  toggleLayerVisibility: (layerId: string) => void
+  /** Capas cargadas que tienen una capacidad. */
+  getLayersWithCapability: (capability: BooleanCapabilityKey) => LayerConfig[]
+  /** Se suscribe a un evento; devuelve la función para darse de baja. */
+  on: <E extends LayerManagerEventName>(event: E, callback: LayerManagerListener<E>) => () => void
+  /** Da de baja un listener. */
+  off: <E extends LayerManagerEventName>(event: E, callback: LayerManagerListener<E>) => void
+}
+
 /**
  * Gestiona el ciclo de vida de capas dinámicas (GeoJSON, TopoJSON, KML, WMS,
  * WFS, Tiles, WMTS, COG, MVT) sobre un mapa de `GBMap`: carga, descarga, visibilidad y
@@ -67,7 +93,7 @@ type BooleanCapabilityKey = Exclude<keyof LayerCapabilities, 'timeRange'>
 export function useLayerManager(
   mapInstance: Ref<L.Map | MapLibreMap | null>,
   mapLibrary: MapLibraryOption | Ref<MapLibraryOption>,
-) {
+): LayerManager {
   const layers = ref(new Map<string, LayerConfig>())
   const loadingLayers = ref(new Set<string>())
   const errors = ref(new Map<string, Error>())

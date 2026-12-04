@@ -61,7 +61,7 @@ const { t } = useLocale()
 const id = useFieldId(() => props.id)
 const labelId = computed(() => `${id.value}-label`)
 const listboxId = computed(() => `${id.value}-listbox`)
-const optionId = (index: number) => `${id.value}-option-${index}`
+const optionId = (index: number): string => `${id.value}-option-${index}`
 
 const root = ref<HTMLElement | null>(null)
 const combobox = ref<HTMLElement | null>(null)
@@ -126,7 +126,7 @@ const selectedValues = computed<SelectValue[]>(() => {
   return [value]
 })
 
-const isSelected = (value: SelectValue) => selectedValues.value.includes(value)
+const isSelected = (value: SelectValue): boolean => selectedValues.value.includes(value)
 
 const selectedOptions = computed(() =>
   selectedValues.value.map(

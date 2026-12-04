@@ -17,8 +17,8 @@ export const EXAMPLE_NOW = (() => {
   return now
 })()
 
-const at = (offsetHours: number) => new Date(EXAMPLE_NOW.getTime() + offsetHours * HOUR)
-const range = (from: number, to: number) =>
+const at = (offsetHours: number): Date => new Date(EXAMPLE_NOW.getTime() + offsetHours * HOUR)
+const range = (from: number, to: number): number[] =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
 /** Pulso de crecida: subida rápida y recesión lenta, centrado en `peakAt` (horas). */
@@ -37,7 +37,7 @@ function rain(hour: number, center: number, intensity: number): number {
   return Math.round(Math.max(value, 0) * 10) / 10
 }
 
-const round = (value: number) => Math.round(value * 10) / 10
+const round = (value: number): number => Math.round(value * 10) / 10
 const series = (hours: number[], value: (hour: number) => number): HydroPoint[] =>
   hours.map((hour) => [at(hour), round(value(hour))])
 
@@ -45,10 +45,11 @@ const PAST = range(-48, 0)
 const FUTURE = range(0, 72)
 
 /** Caudal (m³/s): un pico observado hace 20 h y otro previsto dentro de 26 h. */
-const observedFlow = (hour: number) => flood(hour, -20, 96, 28) + flood(hour, 26, 140, 0) * 0.35
-const medianFlow = (hour: number) => flood(hour, -20, 96, 28) + flood(hour, 26, 140, 0)
+const observedFlow = (hour: number): number =>
+  flood(hour, -20, 96, 28) + flood(hour, 26, 140, 0) * 0.35
+const medianFlow = (hour: number): number => flood(hour, -20, 96, 28) + flood(hour, 26, 140, 0)
 /** Dispersión del conjunto: crece con el horizonte de previsión. */
-const spread = (hour: number, factor: number) => 1 + (factor * hour) / 72
+const spread = (hour: number, factor: number): number => 1 + (factor * hour) / 72
 
 /** Caudal observado (puntos), para las demos que no usan el hidrograma. */
 export const exampleFlowPoints = series(PAST, observedFlow)
@@ -109,14 +110,18 @@ export const exampleChartAnnotations: ChartAnnotations = {
 // ── Embalse: entrada, salida, volumen y nivel ──
 
 /** Entrada al embalse (m³/s): la avenida de aguas arriba, algo mayor y adelantada al caudal del ejemplo. */
-const inflowAt = (hour: number) => flood(hour, -24, 118, 32) + flood(hour, 20, 150, 0) * 0.3
-const inflowMedian = (hour: number) => flood(hour, -24, 118, 32) + flood(hour, 20, 150, 0)
+const inflowAt = (hour: number): number => flood(hour, -24, 118, 32) + flood(hour, 20, 150, 0) * 0.3
+const inflowMedian = (hour: number): number => flood(hour, -24, 118, 32) + flood(hour, 20, 150, 0)
 
 /** Desembalse (m³/s): 25 de base; se abren compuertas hace 10 h y se sube a 60 en la punta prevista. */
-const outflowAt = (hour: number) => (hour < -10 ? 25 : hour < 12 ? 45 : 60)
+const outflowAt = (hour: number): number => (hour < -10 ? 25 : hour < 12 ? 45 : 60)
 
 /** Volumen (hm³) acumulando entrada menos salida hora a hora desde `start`. */
-function volumeSeries(hours: number[], inflow: (hour: number) => number, start: number) {
+function volumeSeries(
+  hours: number[],
+  inflow: (hour: number) => number,
+  start: number,
+): HydroPoint[] {
   let volume = start
   return hours.map((hour): HydroPoint => {
     volume += ((inflow(hour) - outflowAt(hour)) * 3600) / 1e6
@@ -125,11 +130,12 @@ function volumeSeries(hours: number[], inflow: (hour: number) => number, start: 
 }
 
 /** Curva cota-volumen local: unos 4 cm por hm³ alrededor de 649 msnm. */
-const levelOf = (volume: number) => Math.round((649 + (volume - 812) * 0.04) * 100) / 100
+const levelOf = (volume: number): number => Math.round((649 + (volume - 812) * 0.04) * 100) / 100
 
 const observedVolume = volumeSeries(PAST, inflowAt, 812)
 const lastVolume = observedVolume.at(-1)![1]!
-const volumeAt = (factor = 1) => volumeSeries(FUTURE, (h) => inflowMedian(h) * factor, lastVolume)
+const volumeAt = (factor = 1): HydroPoint[] =>
+  volumeSeries(FUTURE, (h) => inflowMedian(h) * factor, lastVolume)
 const toLevel = (points: HydroPoint[]): HydroPoint[] =>
   points.map(([date, volume]) => [date, volume === null ? null : levelOf(volume)])
 

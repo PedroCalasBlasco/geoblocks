@@ -26,7 +26,7 @@ function nearestIndex(
   if (typeof x === 'string' || typeof points[0]![0] === 'string') {
     return points.findIndex(([px]) => px === x)
   }
-  const at = (index: number) => points[index]![0] as number
+  const at = (index: number): number => points[index]![0] as number
   let low = 0
   let high = points.length - 1
   while (low < high) {

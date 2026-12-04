@@ -1,4 +1,4 @@
-import type { HydroThreshold } from '@/charts/types/HydrographProps'
+import type { HydroForecast, HydroThreshold } from '@/charts/types/HydrographProps'
 import type { AlertThresholds, MeasureSeries, TimePoint } from '@/detail/types/hydro'
 import type { DetailTag } from '@/detail/types/DetailHeaderProps'
 import { exampleDischarge, exampleFlowPoints, exampleThresholds } from './chartExamples'
@@ -17,7 +17,8 @@ export function toAlertThresholds(thresholds: HydroThreshold[]): AlertThresholds
 
 export const DEMO_THRESHOLDS = toAlertThresholds(exampleThresholds)
 
-const forecast = (id: string) => exampleDischarge.forecasts!.find((f) => f.id === id)!
+const forecast = (id: string): HydroForecast =>
+  exampleDischarge.forecasts!.find((f) => f.id === id)!
 
 export const DEMO_OBSERVED: MeasureSeries = {
   id: 'observado',

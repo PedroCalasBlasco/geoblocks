@@ -35,7 +35,8 @@ const pointCount = Number(params.get('points') ?? 100_000)
 /** Paseo aleatorio reproducible (mismos datos en cada ejecución y motor). */
 function makeSeries(seed: number): ChartSeries[] {
   let state = seed
-  const random = () => (state = (state * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648
+  const random = (): number =>
+    (state = (state * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648
   const start = Date.UTC(2026, 8, 1)
   return Array.from({ length: seriesCount }, (_, s) => {
     let value = 50 + s * 20
@@ -52,7 +53,7 @@ function makeSeries(seed: number): ChartSeries[] {
 }
 
 /** Espera a que el navegador pinte (dos frames: el cambio y su pintado). */
-const painted = () =>
+const painted = (): Promise<void> =>
   new Promise<void>((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
   )
@@ -61,7 +62,7 @@ async function measure<T>(
   timings: PerfResult['timings'],
   name: string,
   action: () => T | Promise<T>,
-) {
+): Promise<T | undefined> {
   const start = performance.now()
   timings[name] = 'en curso'
   try {
@@ -75,7 +76,7 @@ async function measure<T>(
 }
 
 /** Memoria JS en uso, tras recoger la basura si el navegador lo permite (Chromium con `--js-flags=--expose-gc`). */
-const heapMB = () => {
+const heapMB = (): number | undefined => {
   ;(window as unknown as { gc?: () => void }).gc?.()
   const memory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory
   return memory ? Math.round(memory.usedJSHeapSize / 1_048_576) : undefined

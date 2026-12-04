@@ -180,7 +180,7 @@ const SEARCH_INDEX: SearchSuggestion[] = [
  * con una latencia simulada que respeta la cancelación (como haría `fetch`).
  */
 export function demoFetchSuggestions(latency: number, fail: boolean) {
-  const normalize = (text: string) =>
+  const normalize = (text: string): string =>
     text
       .normalize('NFD')
       .replace(/\p{Diacritic}/gu, '')

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useMeasureFormat } from '@/detail/composables/useMeasureFormat'
 import type { ValueMatrixEmits, ValueMatrixProps } from '@/detail/types/HydroCardsProps'
+import type { AlertLevel } from '@/core/types/theme'
 import type { AggregateKind } from '@/detail/types/hydro'
 import {
   EXCEEDED_LEVELS,
@@ -76,7 +77,10 @@ const aggregateOptions = computed(() =>
   })),
 )
 
-function cell(row: (typeof rows.value)[number], start: number) {
+function cell(
+  row: (typeof rows.value)[number],
+  start: number,
+): { text: string; level: AlertLevel } | null {
   const aggregate = row.cells.get(start)
   if (!aggregate) return null
   const value = aggregate[props.aggregate]

@@ -222,7 +222,7 @@ function buildDemoTimeline(hours = 12): Date[] {
 function buildDemoAlerts(): DayIntervalAlert[] {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const at = (dayOffset: number, hour: number) =>
+  const at = (dayOffset: number, hour: number): Date =>
     new Date(today.getTime() + dayOffset * 86_400_000 + hour * 3_600_000)
 
   return [
@@ -518,7 +518,7 @@ const PRECIPITATION_SCHEMA: PropField[] = [
 const chartBindings = (
   values: Record<string, unknown>,
   log: (name: string, payload?: unknown) => void,
-) =>
+): LiveBindings =>
   ({
     onPointClick: (event: unknown) => log('point-click', event),
     onXClick: (event: unknown) => log('x-click', event),
@@ -632,7 +632,7 @@ function parseCenter(value: unknown): [number, number] {
   const [lat, lng] = String(value)
     .split(',')
     .map((part) => Number(part.trim()))
-  const valid = (n: number | undefined, limit: number) =>
+  const valid = (n: number | undefined, limit: number): boolean =>
     n !== undefined && Number.isFinite(n) && Math.abs(n) <= limit
   return valid(lat, 90) && valid(lng, 180) ? [lat!, lng!] : DEFAULT_CENTER
 }

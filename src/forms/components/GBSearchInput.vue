@@ -65,7 +65,7 @@ const emit = defineEmits<SearchInputEmits>()
 const { t } = useLocale()
 const id = useFieldId(() => props.id)
 const listboxId = computed(() => `${id.value}-listbox`)
-const optionId = (index: number) => `${id.value}-option-${index}`
+const optionId = (index: number): string => `${id.value}-option-${index}`
 
 const root = ref<HTMLElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)

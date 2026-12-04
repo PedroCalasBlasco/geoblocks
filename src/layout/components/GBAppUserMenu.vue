@@ -69,7 +69,7 @@ const initials = computed(() => {
 
 const entries = computed<MenuEntry[]>(() => {
   const result: MenuEntry[] = []
-  const separator = (id: string) => {
+  const separator = (id: string): void => {
     if (result.length) result.push({ type: 'separator', id })
   }
   if (props.showTheme) {

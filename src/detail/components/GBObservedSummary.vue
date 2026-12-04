@@ -55,7 +55,7 @@ const rows = computed(() => {
   if (!item?.summary.last || !item.summary.max) return []
   const { series, summary } = item
   const thresholds = series.thresholds ?? props.thresholds
-  const point = (key: 'last' | 'max') => summary[key]!
+  const point = (key: 'last' | 'max'): [date: Date, value: number] => summary[key]!
   return [
     {
       key: 'last',

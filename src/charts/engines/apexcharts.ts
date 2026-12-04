@@ -63,7 +63,7 @@ export function toApexOptions(
       s.pattern ? patternDataUrl(s.pattern.kind, s.pattern, 2) : null,
     )
     const axes = spec.yAxes.filter((axis) => axis.panelIndex === panel.index)
-    const sideCount = (side: 'left' | 'right') =>
+    const sideCount = (side: 'left' | 'right'): number =>
       axes.filter((axis) => axis.position === side).length
     const hasRange = panelSeries.some((s) => s.type === 'range')
 
@@ -167,7 +167,7 @@ export function toApexOptions(
       }
     })
     /** Índice en `yaxis` del eje `axisId` (la entrada de su primera serie). */
-    const axisIndexInPanel = (axisId: string) => firstSeriesOfAxis.get(axisId) ?? 0
+    const axisIndexInPanel = (axisId: string): number => firstSeriesOfAxis.get(axisId) ?? 0
 
     const xAnnotations = spec.annotations.x.map((a) => ({
       x: a.kind === 'range' ? a.from : a.value,
@@ -367,11 +367,15 @@ export function toApexOptions(
 
 /** Nombres de meses y días del idioma activo, en el formato de locale de Apex. */
 function apexLocale(intl: string): Options {
-  const names = (count: number, date: (i: number) => Date, options: Intl.DateTimeFormatOptions) =>
+  const names = (
+    count: number,
+    date: (i: number) => Date,
+    options: Intl.DateTimeFormatOptions,
+  ): string[] =>
     Array.from({ length: count }, (_, i) => new Intl.DateTimeFormat(intl, options).format(date(i)))
-  const month = (i: number) => new Date(2026, i, 1)
+  const month = (i: number): Date => new Date(2026, i, 1)
   // 4/1/2026 fue domingo: Apex empieza la semana en domingo.
-  const day = (i: number) => new Date(2026, 0, 4 + i)
+  const day = (i: number): Date => new Date(2026, 0, 4 + i)
   return {
     name: 'gb',
     options: {

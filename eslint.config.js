@@ -77,6 +77,23 @@ export default [
     },
   },
   {
+    // Normas de TypeScript del código (no de los tests ni de sus datos: ahí `querySelector()!` y
+    // los helpers sin tipo de retorno son idiomáticos, y un fallo ya lo señala el propio test).
+    files: ['src/**/*.{ts,vue}'],
+    ignores: ['**/*.spec.ts', '**/*.fixtures.ts'],
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': [
+        'error',
+        {
+          // Los callbacks en línea (`map`, `computed`, `watch`...) infieren su tipo del contexto.
+          allowExpressions: true,
+          allowTypedFunctionExpressions: true,
+          allowHigherOrderFunctions: true,
+        },
+      ],
+    },
+  },
+  {
     // Los tests montan componentes auxiliares junto al que prueban.
     files: ['**/*.spec.ts'],
     rules: { 'vue/one-component-per-file': 'off' },

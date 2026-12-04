@@ -96,7 +96,7 @@ export function pickScaleLabels(labels: string[], trackPx: number): number[] {
     const center = (trackPx * index) / last
     return [center - width / 2, center + width / 2]
   }
-  const fits = (indices: number[]) =>
+  const fits = (indices: number[]): boolean =>
     indices.every((index, i) => {
       if (i === 0) return true
       return span(indices[i - 1]!)[1] + LABEL_GAP_PX <= span(index)[0]
