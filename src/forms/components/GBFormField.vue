@@ -89,49 +89,49 @@ const slotProps = computed<FormFieldSlotProps>(() => ({
   border: none;
   font-family: var(--gb-font-family, system-ui, sans-serif);
   color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
-}
 
-.gb-form-field--dark {
-  color-scheme: dark;
-}
+  &--dark {
+    color-scheme: dark;
+  }
 
-.gb-form-field--light {
-  color-scheme: light;
-}
+  &--light {
+    color-scheme: light;
+  }
 
-.gb-form-field__label {
-  margin-bottom: var(--gb-space-1, 4px);
-  padding: 0;
-  font-size: var(--gb-font-size-sm, 0.875rem);
-  font-weight: var(--gb-font-weight-medium, 500);
-  line-height: var(--gb-line-height-tight, 1.25);
-}
+  &__label {
+    margin-bottom: var(--gb-space-1, 4px);
+    padding: 0;
+    font-size: var(--gb-font-size-sm, 0.875rem);
+    font-weight: var(--gb-font-weight-medium, 500);
+    line-height: var(--gb-line-height-tight, 1.25);
+  }
 
-.gb-form-field--lg .gb-form-field__label {
-  font-size: var(--gb-font-size-md, 1rem);
-}
+  &--lg .gb-form-field__label {
+    font-size: var(--gb-font-size-md, 1rem);
+  }
 
-.gb-form-field--sm .gb-form-field__label {
-  font-size: var(--gb-font-size-xs, 0.75rem);
-}
+  &--sm .gb-form-field__label {
+    font-size: var(--gb-font-size-xs, 0.75rem);
+  }
 
-/* Oculta a la vista, pero no a los lectores de pantalla. */
-.gb-form-field__label--hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+  /* Oculta a la vista, pero no a los lectores de pantalla. */
+  &__label--hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
-.gb-form-field__required {
-  margin-left: 2px;
-  color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
-}
+  &__required {
+    margin-left: 2px;
+    color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
+  }
 
-.gb-form-field--disabled .gb-form-field__label {
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  &--disabled .gb-form-field__label {
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  }
 }
 </style>

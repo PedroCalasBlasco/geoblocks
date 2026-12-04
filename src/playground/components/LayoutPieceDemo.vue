@@ -105,44 +105,44 @@ const attrs = useAttrs() as any
   border-radius: var(--gb-radius-sm, 4px);
   background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
   color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
-}
 
-.demo-piece--tall {
-  height: 420px;
-  background: transparent;
-}
+  &--tall {
+    height: 420px;
+    background: transparent;
+  }
 
-.demo-piece--row {
-  display: flex;
-}
+  &--row {
+    display: flex;
+  }
 
-.demo-piece--panel {
-  max-width: 320px;
-  height: auto;
-}
+  &--panel {
+    max-width: 320px;
+    height: auto;
+  }
 
-/* Proporción de un móvil, para los paneles que solo se usan ahí. */
-.demo-piece--phone {
-  max-width: 375px;
-  height: 560px;
-}
+  /* Proporción de un móvil, para los paneles que solo se usan ahí. */
+  &--phone {
+    max-width: 375px;
+    height: 560px;
+  }
 
-.demo-piece__main {
-  flex: 1;
-  margin: 0;
-  padding: var(--gb-space-4, 16px);
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-}
+  &__main {
+    flex: 1;
+    margin: 0;
+    padding: var(--gb-space-4, 16px);
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  }
 
-.demo-piece__text {
-  margin: 0;
-  padding: var(--gb-space-4, 16px);
-}
+  &__text {
+    margin: 0;
+    padding: var(--gb-space-4, 16px);
+  }
 
-.demo-piece__slot {
-  padding: 2px 8px;
-  border: 1px dashed currentColor;
-  border-radius: var(--gb-radius-sm, 4px);
-  opacity: 0.8;
+  &__slot {
+    padding: 2px 8px;
+    border: 1px dashed currentColor;
+    border-radius: var(--gb-radius-sm, 4px);
+    opacity: 0.8;
+  }
 }
 </style>

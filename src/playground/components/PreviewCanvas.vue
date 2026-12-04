@@ -67,63 +67,63 @@ function applyPreset(preset: string): void {
 .pg-canvas {
   display: grid;
   gap: 8px;
-}
 
-.pg-canvas__toolbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
 
-.pg-canvas__preset {
-  border: 1px solid var(--pg-border);
-  background: none;
-  color: var(--pg-text);
-  border-radius: 6px;
-  padding: 3px 10px;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
+  &__preset {
+    border: 1px solid var(--pg-border);
+    background: none;
+    color: var(--pg-text);
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    cursor: pointer;
 
-.pg-canvas__preset--active {
-  background-color: var(--pg-primary);
-  border-color: var(--pg-primary);
-  color: var(--pg-primary-contrast);
-}
+    &--active {
+      background-color: var(--pg-primary);
+      border-color: var(--pg-primary);
+      color: var(--pg-primary-contrast);
+    }
+  }
 
-.pg-canvas__width {
-  margin-left: auto;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--pg-text-muted);
-}
+  &__width {
+    margin-left: auto;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--pg-text-muted);
+  }
 
-.pg-canvas__viewport {
-  overflow-x: auto;
-  padding: 12px;
-  border-radius: 8px;
-  background: var(--pg-surface-muted);
-}
+  &__viewport {
+    overflow-x: auto;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--pg-surface-muted);
+  }
 
-.pg-canvas__frame {
-  box-sizing: border-box;
-  min-width: 280px;
-  min-height: 240px;
-  padding: 16px;
-  /* El lienzo usa la superficie de los tokens: refleja el tema elegido. */
-  background: var(--gb-color-surface, #ffffff);
-  color: var(--gb-color-text, #0f172a);
-  border: 1px dashed var(--pg-border);
-  border-radius: 6px;
-  /* `resize` necesita un overflow distinto de visible. */
-  overflow: auto;
-  resize: horizontal;
-}
+  &__frame {
+    box-sizing: border-box;
+    min-width: 280px;
+    min-height: 240px;
+    padding: 16px;
+    /* El lienzo usa la superficie de los tokens: refleja el tema elegido. */
+    background: var(--gb-color-surface, #ffffff);
+    color: var(--gb-color-text, #0f172a);
+    border: 1px dashed var(--pg-border);
+    border-radius: 6px;
+    /* `resize` necesita un overflow distinto de visible. */
+    overflow: auto;
+    resize: horizontal;
+  }
 
-.pg-canvas__hint {
-  margin: 0;
-  font-size: 0.7rem;
-  color: var(--pg-text-muted);
+  &__hint {
+    margin: 0;
+    font-size: 0.7rem;
+    color: var(--pg-text-muted);
+  }
 }
 </style>

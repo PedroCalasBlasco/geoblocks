@@ -122,19 +122,19 @@ function select(level: ExceededLevel | null): void {
   overflow-y: auto;
   border-radius: var(--gb-radius-sm, 4px);
   background-color: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
-}
 
-.demo-station__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gb-space-3, 12px);
-  padding: var(--gb-space-3, 12px);
-}
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gb-space-3, 12px);
+    padding: var(--gb-space-3, 12px);
+  }
 
-.demo-station__row {
-  display: grid;
-  align-items: start;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--gb-space-3, 12px);
+  &__row {
+    display: grid;
+    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--gb-space-3, 12px);
+  }
 }
 </style>

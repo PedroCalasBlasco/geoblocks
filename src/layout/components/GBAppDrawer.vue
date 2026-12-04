@@ -52,54 +52,55 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
   width: 0;
   overflow: hidden;
   transition: width var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
-}
 
-.gb-app-drawer--open {
-  width: var(--gb-app-drawer-width);
-}
+  &--open {
+    width: var(--gb-app-drawer-width);
+  }
 
-/* El contenido mide siempre lo mismo y se descubre al ensancharse el marco. */
-.gb-app-drawer__panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: var(--gb-app-drawer-width);
-  overflow-y: auto;
-  background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
-  color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
-}
+  /* El contenido mide siempre lo mismo y se descubre al ensancharse el marco. */
+  &__panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--gb-app-drawer-width);
+    overflow-y: auto;
+    background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
+    color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
+  }
 
-/*
- * Encima del contenido: el marco no ocupa sitio (ancho 0) y el panel sale de
- * él hacia la derecha. Se desliza igual que al empujar: se desplaza y a la vez
- * se recorta por el borde del marco, así no asoma por debajo de la barra de
- * iconos. El recorte deja ver la sombra a la derecha.
- */
-.gb-app-drawer--overlay {
-  z-index: 1;
-  overflow: visible;
-  transition: none;
-}
+  /*
+   * Encima del contenido: el marco no ocupa sitio (ancho 0) y el panel sale de
+   * él hacia la derecha. Se desliza igual que al empujar: se desplaza y a la vez
+   * se recorta por el borde del marco, así no asoma por debajo de la barra de
+   * iconos. El recorte deja ver la sombra a la derecha.
+   */
 
-.gb-app-drawer--overlay.gb-app-drawer--open {
-  width: 0;
-}
+  &--overlay {
+    z-index: 1;
+    overflow: visible;
+    transition: none;
 
-.gb-app-drawer--overlay .gb-app-drawer__panel {
-  right: auto;
-  left: 0;
-  box-shadow: var(--gb-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
-  transform: translateX(-100%);
-  clip-path: inset(0 0 0 100%);
-  transition:
-    transform var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1)),
-    clip-path var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
-}
+    &.gb-app-drawer--open {
+      width: 0;
+    }
 
-.gb-app-drawer--overlay.gb-app-drawer--open .gb-app-drawer__panel {
-  transform: none;
-  clip-path: inset(0 -40px 0 0);
+    & .gb-app-drawer__panel {
+      right: auto;
+      left: 0;
+      box-shadow: var(--gb-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
+      transform: translateX(-100%);
+      clip-path: inset(0 0 0 100%);
+      transition:
+        transform var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1)),
+        clip-path var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
+    }
+
+    &.gb-app-drawer--open .gb-app-drawer__panel {
+      transform: none;
+      clip-path: inset(0 -40px 0 0);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -59,28 +59,28 @@ defineSlots<{
   background: var(--gb-app-chrome, #1d283a);
   color: var(--gb-app-chrome-text, #ffffff);
   min-width: 0;
-}
 
-.gb-app-top-bar--bottom {
-  /* En móvil, encima de la barra del sistema (iPhone con "home indicator"). */
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  box-sizing: content-box;
-}
+  &--bottom {
+    /* En móvil, encima de la barra del sistema (iPhone con "home indicator"). */
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: content-box;
+  }
 
-.gb-app-top-bar__brand,
-.gb-app-top-bar__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--gb-space-3, 12px);
-  flex: none;
-}
+  &__brand,
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--gb-space-3, 12px);
+    flex: none;
+  }
 
-.gb-app-top-bar__search {
-  flex: 0 1 480px;
-  min-width: 0;
-}
+  &__search {
+    flex: 0 1 480px;
+    min-width: 0;
+  }
 
-.gb-app-top-bar__spacer {
-  flex: 1 1 0;
+  &__spacer {
+    flex: 1 1 0;
+  }
 }
 </style>

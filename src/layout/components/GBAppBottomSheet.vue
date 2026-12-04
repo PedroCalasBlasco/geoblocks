@@ -93,49 +93,49 @@ function setExpanded(value: boolean): void {
     transform var(--gb-app-sheet-transition),
     height var(--gb-app-sheet-transition),
     visibility 0s linear 0.2s;
-}
 
-.gb-app-bottom-sheet--open {
-  transform: none;
-  visibility: visible;
-  transition:
-    transform var(--gb-app-sheet-transition),
-    height var(--gb-app-sheet-transition);
-}
+  &--open {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform var(--gb-app-sheet-transition),
+      height var(--gb-app-sheet-transition);
+  }
 
-.gb-app-bottom-sheet--expanded {
-  height: 100%;
-  border-radius: 0;
-}
+  &--expanded {
+    height: 100%;
+    border-radius: 0;
+  }
 
-.gb-app-bottom-sheet__handle {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 100%;
-  height: 24px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
+  &__handle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 100%;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
 
-.gb-app-bottom-sheet__handle span {
-  width: 40px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-}
+    & span {
+      width: 40px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+    }
 
-.gb-app-bottom-sheet__handle:focus-visible {
-  outline: none;
-  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px #2563eb);
-}
+    &:focus-visible {
+      outline: none;
+      box-shadow: inset var(--gb-focus-ring, 0 0 0 2px #2563eb);
+    }
+  }
 
-.gb-app-bottom-sheet__content {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
+  &__content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

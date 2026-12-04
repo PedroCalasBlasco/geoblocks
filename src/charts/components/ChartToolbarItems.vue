@@ -181,54 +181,56 @@ function formatValue(value: number | null, unit?: string): string {
 </script>
 
 <style scoped lang="scss">
-.gb-chart-tools__slot {
-  display: inline-flex;
-}
+.gb-chart-tools {
+  &__slot {
+    display: inline-flex;
+  }
 
-.gb-chart-tools__pressed {
-  --gb-button-bg: color-mix(
-    in srgb,
-    var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
-    transparent
-  );
-  --gb-button-fg: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-}
+  &__pressed {
+    --gb-button-bg: color-mix(
+      in srgb,
+      var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
+      transparent
+    );
+    --gb-button-fg: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  }
 
-.gb-chart-tools__chip {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 var(--gb-space-2, 8px);
-  border-radius: var(--gb-radius-full, 9999px);
-  font-size: var(--gb-font-size-xs, 0.75rem);
-  font-weight: var(--gb-font-weight-semibold, 600);
-  white-space: nowrap;
-}
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 var(--gb-space-2, 8px);
+    border-radius: var(--gb-radius-full, 9999px);
+    font-size: var(--gb-font-size-xs, 0.75rem);
+    font-weight: var(--gb-font-weight-semibold, 600);
+    white-space: nowrap;
 
-.gb-chart-tools__chip--neutral {
-  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
-}
+    &--neutral {
+      background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+      color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+    }
 
-.gb-chart-tools__chip--primary {
-  background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
-}
+    &--primary {
+      background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+      color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
+    }
+  }
 
-.gb-chart-tools__info {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--gb-space-1, 4px) var(--gb-space-3, 12px);
-  align-items: center;
-  padding: 2px var(--gb-space-3, 12px);
-  border-radius: var(--gb-radius-full, 9999px);
-  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-  font-size: var(--gb-font-size-xs, 0.75rem);
-  font-variant-numeric: tabular-nums;
-}
+  &__info {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--gb-space-1, 4px) var(--gb-space-3, 12px);
+    align-items: center;
+    padding: 2px var(--gb-space-3, 12px);
+    border-radius: var(--gb-radius-full, 9999px);
+    background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    font-size: var(--gb-font-size-xs, 0.75rem);
+    font-variant-numeric: tabular-nums;
+  }
 
-.gb-chart-tools__info-title {
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  &__info-title {
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
 }
 </style>

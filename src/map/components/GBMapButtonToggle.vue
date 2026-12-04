@@ -111,44 +111,44 @@ function select(option: ButtonToggleOption): void {
   border-radius: var(--gb-radius, 10px);
   overflow: hidden;
   box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
-}
 
-.gb-button-toggle--dark {
-  color-scheme: dark;
-}
+  &--dark {
+    color-scheme: dark;
+  }
 
-.gb-button-toggle--light {
-  color-scheme: light;
-}
+  &--light {
+    color-scheme: light;
+  }
 
-.gb-button-toggle__btn {
-  padding: 6px 14px;
-  border: none;
-  border-left: 1px solid var(--gb-color-border);
-  background-color: var(--gb-button-toggle-bg);
-  color: var(--gb-color-text);
-  font: inherit;
-  font-weight: 500;
-  white-space: nowrap;
-  backdrop-filter: blur(10px);
-  cursor: pointer;
-}
+  &__btn {
+    padding: 6px 14px;
+    border: none;
+    border-left: 1px solid var(--gb-color-border);
+    background-color: var(--gb-button-toggle-bg);
+    color: var(--gb-color-text);
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+    backdrop-filter: blur(10px);
+    cursor: pointer;
 
-.gb-button-toggle__btn:first-child {
-  border-left: none;
-}
+    &:first-child {
+      border-left: none;
+    }
 
-.gb-button-toggle__btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
 
-.gb-button-toggle__btn:focus-visible {
-  outline: none;
-  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px #2563eb);
-}
+    &:focus-visible {
+      outline: none;
+      box-shadow: inset var(--gb-focus-ring, 0 0 0 2px #2563eb);
+    }
 
-.gb-button-toggle__btn--active {
-  font-weight: 600;
+    &--active {
+      font-weight: 600;
+    }
+  }
 }
 </style>

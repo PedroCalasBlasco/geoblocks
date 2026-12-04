@@ -44,47 +44,47 @@ function safeStringify(value: unknown): string {
 <style scoped lang="scss">
 .pg-event-log {
   font-size: 0.78rem;
-}
 
-.pg-event-log__empty {
-  margin: 0;
-  color: var(--pg-text-muted);
-}
+  &__empty {
+    margin: 0;
+    color: var(--pg-text-muted);
+  }
 
-.pg-event-log__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 140px;
-  overflow-y: auto;
-}
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 140px;
+    overflow-y: auto;
+  }
 
-.pg-event-log__item {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  padding: 3px 6px;
-  border-radius: 4px;
-  background-color: var(--pg-surface-muted);
-}
+  &__item {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    padding: 3px 6px;
+    border-radius: 4px;
+    background-color: var(--pg-surface-muted);
+  }
 
-.pg-event-log__time {
-  color: var(--pg-text-muted);
-  font-size: 0.68rem;
-}
+  &__time {
+    color: var(--pg-text-muted);
+    font-size: 0.68rem;
+  }
 
-.pg-event-log__name {
-  font-weight: 600;
-  color: var(--pg-primary);
-}
+  &__name {
+    font-weight: 600;
+    color: var(--pg-primary);
+  }
 
-.pg-event-log__payload {
-  color: var(--pg-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  &__payload {
+    color: var(--pg-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 </style>

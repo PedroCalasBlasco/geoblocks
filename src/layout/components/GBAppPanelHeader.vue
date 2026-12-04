@@ -48,32 +48,32 @@ const { t } = useLocale()
   justify-content: space-between;
   gap: var(--gb-space-3, 12px);
   padding: var(--gb-space-4, 16px);
-}
 
-.gb-app-panel-header__title {
-  margin: 0;
-  font-size: var(--gb-font-size-xl, 1.5rem);
-  font-weight: var(--gb-font-weight-bold, 700);
-  line-height: var(--gb-line-height-tight, 1.25);
-  color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
-}
+  &__title {
+    margin: 0;
+    font-size: var(--gb-font-size-xl, 1.5rem);
+    font-weight: var(--gb-font-weight-bold, 700);
+    line-height: var(--gb-line-height-tight, 1.25);
+    color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
+  }
 
-.gb-app-panel-header__close {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--gb-app-chrome, #1d283a);
-  color: var(--gb-app-chrome-text, #ffffff);
-  cursor: pointer;
-}
+  &__close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--gb-app-chrome, #1d283a);
+    color: var(--gb-app-chrome-text, #ffffff);
+    cursor: pointer;
 
-.gb-app-panel-header__close:focus-visible {
-  outline: none;
-  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
+    }
+  }
 }
 </style>

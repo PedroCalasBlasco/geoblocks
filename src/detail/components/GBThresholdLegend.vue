@@ -90,44 +90,43 @@ function toggle(level: ExceededLevel): void {
   margin: 0;
   padding: 0;
   list-style: none;
-}
+  &__item {
+    display: inline-flex;
+    gap: var(--gb-space-2, 8px);
+    align-items: center;
+    padding: var(--gb-space-1, 4px) var(--gb-space-2, 8px) var(--gb-space-1, 4px)
+      var(--gb-space-1, 4px);
+    border: 1px solid transparent;
+    border-radius: var(--gb-radius, 8px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 
-.gb-threshold-legend__item {
-  display: inline-flex;
-  gap: var(--gb-space-2, 8px);
-  align-items: center;
-  padding: var(--gb-space-1, 4px) var(--gb-space-2, 8px) var(--gb-space-1, 4px)
-    var(--gb-space-1, 4px);
-  border: 1px solid transparent;
-  border-radius: var(--gb-radius, 8px);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
+    &:hover:not(:disabled) {
+      background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    }
 
-.gb-threshold-legend__item:hover:not(:disabled) {
-  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-}
+    /* Resaltado: borde además del fondo, para que no dependa solo del color. */
+    &[aria-pressed='true'] {
+      border-color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+      background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    }
 
-/* Resaltado: borde además del fondo, para que no dependa solo del color. */
-.gb-threshold-legend__item[aria-pressed='true'] {
-  border-color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
-  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-}
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    }
 
-.gb-threshold-legend__item:focus-visible {
-  outline: none;
-  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
-}
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
 
-.gb-threshold-legend__item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.gb-threshold-legend__value {
-  font-weight: var(--gb-font-weight-semibold, 600);
-  font-variant-numeric: tabular-nums;
+  &__value {
+    font-weight: var(--gb-font-weight-semibold, 600);
+    font-variant-numeric: tabular-nums;
+  }
 }
 </style>

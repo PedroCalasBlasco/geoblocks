@@ -156,65 +156,66 @@ function handleSelect(item: MenuItem): void {
 </script>
 
 <style scoped lang="scss">
-/* Botón redondo sobre la barra corporativa: el avatar ocupa todo el botón. */
-.gb-app-user-menu :deep(.gb-menu__trigger) {
-  width: auto;
-  height: auto;
-  padding: 2px;
-  border-radius: var(--gb-radius-full, 9999px);
-  color: var(--gb-app-chrome-text, #ffffff);
-}
+.gb-app-user-menu {
+  /* Botón redondo sobre la barra corporativa: el avatar ocupa todo el botón. */
+  & :deep(.gb-menu__trigger) {
+    width: auto;
+    height: auto;
+    padding: 2px;
+    border-radius: var(--gb-radius-full, 9999px);
+    color: var(--gb-app-chrome-text, #ffffff);
+  }
+  &__avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #ffffff;
+    color: var(--gb-app-chrome, #1d283a);
+    font-size: var(--gb-font-size-sm, 0.875rem);
+    font-weight: var(--gb-font-weight-bold, 700);
+    letter-spacing: 0.02em;
 
-.gb-app-user-menu__avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  overflow: hidden;
-  border-radius: 50%;
-  background: #ffffff;
-  color: var(--gb-app-chrome, #1d283a);
-  font-size: var(--gb-font-size-sm, 0.875rem);
-  font-weight: var(--gb-font-weight-bold, 700);
-  letter-spacing: 0.02em;
-}
+    & img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
-.gb-app-user-menu__avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+    &--large {
+      width: 48px;
+      height: 48px;
+      font-size: var(--gb-font-size-lg, 1.125rem);
+    }
+  }
 
-.gb-app-user-menu__avatar--large {
-  width: 48px;
-  height: 48px;
-  font-size: var(--gb-font-size-lg, 1.125rem);
-}
+  /* Cabecera con el color corporativo, como en el UserMenu de los visores SAIH. */
+  &__header {
+    display: flex;
+    gap: var(--gb-space-3, 12px);
+    align-items: center;
+    min-width: 260px;
+    padding: var(--gb-space-4, 16px);
+    border-radius: var(--gb-radius, 8px) var(--gb-radius, 8px) 0 0;
+    background: var(--gb-app-chrome, #1d283a);
+    color: var(--gb-app-chrome-text, #ffffff);
+  }
 
-/* Cabecera con el color corporativo, como en el UserMenu de los visores SAIH. */
-.gb-app-user-menu__header {
-  display: flex;
-  gap: var(--gb-space-3, 12px);
-  align-items: center;
-  min-width: 260px;
-  padding: var(--gb-space-4, 16px);
-  border-radius: var(--gb-radius, 8px) var(--gb-radius, 8px) 0 0;
-  background: var(--gb-app-chrome, #1d283a);
-  color: var(--gb-app-chrome-text, #ffffff);
-}
+  &__identity {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    white-space: normal;
+  }
 
-.gb-app-user-menu__identity {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  white-space: normal;
-}
-
-.gb-app-user-menu__email {
-  overflow: hidden;
-  font-size: var(--gb-font-size-sm, 0.875rem);
-  color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
-  text-overflow: ellipsis;
+  &__email {
+    overflow: hidden;
+    font-size: var(--gb-font-size-sm, 0.875rem);
+    color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
+    text-overflow: ellipsis;
+  }
 }
 </style>

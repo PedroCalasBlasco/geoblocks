@@ -65,12 +65,12 @@ const inputProps = computed(() => ({ ...props, label: props.label ?? t('layout.s
 .gb-app-search {
   width: 100%;
   max-width: 560px;
-}
 
-/* Píldora sobre el color corporativo, como en los visores SAIH. */
-.gb-app-search :deep(.gb-control-box) {
-  height: 40px;
-  border-color: transparent;
-  border-radius: var(--gb-radius-full, 9999px);
+  /* Píldora sobre el color corporativo, como en los visores SAIH. */
+  & :deep(.gb-control-box) {
+    height: 40px;
+    border-color: transparent;
+    border-radius: var(--gb-radius-full, 9999px);
+  }
 }
 </style>

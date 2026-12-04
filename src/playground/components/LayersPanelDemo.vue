@@ -121,26 +121,26 @@ function handleAction({ node, action }: { node: TreeNode; action: string }): voi
   height: 600px;
   border-radius: 8px;
   overflow: hidden;
-}
 
-.layers-demo__panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
-}
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+  }
 
-.layers-demo__groups {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 12px 12px;
-  overflow-y: auto;
-}
+  &__groups {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 12px 12px;
+    overflow-y: auto;
+  }
 
-.layers-demo__map {
-  min-height: 0;
+  &__map {
+    min-height: 0;
+  }
 }
 
 @media (max-width: 640px) {

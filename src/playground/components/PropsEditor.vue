@@ -129,68 +129,68 @@ function handleInput(field: PropField, event: Event): void {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
 
-.pg-props-editor__empty {
-  font-size: 0.85rem;
-  color: var(--pg-text-muted);
-  margin: 0;
-}
+  &__empty {
+    font-size: 0.85rem;
+    color: var(--pg-text-muted);
+    margin: 0;
+  }
 
-.pg-props-editor__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
 
-.pg-props-editor__label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--pg-text-muted);
-}
+  &__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--pg-text-muted);
+  }
 
-.pg-props-editor__control {
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--pg-border);
-  background-color: var(--pg-surface);
-  color: var(--pg-text);
-  font-size: 0.85rem;
-}
+  &__control {
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--pg-border);
+    background-color: var(--pg-surface);
+    color: var(--pg-text);
+    font-size: 0.85rem;
 
-.pg-props-editor__control:focus-visible {
-  outline: 2px solid var(--pg-primary);
-  outline-offset: 1px;
-}
+    &:focus-visible {
+      outline: 2px solid var(--pg-primary);
+      outline-offset: 1px;
+    }
+  }
 
-.pg-props-editor__color-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+  &__color-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
 
-.pg-props-editor__color-swatch {
-  flex-shrink: 0;
-  width: 32px;
-  height: 30px;
-  padding: 2px;
-  border: 1px solid var(--pg-border);
-  border-radius: 6px;
-  background-color: var(--pg-surface);
-  cursor: pointer;
-}
+  &__color-swatch {
+    flex-shrink: 0;
+    width: 32px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid var(--pg-border);
+    border-radius: 6px;
+    background-color: var(--pg-surface);
+    cursor: pointer;
+  }
 
-.pg-props-editor__checkbox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
+  &__checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
 
-.pg-props-editor__hint {
-  margin: 0;
-  font-size: 0.72rem;
-  color: var(--pg-text-muted);
+  &__hint {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--pg-text-muted);
+  }
 }
 </style>

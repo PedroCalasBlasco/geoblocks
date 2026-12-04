@@ -589,126 +589,128 @@ function handleBoxClick(event: MouseEvent): void {
 <style scoped src="../styles/listbox.css"></style>
 
 <style scoped lang="scss">
-.gb-select__anchor {
-  position: relative;
-}
+.gb-select {
+  &__anchor {
+    position: relative;
+  }
+  &__box {
+    &:not(.gb-control-box--disabled) {
+      cursor: pointer;
+    }
 
-.gb-select__box:not(.gb-control-box--disabled) {
-  cursor: pointer;
-}
+    /* Con chips el marco crece en alto en vez de recortarlos. */
+    &--chips {
+      flex-wrap: wrap;
+      height: auto;
+      min-height: var(--gb-control-height);
+      padding-block: 3px;
+    }
+  }
 
-/* Con chips el marco crece en alto en vez de recortarlos. */
-.gb-select__box--chips {
-  flex-wrap: wrap;
-  height: auto;
-  min-height: var(--gb-control-height);
-  padding-block: 3px;
-}
+  &__combobox {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    outline: none;
+  }
 
-.gb-select__combobox {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  outline: none;
-}
+  &__box--chips .gb-select__combobox {
+    min-width: 4em;
+  }
 
-.gb-select__box--chips .gb-select__combobox {
-  min-width: 4em;
-}
+  &__input {
+    height: 100%;
+    min-height: 1.5em;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: inherit;
 
-.gb-select__input {
-  height: 100%;
-  min-height: 1.5em;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: inherit;
-}
+    &::placeholder {
+      color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+      opacity: 1;
+    }
 
-.gb-select__input::placeholder {
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  opacity: 1;
-}
+    /* Con una opción elegida, el placeholder es esa opción: se ve como texto normal. */
+    &:not(:focus)::placeholder {
+      color: inherit;
+    }
+  }
 
-/* Con una opción elegida, el placeholder es esa opción: se ve como texto normal. */
-.gb-select__input:not(:focus)::placeholder {
-  color: inherit;
-}
+  &__chevron {
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+    transition: transform 0.15s;
+  }
 
-.gb-select__chevron {
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  transition: transform 0.15s;
-}
+  &__box--open .gb-select__chevron {
+    transform: rotate(180deg);
+  }
 
-.gb-select__box--open .gb-select__chevron {
-  transform: rotate(180deg);
-}
+  /* ── Chips ─────────────────────────────────────────────────────────── */
+  &__chips {
+    display: contents;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  &__chip {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+    max-width: 12em;
+    height: calc(var(--gb-control-height) - 10px);
+    padding: 0 4px 0 8px;
+    border-radius: var(--gb-radius-sm, 4px);
+    background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    font-size: 0.9em;
+    white-space: nowrap;
 
-/* ── Chips ─────────────────────────────────────────────────────────── */
-.gb-select__chips {
-  display: contents;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+    &:last-child:not(:has(button)) {
+      padding-right: 8px;
+    }
+  }
 
-.gb-select__chip {
-  display: inline-flex;
-  gap: 2px;
-  align-items: center;
-  max-width: 12em;
-  height: calc(var(--gb-control-height) - 10px);
-  padding: 0 4px 0 8px;
-  border-radius: var(--gb-radius-sm, 4px);
-  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-  font-size: 0.9em;
-  white-space: nowrap;
-}
+  &__chip-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-.gb-select__chip:last-child:not(:has(button)) {
-  padding-right: 8px;
-}
+  &__chip-remove {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: var(--gb-radius-full, 9999px);
+    background: transparent;
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+    cursor: pointer;
 
-.gb-select__chip-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+    &:hover {
+      color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+    }
+  }
 
-.gb-select__chip-remove {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: var(--gb-radius-full, 9999px);
-  background: transparent;
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  cursor: pointer;
-}
+  &__tick {
+    color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  }
 
-.gb-select__chip-remove:hover {
-  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
-}
-
-.gb-select__tick {
-  color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-}
-
-.gb-select__check {
-  display: grid;
-  flex: none;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  padding: 1px;
-  border: 2px solid var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  border-radius: var(--gb-radius-sm, 4px);
-  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
+  &__check {
+    display: grid;
+    flex: none;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    padding: 1px;
+    border: 2px solid var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+    border-radius: var(--gb-radius-sm, 4px);
+    color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
+  }
 }
 
 .gb-listbox__option--selected .gb-select__check {

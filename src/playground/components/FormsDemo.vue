@@ -234,38 +234,36 @@ function reset(): void {
   gap: var(--gb-space-5, 20px);
   max-width: 760px;
   padding: var(--gb-space-4, 16px);
-}
+  &__row {
+    display: flex;
+    gap: var(--gb-space-2, 8px);
+    align-items: flex-end;
 
-.demo-form__row {
-  display: flex;
-  gap: var(--gb-space-2, 8px);
-  align-items: flex-end;
-}
+    & .demo-form__wide {
+      flex: 1;
+    }
+  }
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--gb-space-4, 16px);
+    align-items: start;
 
-.demo-form__row .demo-form__wide {
-  flex: 1;
-}
+    & .demo-form__wide {
+      grid-column: 1 / -1;
+    }
+  }
 
-.demo-form__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--gb-space-4, 16px);
-  align-items: start;
-}
+  &__toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gb-space-3, 12px) var(--gb-space-8, 32px);
+  }
 
-.demo-form__grid .demo-form__wide {
-  grid-column: 1 / -1;
-}
-
-.demo-form__toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gb-space-3, 12px) var(--gb-space-8, 32px);
-}
-
-.demo-form__actions {
-  display: flex;
-  gap: var(--gb-space-2, 8px);
-  justify-content: flex-end;
+  &__actions {
+    display: flex;
+    gap: var(--gb-space-2, 8px);
+    justify-content: flex-end;
+  }
 }
 </style>

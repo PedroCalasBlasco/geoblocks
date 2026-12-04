@@ -89,13 +89,13 @@ const searchText = ref('')
   margin: 0;
   padding: 0 16px 16px;
   list-style: none;
-}
 
-.demo-list li {
-  margin-bottom: 8px;
-  padding: 12px 16px;
-  border-radius: 4px;
-  background: var(--gb-app-panel-surface, light-dark(#ffffff, #393939));
+  & li {
+    margin-bottom: 8px;
+    padding: 12px 16px;
+    border-radius: 4px;
+    background: var(--gb-app-panel-surface, light-dark(#ffffff, #393939));
+  }
 }
 
 .demo-detail {

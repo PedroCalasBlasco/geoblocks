@@ -296,103 +296,106 @@ function clear(): void {
 <style scoped src="../styles/popover.css"></style>
 
 <style scoped lang="scss">
-.gb-date-range-picker__trigger {
-  display: flex;
-  flex: 1;
-  gap: var(--gb-space-2, 8px);
-  align-items: center;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
+.gb-date-range-picker {
+  &__trigger {
+    display: flex;
+    flex: 1;
+    gap: var(--gb-space-2, 8px);
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 
-.gb-date-range-picker__trigger:disabled {
-  cursor: not-allowed;
-}
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
 
-.gb-date-range-picker__icon {
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-}
+  &__icon {
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  }
 
-.gb-date-range-picker__value {
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  &__value {
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.gb-date-range-picker__panel {
-  display: flex;
-  gap: var(--gb-space-3, 12px);
-}
+  &__panel {
+    display: flex;
+    gap: var(--gb-space-3, 12px);
+  }
 
-.gb-date-range-picker__presets {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 11em;
-  margin: 0;
-  padding: 0 var(--gb-space-3, 12px) 0 0;
-  border-right: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
-  list-style: none;
-}
+  &__presets {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 11em;
+    margin: 0;
+    padding: 0 var(--gb-space-3, 12px) 0 0;
+    border-right: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
+    list-style: none;
+  }
 
-.gb-date-range-picker__preset {
-  width: 100%;
-  padding: var(--gb-space-2, 8px);
-  border: none;
-  border-radius: var(--gb-radius-sm, 4px);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
+  &__preset {
+    width: 100%;
+    padding: var(--gb-space-2, 8px);
+    border: none;
+    border-radius: var(--gb-radius-sm, 4px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 
-.gb-date-range-picker__preset:hover {
-  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-}
+    &:hover {
+      background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    }
 
-.gb-date-range-picker__preset:focus-visible {
-  outline: none;
-  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
-}
+    &:focus-visible {
+      outline: none;
+      box-shadow: inset var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    }
 
-/* Activo: marca a la izquierda además del color (alto contraste, daltonismo). */
-.gb-date-range-picker__preset[aria-pressed='true'] {
-  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-  box-shadow: inset 3px 0 0 var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-  font-weight: var(--gb-font-weight-semibold, 600);
-}
+    /* Activo: marca a la izquierda además del color (alto contraste, daltonismo). */
+    &[aria-pressed='true'] {
+      background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+      box-shadow: inset 3px 0 0 var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+      font-weight: var(--gb-font-weight-semibold, 600);
+    }
+  }
 
-.gb-date-range-picker__status {
-  margin: 0;
-  font-size: var(--gb-font-size-xs, 0.75rem);
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  &__status {
+    margin: 0;
+    font-size: var(--gb-font-size-xs, 0.75rem);
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  }
 }
 
 /* En pantallas estrechas, los periodos van encima del calendario. */
 @media (max-width: 560px) {
-  .gb-date-range-picker__panel {
-    flex-direction: column;
-  }
+  .gb-date-range-picker {
+    &__panel {
+      flex-direction: column;
+    }
+    &__presets {
+      flex-flow: row wrap;
+      padding: 0 0 var(--gb-space-3, 12px);
+      border-right: none;
+      border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
 
-  .gb-date-range-picker__presets {
-    flex-flow: row wrap;
-    padding: 0 0 var(--gb-space-3, 12px);
-    border-right: none;
-    border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
-  }
-
-  .gb-date-range-picker__presets li {
-    flex: 1 1 auto;
+      & li {
+        flex: 1 1 auto;
+      }
+    }
   }
 }
 </style>

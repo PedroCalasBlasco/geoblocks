@@ -103,30 +103,30 @@ onMounted(() => {
   padding: 20px 28px 40px;
   font-family: var(--gb-font-family);
   color: var(--pg-text);
-}
 
-.tk-page__title {
-  margin: 0;
-  font-size: var(--gb-font-size-2xl);
-}
+  &__title {
+    margin: 0;
+    font-size: var(--gb-font-size-2xl);
+  }
 
-.tk-page__intro {
-  margin: 4px 0 0;
-  max-width: 820px;
-  color: var(--pg-text-muted);
-  font-size: var(--gb-font-size-sm);
-}
+  &__intro {
+    margin: 4px 0 0;
+    max-width: 820px;
+    color: var(--pg-text-muted);
+    font-size: var(--gb-font-size-sm);
+  }
 
-.tk-page__themes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-  gap: 20px;
-}
+  &__themes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 20px;
+  }
 
-.tk-page__shared {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 20px;
+  &__shared {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
 }
 
 .tk-block {
@@ -134,50 +134,50 @@ onMounted(() => {
   border-radius: var(--gb-radius-lg);
   background: var(--pg-surface);
   border: 1px solid var(--pg-border);
-}
 
-.tk-block__title {
-  margin: 0 0 10px;
-  font-size: var(--gb-font-size-sm);
+  &__title {
+    margin: 0 0 10px;
+    font-size: var(--gb-font-size-sm);
+  }
 }
 
 .tk-type {
   margin: 0 0 6px;
   line-height: var(--gb-line-height-tight);
-}
 
-.tk-type__name {
-  display: inline-block;
-  min-width: 120px;
-  font-size: var(--gb-font-size-xs);
-  color: var(--pg-text-muted);
+  &__name {
+    display: inline-block;
+    min-width: 120px;
+    font-size: var(--gb-font-size-xs);
+    color: var(--pg-text-muted);
+  }
 }
 
 .tk-space {
   display: flex;
   align-items: center;
   margin-bottom: 4px;
-}
 
-.tk-space__bar {
-  height: 10px;
-  background: var(--gb-data-seq-450);
-  border-radius: 2px;
+  &__bar {
+    height: 10px;
+    background: var(--gb-data-seq-450);
+    border-radius: 2px;
+  }
 }
 
 .tk-radii {
   display: flex;
   gap: 10px;
   margin-bottom: 16px;
-}
 
-.tk-radii__box {
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--gb-data-seq-450);
-  font-size: var(--gb-font-size-xs);
+  &__box {
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--gb-data-seq-450);
+    font-size: var(--gb-font-size-xs);
+  }
 }
 
 .tk-z {
@@ -188,10 +188,10 @@ onMounted(() => {
   grid-template-columns: 1fr 1fr;
   gap: 2px 12px;
   font-size: var(--gb-font-size-xs);
-}
 
-.tk-z li {
-  display: flex;
-  justify-content: space-between;
+  & li {
+    display: flex;
+    justify-content: space-between;
+  }
 }
 </style>
