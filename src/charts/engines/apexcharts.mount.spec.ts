@@ -4,7 +4,7 @@ import { at, noCanvas, sampleSpec, spyHandlers } from './engines.fixtures'
 
 /**
  * ApexCharts necesita un navegador real: se simula su clase para comprobar
- * cómo el motor traduce sus eventos y acciones a los de ASChart.
+ * cómo el motor traduce sus eventos y acciones a los de GBChart.
  */
 const fake = vi.hoisted(() => {
   const charts: FakeApex[] = []

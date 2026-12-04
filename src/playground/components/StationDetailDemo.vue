@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import ASHydrographChart from '@/charts/components/ASHydrographChart.vue'
-import ASCard from '@/detail/components/ASCard.vue'
-import ASDetailHeader from '@/detail/components/ASDetailHeader.vue'
-import ASAlertStatus from '@/detail/components/ASAlertStatus.vue'
-import ASObservedSummary from '@/detail/components/ASObservedSummary.vue'
-import ASThresholdSummary from '@/detail/components/ASThresholdSummary.vue'
-import ASValueMatrix from '@/detail/components/ASValueMatrix.vue'
-import ASThresholdLegend from '@/detail/components/ASThresholdLegend.vue'
+import GBHydrographChart from '@/charts/components/GBHydrographChart.vue'
+import GBCard from '@/detail/components/GBCard.vue'
+import GBDetailHeader from '@/detail/components/GBDetailHeader.vue'
+import GBAlertStatus from '@/detail/components/GBAlertStatus.vue'
+import GBObservedSummary from '@/detail/components/GBObservedSummary.vue'
+import GBThresholdSummary from '@/detail/components/GBThresholdSummary.vue'
+import GBValueMatrix from '@/detail/components/GBValueMatrix.vue'
+import GBThresholdLegend from '@/detail/components/GBThresholdLegend.vue'
 import type { AggregateKind, ExceededLevel } from '@/detail/types/hydro'
 import { exampleDischarge, examplePrecipitation, exampleThresholds } from '../utils/chartExamples'
 import {
@@ -45,7 +45,7 @@ const chartThresholds = computed(() =>
 
 <template>
   <article class="demo-station">
-    <ASDetailHeader
+    <GBDetailHeader
       title="3E01"
       subtitle="Tajo en Aranjuez"
       :tags="DEMO_TAGS"
@@ -54,26 +54,26 @@ const chartThresholds = computed(() =>
     />
     <div class="demo-station__body">
       <div class="demo-station__row">
-        <ASAlertStatus
+        <GBAlertStatus
           :series="[DEMO_OBSERVED]"
           :thresholds="DEMO_THRESHOLDS"
           :loading="props.loading"
           :theme="props.theme"
         />
-        <ASAlertStatus
+        <GBAlertStatus
           :series="DEMO_FORECASTS"
           :thresholds="DEMO_THRESHOLDS"
           mode="max"
           :loading="props.loading"
           :theme="props.theme"
         />
-        <ASObservedSummary
+        <GBObservedSummary
           :series="[DEMO_OBSERVED]"
           :thresholds="DEMO_THRESHOLDS"
           :loading="props.loading"
           :theme="props.theme"
         />
-        <ASThresholdSummary
+        <GBThresholdSummary
           :series="DEMO_FORECASTS"
           :thresholds="DEMO_THRESHOLDS"
           mode="forecast"
@@ -82,7 +82,7 @@ const chartThresholds = computed(() =>
         />
       </div>
 
-      <ASThresholdLegend
+      <GBThresholdLegend
         :thresholds="DEMO_THRESHOLDS"
         unit="m³/s"
         :selected="selected"
@@ -91,8 +91,8 @@ const chartThresholds = computed(() =>
         @update:selected="select"
       />
 
-      <ASCard title="Hidrograma" :theme="props.theme">
-        <ASHydrographChart
+      <GBCard title="Hidrograma" :theme="props.theme">
+        <GBHydrographChart
           :discharge="exampleDischarge"
           :precipitation="examplePrecipitation"
           :thresholds="chartThresholds"
@@ -100,9 +100,9 @@ const chartThresholds = computed(() =>
           :theme="props.theme"
           :height="360"
         />
-      </ASCard>
+      </GBCard>
 
-      <ASValueMatrix
+      <GBValueMatrix
         v-model:aggregate="aggregate"
         :series="[DEMO_OBSERVED, ...DEMO_FORECASTS, ...DEMO_PERCENTILES]"
         :thresholds="DEMO_THRESHOLDS"

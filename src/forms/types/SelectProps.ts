@@ -1,11 +1,11 @@
 import type { FieldProps, SelectGroup, SelectOption, SelectValue } from './common'
 
 /**
- * Props de `ASSelect`.
+ * Props de `GBSelect`.
  *
  * @example
  * ```vue
- * <ASSelect
+ * <GBSelect
  *   v-model="estaciones"
  *   label="Estaciones"
  *   multiple
@@ -48,7 +48,7 @@ export interface SelectProps extends FieldProps {
   noOptionsText?: string
 }
 
-/** Eventos de `ASSelect`. */
+/** Eventos de `GBSelect`. */
 export interface SelectEmits {
   /** Nueva selección (para `v-model`): el valor, el array con `multiple`, o `null` al vaciar. */
   'update:modelValue': [value: SelectValue | SelectValue[] | null]
@@ -60,7 +60,7 @@ export interface SelectEmits {
   close: []
 }
 
-/** Props del slot `option` de `ASSelect`. */
+/** Props del slot `option` de `GBSelect`. */
 export interface SelectOptionSlotProps {
   option: SelectOption
   /** Está elegida. */
@@ -69,7 +69,7 @@ export interface SelectOptionSlotProps {
   active: boolean
 }
 
-/** Props del slot `chip` de `ASSelect`. */
+/** Props del slot `chip` de `GBSelect`. */
 export interface SelectChipSlotProps {
   option: SelectOption
   /** Quita la opción de la selección. */

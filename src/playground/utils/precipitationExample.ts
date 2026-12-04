@@ -5,7 +5,7 @@ import type { CodeExample } from '../registry'
 import { EXAMPLE_NOW } from './chartExamples'
 
 /*
- * Ejemplo de `ASPrecipitationChart`, como el widget de precipitaciones de
+ * Ejemplo de `GBPrecipitationChart`, como el widget de precipitaciones de
  * ThingsBoard: telemetría en tiempo real (mm/h), precipitación areal
  * observada (mm por hora) y la previsión de WRF (horaria, 3 días) o ECMWF
  * (cada 3 h, 7 días), con el selector de modelo en la barra.
@@ -242,7 +242,7 @@ export function applyForecastSelection(values: Values, ids: string[]): void {
 }
 
 export function precipitationSnippet(values: Values): string {
-  const lines = ['<ASPrecipitationChart']
+  const lines = ['<GBPrecipitationChart']
   const attributes: string[] = [`chart-library="${values.chartLibrary}"`]
   if (values.rate === 'depth') attributes.push('rate="depth"')
   if (values.interval) attributes.push(`:interval="${values.interval}"`)
@@ -315,7 +315,7 @@ const acumulado = toCumulative(mm, { start: totalObservado })`,
       'La gráfica no pide datos: el proyecto los trae (con su token) y los pasa en series, con tantos observados y previsiones como haga falta. El selector de previsiones es un elemento propio de la barra; al cambiarlo, el proyecto pide las elegidas.',
     code: `<script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
-import { ASPrecipitationChart, type PrecipitationSeries } from '@pedrocalasblasco/geoblocks/charts'
+import { GBPrecipitationChart, type PrecipitationSeries } from '@pedrocalasblasco/geoblocks/charts'
 
 const previsiones = ref(['WRF', 'ECMWF'])
 const datos = ref<Record<string, [Date, number | null][]>>({})
@@ -342,7 +342,7 @@ const series = computed<PrecipitationSeries[]>(() => [
 </script>
 
 <template>
-  <ASPrecipitationChart
+  <GBPrecipitationChart
     :series="series"
     :toolbar="{ items: [{ type: 'select', id: 'previsiones', label: 'Previsiones', value: previsiones,
       multiple: true, selectAll: true, showCount: true,

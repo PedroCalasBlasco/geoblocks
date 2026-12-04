@@ -103,7 +103,7 @@ function hasData(variable: HydroVariable | undefined): variable is HydroVariable
 }
 
 /**
- * Construye los props de `ASChart` para un hidrograma. Función pura: todo el
+ * Construye los props de `GBChart` para un hidrograma. Función pura: todo el
  * hidrograma es configuración de la gráfica genérica, así que se dibuja
  * igual con cualquier motor.
  *

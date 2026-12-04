@@ -11,7 +11,7 @@ export interface ButtonToggleOption {
 }
 
 /**
- * Props de `ASMapButtonToggle`.
+ * Props de `GBMapButtonToggle`.
  *
  * Componente **controlado**: `modelValue` se usa con `v-model`, y el widget
  * no gestiona ningún store por su cuenta — solo emite qué `value` de
@@ -40,7 +40,7 @@ export interface ButtonToggleProps {
   theme?: TimeControlsTheme
 }
 
-/** Contrato de eventos de `ASMapButtonToggle`. */
+/** Contrato de eventos de `GBMapButtonToggle`. */
 export interface ButtonToggleEmits {
   /** El usuario eligió otro botón del grupo. */
   'update:modelValue': [value: string]

@@ -1,8 +1,8 @@
-import type { BasemapOption } from '@/map/components/ASMap.vue'
+import type { BasemapOption } from '@/map/components/GBMap.vue'
 
 /**
  * Basemaps de ejemplo reales (proveedores públicos, sin API key) para
- * demostrar `ASMap`/`ASMapBasemapsSelector` en el playground. La miniatura
+ * demostrar `GBMap`/`GBMapBasemapsSelector` en el playground. La miniatura
  * de cada uno es una tesela real del propio proveedor (mismo zoom/posición
  * en todos, centrada en Europa occidental) para que sea representativa de
  * verdad, no un color de relleno.

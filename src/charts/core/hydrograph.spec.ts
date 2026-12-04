@@ -107,7 +107,7 @@ describe('buildHydrograph', () => {
     expect(band.data[1]).toEqual([at(1), 15, 26])
   })
 
-  it('pasa currentTime y syncGroup a ASChart', () => {
+  it('pasa currentTime y syncGroup a GBChart', () => {
     const built = build({ currentTime: at(1), syncGroup: 'cuenca' })
     expect(built.currentTime).toEqual(at(1))
     expect(built.syncGroup).toBe('cuenca')

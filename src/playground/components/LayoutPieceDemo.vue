@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { useAttrs } from 'vue'
-import ASAppBottomSheet from '@/layout/components/ASAppBottomSheet.vue'
-import ASAppBrand from '@/layout/components/ASAppBrand.vue'
-import ASAppDetailPanel from '@/layout/components/ASAppDetailPanel.vue'
-import ASAppDrawer from '@/layout/components/ASAppDrawer.vue'
-import ASAppMobileMenu from '@/layout/components/ASAppMobileMenu.vue'
-import ASAppPanelHeader from '@/layout/components/ASAppPanelHeader.vue'
-import ASAppRail from '@/layout/components/ASAppRail.vue'
-import ASAppSearch from '@/layout/components/ASAppSearch.vue'
-import ASAppTopBar from '@/layout/components/ASAppTopBar.vue'
-import ASAppUserMenu from '@/layout/components/ASAppUserMenu.vue'
+import GBAppBottomSheet from '@/layout/components/GBAppBottomSheet.vue'
+import GBAppBrand from '@/layout/components/GBAppBrand.vue'
+import GBAppDetailPanel from '@/layout/components/GBAppDetailPanel.vue'
+import GBAppDrawer from '@/layout/components/GBAppDrawer.vue'
+import GBAppMobileMenu from '@/layout/components/GBAppMobileMenu.vue'
+import GBAppPanelHeader from '@/layout/components/GBAppPanelHeader.vue'
+import GBAppRail from '@/layout/components/GBAppRail.vue'
+import GBAppSearch from '@/layout/components/GBAppSearch.vue'
+import GBAppTopBar from '@/layout/components/GBAppTopBar.vue'
+import GBAppUserMenu from '@/layout/components/GBAppUserMenu.vue'
 
 /**
  * Muestra una pieza del layout en su sitio, para el playground: las de la
@@ -42,34 +42,34 @@ const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
 
 <template>
   <!-- Piezas de la barra: sobre el color corporativo, como en la aplicación. -->
-  <ASAppTopBar v-if="piece === 'brand'"
-    ><template #brand><ASAppBrand v-bind="attrs" /></template
-  ></ASAppTopBar>
-  <ASAppTopBar v-else-if="piece === 'search'"
-    ><template #search><ASAppSearch v-bind="attrs" /></template
-  ></ASAppTopBar>
+  <GBAppTopBar v-if="piece === 'brand'"
+    ><template #brand><GBAppBrand v-bind="attrs" /></template
+  ></GBAppTopBar>
+  <GBAppTopBar v-else-if="piece === 'search'"
+    ><template #search><GBAppSearch v-bind="attrs" /></template
+  ></GBAppTopBar>
   <div v-else-if="piece === 'user-menu'" class="demo-piece demo-piece--tall">
-    <ASAppTopBar
-      ><template #actions><ASAppUserMenu v-bind="attrs" /></template
-    ></ASAppTopBar>
+    <GBAppTopBar
+      ><template #actions><GBAppUserMenu v-bind="attrs" /></template
+    ></GBAppTopBar>
   </div>
-  <ASAppTopBar v-else-if="piece === 'top-bar'" v-bind="attrs">
+  <GBAppTopBar v-else-if="piece === 'top-bar'" v-bind="attrs">
     <template #brand><strong>Marca</strong></template>
     <template #search><span class="demo-piece__slot">slot search</span></template>
     <template #actions><span class="demo-piece__slot">slot actions</span></template>
-  </ASAppTopBar>
+  </GBAppTopBar>
 
   <div v-else-if="piece === 'rail'" class="demo-piece demo-piece--row">
-    <ASAppRail v-bind="attrs" />
+    <GBAppRail v-bind="attrs" />
     <p class="demo-piece__main">Contenido principal</p>
   </div>
   <div v-else-if="piece === 'panel-header'" class="demo-piece demo-piece--panel">
-    <ASAppPanelHeader v-bind="attrs" />
+    <GBAppPanelHeader v-bind="attrs" />
     <p class="demo-piece__text">{{ PANEL_TEXT }}</p>
   </div>
   <div v-else-if="piece === 'drawer'" class="demo-piece demo-piece--row">
-    <ASAppDrawer v-bind="attrs"
-      ><p class="demo-piece__text">{{ PANEL_TEXT }}</p></ASAppDrawer
+    <GBAppDrawer v-bind="attrs"
+      ><p class="demo-piece__text">{{ PANEL_TEXT }}</p></GBAppDrawer
     >
     <p class="demo-piece__main">
       {{
@@ -81,19 +81,19 @@ const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
   </div>
   <div v-else-if="piece === 'detail'" class="demo-piece">
     <p class="demo-piece__main">Contenido principal</p>
-    <ASAppDetailPanel v-bind="attrs"
-      ><p class="demo-piece__text">Ficha de la estación</p></ASAppDetailPanel
+    <GBAppDetailPanel v-bind="attrs"
+      ><p class="demo-piece__text">Ficha de la estación</p></GBAppDetailPanel
     >
   </div>
   <div v-else-if="piece === 'sheet'" class="demo-piece demo-piece--phone">
     <p class="demo-piece__main">Mapa</p>
-    <ASAppBottomSheet v-bind="attrs"
-      ><p class="demo-piece__text">{{ PANEL_TEXT }}</p></ASAppBottomSheet
+    <GBAppBottomSheet v-bind="attrs"
+      ><p class="demo-piece__text">{{ PANEL_TEXT }}</p></GBAppBottomSheet
     >
   </div>
   <div v-else-if="piece === 'mobile-menu'" class="demo-piece demo-piece--phone">
     <p class="demo-piece__main">Mapa</p>
-    <ASAppMobileMenu v-bind="attrs" />
+    <GBAppMobileMenu v-bind="attrs" />
   </div>
 </template>
 

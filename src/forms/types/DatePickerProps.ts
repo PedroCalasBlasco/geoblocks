@@ -1,12 +1,12 @@
 import type { FieldProps } from './common'
 
 /**
- * Props de `ASDatePicker`.
+ * Props de `GBDatePicker`.
  *
  * @example
  * ```vue
- * <ASDatePicker v-model="fecha" label="Fecha del informe" :max="new Date()" />
- * <ASDatePicker v-model="instante" label="Instante" with-time :minute-step="10" />
+ * <GBDatePicker v-model="fecha" label="Fecha del informe" :max="new Date()" />
+ * <GBDatePicker v-model="instante" label="Instante" with-time :minute-step="10" />
  * ```
  */
 export interface DatePickerProps extends FieldProps {
@@ -29,7 +29,7 @@ export interface DatePickerProps extends FieldProps {
   clearable?: boolean
 }
 
-/** Eventos de `ASDatePicker`. */
+/** Eventos de `GBDatePicker`. */
 export interface DatePickerEmits {
   /** Nueva fecha (para `v-model`), o `null` al vaciarla. */
   'update:modelValue': [value: Date | null]

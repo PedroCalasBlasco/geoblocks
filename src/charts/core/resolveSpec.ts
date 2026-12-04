@@ -257,7 +257,7 @@ const DEFAULT_OPACITY: Record<ChartSeriesType, number> = {
 }
 
 /**
- * Resuelve los props de `ASChart` en la especificación que dibujan los
+ * Resuelve los props de `GBChart` en la especificación que dibujan los
  * motores. Pura: mismos props, tokens e idioma → misma especificación.
  */
 export function resolveSpec(
@@ -287,7 +287,7 @@ export function resolveSpec(
   const axisInputs = props.yAxes?.length ? props.yAxes : [{ id: 'y' }]
   if (axisInputs.length > MAX_Y_AXES) {
     console.warn(
-      `[ASChart] Se admiten hasta ${MAX_Y_AXES} ejes Y; se dibujan los ${MAX_Y_AXES} primeros.`,
+      `[GBChart] Se admiten hasta ${MAX_Y_AXES} ejes Y; se dibujan los ${MAX_Y_AXES} primeros.`,
     )
   }
   const slotsUsed = new Map<string, number>()
@@ -451,7 +451,7 @@ export function resolveSpec(
     })
   }
 
-  // Instante seleccionado (p. ej. el de ASMapTimeControls): línea con el color
+  // Instante seleccionado (p. ej. el de GBMapTimeControls): línea con el color
   // principal, sin etiqueta, para distinguirla de "Ahora".
   if (props.currentTime !== undefined && xType === 'time') {
     xAnnotations.push({

@@ -109,7 +109,7 @@
 
   /*
    * ── Capas (z-index) ─────────────────────────────────────────────────
-   * Leaflet usa 200-800 en sus panes y controles nativos (ASMap los aísla
+   * Leaflet usa 200-800 en sus panes y controles nativos (GBMap los aísla
    * con z-index: 0). Los controles de mapa van por encima de eso, y las
    * capas de la aplicación (menús, modales, avisos), por encima de los mapas.
    */
@@ -174,7 +174,7 @@
 
   /*
    * ── Overlays sobre el mapa ──────────────────────────────────────────
-   * Paneles semitransparentes de los widgets ASMap* (controles de tiempo,
+   * Paneles semitransparentes de los widgets GBMap* (controles de tiempo,
    * leyenda, selectores...). El modo lo elige cada widget con su prop
    * `theme` (o el tema de provideTheme), no el de la página. Textos ≥ 4.5:1
    * incluso con el mapa más oscuro o más claro posible debajo.
@@ -186,7 +186,7 @@
   --as-overlay-border: light-dark(#cbd5e1, rgba(255, 255, 255, 0.45));
 
   /*
-   * ── Layout de la aplicación (ASAppShell) ────────────────────────────
+   * ── Layout de la aplicación (GBAppShell) ────────────────────────────
    * Color corporativo de cada proyecto: la barra superior y la barra de
    * iconos usan "chrome" (por defecto, el azul marino de los visores SAIH),
    * igual en claro y en oscuro. Cada proyecto lo cambia redefiniendo estos
@@ -209,7 +209,7 @@
 
   /*
    * ── Niveles de aviso (semántica reservada) ──────────────────────────
-   * Coherentes con ASMapDayIntervalControls. Nunca se usan como "serie 4"
+   * Coherentes con GBMapDayIntervalControls. Nunca se usan como "serie 4"
    * de una gráfica, y siempre acompañados de texto o icono (no solo color).
    * - `--as-alert-<nivel>`: relleno reconocible (pastillas, celdas, bandas).
    * - `--as-alert-<nivel>-text`: texto sobre ese relleno (≥ 4.5:1).

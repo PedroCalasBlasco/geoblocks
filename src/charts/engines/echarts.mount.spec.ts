@@ -4,7 +4,7 @@ import { at, noCanvas, sampleSpec, spyHandlers } from './engines.fixtures'
 
 /**
  * ECharts necesita canvas: se simula su API para comprobar cómo el motor
- * traduce sus eventos y acciones a los de ASChart.
+ * traduce sus eventos y acciones a los de GBChart.
  */
 const fake = vi.hoisted(() => {
   type Handler = (event: Record<string, unknown>) => void

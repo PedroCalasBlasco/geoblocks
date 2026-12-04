@@ -63,21 +63,21 @@ export function appSearchSuggestions(latency = 300) {
 export const manualLayoutExample: CodeExample = {
   title: 'Layout montado pieza a pieza',
   description:
-    'Lo normal es usar ASAppShell, que coordina las piezas (reapertura al cambiar de sección, Escape, móvil). Si un proyecto necesita otra estructura, las mismas piezas se montan a mano. Aquí, la versión de escritorio: barra con marca, buscador y usuario; barra de iconos; panel de sección que empuja el mapa; y el detalle por la derecha.',
+    'Lo normal es usar GBAppShell, que coordina las piezas (reapertura al cambiar de sección, Escape, móvil). Si un proyecto necesita otra estructura, las mismas piezas se montan a mano. Aquí, la versión de escritorio: barra con marca, buscador y usuario; barra de iconos; panel de sección que empuja el mapa; y el detalle por la derecha.',
   code: `<script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
-  ASAppBrand,
-  ASAppDetailPanel,
-  ASAppDrawer,
-  ASAppPanelHeader,
-  ASAppRail,
-  ASAppSearch,
-  ASAppTopBar,
-  ASAppUserMenu,
+  GBAppBrand,
+  GBAppDetailPanel,
+  GBAppDrawer,
+  GBAppPanelHeader,
+  GBAppRail,
+  GBAppSearch,
+  GBAppTopBar,
+  GBAppUserMenu,
   type AppSection,
 } from '@pedrocalasblasco/geoblocks/layout'
-import { ASMap } from '@pedrocalasblasco/geoblocks/map'
+import { GBMap } from '@pedrocalasblasco/geoblocks/map'
 
 const secciones: AppSection[] = [/* { id, label, icon }... */]
 const seccion = ref<string | null>(null)
@@ -89,29 +89,29 @@ const alternar = (id: string) => (seccion.value = seccion.value === id ? null : 
 <template>
   <div class="app">
     <!-- TopBar.vue -->
-    <ASAppTopBar>
-      <template #brand><ASAppBrand :logos="logos" /></template>
+    <GBAppTopBar>
+      <template #brand><GBAppBrand :logos="logos" /></template>
       <template #search>
-        <ASAppSearch :fetch-suggestions="buscar" @select="abrirFicha" />
+        <GBAppSearch :fetch-suggestions="buscar" @select="abrirFicha" />
       </template>
       <template #actions>
-        <ASAppUserMenu :user="usuario" @logout="cerrarSesion" />
+        <GBAppUserMenu :user="usuario" @logout="cerrarSesion" />
       </template>
-    </ASAppTopBar>
+    </GBAppTopBar>
 
     <div class="app__cuerpo">
       <!-- DesktopRail.vue -->
-      <ASAppRail :sections="secciones" :active-section="seccion" @toggle="alternar" />
+      <GBAppRail :sections="secciones" :active-section="seccion" @toggle="alternar" />
       <!-- SecondaryDrawer.vue -->
-      <ASAppDrawer :open="seccion !== null" :label="actual?.label">
-        <ASAppPanelHeader v-if="actual" :title="actual.label" @close="seccion = null" />
+      <GBAppDrawer :open="seccion !== null" :label="actual?.label">
+        <GBAppPanelHeader v-if="actual" :title="actual.label" @close="seccion = null" />
         <PanelDeSeccion :seccion="seccion" />
-      </ASAppDrawer>
-      <main class="app__mapa"><ASMap :center="[40.4, -3.7]" :zoom="7" /></main>
+      </GBAppDrawer>
+      <main class="app__mapa"><GBMap :center="[40.4, -3.7]" :zoom="7" /></main>
       <!-- RightNavigation.vue -->
-      <ASAppDetailPanel :open="detalle" :offset="seccion ? 376 : 56" @close="detalle = false">
+      <GBAppDetailPanel :open="detalle" :offset="seccion ? 376 : 56" @close="detalle = false">
         <FichaEstacion />
-      </ASAppDetailPanel>
+      </GBAppDetailPanel>
     </div>
   </div>
 </template>
@@ -132,7 +132,7 @@ export const sectionsExample: CodeExample = {
 import { computed, ref } from 'vue'
 import { mdiLayers, mdiCog } from '@mdi/js'
 import { Map } from 'lucide-vue-next'
-import { ASAppShell, type AppSection } from '@pedrocalasblasco/geoblocks/layout'
+import { GBAppShell, type AppSection } from '@pedrocalasblasco/geoblocks/layout'
 
 const props = defineProps<{ avisosActivos: number; esAdmin: boolean }>()
 
@@ -153,9 +153,9 @@ const seccion = ref<string | null>(null)
 </script>
 
 <template>
-  <ASAppShell :sections="secciones" v-model:active-section="seccion">
+  <GBAppShell :sections="secciones" v-model:active-section="seccion">
     <!-- slots: brand, search, actions, section, detail y el mapa -->
-  </ASAppShell>
+  </GBAppShell>
 </template>`,
 }
 
@@ -168,12 +168,12 @@ export const iconResolverExamples: CodeExample[] = [
     code: `<script setup lang="ts">
 import { mdiLayers } from '@mdi/js'
 import { Map } from 'lucide-vue-next'
-import { ASButton } from '@pedrocalasblasco/geoblocks/forms'
+import { GBButton } from '@pedrocalasblasco/geoblocks/forms'
 </script>
 
 <template>
-  <ASButton :icon="mdiLayers">Capas</ASButton>
-  <ASButton :icon="Map">Mapa</ASButton>
+  <GBButton :icon="mdiLayers">Capas</GBButton>
+  <GBButton :icon="Map">Mapa</GBButton>
 </template>`,
   },
   {
@@ -191,7 +191,7 @@ provideIcons((name) =>
 </script>
 
 <!-- En cualquier componente: -->
-<ASButton icon="mdi:layers">Capas</ASButton>`,
+<GBButton icon="mdi:layers">Capas</GBButton>`,
   },
   {
     title: 'Por nombre con la fuente @mdi/font (como en Vuetify)',
@@ -204,7 +204,7 @@ import '@mdi/font/css/materialdesignicons.css'
 provideIcons((name) => (name.startsWith('mdi-') ? { class: \`mdi \${name}\` } : undefined))
 
 // En cualquier componente:
-// <ASButton icon="mdi-layers">Capas</ASButton>`,
+// <GBButton icon="mdi-layers">Capas</GBButton>`,
   },
   {
     title: 'Por nombre con un mapa propio (solo los iconos que usa el proyecto)',

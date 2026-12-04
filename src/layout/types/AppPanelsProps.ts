@@ -8,13 +8,13 @@ import type { AppSection } from './AppShellProps'
 export type AppDrawerMode = 'push' | 'overlay'
 
 /**
- * Props de `ASAppDrawer`: panel de sección de escritorio, que empuja el
+ * Props de `GBAppDrawer`: panel de sección de escritorio, que empuja el
  * contenido al abrirse o lo tapa (va en una fila flex, junto a la barra de iconos).
  *
  * @example
  * ```vue
- * <ASAppDrawer :open="seccion !== null" label="Capas"><PanelCapas /></ASAppDrawer>
- * <ASAppDrawer :open="seccion !== null" mode="overlay" label="Capas"><PanelCapas /></ASAppDrawer>
+ * <GBAppDrawer :open="seccion !== null" label="Capas"><PanelCapas /></GBAppDrawer>
+ * <GBAppDrawer :open="seccion !== null" mode="overlay" label="Capas"><PanelCapas /></GBAppDrawer>
  * ```
  */
 export interface AppDrawerProps {
@@ -37,12 +37,12 @@ export interface AppDrawerProps {
 }
 
 /**
- * Props de `ASAppDetailPanel`: panel de detalle que entra por la derecha y
+ * Props de `GBAppDetailPanel`: panel de detalle que entra por la derecha y
  * tapa el contenido desde `offset` (va en un contenedor con `position: relative`).
  *
  * @example
  * ```vue
- * <ASAppDetailPanel :open="detalle" :offset="376" @close="detalle = false"><Ficha /></ASAppDetailPanel>
+ * <GBAppDetailPanel :open="detalle" :offset="376" @close="detalle = false"><Ficha /></GBAppDetailPanel>
  * ```
  */
 export interface AppDetailPanelProps {
@@ -81,7 +81,7 @@ export interface AppDetailPanelProps {
   minWidth?: number
 }
 
-/** Eventos de `ASAppDetailPanel`. */
+/** Eventos de `GBAppDetailPanel`. */
 export interface AppDetailPanelEmits {
   /** Se pulsó el botón de cerrar. */
   close: []
@@ -93,14 +93,14 @@ export interface AppDetailPanelEmits {
 }
 
 /**
- * Props de `ASAppBottomSheet`: panel móvil que sube desde abajo, con un asa
+ * Props de `GBAppBottomSheet`: panel móvil que sube desde abajo, con un asa
  * para ampliarlo a toda la altura.
  *
  * @example
  * ```vue
- * <ASAppBottomSheet :open="seccion !== null" v-model:expanded="ampliado" label="Capas">
+ * <GBAppBottomSheet :open="seccion !== null" v-model:expanded="ampliado" label="Capas">
  *   <PanelCapas />
- * </ASAppBottomSheet>
+ * </GBAppBottomSheet>
  * ```
  */
 export interface AppBottomSheetProps {
@@ -116,19 +116,19 @@ export interface AppBottomSheetProps {
   id?: string
 }
 
-/** Eventos de `ASAppBottomSheet`. */
+/** Eventos de `GBAppBottomSheet`. */
 export interface AppBottomSheetEmits {
   /** Se pulsó el asa (para `v-model:expanded`). */
   'update:expanded': [expanded: boolean]
 }
 
 /**
- * Props de `ASAppMobileMenu`: lista de secciones que se despliega encima de
+ * Props de `GBAppMobileMenu`: lista de secciones que se despliega encima de
  * la barra móvil, con un fondo que la cierra al tocar fuera.
  *
  * @example
  * ```vue
- * <ASAppMobileMenu v-model:open="menu" :sections="secciones" :active-section="seccion" @select="abrir" />
+ * <GBAppMobileMenu v-model:open="menu" :sections="secciones" :active-section="seccion" @select="abrir" />
  * ```
  */
 export interface AppMobileMenuProps {
@@ -142,7 +142,7 @@ export interface AppMobileMenuProps {
   id?: string
 }
 
-/** Eventos de `ASAppMobileMenu`. */
+/** Eventos de `GBAppMobileMenu`. */
 export interface AppMobileMenuEmits {
   /** Se cerró tocando fuera (para `v-model:open`). */
   'update:open': [open: boolean]

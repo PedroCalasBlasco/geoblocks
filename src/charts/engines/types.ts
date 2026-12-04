@@ -1,7 +1,7 @@
 import type { ChartImageFormat, ChartLibrary, ChartX } from '@/charts/types/chart'
 import type { ResolvedChartSpec } from '@/charts/core/resolveSpec'
 
-/** Eventos que cada motor traduce a los de `ASChart`. */
+/** Eventos que cada motor traduce a los de `GBChart`. */
 export interface ChartEngineHandlers {
   onPointClick: (event: { seriesId: string; x: ChartX; y: number | null }) => void
   onXClick: (x: ChartX) => void

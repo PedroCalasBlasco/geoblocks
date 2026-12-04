@@ -21,7 +21,7 @@ export interface SearchSuggestionAction {
   disabled?: boolean
 }
 
-/** Sugerencia de `ASSearchInput` (una estación, un municipio, una dirección...). */
+/** Sugerencia de `GBSearchInput` (una estación, un municipio, una dirección...). */
 export interface SearchSuggestion<T = unknown> {
   /** Identificador único entre las sugerencias. */
   id: string | number
@@ -48,7 +48,7 @@ export interface SearchSuggestion<T = unknown> {
   unavailableReason?: string
 }
 
-/** Props del slot `suggestion` de `ASSearchInput`, para pintar una sugerencia a medida. */
+/** Props del slot `suggestion` de `GBSearchInput`, para pintar una sugerencia a medida. */
 export interface SearchSuggestionSlotProps {
   suggestion: SearchSuggestion
   /** Es la activa del teclado. */
@@ -68,11 +68,11 @@ export type FetchSuggestions<T = unknown> = (
 ) => Promise<SearchSuggestion<T>[]> | SearchSuggestion<T>[]
 
 /**
- * Props de `ASSearchInput`.
+ * Props de `GBSearchInput`.
  *
  * @example
  * ```vue
- * <ASSearchInput
+ * <GBSearchInput
  *   v-model="texto"
  *   label="Buscar"
  *   :fetch-suggestions="(q, signal) => api.buscar(q, { signal })"
@@ -108,7 +108,7 @@ export interface SearchInputProps extends FieldProps {
   hideLabel?: boolean
 }
 
-/** Eventos de `ASSearchInput`. */
+/** Eventos de `GBSearchInput`. */
 export interface SearchInputEmits {
   /** Texto nuevo (para `v-model`): al escribir, al elegir una sugerencia o al vaciar. */
   'update:modelValue': [value: string]

@@ -1,6 +1,6 @@
 import type { AppSection } from './AppShellProps'
 
-/** Props de `ASAppRail`. */
+/** Props de `GBAppRail`. */
 export interface AppRailProps {
   /** Secciones: las de `position: 'bottom'` van abajo del todo. Las `hidden` no se muestran. */
   sections: AppSection[]
@@ -12,7 +12,7 @@ export interface AppRailProps {
   controls?: string
 }
 
-/** Eventos de `ASAppRail`. */
+/** Eventos de `GBAppRail`. */
 export interface AppRailEmits {
   /** Se pulsó una sección (abrirla, o cerrarla si ya era la activa: lo decide quien escucha). */
   toggle: [section: string]

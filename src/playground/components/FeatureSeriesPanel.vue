@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import ASChart from '@/charts/components/ASChart.vue'
+import GBChart from '@/charts/components/GBChart.vue'
 import type { ChartSeries } from '@/charts/types/chart'
 import type { FeatureSelectedEvent } from '@/map/types/layers'
 
@@ -91,7 +91,7 @@ function onTimeSelect(event: { time: Date }): void {
         {{ title }}
         <span class="feature-series__layer">{{ props.feature.layerId }}</span>
       </h3>
-      <ASChart
+      <GBChart
         :chart-library="props.chartLibrary"
         :series="flowSeries"
         :y-axes="[{ id: 'y', label: 'Caudal', unit: 'm³/s' }]"
@@ -100,7 +100,7 @@ function onTimeSelect(event: { time: Date }): void {
         :height="200"
         @time-select="onTimeSelect"
       />
-      <ASChart
+      <GBChart
         :chart-library="props.chartLibrary"
         :series="rainSeries"
         :y-axes="[{ id: 'y', label: 'Precipitación', unit: 'mm' }]"

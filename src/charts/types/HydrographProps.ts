@@ -204,7 +204,7 @@ export interface HydroThreshold {
 export type HydroBand = 'p10-p90' | 'p25-p75'
 
 /**
- * Barra de herramientas del hidrograma: la de `ASChart` más tres acciones
+ * Barra de herramientas del hidrograma: la de `GBChart` más tres acciones
  * propias, activas por defecto (cada una solo si tiene sentido con los datos).
  */
 export interface HydrographToolbarConfig extends ChartToolbarConfig {
@@ -230,17 +230,17 @@ export interface HydrographToolbarConfig extends ChartToolbarConfig {
 }
 
 /**
- * Props de `ASHydrographChart`.
+ * Props de `GBHydrographChart`.
  *
  * @example
  * ```vue
  * <!-- Punto de control de un río -->
- * <ASHydrographChart
+ * <GBHydrographChart
  *   :discharge="{ observed: [{ id: 'saih', name: 'Observado', values: caudal }], forecasts }"
  *   :precipitation="{ observed: [{ id: 'saih', name: 'Lluvia', values: lluvia }] }"
  *   :thresholds="[{ value: 120, level: 'naranja' }]" />
  * <!-- Embalse: entrada y salida (m³/s), volumen (hm³) y nivel (msnm), cada uno con su eje -->
- * <ASHydrographChart :inflow="{ observed: [{ id: 'saih', name: 'Entrada', values: entrada }] }"
+ * <GBHydrographChart :inflow="{ observed: [{ id: 'saih', name: 'Entrada', values: entrada }] }"
  *   :outflow="{ observed: [{ id: 'saih', name: 'Salida', values: salida }] }"
  *   :volume="{ observed: [{ id: 'saih', name: 'Volumen', values: volumen }] }"
  *   :level="{ observed: [{ id: 'saih', name: 'Cota', values: cota }], unit: 'msnm' }"
@@ -268,10 +268,10 @@ export interface HydrographProps extends Pick<
   | 'ariaLabel'
   | 'nativeOptions'
 > {
-  /** Alto total (px, o CSS si es string). Mayor que en `ASChart` porque tiene dos paneles. @default 420 */
+  /** Alto total (px, o CSS si es string). Mayor que en `GBChart` porque tiene dos paneles. @default 420 */
   height?: number | string
   /**
-   * Barra de herramientas: la de `ASChart` (`true` o su configuración) más
+   * Barra de herramientas: la de `GBChart` (`true` o su configuración) más
    * las acciones propias del hidrograma (ver `HydrographToolbarConfig`).
    * @default solo "Restablecer zoom", y solo si hay `zoom`
    */
@@ -324,7 +324,7 @@ export interface HydrographProps extends Pick<
   thresholds?: HydroThreshold[]
   /**
    * Instante "ahora": línea vertical que separa observado de previsto. Los
-   * mismos valores que en `ASChart` (`true` = la hora actual, `false` la
+   * mismos valores que en `GBChart` (`true` = la hora actual, `false` la
    * oculta), pero aquí se muestra por defecto: sin ella no se distingue el
    * observado del previsto. @default true
    */
@@ -332,7 +332,7 @@ export interface HydrographProps extends Pick<
   /** Eje de tiempo: título, formato de las fechas y límites (siempre es temporal). */
   xAxis?: Omit<ChartXAxisConfig, 'type'>
   /**
-   * Anotaciones adicionales, como en `ASChart` (p. ej. un episodio en X). Las
+   * Anotaciones adicionales, como en `GBChart` (p. ej. un episodio en X). Las
    * de Y van por defecto sobre el eje de caudal/nivel; los umbrales, mejor en `thresholds`.
    */
   annotations?: ChartAnnotations
@@ -366,7 +366,7 @@ export interface HydrographProps extends Pick<
   yAxisOverrides?: Record<string, Partial<Omit<ChartYAxis, 'id'>>>
 }
 
-/** Eventos de `ASHydrographChart`: los de `ASChart` y los de sus acciones propias. */
+/** Eventos de `GBHydrographChart`: los de `GBChart` y los de sus acciones propias. */
 export interface HydrographEmits extends ChartEmits {
   /** El selector de previsiones cambió las visibles (para `v-model:visible-forecasts`). */
   'update:visibleForecasts': [ids: string[]]

@@ -21,7 +21,7 @@ export function hydrologicalYearStart(date: Date): Date {
   return new Date(year, 9, 1)
 }
 
-/** Periodos predefinidos de `ASDateRangePicker`, a partir del instante actual. */
+/** Periodos predefinidos de `GBDateRangePicker`, a partir del instante actual. */
 export const BUILT_IN_PRESETS: Record<DateRangePresetId, (now: Date) => DateRange> = {
   today: (now) => ({ start: startOfDay(now), end: now }),
   last24h: (now) => ({ start: subHours(now, 24), end: now }),

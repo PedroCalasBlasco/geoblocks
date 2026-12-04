@@ -1,6 +1,6 @@
 import type { MenuEntry, MenuItem } from '@/forms/types/MenuProps'
 
-/** Usuario que muestra `ASAppUserMenu`. */
+/** Usuario que muestra `GBAppUserMenu`. */
 export interface AppUser {
   name?: string
   email?: string
@@ -8,7 +8,7 @@ export interface AppUser {
   avatar?: string
 }
 
-/** Idioma que ofrece `ASAppUserMenu`. */
+/** Idioma que ofrece `GBAppUserMenu`. */
 export interface AppLanguage {
   /** Código de `provideLocale` (`'es'`, `'en'`, `'ca'`...). */
   code: string
@@ -17,11 +17,11 @@ export interface AppLanguage {
 }
 
 /**
- * Props de `ASAppUserMenu`: avatar en la barra con el menú del usuario.
+ * Props de `GBAppUserMenu`: avatar en la barra con el menú del usuario.
  *
  * @example
  * ```vue
- * <ASAppUserMenu :user="{ name: 'Ana Pérez', email: 'ana@ejemplo.es' }" @logout="cerrarSesion" />
+ * <GBAppUserMenu :user="{ name: 'Ana Pérez', email: 'ana@ejemplo.es' }" @logout="cerrarSesion" />
  * ```
  */
 export interface AppUserMenuProps {
@@ -60,7 +60,7 @@ export interface AppUserMenuProps {
   label?: string
 }
 
-/** Eventos de `ASAppUserMenu`. */
+/** Eventos de `GBAppUserMenu`. */
 export interface AppUserMenuEmits {
   /** Se cambió el tema con el interruptor (para `v-model:theme`). */
   'update:theme': [theme: 'light' | 'dark']

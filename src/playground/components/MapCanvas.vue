@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import ASMap, { type LayerCapabilityName, type BasemapOption } from '@/map/components/ASMap.vue'
+import GBMap, { type LayerCapabilityName, type BasemapOption } from '@/map/components/GBMap.vue'
 import { getWidgetEntry } from '../utils/widgetRegistry'
 import type { MapLibraryOption, WidgetPlacement } from '@/playground/types'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
 
 /**
- * Envuelve `ASMap` y renderiza sobre él los widgets colocados por el usuario
+ * Envuelve `GBMap` y renderiza sobre él los widgets colocados por el usuario
  * en el compositor, cada uno anclado a la esquina elegida en `placement.position`.
  *
- * Los widgets `ASMap*Controls` se autoposicionan en absoluto mediante su
+ * Los widgets `GBMap*Controls` se autoposicionan en absoluto mediante su
  * propia prop `position`. Dentro del compositor esa autoposición se
  * neutraliza a propósito (ver estilos) para que la esquina elegida en el
  * panel de widgets sea siempre la que gane, de forma uniforme para
  * cualquier widget del registro.
  *
- * También reenvía los eventos de capas dinámicas de `ASMap` (ver `layers`),
+ * También reenvía los eventos de capas dinámicas de `GBMap` (ver `layers`),
  * para que `WidgetPlayground` pueda mostrar su estado en el panel.
  */
 const props = defineProps<{
@@ -24,9 +24,9 @@ const props = defineProps<{
   selectedId: string | null
   /** Capas dinámicas a cargar sobre el mapa (ver `layerExamples.ts`). */
   layers: LayerConfig[]
-  /** Basemaps disponibles, reenviados tal cual a la prop `basemaps` de `ASMap`. */
+  /** Basemaps disponibles, reenviados tal cual a la prop `basemaps` de `GBMap`. */
   basemaps: BasemapOption[]
-  /** Basemap activo, reenviado tal cual a la prop `basemap` de `ASMap`. */
+  /** Basemap activo, reenviado tal cual a la prop `basemap` de `GBMap`. */
   basemap: string
 }>()
 
@@ -39,13 +39,13 @@ const emit = defineEmits<{
   'layer-error': [event: { layerId: string; error: Error }]
   'layer-unloaded': [event: { layerId: string }]
   'capability-detected': [event: { layerId: string; capability: LayerCapabilityName }]
-  /** El basemap activo cambió (desde un `ASMapBasemapsSelector` colocado). */
+  /** El basemap activo cambió (desde un `GBMapBasemapsSelector` colocado). */
   'update:basemap': [id: string]
   /** El usuario pulsó una feature de una capa vectorial. */
   'feature-selected': [event: FeatureSelectedEvent]
 }>()
 
-/** Centro/zoom reales de este `ASMap` (a diferencia de antes, ya no son fijos: se leen y escriben con `v-model` en el template). */
+/** Centro/zoom reales de este `GBMap` (a diferencia de antes, ya no son fijos: se leen y escriben con `v-model` en el template). */
 const liveCenter = ref<[number, number]>([40.4168, -3.7038])
 const liveZoom = ref(6)
 
@@ -62,14 +62,14 @@ function resolveListeners(
 /**
  * Props+listeners de un widget colocado. Casos especiales:
  * - `basemaps-selector`: en vez de su propio `basemap` de demo desconectado,
- *   recibe/gobierna el `basemaps`/`basemap` reales de este mismo `ASMap`, para
+ *   recibe/gobierna el `basemaps`/`basemap` reales de este mismo `GBMap`, para
  *   que elegir uno cambie de verdad el mapa base (no solo quede registrado en
  *   el log de eventos).
  * - `scale`: en vez de su `center`/`zoom` de demo fijos, recibe el
- *   `center`/`zoom` reales de este mismo `ASMap` (`liveCenter`/`liveZoom`),
+ *   `center`/`zoom` reales de este mismo `GBMap` (`liveCenter`/`liveZoom`),
  *   para que la escala cambie de verdad al hacer scroll/zoom en el mapa.
  * - `legend`: en vez de su `layers` de demo (vacío), recibe las `layers`
- *   reales activas en este mismo `ASMap`, para que muestre de verdad la
+ *   reales activas en este mismo `GBMap`, para que muestre de verdad la
  *   leyenda de lo que esté activado en "Capas de ejemplo".
  */
 function resolvePlacementProps(placement: WidgetPlacement): Record<string, unknown> {
@@ -100,7 +100,7 @@ function resolvePlacementProps(placement: WidgetPlacement): Record<string, unkno
 </script>
 
 <template>
-  <ASMap
+  <GBMap
     v-model:center="liveCenter"
     v-model:zoom="liveZoom"
     class="map-canvas"
@@ -130,7 +130,7 @@ function resolvePlacementProps(placement: WidgetPlacement): Record<string, unkno
         v-bind="resolvePlacementProps(placement)"
       />
     </div>
-  </ASMap>
+  </GBMap>
 </template>
 
 <style scoped>
@@ -183,7 +183,7 @@ function resolvePlacementProps(placement: WidgetPlacement): Record<string, unkno
 }
 
 /*
- * Los widgets `ASMap*Controls` se autoposicionan usando `position: absolute`
+ * Los widgets `GBMap*Controls` se autoposicionan usando `position: absolute`
  * internamente. Se neutraliza aquí para que sea siempre `.map-canvas__slot--*`
  * quien decida la esquina, de forma uniforme para cualquier widget del registro.
  */

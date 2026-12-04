@@ -1,12 +1,12 @@
 import type { AlertLevel } from '@/core/types/theme'
 
 /**
- * Props de `ASStatusBadge`: píldora de un nivel de aviso.
+ * Props de `GBStatusBadge`: píldora de un nivel de aviso.
  *
  * @example
  * ```vue
- * <ASStatusBadge level="naranja" />
- * <ASStatusBadge :level="nivel" :label="formatUnit(caudal, 'm³/s')" size="sm" />
+ * <GBStatusBadge level="naranja" />
+ * <GBStatusBadge :level="nivel" :label="formatUnit(caudal, 'm³/s')" size="sm" />
  * ```
  */
 export interface StatusBadgeProps {

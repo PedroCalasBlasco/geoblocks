@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends string">
 /**
  * Grupo de botones de selección única (interno del dominio): elegir la serie
- * de `ASObservedSummary` o el agregado de `ASValueMatrix`. Botones nativos
+ * de `GBObservedSummary` o el agregado de `GBValueMatrix`. Botones nativos
  * con `aria-pressed` dentro de un `role="group"` con nombre.
  */
 const props = defineProps<{

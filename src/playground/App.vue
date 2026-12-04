@@ -220,7 +220,7 @@ const code = computed(
                 <!--
                   `:key="activeId"` fuerza a Vue a desmontar/remontar en vez de
                   parchear en sitio: varias entradas (todas las de "as-map" y
-                  "layers") comparten el mismo componente `ASMap`, así que sin
+                  "layers") comparten el mismo componente `GBMap`, así que sin
                   key, cambiar entre ellas reutiliza la MISMA instancia viva y
                   le empuja un salto brusco de center/zoom/layers por props
                   reactivas en vez de una recreación limpia — Leaflet no lo

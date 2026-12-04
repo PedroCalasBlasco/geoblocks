@@ -1,7 +1,7 @@
 import type { ButtonVariant, ControlSize } from './common'
 import type { IconValue } from '@/core/types/icon'
 
-/** Datos comunes de una opción de `ASMenu`. */
+/** Datos comunes de una opción de `GBMenu`. */
 interface MenuItemBase {
   /** Identificador único en el menú: es lo que se emite en `select`. */
   id: string
@@ -38,19 +38,19 @@ export interface MenuSeparator {
   id: string
 }
 
-/** Entrada de `ASMenu`. */
+/** Entrada de `GBMenu`. */
 export type MenuEntry = MenuActionItem | MenuCheckboxItem | MenuRadioItem | MenuSeparator
 
-/** Opción elegible de `ASMenu` (todas menos los separadores). */
+/** Opción elegible de `GBMenu` (todas menos los separadores). */
 export type MenuItem = MenuActionItem | MenuCheckboxItem | MenuRadioItem
 
 /**
- * Props de `ASMenu`: botón que despliega un menú de acciones, casillas o
+ * Props de `GBMenu`: botón que despliega un menú de acciones, casillas o
  * radios.
  *
  * @example
  * ```vue
- * <ASMenu
+ * <GBMenu
  *   label="Descargar"
  *   :icon="mdiDownload"
  *   icon-only
@@ -98,7 +98,7 @@ export interface MenuProps {
   theme?: 'light' | 'dark'
 }
 
-/** Eventos de `ASMenu`. */
+/** Eventos de `GBMenu`. */
 export interface MenuEmits {
   /**
    * Se eligió una opción. Para casillas y radios, el padre actualiza su

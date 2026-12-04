@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import ASHydrographChart from '@/charts/components/ASHydrographChart.vue'
+import GBHydrographChart from '@/charts/components/GBHydrographChart.vue'
 import type {
   ChartLibrary,
   ChartToolbarActionEvent,
@@ -101,7 +101,7 @@ function onChange(event: ChartToolbarChangeEvent): void {
 </script>
 
 <template>
-  <ASHydrographChart
+  <GBHydrographChart
     :chart-library="props.chartLibrary"
     :theme="props.theme"
     :discharge="exampleDischarge"

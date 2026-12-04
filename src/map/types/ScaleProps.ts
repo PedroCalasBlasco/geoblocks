@@ -10,13 +10,13 @@ export type ScaleMode = 'bar' | 'numeric'
 export type ScaleUnits = 'metric' | 'imperial'
 
 /**
- * Props de `ASMapScale`.
+ * Props de `GBMapScale`.
  *
  * Componente **controlado** y agnóstico del motor de mapas: no lee el mapa
  * directamente (no hay Leaflet/MapLibre de por medio en su cálculo, ambos
  * usan la misma proyección Web Mercator con teselas de 256px), recibe
  * `center`/`zoom` como props — los mismos valores que ya tienes en
- * `v-model:center`/`v-model:zoom` de `ASMap`.
+ * `v-model:center`/`v-model:zoom` de `GBMap`.
  */
 export interface ScaleProps {
   /** Centro del mapa, en `[lat, lng]` (solo se usa la latitud: la escala de Web Mercator varía con ella). */

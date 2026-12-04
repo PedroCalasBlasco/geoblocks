@@ -64,5 +64,5 @@ export interface MapAdapter {
   off(event: MapAdapterEvent, handler: MapAdapterEventHandler): void
 }
 
-/** Motor de mapas que instancia `ASMap`. */
+/** Motor de mapas que instancia `GBMap`. */
 export type MapLibraryOption = 'leaflet' | 'maplibre'

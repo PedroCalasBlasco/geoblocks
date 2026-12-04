@@ -16,19 +16,19 @@ import type {
   LayerConfig,
   LayerLoadedEvent,
 } from '@/map/types/layers'
-import type { LayerCapabilityName } from '@/map/components/ASMap.vue'
+import type { LayerCapabilityName } from '@/map/components/GBMap.vue'
 
 /**
  * Compositor de widgets sobre un mapa: permite elegir el motor de mapas,
  * añadir instancias de widgets del registro (`widgetRegistry.ts`) en una
- * esquina concreta, y editar sus props en vivo — todo sobre `ASMap` a
+ * esquina concreta, y editar sus props en vivo — todo sobre `GBMap` a
  * través de `MapCanvas`. Es el "contenedor principal" del playground de
  * composición, independiente de la galería de un solo componente.
  *
  * También deja activar/desactivar capas dinámicas de ejemplo (una por cada
  * tipo — GeoJSON, TopoJSON, KML, WMS, WFS, Tiles, WMTS, COG, MVT — más una de GeoServer
  * construida con el helper `geoServerLayer()`; ver `layerExamples.ts`) para
- * probar el sistema de capas de `ASMap` (`useLayerManager`) en el mismo sitio.
+ * probar el sistema de capas de `GBMap` (`useLayerManager`) en el mismo sitio.
  */
 const mapLibrary = ref<MapLibraryOption>('leaflet')
 
@@ -47,11 +47,11 @@ const currentTime = computed(() => {
 })
 function onFeatureSelected(event: FeatureSelectedEvent): void {
   selectedFeature.value = event
-  onLogEvent('ASMap', 'feature-selected', { layerId: event.layerId, properties: event.properties })
+  onLogEvent('GBMap', 'feature-selected', { layerId: event.layerId, properties: event.properties })
 }
 /** Clic en la gráfica → mover los controles de tiempo al instante más cercano. */
 function onChartTimeSelect(time: Date): void {
-  onLogEvent('ASChart', 'time-select', time)
+  onLogEvent('GBChart', 'time-select', time)
   if (timeControls.value)
     timeControls.value.props.currentTimeIndex = nearestTimeIndex(timeline, time)
 }
@@ -59,15 +59,15 @@ const placements = ref<WidgetPlacement[]>([])
 const selectedId = ref<string | null>(null)
 const eventLog = ref<LogEntry[]>([])
 
-/** Basemap activo real del mapa (coloca un `ASMapBasemapsSelector` para cambiarlo). */
+/** Basemap activo real del mapa (coloca un `GBMapBasemapsSelector` para cambiarlo). */
 const activeBasemap = ref<string>(basemapExamples[0]!.id)
 
 function onBasemapChanged(id: string): void {
   activeBasemap.value = id
-  onLogEvent('ASMap', 'update:basemap', id)
+  onLogEvent('GBMap', 'update:basemap', id)
 }
 
-/** Estado en vivo de cada capa de ejemplo activada (se rellena con los eventos de `ASMap`). */
+/** Estado en vivo de cada capa de ejemplo activada (se rellena con los eventos de `GBMap`). */
 interface LayerStatus {
   state: 'loading' | 'loaded' | 'error'
   capabilities?: LayerCapabilities
@@ -98,21 +98,21 @@ function onLayerLoaded(event: LayerLoadedEvent): void {
   layerStatus.value[event.layerId] = event.error
     ? { state: 'error', error: event.error.message }
     : { state: 'loaded', capabilities: event.capabilities }
-  onLogEvent('ASMap', 'layer-loaded', event)
+  onLogEvent('GBMap', 'layer-loaded', event)
 }
 
 function onLayerError(event: { layerId: string; error: Error }): void {
   layerStatus.value[event.layerId] = { state: 'error', error: event.error.message }
-  onLogEvent('ASMap', 'layer-error', event)
+  onLogEvent('GBMap', 'layer-error', event)
 }
 
 function onLayerUnloaded(event: { layerId: string }): void {
   delete layerStatus.value[event.layerId]
-  onLogEvent('ASMap', 'layer-unloaded', event)
+  onLogEvent('GBMap', 'layer-unloaded', event)
 }
 
 function onCapabilityDetected(event: { layerId: string; capability: LayerCapabilityName }): void {
-  onLogEvent('ASMap', 'capability-detected', event)
+  onLogEvent('GBMap', 'capability-detected', event)
 }
 
 const widgetTypeToAdd = ref<string>(widgetRegistry[0]!.id)

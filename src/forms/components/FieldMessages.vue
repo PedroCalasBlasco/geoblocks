@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ASIcon from '@/core/components/ASIcon.vue'
+import GBIcon from '@/core/components/GBIcon.vue'
 import { ICONS } from '@/core/icons/icons'
 
 /**
@@ -17,7 +17,7 @@ defineProps<{
 <template>
   <p v-if="hint" :id="`${id}-hint`" class="as-field-messages__hint">{{ hint }}</p>
   <p v-if="typeof error === 'string' && error" :id="`${id}-error`" class="as-field-messages__error">
-    <ASIcon :path="ICONS.alertCircle" size="1.1em" />
+    <GBIcon :path="ICONS.alertCircle" size="1.1em" />
     <span>{{ error }}</span>
   </p>
 </template>

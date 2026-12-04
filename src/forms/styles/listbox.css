@@ -1,5 +1,5 @@
 /*
- * Lista desplegable de opciones (ASSelect, ASSearchInput): posición bajo o
+ * Lista desplegable de opciones (GBSelect, GBSearchInput): posición bajo o
  * sobre el campo, grupos con título, opción activa del teclado y texto vacío.
  * Cada componente la incluye con `<style scoped src>`.
  */

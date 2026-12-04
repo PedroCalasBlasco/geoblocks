@@ -35,7 +35,7 @@ export interface WidgetRegistryEntry {
   /**
    * Construye los listeners a aplicar sobre la instancia colocada, con acceso
    * de lectura/escritura a sus props actuales (para widgets con `v-model`,
-   * como `ASMapTimeControls` o `ASMapTimeRangeControls`) y a un logger para
+   * como `GBMapTimeControls` o `GBMapTimeRangeControls`) y a un logger para
    * reportar eventos al monitor de eventos del compositor.
    */
   bindings?: (

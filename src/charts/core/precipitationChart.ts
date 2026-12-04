@@ -73,7 +73,7 @@ const cumulativeConfig = (series: PrecipitationSeries): PrecipitationCumulative 
   series.cumulative ? (series.cumulative === true ? {} : series.cumulative) : null
 
 /**
- * Construye los props de `ASChart` para una gráfica de precipitación.
+ * Construye los props de `GBChart` para una gráfica de precipitación.
  * Función pura: se dibuja igual con cualquier motor.
  *
  * - Eje izquierdo (`rate`): cada serie, convertida de su `input` a lo que se

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useLocale } from '@/core/composables/useLocale'
-import ASButton from '@/forms/components/ASButton.vue'
-import ASIconButton from '@/forms/components/ASIconButton.vue'
-import ASMenu from '@/forms/components/ASMenu.vue'
+import GBButton from '@/forms/components/GBButton.vue'
+import GBIconButton from '@/forms/components/GBIconButton.vue'
+import GBMenu from '@/forms/components/GBMenu.vue'
 import type { MenuEntry, MenuItem } from '@/forms/types/MenuProps'
 import type {
   ChartToolbarActionEvent,
@@ -107,7 +107,7 @@ function formatValue(value: number | null, unit?: string): string {
   <template v-for="item in props.items" :key="item.id">
     <template v-if="item.type === 'button'">
       <span :title="item.disabled ? item.disabledReason : undefined" class="as-chart-tools__slot">
-        <ASIconButton
+        <GBIconButton
           v-if="item.icon"
           :icon="item.icon"
           :label="item.label"
@@ -116,7 +116,7 @@ function formatValue(value: number | null, unit?: string): string {
           :disabled="item.disabled"
           @click="emit('action', { id: item.id })"
         />
-        <ASButton
+        <GBButton
           v-else
           variant="ghost"
           size="sm"
@@ -126,11 +126,11 @@ function formatValue(value: number | null, unit?: string): string {
           @click="emit('action', { id: item.id })"
         >
           {{ item.label }}
-        </ASButton>
+        </GBButton>
       </span>
     </template>
 
-    <ASMenu
+    <GBMenu
       v-else-if="item.type === 'select'"
       :label="item.label"
       :icon="item.icon"
@@ -143,7 +143,7 @@ function formatValue(value: number | null, unit?: string): string {
       @select="onSelect(item, $event)"
     />
 
-    <ASMenu
+    <GBMenu
       v-else-if="item.type === 'menu'"
       :label="item.label"
       :icon="item.icon"

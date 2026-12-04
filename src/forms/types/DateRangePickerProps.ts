@@ -24,11 +24,11 @@ export interface DateRangePreset {
 }
 
 /**
- * Props de `ASDateRangePicker`.
+ * Props de `GBDateRangePicker`.
  *
  * @example
  * ```vue
- * <ASDateRangePicker
+ * <GBDateRangePicker
  *   v-model="periodo"
  *   label="Periodo"
  *   :presets="['last24h', 'last7d', 'hydroYear', { id: 'avenida', label: 'Avenida de 2025', range: () => avenida }]"
@@ -69,7 +69,7 @@ export interface DateRangePickerProps extends FieldProps {
   now?: Date
 }
 
-/** Eventos de `ASDateRangePicker`. */
+/** Eventos de `GBDateRangePicker`. */
 export interface DateRangePickerEmits {
   /** Nuevo periodo (para `v-model`), o `null` al vaciarlo. */
   'update:modelValue': [value: DateRange | null]

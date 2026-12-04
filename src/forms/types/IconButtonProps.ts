@@ -2,11 +2,11 @@ import type { ButtonVariant, ControlSize } from './common'
 import type { IconValue } from '@/core/types/icon'
 
 /**
- * Props de `ASIconButton`: botón cuadrado solo con icono.
+ * Props de `GBIconButton`: botón cuadrado solo con icono.
  *
  * @example
  * ```vue
- * <ASIconButton :icon="mdiFilter" label="Filtros" v-model:pressed="filtrosVisibles" />
+ * <GBIconButton :icon="mdiFilter" label="Filtros" v-model:pressed="filtrosVisibles" />
  * ```
  */
 export interface IconButtonProps {
@@ -45,7 +45,7 @@ export interface IconButtonProps {
   theme?: 'light' | 'dark'
 }
 
-/** Eventos de `ASIconButton`. */
+/** Eventos de `GBIconButton`. */
 export interface IconButtonEmits {
   /** Pulsado. No se emite si está deshabilitado o cargando. */
   click: [event: MouseEvent]

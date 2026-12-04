@@ -1,18 +1,18 @@
 import type { CodeExample } from '../registry'
 
 /**
- * Ejemplos de uso completos de `ASMap` para la galería: el snippet generado
+ * Ejemplos de uso completos de `GBMap` para la galería: el snippet generado
  * a partir de las props no enseña cómo pasar capas ni cómo colocar widgets.
  */
 export const mapCodeExamples: CodeExample[] = [
   {
-    title: 'ASMap con capas',
+    title: 'GBMap con capas',
     description:
       'Las capas van en la prop `layers`: un array de `LayerConfig` ({ id, name, type, visible, options }). Las de GeoJSON, WFS y MVT son vectoriales (sus features emiten feature-selected); WMS, teselas, WMTS y COG son imágenes. Para GeoServer, `geoServerLayer()` arma la URL y el nombre de la capa. El detalle de cada tipo está en la categoría "Capas".',
     code: `<script setup lang="ts">
 import { ref } from 'vue'
 import {
-  ASMap,
+  GBMap,
   geoServerLayer,
   type FeatureSelectedEvent,
   type LayerConfig,
@@ -73,8 +73,8 @@ function toggle(id: string) {
 
 <template>
   <button type="button" @click="toggle('ortofoto')">Mostrar u ocultar la ortofoto</button>
-  <!-- ASMap ocupa el alto de su contenedor: dale uno. -->
-  <ASMap
+  <!-- GBMap ocupa el alto de su contenedor: dale uno. -->
+  <GBMap
     v-model:center="center"
     v-model:zoom="zoom"
     :layers="layers"
@@ -84,17 +84,17 @@ function toggle(id: string) {
 </template>`,
   },
   {
-    title: 'ASMap con widgets',
+    title: 'GBMap con widgets',
     description:
-      'Los widgets ASMap* van en el slot por defecto de ASMap y se colocan sobre él con `position` (y `offset`). Son controlados: cada uno recibe su estado por props y lo devuelve con v-model, así que se enlazan entre sí a través del componente padre (p. ej. la escala usa el mismo center/zoom que el mapa).',
+      'Los widgets GBMap* van en el slot por defecto de GBMap y se colocan sobre él con `position` (y `offset`). Son controlados: cada uno recibe su estado por props y lo devuelve con v-model, así que se enlazan entre sí a través del componente padre (p. ej. la escala usa el mismo center/zoom que el mapa).',
     code: `<script setup lang="ts">
 import { ref } from 'vue'
 import {
-  ASMap,
-  ASMapBasemapsSelector,
-  ASMapLegend,
-  ASMapScale,
-  ASMapTimeControls,
+  GBMap,
+  GBMapBasemapsSelector,
+  GBMapLegend,
+  GBMapScale,
+  GBMapTimeControls,
   type BasemapOption,
   type LayerConfig,
 } from '@pedrocalasblasco/geoblocks/map'
@@ -136,7 +136,7 @@ const playing = ref(false)
 </script>
 
 <template>
-  <ASMap
+  <GBMap
     v-model:center="center"
     v-model:zoom="zoom"
     v-model:basemap="basemap"
@@ -144,16 +144,16 @@ const playing = ref(false)
     :layers="layers"
     style="height: 500px"
   >
-    <ASMapBasemapsSelector v-model:basemap="basemap" :basemaps="basemaps" position="top-right" />
-    <ASMapLegend :layers="layers" position="bottom-right" />
-    <ASMapScale :center="center" :zoom="zoom" position="bottom-left" />
-    <ASMapTimeControls
+    <GBMapBasemapsSelector v-model:basemap="basemap" :basemaps="basemaps" position="top-right" />
+    <GBMapLegend :layers="layers" position="bottom-right" />
+    <GBMapScale :center="center" :zoom="zoom" position="bottom-left" />
+    <GBMapTimeControls
       v-model:current-time-index="timeIndex"
       v-model:is-playing="playing"
       :timeline="timeline"
       position="top"
     />
-  </ASMap>
+  </GBMap>
 </template>`,
   },
 ]

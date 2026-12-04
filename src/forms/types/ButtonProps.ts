@@ -2,13 +2,13 @@ import type { ButtonVariant, ControlSize } from './common'
 import type { IconValue } from '@/core/types/icon'
 
 /**
- * Props de `ASButton`.
+ * Props de `GBButton`.
  *
  * @example
  * ```vue
- * <ASButton variant="primary" :icon="mdiContentSave" :loading="guardando" @click="guardar">
+ * <GBButton variant="primary" :icon="mdiContentSave" :loading="guardando" @click="guardar">
  *   Guardar
- * </ASButton>
+ * </GBButton>
  * ```
  */
 export interface ButtonProps {
@@ -49,7 +49,7 @@ export interface ButtonProps {
   theme?: 'light' | 'dark'
 }
 
-/** Eventos de `ASButton`. */
+/** Eventos de `GBButton`. */
 export interface ButtonEmits {
   /** Pulsado (ratón, Intro o Espacio). No se emite si está deshabilitado o cargando. */
   click: [event: MouseEvent]

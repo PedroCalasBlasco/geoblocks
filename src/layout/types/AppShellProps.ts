@@ -45,7 +45,7 @@ export interface AppSection {
   tooltip?: string
 }
 
-/** Props de `ASAppShell`. */
+/** Props de `GBAppShell`. */
 export interface AppShellProps {
   /** Secciones de la barra de iconos (escritorio) y del menú (móvil). */
   sections: AppSection[]
@@ -113,7 +113,7 @@ export interface AppShellProps {
   theme?: 'light' | 'dark'
 }
 
-/** Eventos de `ASAppShell`. */
+/** Eventos de `GBAppShell`. */
 export interface AppShellEmits {
   /** Para `v-model:active-section`: la sección pulsada, o `null` al cerrar el panel. */
   'update:activeSection': [section: string | null]
@@ -126,7 +126,7 @@ export interface AppShellEmits {
   'update:detailWidth': [width: number | undefined]
 }
 
-/** Lo que recibe el slot `section` de `ASAppShell`. */
+/** Lo que recibe el slot `section` de `GBAppShell`. */
 export interface AppShellSectionSlotProps {
   /** Sección que se está mostrando. */
   section: AppSection

@@ -170,7 +170,7 @@ export const RESOLVED_ICON_DOC: TypeDoc = {
 export const TREE_NODE_DOC: TypeDoc = {
   name: 'TreeNode',
   description:
-    'Un nodo de ASTreeList: una hoja (lo que se selecciona: una capa, una estación...) o un grupo, si tiene children.',
+    'Un nodo de GBTreeList: una hoja (lo que se selecciona: una capa, una estación...) o un grupo, si tiene children.',
   fields: [
     {
       key: 'id',
@@ -237,7 +237,7 @@ export const TREE_NODE_DOC: TypeDoc = {
 
 export const TREE_NODE_ACTION_DOC: TypeDoc = {
   name: 'TreeNodeAction',
-  description: 'Botón de una fila de ASTreeList (borrar, zoom a la capa, descargar...).',
+  description: 'Botón de una fila de GBTreeList (borrar, zoom a la capa, descargar...).',
   fields: [
     { key: 'id', type: 'string', required: true, description: 'Llega en node-action.' },
     { key: 'label', type: 'string', required: true, description: 'Nombre accesible y tooltip.' },
@@ -253,7 +253,7 @@ export const TREE_NODE_ACTION_DOC: TypeDoc = {
 
 export const TREE_SELECTION_DOC: TypeDoc = {
   name: 'TreeSelection',
-  description: 'Modo de selección de ASTreeList.',
+  description: 'Modo de selección de GBTreeList.',
   union: true,
   fields: [
     {
@@ -273,7 +273,7 @@ export const TREE_SELECTION_DOC: TypeDoc = {
 
 export const TREE_SLOT_DOC: TypeDoc = {
   name: 'TreeNodeSlotProps',
-  description: 'Props del slot #node de ASTreeList (el texto de cada fila).',
+  description: 'Props del slot #node de GBTreeList (el texto de cada fila).',
   fields: [
     { key: 'node', type: 'TreeNode', required: true, description: 'El nodo.' },
     { key: 'level', type: 'number', required: true, description: 'Profundidad, desde 1.' },
@@ -405,7 +405,7 @@ export const HYDRO_THRESHOLD_DOC: TypeDoc = {
 
 export const HYDROGRAPH_TOOLBAR_DOC: TypeDoc = {
   name: 'HydrographToolbarConfig',
-  description: 'La barra de ASChart (png, svg, csv, items...) más tres acciones propias.',
+  description: 'La barra de GBChart (png, svg, csv, items...) más tres acciones propias.',
   fields: [
     {
       key: 'forecastSelector',
@@ -627,7 +627,7 @@ export const CHART_GRADIENT_DOC: TypeDoc = {
 
 export const PRECIPITATION_TOOLBAR_DOC: TypeDoc = {
   name: 'PrecipitationToolbarConfig',
-  description: 'La barra de ASChart (png, svg, csv, items...) más el botón de los acumulados.',
+  description: 'La barra de GBChart (png, svg, csv, items...) más el botón de los acumulados.',
   fields: [
     {
       key: 'cumulativeToggle',

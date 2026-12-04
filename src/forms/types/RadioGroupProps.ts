@@ -1,11 +1,11 @@
 import type { FieldProps, SelectOption, SelectValue } from './common'
 
 /**
- * Props de `ASRadioGroup`.
+ * Props de `GBRadioGroup`.
  *
  * @example
  * ```vue
- * <ASRadioGroup
+ * <GBRadioGroup
  *   v-model="fuente"
  *   label="Fuente de datos"
  *   :options="[
@@ -29,7 +29,7 @@ export interface RadioGroupProps extends FieldProps {
   name?: string
 }
 
-/** Eventos de `ASRadioGroup`. */
+/** Eventos de `GBRadioGroup`. */
 export interface RadioGroupEmits {
   /** Opción elegida (para `v-model`). */
   'update:modelValue': [value: SelectValue]

@@ -4,7 +4,7 @@ import type { IconValue } from '@/core/types/icon'
 
 /**
  * Motor que dibuja la gráfica. Los props son los mismos para los tres: se
- * cambia de motor sin tocar nada más (como `mapLibrary` en `ASMap`).
+ * cambia de motor sin tocar nada más (como `mapLibrary` en `GBMap`).
  *
  * - `'echarts'` (Apache-2.0, por defecto).
  * - `'chartjs'` (MIT).
@@ -343,7 +343,7 @@ export interface ChartCsvOptions {
 }
 
 /**
- * Métodos que `ASChart` y `ASHydrographChart` exponen (con `ref`), para
+ * Métodos que `GBChart` y `GBHydrographChart` exponen (con `ref`), para
  * usarlos desde fuera, p. ej. con botones propios en vez de la barra de herramientas.
  *
  * @example
@@ -375,7 +375,7 @@ export interface ChartZoomConfig {
   slider?: boolean
 }
 
-/** Props de `ASChart`. */
+/** Props de `GBChart`. */
 export interface ChartProps {
   /** Motor de gráficas. @default 'echarts' */
   chartLibrary?: ChartLibrary
@@ -394,7 +394,7 @@ export interface ChartProps {
    */
   now?: Date | boolean
   /**
-   * Instante seleccionado (p. ej. el de `ASMapTimeControls`): se marca con
+   * Instante seleccionado (p. ej. el de `GBMapTimeControls`): se marca con
    * una línea vertical. Con `v-model:current-time`, un clic en la gráfica lo
    * cambia. Solo en ejes temporales.
    */
@@ -490,7 +490,7 @@ export interface ChartRangeChangeEvent {
   end: ChartX
 }
 
-/** Contrato de eventos de `ASChart`. */
+/** Contrato de eventos de `GBChart`. */
 export interface ChartEmits {
   /** Click sobre un punto, barra o banda de una serie. */
   'point-click': [event: ChartPointClickEvent]
@@ -500,7 +500,7 @@ export interface ChartEmits {
   'range-change': [event: ChartRangeChangeEvent]
   /** El motor terminó de crear la gráfica. `instance` es el objeto nativo del motor. */
   ready: [event: { library: ChartLibrary; instance: unknown }]
-  /** Click sobre la gráfica en un eje temporal: el instante elegido (p. ej. para mover `ASMapTimeControls`). */
+  /** Click sobre la gráfica en un eje temporal: el instante elegido (p. ej. para mover `GBMapTimeControls`). */
   'time-select': [event: { time: Date }]
   /** Para `v-model:current-time`: el instante elegido con un click. */
   'update:currentTime': [time: Date]

@@ -5,7 +5,7 @@ export type TimeControlsPosition = 'bottom' | 'top' | 'left' | 'right'
 export type TimeControlsTheme = 'dark' | 'light'
 
 /**
- * Props de `ASMapTimeControls`.
+ * Props de `GBMapTimeControls`.
  *
  * El componente es agnóstico de cualquier fuente de datos o store: recibe una
  * línea de tiempo ya calculada (`timeline`) y es controlado externamente —
@@ -48,7 +48,7 @@ export interface TimelineProps {
 }
 
 /**
- * Contrato de eventos de `ASMapTimeControls`, útil para tipar listeners
+ * Contrato de eventos de `GBMapTimeControls`, útil para tipar listeners
  * externos sin duplicar las firmas declaradas en el propio componente.
  */
 export interface TimelineEmits {

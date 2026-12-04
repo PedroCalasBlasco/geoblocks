@@ -10,7 +10,7 @@ import {
   startOfDay,
   startOfWeek,
 } from 'date-fns'
-import ASIcon from '@/core/components/ASIcon.vue'
+import GBIcon from '@/core/components/GBIcon.vue'
 import { ICONS } from '@/core/icons/icons'
 import { useFieldId } from '@/core/composables/useFieldId'
 import { useLocale } from '@/core/composables/useLocale'
@@ -23,7 +23,7 @@ import { calendarWeeks, isDayDisabled } from '@/forms/utils/dates'
  * RePág/AvPág (mes; con Mayús, año), Intro/Espacio (elegir).
  *
  * Controlado: el mes visible es el del día enfocado (`focused`), y tanto
- * moverse como elegir se emiten al padre (`ASDatePicker`, `ASDateRangePicker`).
+ * moverse como elegir se emiten al padre (`GBDatePicker`, `GBDateRangePicker`).
  */
 const props = defineProps<{
   /** Día enfocado: decide el mes que se ve. */
@@ -149,7 +149,7 @@ defineExpose({ focusActive })
         :title="t('dates.previousMonth')"
         @click="emit('update:focused', addMonths(props.focused, -1))"
       >
-        <ASIcon :path="ICONS.chevronLeft" :size="20" />
+        <GBIcon :path="ICONS.chevronLeft" :size="20" />
       </button>
       <h2 :id="titleId" class="as-calendar__title" aria-live="polite">{{ title }}</h2>
       <button
@@ -159,7 +159,7 @@ defineExpose({ focusActive })
         :title="t('dates.nextMonth')"
         @click="emit('update:focused', addMonths(props.focused, 1))"
       >
-        <ASIcon :path="ICONS.chevronRight" :size="20" />
+        <GBIcon :path="ICONS.chevronRight" :size="20" />
       </button>
     </div>
 

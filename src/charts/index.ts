@@ -5,11 +5,11 @@
  * instala solo el que uses.
  */
 
-export { default as ASChart } from './components/ASChart.vue'
-export { default as ASHydrographChart } from './components/ASHydrographChart.vue'
+export { default as GBChart } from './components/GBChart.vue'
+export { default as GBHydrographChart } from './components/GBHydrographChart.vue'
 export { buildHydrograph } from './core/hydrograph'
 export { columnGeometry } from './core/resolveSpec'
-export { default as ASPrecipitationChart } from './components/ASPrecipitationChart.vue'
+export { default as GBPrecipitationChart } from './components/GBPrecipitationChart.vue'
 export { buildPrecipitation } from './core/precipitationChart'
 export {
   aggregateDepth,

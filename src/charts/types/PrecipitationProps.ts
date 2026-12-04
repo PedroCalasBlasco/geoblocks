@@ -119,7 +119,7 @@ export interface PrecipitationThreshold {
   axis?: 'rate' | 'cumulative'
 }
 
-/** Barra de herramientas: la de `ASChart` más el botón de los acumulados. */
+/** Barra de herramientas: la de `GBChart` más el botón de los acumulados. */
 export interface PrecipitationToolbarConfig extends ChartToolbarConfig {
   /**
    * Botón que muestra u oculta todos los acumulados (`v-model:show-cumulative`).
@@ -130,11 +130,11 @@ export interface PrecipitationToolbarConfig extends ChartToolbarConfig {
 }
 
 /**
- * Props de `ASPrecipitationChart`.
+ * Props de `GBPrecipitationChart`.
  *
  * @example
  * ```vue
- * <ASPrecipitationChart
+ * <GBPrecipitationChart
  *   v-model:show-cumulative="verAcumulados"
  *   :series="[
  *     { id: 'tr', name: 'P. TR', values: telemetria, input: 'intensity', cumulative: true },
@@ -187,19 +187,19 @@ export interface PrecipitationProps extends Pick<
    * actual; `false`, sin ella). @default true
    */
   now?: Date | boolean
-  /** Tooltip, como en `ASChart`. Aquí, por defecto solo la fecha: los valores van en la leyenda. @default 'time' */
+  /** Tooltip, como en `GBChart`. Aquí, por defecto solo la fecha: los valores van en la leyenda. @default 'time' */
   tooltip?: ChartProps['tooltip']
-  /** Leyenda, como en `ASChart`. @default 'bottom' */
+  /** Leyenda, como en `GBChart`. @default 'bottom' */
   legend?: ChartProps['legend']
   /** Valores de cada serie en la leyenda bajo el cursor. @default true */
   legendValues?: boolean
-  /** Barra de herramientas: la de `ASChart` y el botón de los acumulados. */
+  /** Barra de herramientas: la de `GBChart` y el botón de los acumulados. */
   toolbar?: boolean | PrecipitationToolbarConfig
   /** Alto total (px, o CSS si es string). @default 420 */
   height?: number | string
   /** Eje de tiempo: título, formato de las fechas y límites. */
   xAxis?: Omit<ChartXAxisConfig, 'type'>
-  /** Anotaciones adicionales, como en `ASChart` (las de Y, en el eje de intensidad). */
+  /** Anotaciones adicionales, como en `GBChart` (las de Y, en el eje de intensidad). */
   annotations?: ChartAnnotations
   /**
    * Retoques de las series generadas, por id: `'precipitation-<id>'` y
@@ -210,7 +210,7 @@ export interface PrecipitationProps extends Pick<
   yAxisOverrides?: Record<string, Partial<Omit<ChartYAxis, 'id'>>>
 }
 
-/** Eventos de `ASPrecipitationChart`: los de `ASChart` y el de los acumulados. */
+/** Eventos de `GBPrecipitationChart`: los de `GBChart` y el de los acumulados. */
 export interface PrecipitationEmits extends ChartEmits {
   /** El botón de la barra mostró u ocultó los acumulados (para `v-model:show-cumulative`). */
   'update:showCumulative': [show: boolean]

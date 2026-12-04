@@ -1,4 +1,4 @@
-/** Props de `ASAppTopBar`. */
+/** Props de `GBAppTopBar`. */
 export interface AppTopBarProps {
   /**
    * Dónde está la barra: arriba (escritorio) o abajo (móvil, al alcance del

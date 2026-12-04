@@ -1,13 +1,13 @@
 import type { ControlSize } from './common'
 
 /**
- * Props de `ASSwitch`: interruptor de encendido y apagado con efecto
+ * Props de `GBSwitch`: interruptor de encendido y apagado con efecto
  * inmediato (mostrar una capa, activar la actualización automática...).
- * Para una opción que se confirma al enviar un formulario, usa `ASCheckbox`.
+ * Para una opción que se confirma al enviar un formulario, usa `GBCheckbox`.
  *
  * @example
  * ```vue
- * <ASSwitch v-model="autoRefresh" label="Actualizar cada 5 minutos" />
+ * <GBSwitch v-model="autoRefresh" label="Actualizar cada 5 minutos" />
  * ```
  */
 export interface SwitchProps {
@@ -36,7 +36,7 @@ export interface SwitchProps {
   theme?: 'light' | 'dark'
 }
 
-/** Eventos de `ASSwitch`. */
+/** Eventos de `GBSwitch`. */
 export interface SwitchEmits {
   /** Nuevo estado (para `v-model`). */
   'update:modelValue': [value: boolean]

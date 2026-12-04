@@ -13,7 +13,7 @@ export type ZIndexLayer =
 
 /**
  * Niveles de aviso con color reservado (`--as-alert-*`), coherentes con los
- * `levels` por defecto de `ASMapDayIntervalControls` más el nivel `normal`.
+ * `levels` por defecto de `GBMapDayIntervalControls` más el nivel `normal`.
  */
 export type AlertLevel = 'normal' | 'amarillo' | 'naranja' | 'rojo'
 

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import ASFormField from '@/forms/components/ASFormField.vue'
+import GBFormField from '@/forms/components/GBFormField.vue'
 import type { FormFieldProps } from '@/forms/types/FormFieldProps'
 
 /**
- * Ejemplo de `ASFormField` para el playground: envuelve un control que no es
+ * Ejemplo de `GBFormField` para el playground: envuelve un control que no es
  * de la librería (un `<input type="range">` nativo) para darle etiqueta,
  * ayuda y error enlazados.
  */
@@ -13,7 +13,7 @@ const value = ref(40)
 </script>
 
 <template>
-  <ASFormField v-slot="{ id, describedBy, invalid }" v-bind="props">
+  <GBFormField v-slot="{ id, describedBy, invalid }" v-bind="props">
     <div class="demo-range">
       <input
         :id="id"
@@ -27,7 +27,7 @@ const value = ref(40)
       />
       <output :for="id">{{ value }} %</output>
     </div>
-  </ASFormField>
+  </GBFormField>
 </template>
 
 <style scoped>

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import ASAppShell from '@/layout/components/ASAppShell.vue'
-import ASAppPanelHeader from '@/layout/components/ASAppPanelHeader.vue'
-import ASAppBrand from '@/layout/components/ASAppBrand.vue'
-import ASAppSearch from '@/layout/components/ASAppSearch.vue'
-import ASAppUserMenu from '@/layout/components/ASAppUserMenu.vue'
+import GBAppShell from '@/layout/components/GBAppShell.vue'
+import GBAppPanelHeader from '@/layout/components/GBAppPanelHeader.vue'
+import GBAppBrand from '@/layout/components/GBAppBrand.vue'
+import GBAppSearch from '@/layout/components/GBAppSearch.vue'
+import GBAppUserMenu from '@/layout/components/GBAppUserMenu.vue'
 import { appSearchSuggestions, DEMO_LOGOS, DEMO_USER } from '../utils/layoutExample'
-import ASMap from '@/map/components/ASMap.vue'
+import GBMap from '@/map/components/GBMap.vue'
 import type { AppShellEmits, AppShellProps } from '@/layout/types/AppShellProps'
 
 /**
- * Ejemplo de `ASAppShell` para el playground: un visor con mapa, secciones
+ * Ejemplo de `GBAppShell` para el playground: un visor con mapa, secciones
  * de muestra, la marca, el buscador y el menú de usuario en la barra, y el
  * panel de detalle (vacío por ahora), que se abre al hacer clic en el mapa
  * o al elegir una sugerencia del buscador. Los props y v-models del playground pasan tal cual al
@@ -35,17 +35,17 @@ const DEMO_ITEMS: Record<string, string[]> = {
 </script>
 
 <template>
-  <ASAppShell
+  <GBAppShell
     v-bind="props"
     @update:active-section="emit('update:activeSection', $event)"
     @update:detail-open="emit('update:detailOpen', $event)"
     @update:detail-width="emit('update:detailWidth', $event)"
   >
     <template #brand>
-      <ASAppBrand :logos="DEMO_LOGOS" title="Visor" />
+      <GBAppBrand :logos="DEMO_LOGOS" title="Visor" />
     </template>
     <template #search>
-      <ASAppSearch
+      <GBAppSearch
         v-model="searchText"
         placeholder="Estación, municipio o código"
         :fetch-suggestions="fetchSuggestions"
@@ -53,11 +53,11 @@ const DEMO_ITEMS: Record<string, string[]> = {
       />
     </template>
     <template #actions>
-      <ASAppUserMenu :user="DEMO_USER" />
+      <GBAppUserMenu :user="DEMO_USER" />
     </template>
 
     <template #section="{ section, close, mobile }">
-      <ASAppPanelHeader
+      <GBAppPanelHeader
         :title="section.label"
         :direction="mobile ? 'down' : 'left'"
         @close="close"
@@ -74,13 +74,13 @@ const DEMO_ITEMS: Record<string, string[]> = {
       </p>
     </template>
 
-    <ASMap
+    <GBMap
       map-library="leaflet"
       :center="[40.2, -4]"
       :zoom="7"
       @map-click="emit('update:detailOpen', true)"
     />
-  </ASAppShell>
+  </GBAppShell>
 </template>
 
 <style scoped>

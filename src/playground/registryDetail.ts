@@ -1,11 +1,11 @@
-import ASDetailHeader from '@/detail/components/ASDetailHeader.vue'
-import ASCard from '@/detail/components/ASCard.vue'
-import ASStatusBadge from '@/detail/components/ASStatusBadge.vue'
-import ASAlertStatus from '@/detail/components/ASAlertStatus.vue'
-import ASObservedSummary from '@/detail/components/ASObservedSummary.vue'
-import ASThresholdSummary from '@/detail/components/ASThresholdSummary.vue'
-import ASValueMatrix from '@/detail/components/ASValueMatrix.vue'
-import ASThresholdLegend from '@/detail/components/ASThresholdLegend.vue'
+import GBDetailHeader from '@/detail/components/GBDetailHeader.vue'
+import GBCard from '@/detail/components/GBCard.vue'
+import GBStatusBadge from '@/detail/components/GBStatusBadge.vue'
+import GBAlertStatus from '@/detail/components/GBAlertStatus.vue'
+import GBObservedSummary from '@/detail/components/GBObservedSummary.vue'
+import GBThresholdSummary from '@/detail/components/GBThresholdSummary.vue'
+import GBValueMatrix from '@/detail/components/GBValueMatrix.vue'
+import GBThresholdLegend from '@/detail/components/GBThresholdLegend.vue'
 import StationDetailDemo from './components/StationDetailDemo.vue'
 import type { AlertThresholds } from '@/detail/types/hydro'
 import type { PropField } from './propTypes'
@@ -232,14 +232,14 @@ export const detailEntries: RegistryEntry[] = [
     toProps: (values) => Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '')),
     toSnippet: () =>
       [
-        '<ASDetailHeader :title="estacion.codigo" :subtitle="estacion.nombre" :tags="etiquetas" @close="cerrar" />',
-        '<ASAlertStatus :series="[observado]" :thresholds="umbrales" />',
-        '<ASAlertStatus :series="previsiones" :thresholds="umbrales" mode="max" />',
-        '<ASObservedSummary :series="[observado]" :thresholds="umbrales" />',
-        '<ASThresholdSummary :series="previsiones" :thresholds="umbrales" mode="forecast" />',
-        '<ASThresholdLegend :thresholds="umbrales" unit="m³/s" v-model:selected="umbral" />',
-        '<ASHydrographChart :discharge="caudal" :thresholds="umbralesDelGrafico(umbral)" />',
-        '<ASValueMatrix :series="[observado, ...previsiones]" :thresholds="umbrales" />',
+        '<GBDetailHeader :title="estacion.codigo" :subtitle="estacion.nombre" :tags="etiquetas" @close="cerrar" />',
+        '<GBAlertStatus :series="[observado]" :thresholds="umbrales" />',
+        '<GBAlertStatus :series="previsiones" :thresholds="umbrales" mode="max" />',
+        '<GBObservedSummary :series="[observado]" :thresholds="umbrales" />',
+        '<GBThresholdSummary :series="previsiones" :thresholds="umbrales" mode="forecast" />',
+        '<GBThresholdLegend :thresholds="umbrales" unit="m³/s" v-model:selected="umbral" />',
+        '<GBHydrographChart :discharge="caudal" :thresholds="umbralesDelGrafico(umbral)" />',
+        '<GBValueMatrix :series="[observado, ...previsiones]" :thresholds="umbrales" />',
       ].join('\n'),
     notes:
       'Todas las tarjetas reciben MeasureSeries ({ id, label, unit, data: [fecha, valor][] }) y AlertThresholds ({ amarillo, naranja, rojo }): cada proyecto escribe un adaptador pequeño de su API a estos tipos (aquí, utils/detailExample.ts).',
@@ -251,7 +251,7 @@ export const detailEntries: RegistryEntry[] = [
   },
   {
     id: 'as-detail-header',
-    name: 'ASDetailHeader',
+    name: 'GBDetailHeader',
     category: 'detail',
     description:
       'Cabecera de una ficha: título, subtítulo, etiquetas y botón de cerrar, con el color corporativo y fija arriba al desplazar.',
@@ -259,15 +259,15 @@ export const detailEntries: RegistryEntry[] = [
     events: [{ name: 'close', description: 'Se pulsó el botón de cerrar.' }],
     staticProps: { tags: DEMO_TAGS },
     toProps: (values) => Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '')),
-    toSnippet: formsToSnippet('ASDetailHeader', HEADER_SCHEMA, {
+    toSnippet: formsToSnippet('GBDetailHeader', HEADER_SCHEMA, {
       extra: [':tags="etiquetas"', '@close="cerrar"'],
     }),
-    component: ASDetailHeader,
+    component: GBDetailHeader,
     bindings: (_values, log) => ({ onClose: () => log('close') }),
   },
   {
     id: 'as-card',
-    name: 'ASCard',
+    name: 'GBCard',
     category: 'detail',
     description:
       'Tarjeta de una ficha: título (recortado con tooltip), acciones, y el cuerpo con contenido, esqueleto de carga o texto sin datos.',
@@ -278,38 +278,38 @@ export const detailEntries: RegistryEntry[] = [
       ...cardProps(values),
       headingLevel: Number(values.headingLevel),
     }),
-    toSnippet: formsToSnippet('ASCard', CARD_SCHEMA, { slot: () => 'Contenido de la tarjeta' }),
-    component: ASCard,
+    toSnippet: formsToSnippet('GBCard', CARD_SCHEMA, { slot: () => 'Contenido de la tarjeta' }),
+    component: GBCard,
   },
   {
     id: 'as-status-badge',
-    name: 'ASStatusBadge',
+    name: 'GBStatusBadge',
     category: 'detail',
     description:
       'Píldora de un nivel de aviso con los colores reservados (--as-alert-*). Siempre con texto: el nivel nunca depende solo del color.',
     propsSchema: BADGE_SCHEMA,
     events: [],
     toProps: (values) => Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '')),
-    toSnippet: formsToSnippet('ASStatusBadge', BADGE_SCHEMA),
-    component: ASStatusBadge,
+    toSnippet: formsToSnippet('GBStatusBadge', BADGE_SCHEMA),
+    component: GBStatusBadge,
   },
   {
     id: 'as-alert-status',
-    name: 'ASAlertStatus',
+    name: 'GBAlertStatus',
     category: 'detail',
     description:
       'Nivel de aviso de una estación: el último valor observado o el máximo de las previsiones, comparado con los umbrales.',
     propsSchema: ALERT_SCHEMA,
     events: [],
     toProps: cardProps,
-    toSnippet: formsToSnippet('ASAlertStatus', ALERT_SCHEMA, { extra: SERIES_SNIPPET }),
+    toSnippet: formsToSnippet('GBAlertStatus', ALERT_SCHEMA, { extra: SERIES_SNIPPET }),
     notes:
       'Con varias series manda la más grave, y entre paréntesis se ve cuál lo decide. Una serie puede traer sus propios umbrales (p. ej. el volumen de un embalse).',
-    component: ASAlertStatus,
+    component: GBAlertStatus,
   },
   {
     id: 'as-observed-summary',
-    name: 'ASObservedSummary',
+    name: 'GBObservedSummary',
     category: 'detail',
     description:
       'Último valor y máximo observados, con su fecha y su nivel. Con varias series (entrada, salida, volumen), un selector elige cuál se ve.',
@@ -319,10 +319,10 @@ export const detailEntries: RegistryEntry[] = [
     ],
     staticProps: { active: undefined },
     toProps: cardProps,
-    toSnippet: formsToSnippet('ASObservedSummary', OBSERVED_SCHEMA, {
+    toSnippet: formsToSnippet('GBObservedSummary', OBSERVED_SCHEMA, {
       extra: [...SERIES_SNIPPET, 'v-model:active="vista"'],
     }),
-    component: ASObservedSummary,
+    component: GBObservedSummary,
     bindings: (values, log) => ({
       'onUpdate:active': (id) => {
         values.active = id
@@ -332,21 +332,21 @@ export const detailEntries: RegistryEntry[] = [
   },
   {
     id: 'as-threshold-summary',
-    name: 'ASThresholdSummary',
+    name: 'GBThresholdSummary',
     category: 'detail',
     description:
       'Cuántas veces supera cada serie cada umbral y cuándo fue la última, o que no hay superaciones.',
     propsSchema: THRESHOLD_SUMMARY_SCHEMA,
     events: [],
     toProps: cardProps,
-    toSnippet: formsToSnippet('ASThresholdSummary', THRESHOLD_SUMMARY_SCHEMA, {
+    toSnippet: formsToSnippet('GBThresholdSummary', THRESHOLD_SUMMARY_SCHEMA, {
       extra: SERIES_SNIPPET,
     }),
-    component: ASThresholdSummary,
+    component: GBThresholdSummary,
   },
   {
     id: 'as-value-matrix',
-    name: 'ASValueMatrix',
+    name: 'GBValueMatrix',
     category: 'detail',
     description:
       'Tabla de valores por intervalo y serie (mínimo, media o máximo), con las celdas teñidas por nivel de aviso.',
@@ -366,7 +366,7 @@ export const detailEntries: RegistryEntry[] = [
       return props
     },
     toSnippet: (values) =>
-      formsToSnippet('ASValueMatrix', MATRIX_SCHEMA, {
+      formsToSnippet('GBValueMatrix', MATRIX_SCHEMA, {
         extra: [
           ...SERIES_SNIPPET,
           'v-model:aggregate="agregado"',
@@ -377,7 +377,7 @@ export const detailEntries: RegistryEntry[] = [
       })(values),
     notes:
       'La primera columna queda fija al desplazar. Enfoca la tabla (Tab) y usa las flechas para desplazarla. Cada celda anuncia su nivel a los lectores de pantalla.',
-    component: ASValueMatrix,
+    component: GBValueMatrix,
     bindings: (values, log) => ({
       'onUpdate:aggregate': (kind) => {
         values.aggregate = kind
@@ -387,7 +387,7 @@ export const detailEntries: RegistryEntry[] = [
   },
   {
     id: 'as-threshold-legend',
-    name: 'ASThresholdLegend',
+    name: 'GBThresholdLegend',
     category: 'detail',
     description:
       'Umbrales de aviso con su valor. Pulsar uno lo resalta (v-model:selected), p. ej. para destacarlo en el hidrograma.',
@@ -405,13 +405,13 @@ export const detailEntries: RegistryEntry[] = [
       selected: values.selected || null,
     }),
     toSnippet: formsToSnippet(
-      'ASThresholdLegend',
+      'GBThresholdLegend',
       LEGEND_SCHEMA.filter((f) => f.key !== 'selected'),
       {
         extra: [':thresholds="umbrales"', 'v-model:selected="umbral"'],
       },
     ),
-    component: ASThresholdLegend,
+    component: GBThresholdLegend,
     bindings: (values, log) => ({
       'onUpdate:selected': (level) => {
         values.selected = level ?? ''

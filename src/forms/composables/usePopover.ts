@@ -40,7 +40,7 @@ export function usePopover(
 
   function onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
-      // Que no cierre también el panel que contiene el campo (p. ej. ASAppShell).
+      // Que no cierre también el panel que contiene el campo (p. ej. GBAppShell).
       event.preventDefault()
       event.stopPropagation()
       close()

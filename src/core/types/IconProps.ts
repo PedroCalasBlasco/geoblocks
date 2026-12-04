@@ -1,7 +1,7 @@
 import type { IconValue } from './icon'
 
 /**
- * Props de `ASIcon`: un icono, venga de un trazado SVG, de un componente de
+ * Props de `GBIcon`: un icono, venga de un trazado SVG, de un componente de
  * cualquier librería o de un nombre (`'mdi:layers'`) que traduce `provideIcons`.
  *
  * @example
@@ -10,9 +10,9 @@ import type { IconValue } from './icon'
  * import { mdiFilter } from '@mdi/js'
  * import { Map } from 'lucide-vue-next'
  * </script>
- * <ASIcon :icon="mdiFilter" />
- * <ASIcon :icon="Map" />
- * <ASIcon icon="tabler:map" />
+ * <GBIcon :icon="mdiFilter" />
+ * <GBIcon :icon="Map" />
+ * <GBIcon icon="tabler:map" />
  * ```
  */
 export interface IconProps {

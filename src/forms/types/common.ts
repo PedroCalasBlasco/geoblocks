@@ -6,10 +6,10 @@ export type ControlSize = 'sm' | 'md' | 'lg'
 /** Variante visual de un botón. */
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
-/** Valor de una opción de `ASSelect`, `ASRadioGroup` o un grupo de `ASCheckbox`. */
+/** Valor de una opción de `GBSelect`, `GBRadioGroup` o un grupo de `GBCheckbox`. */
 export type SelectValue = string | number
 
-/** Opción de `ASSelect` o `ASRadioGroup`. */
+/** Opción de `GBSelect` o `GBRadioGroup`. */
 export interface SelectOption {
   /** Valor que se emite al elegirla. Único en la lista. */
   value: SelectValue
@@ -23,7 +23,7 @@ export interface SelectOption {
   description?: string
 }
 
-/** Grupo de opciones con título (en `ASSelect`). */
+/** Grupo de opciones con título (en `GBSelect`). */
 export interface SelectGroup {
   /** Título del grupo: no se puede elegir. */
   label: string
@@ -31,8 +31,8 @@ export interface SelectGroup {
 }
 
 /**
- * Props comunes de los campos de formulario (`ASInput`, `ASSelect`,
- * `ASCheckbox`, `ASRadioGroup`...). La etiqueta, la ayuda y el error se
+ * Props comunes de los campos de formulario (`GBInput`, `GBSelect`,
+ * `GBCheckbox`, `GBRadioGroup`...). La etiqueta, la ayuda y el error se
  * enlazan al control con `for` y `aria-describedby`.
  */
 export interface FieldProps {

@@ -1,6 +1,6 @@
 /*
- * Panel flotante bajo un campo (calendarios de ASDatePicker y
- * ASDateRangePicker). Lo incluye cada componente con `<style scoped src>`.
+ * Panel flotante bajo un campo (calendarios de GBDatePicker y
+ * GBDateRangePicker). Lo incluye cada componente con `<style scoped src>`.
  */
 .as-popover-anchor {
   position: relative;

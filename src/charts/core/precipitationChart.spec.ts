@@ -47,7 +47,7 @@ describe('buildPrecipitation', () => {
         },
         fakeLocale.t,
       )
-      // Solo los datos reales: las columnas son geometría de dibujo de ASChart.
+      // Solo los datos reales: las columnas son geometría de dibujo de GBChart.
       expect(values(chart, 'precipitation-a')).toEqual([2, 4])
       expect(chart.yAxes![0]).toMatchObject({
         id: 'rate',

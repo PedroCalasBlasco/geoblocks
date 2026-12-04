@@ -221,7 +221,7 @@ export function toApexOptions(
         foreColor: theme.textMuted,
         fontFamily: theme.fontFamily,
         animations: { enabled: spec.animation },
-        // Sin toolbar nativo (la barra es común a los tres motores, en ASChart); el
+        // Sin toolbar nativo (la barra es común a los tres motores, en GBChart); el
         // zoom por arrastre sigue activo con la herramienta "zoom" preseleccionada.
         toolbar: { show: false, autoSelected: 'zoom' },
         zoom: { enabled: Boolean(spec.zoom), type: 'x' },

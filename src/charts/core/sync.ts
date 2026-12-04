@@ -29,7 +29,7 @@ export function joinSyncGroup(group: string, member: SyncMember) {
       try {
         action(other)
       } catch (error) {
-        console.error('[ASChart] syncGroup', error)
+        console.error('[GBChart] syncGroup', error)
       }
     }
   }

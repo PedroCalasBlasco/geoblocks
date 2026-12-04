@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import ASButton from '@/forms/components/ASButton.vue'
-import ASIconButton from '@/forms/components/ASIconButton.vue'
-import ASInput from '@/forms/components/ASInput.vue'
-import ASSelect from '@/forms/components/ASSelect.vue'
-import ASCheckbox from '@/forms/components/ASCheckbox.vue'
-import ASSwitch from '@/forms/components/ASSwitch.vue'
-import ASRadioGroup from '@/forms/components/ASRadioGroup.vue'
-import ASSearchInput from '@/forms/components/ASSearchInput.vue'
-import ASDateRangePicker from '@/forms/components/ASDateRangePicker.vue'
+import GBButton from '@/forms/components/GBButton.vue'
+import GBIconButton from '@/forms/components/GBIconButton.vue'
+import GBInput from '@/forms/components/GBInput.vue'
+import GBSelect from '@/forms/components/GBSelect.vue'
+import GBCheckbox from '@/forms/components/GBCheckbox.vue'
+import GBSwitch from '@/forms/components/GBSwitch.vue'
+import GBRadioGroup from '@/forms/components/GBRadioGroup.vue'
+import GBSearchInput from '@/forms/components/GBSearchInput.vue'
+import GBDateRangePicker from '@/forms/components/GBDateRangePicker.vue'
 import type { DateRange } from '@/forms/types/DateRangePickerProps'
 import type { ControlSize, SelectValue } from '@/forms/types/common'
 import {
@@ -83,7 +83,7 @@ function reset(): void {
 <template>
   <form class="demo-form" novalidate @submit.prevent="submit">
     <div class="demo-form__row">
-      <ASSearchInput
+      <GBSearchInput
         v-model="form.search"
         class="demo-form__wide"
         label="Buscar"
@@ -93,7 +93,7 @@ function reset(): void {
         :disabled="props.disabled"
         :theme="props.theme"
       />
-      <ASIconButton
+      <GBIconButton
         :icon="DEMO_ICONS.filtro!.path"
         label="Mostrar filtros avanzados"
         :pressed="showFilters"
@@ -105,7 +105,7 @@ function reset(): void {
     </div>
 
     <div class="demo-form__grid">
-      <ASDateRangePicker
+      <GBDateRangePicker
         v-model="form.period"
         class="demo-form__wide"
         label="Periodo"
@@ -115,7 +115,7 @@ function reset(): void {
         :disabled="props.disabled"
         :theme="props.theme"
       />
-      <ASSelect
+      <GBSelect
         v-model="form.basin"
         label="Cuenca"
         :options="BASINS"
@@ -126,7 +126,7 @@ function reset(): void {
         :disabled="props.disabled"
         :theme="props.theme"
       />
-      <ASSelect
+      <GBSelect
         v-model="form.types"
         label="Tipos de estación"
         :options="TYPES"
@@ -136,7 +136,7 @@ function reset(): void {
         :disabled="props.disabled"
         :theme="props.theme"
       />
-      <ASSelect
+      <GBSelect
         v-model="form.stations"
         class="demo-form__wide"
         label="Estaciones"
@@ -149,7 +149,7 @@ function reset(): void {
         :disabled="props.disabled"
         :theme="props.theme"
       />
-      <ASInput
+      <GBInput
         v-model="form.threshold"
         type="number"
         label="Umbral de caudal"
@@ -163,7 +163,7 @@ function reset(): void {
         :disabled="props.disabled"
         :theme="props.theme"
       />
-      <ASRadioGroup
+      <GBRadioGroup
         v-model="form.source"
         label="Fuente de datos"
         :options="DEMO_SOURCES"
@@ -174,14 +174,14 @@ function reset(): void {
     </div>
 
     <div class="demo-form__toggles">
-      <ASCheckbox
+      <GBCheckbox
         v-model="form.onlyAlerts"
         label="Solo estaciones con aviso activo"
         :size="props.size"
         :disabled="props.disabled"
         :theme="props.theme"
       />
-      <ASSwitch
+      <GBSwitch
         v-model="form.autoRefresh"
         label="Actualizar cada 5 minutos"
         :size="props.size"
@@ -191,7 +191,7 @@ function reset(): void {
     </div>
 
     <div class="demo-form__actions">
-      <ASButton
+      <GBButton
         variant="ghost"
         :icon="DEMO_ICONS.borrar!.path"
         :size="props.size"
@@ -200,8 +200,8 @@ function reset(): void {
         @click="reset"
       >
         Restablecer
-      </ASButton>
-      <ASButton
+      </GBButton>
+      <GBButton
         type="submit"
         variant="primary"
         :icon="DEMO_ICONS.filtro!.path"
@@ -210,7 +210,7 @@ function reset(): void {
         :theme="props.theme"
       >
         Aplicar filtro
-      </ASButton>
+      </GBButton>
     </div>
   </form>
 </template>

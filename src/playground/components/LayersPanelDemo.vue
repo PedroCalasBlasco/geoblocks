@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import ASCollapsible from '@/forms/components/ASCollapsible.vue'
-import ASTreeList from '@/forms/components/ASTreeList.vue'
+import GBCollapsible from '@/forms/components/GBCollapsible.vue'
+import GBTreeList from '@/forms/components/GBTreeList.vue'
 import type { TreeNode } from '@/forms/types/TreeListProps'
-import ASAppPanelHeader from '@/layout/components/ASAppPanelHeader.vue'
-import ASMap from '@/map/components/ASMap.vue'
+import GBAppPanelHeader from '@/layout/components/GBAppPanelHeader.vue'
+import GBMap from '@/map/components/GBMap.vue'
 import { PANEL_STATION_TREE, PANEL_ZONE_TREE, panelLayers } from '../utils/treeListExample'
 
 /**
  * Ejemplo combinado: un panel lateral (como el de una sección de
- * `ASAppShell`) con `ASCollapsible` + `ASTreeList` que enciende capas de
- * `ASMap`. Zonas con selección única, estaciones con selección múltiple y
+ * `GBAppShell`) con `GBCollapsible` + `GBTreeList` que enciende capas de
+ * `GBMap`. Zonas con selección única, estaciones con selección múltiple y
  * opacidad, y eventos pasados que se "cargan" al desplegarlos.
  */
 const props = withDefaults(defineProps<{ dense?: boolean; theme?: 'light' | 'dark' }>(), {
@@ -65,10 +65,10 @@ function onAction({ node, action }: { node: TreeNode; action: string }): void {
 <template>
   <div class="layers-demo">
     <aside class="layers-demo__panel" :class="props.theme && `as-${props.theme}`">
-      <ASAppPanelHeader title="Capas" />
+      <GBAppPanelHeader title="Capas" />
       <div class="layers-demo__groups">
-        <ASCollapsible title="Zonas" :badge="zones.length" :theme="props.theme">
-          <ASTreeList
+        <GBCollapsible title="Zonas" :badge="zones.length" :theme="props.theme">
+          <GBTreeList
             v-model="zones"
             :items="PANEL_ZONE_TREE"
             selection="single"
@@ -77,9 +77,9 @@ function onAction({ node, action }: { node: TreeNode; action: string }): void {
             :theme="props.theme"
             @update:model-value="emit('log', 'zonas', $event)"
           />
-        </ASCollapsible>
-        <ASCollapsible title="Estaciones" :badge="stations.length" :theme="props.theme">
-          <ASTreeList
+        </GBCollapsible>
+        <GBCollapsible title="Estaciones" :badge="stations.length" :theme="props.theme">
+          <GBTreeList
             v-model="stations"
             v-model:opacities="opacities"
             :items="PANEL_STATION_TREE"
@@ -89,9 +89,9 @@ function onAction({ node, action }: { node: TreeNode; action: string }): void {
             @update:model-value="emit('log', 'estaciones', $event)"
             @update:opacities="emit('log', 'opacidades', $event)"
           />
-        </ASCollapsible>
-        <ASCollapsible title="Escenarios" :default-open="false" :theme="props.theme">
-          <ASTreeList
+        </GBCollapsible>
+        <GBCollapsible title="Escenarios" :default-open="false" :theme="props.theme">
+          <GBTreeList
             v-model="scenario"
             :items="eventsTree"
             selection="single"
@@ -101,10 +101,10 @@ function onAction({ node, action }: { node: TreeNode; action: string }): void {
             @expand="loadEvents"
             @node-action="onAction"
           />
-        </ASCollapsible>
+        </GBCollapsible>
       </div>
     </aside>
-    <ASMap
+    <GBMap
       class="layers-demo__map"
       map-library="leaflet"
       :center="[40.1, -4.1]"

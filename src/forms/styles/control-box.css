@@ -1,5 +1,5 @@
 /*
- * Marco común de los campos de texto (ASInput, ASSelect): borde, fondo,
+ * Marco común de los campos de texto (GBInput, GBSelect): borde, fondo,
  * alto por tamaño y estados (foco, error, deshabilitado, solo lectura). Cada
  * componente lo incluye con `<style scoped src>`, así que queda aislado igual
  * que el resto de sus estilos.

@@ -28,7 +28,7 @@ export interface DayIntervalSelection {
 }
 
 /**
- * Props de `ASMapDayIntervalControls`.
+ * Props de `GBMapDayIntervalControls`.
  *
  * Genera una rejilla de `days` columnas (días) × intervalos de `intervalHours`
  * horas cada una (por defecto: 3 días × bloques de 6h) y permite seleccionar
@@ -89,7 +89,7 @@ export interface DayIntervalProps {
   /**
    * Distancia desde el lado anclado (`position`). Un `number` se interpreta
    * en píxeles. Útil para apilar este widget sobre otro (p. ej. sobre
-   * `ASMapTimeControls`) sin que se superpongan.
+   * `GBMapTimeControls`) sin que se superpongan.
    * @default 20 (píxeles)
    */
   offset?: string | number
@@ -111,7 +111,7 @@ export interface DayIntervalProps {
 }
 
 /**
- * Contrato de eventos de `ASMapDayIntervalControls`, útil para tipar
+ * Contrato de eventos de `GBMapDayIntervalControls`, útil para tipar
  * listeners externos sin duplicar las firmas declaradas en el propio componente.
  */
 export interface DayIntervalEmits {

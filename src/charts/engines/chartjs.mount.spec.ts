@@ -4,7 +4,7 @@ import { at, mockCanvas, sampleSpec, spyHandlers } from './engines.fixtures'
 
 /**
  * Chart.js necesita canvas: se simula la clase `Chart` para comprobar cómo
- * el motor traduce sus eventos y acciones a los de ASChart.
+ * el motor traduce sus eventos y acciones a los de GBChart.
  */
 const fake = vi.hoisted(() => {
   const charts: FakeChart[] = []

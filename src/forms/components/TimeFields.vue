@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { setHours, setMinutes } from 'date-fns'
 import { useLocale } from '@/core/composables/useLocale'
-import ASInput from './ASInput.vue'
+import GBInput from './GBInput.vue'
 
 /**
  * Hora y minutos de una fecha (interno del dominio): dos campos numéricos
@@ -37,7 +37,7 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
 <template>
   <fieldset class="as-time-fields" :disabled="props.disabled || !props.date">
     <legend class="as-time-fields__legend">{{ props.legend }}</legend>
-    <ASInput
+    <GBInput
       class="as-time-fields__field"
       type="number"
       size="sm"
@@ -48,7 +48,7 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
       @update:model-value="update('hours', $event)"
     />
     <span aria-hidden="true">:</span>
-    <ASInput
+    <GBInput
       class="as-time-fields__field"
       type="number"
       size="sm"

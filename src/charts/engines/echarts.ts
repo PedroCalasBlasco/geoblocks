@@ -389,7 +389,7 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
             : []),
         ]
       : [],
-    // Sin toolbox nativo: la barra de herramientas es común a los tres motores (ASChart).
+    // Sin toolbox nativo: la barra de herramientas es común a los tres motores (GBChart).
     toolbox: { show: false },
   }
   return option
