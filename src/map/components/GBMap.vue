@@ -1,3 +1,13 @@
+<template>
+  <div class="gb-map-container">
+    <div ref="containerEl" class="gb-map-container__surface" />
+    <div v-if="loadError" class="gb-map-container__error">{{ loadError }}</div>
+    <div class="gb-map-container__overlay">
+      <slot />
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -658,16 +668,6 @@ defineExpose({
   fitBounds,
 })
 </script>
-
-<template>
-  <div class="gb-map-container">
-    <div ref="containerEl" class="gb-map-container__surface" />
-    <div v-if="loadError" class="gb-map-container__error">{{ loadError }}</div>
-    <div class="gb-map-container__overlay">
-      <slot />
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gb-map-container {

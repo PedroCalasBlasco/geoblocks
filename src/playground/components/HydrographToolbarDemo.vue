@@ -1,3 +1,22 @@
+<template>
+  <GBHydrographChart
+    :chart-library="props.chartLibrary"
+    :theme="props.theme"
+    :discharge="exampleDischarge"
+    :precipitation="precipitation"
+    :thresholds="exampleThresholds"
+    :now="EXAMPLE_NOW"
+    :toolbar="{ items }"
+    zoom
+    file-name="embalse"
+    @toolbar-action="onAction"
+    @toolbar-change="onChange"
+    @update:visible-forecasts="emit('update:visibleForecasts', $event)"
+    @update:bands="emit('update:bands', $event)"
+    @threshold-focus="emit('threshold-focus', $event)"
+  />
+</template>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { defined } from '@/core/utils/defined'
@@ -103,22 +122,3 @@ function onChange(event: ChartToolbarChangeEvent): void {
   emit('toolbar-change', event)
 }
 </script>
-
-<template>
-  <GBHydrographChart
-    :chart-library="props.chartLibrary"
-    :theme="props.theme"
-    :discharge="exampleDischarge"
-    :precipitation="precipitation"
-    :thresholds="exampleThresholds"
-    :now="EXAMPLE_NOW"
-    :toolbar="{ items }"
-    zoom
-    file-name="embalse"
-    @toolbar-action="onAction"
-    @toolbar-change="onChange"
-    @update:visible-forecasts="emit('update:visibleForecasts', $event)"
-    @update:bands="emit('update:bands', $event)"
-    @threshold-focus="emit('threshold-focus', $event)"
-  />
-</template>

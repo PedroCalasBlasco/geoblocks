@@ -1,3 +1,43 @@
+<template>
+  <section
+    class="gb-collapsible"
+    :class="[
+      theme && `gb-collapsible--${theme}`,
+      {
+        'gb-collapsible--open': isOpen,
+        'gb-collapsible--flat': props.flat,
+        'gb-collapsible--disabled': props.disabled,
+      },
+    ]"
+  >
+    <div class="gb-collapsible__header">
+      <component :is="`h${props.headingLevel}`" class="gb-collapsible__heading">
+        <button
+          type="button"
+          class="gb-collapsible__trigger"
+          :aria-expanded="isOpen"
+          :aria-controls="contentId"
+          :disabled="props.disabled"
+          @click="toggle"
+        >
+          <span class="gb-collapsible__title">{{ props.title }}</span>
+          <span v-if="hasBadge" class="gb-collapsible__badge">{{ props.badge }}</span>
+          <GBIcon class="gb-collapsible__chevron" :icon="ICONS.chevronDown" :size="20" />
+        </button>
+      </component>
+      <div v-if="$slots.actions" class="gb-collapsible__actions">
+        <slot name="actions" />
+      </div>
+    </div>
+    <!-- Rejilla de 0fr a 1fr: anima la altura sin medirla. -->
+    <div :id="contentId" class="gb-collapsible__panel" :inert="!isOpen || undefined">
+      <div class="gb-collapsible__content">
+        <slot />
+      </div>
+    </div>
+  </section>
+</template>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -48,46 +88,6 @@ function toggle(): void {
   emit('update:open', next)
 }
 </script>
-
-<template>
-  <section
-    class="gb-collapsible"
-    :class="[
-      theme && `gb-collapsible--${theme}`,
-      {
-        'gb-collapsible--open': isOpen,
-        'gb-collapsible--flat': props.flat,
-        'gb-collapsible--disabled': props.disabled,
-      },
-    ]"
-  >
-    <div class="gb-collapsible__header">
-      <component :is="`h${props.headingLevel}`" class="gb-collapsible__heading">
-        <button
-          type="button"
-          class="gb-collapsible__trigger"
-          :aria-expanded="isOpen"
-          :aria-controls="contentId"
-          :disabled="props.disabled"
-          @click="toggle"
-        >
-          <span class="gb-collapsible__title">{{ props.title }}</span>
-          <span v-if="hasBadge" class="gb-collapsible__badge">{{ props.badge }}</span>
-          <GBIcon class="gb-collapsible__chevron" :icon="ICONS.chevronDown" :size="20" />
-        </button>
-      </component>
-      <div v-if="$slots.actions" class="gb-collapsible__actions">
-        <slot name="actions" />
-      </div>
-    </div>
-    <!-- Rejilla de 0fr a 1fr: anima la altura sin medirla. -->
-    <div :id="contentId" class="gb-collapsible__panel" :inert="!isOpen || undefined">
-      <div class="gb-collapsible__content">
-        <slot />
-      </div>
-    </div>
-  </section>
-</template>
 
 <style scoped>
 .gb-collapsible {

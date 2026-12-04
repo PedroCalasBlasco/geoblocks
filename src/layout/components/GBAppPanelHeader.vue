@@ -1,3 +1,18 @@
+<template>
+  <div class="gb-app-panel-header">
+    <h2 class="gb-app-panel-header__title">{{ props.title }}</h2>
+    <button
+      type="button"
+      class="gb-app-panel-header__close"
+      :aria-label="props.closeLabel ?? t('layout.closePanel')"
+      :title="props.closeLabel ?? t('layout.closePanel')"
+      @click="emit('close')"
+    >
+      <GBIcon :path="props.direction === 'down' ? ICONS.arrowDown : ICONS.arrowLeft" :size="22" />
+    </button>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { useLocale } from '@/core/composables/useLocale'
 import type { AppPanelHeaderEmits, AppPanelHeaderProps } from '@/layout/types/AppPanelHeaderProps'
@@ -25,21 +40,6 @@ const props = withDefaults(defineProps<AppPanelHeaderProps>(), {
 const emit = defineEmits<AppPanelHeaderEmits>()
 const { t } = useLocale()
 </script>
-
-<template>
-  <div class="gb-app-panel-header">
-    <h2 class="gb-app-panel-header__title">{{ props.title }}</h2>
-    <button
-      type="button"
-      class="gb-app-panel-header__close"
-      :aria-label="props.closeLabel ?? t('layout.closePanel')"
-      :title="props.closeLabel ?? t('layout.closePanel')"
-      @click="emit('close')"
-    >
-      <GBIcon :path="props.direction === 'down' ? ICONS.arrowDown : ICONS.arrowLeft" :size="22" />
-    </button>
-  </div>
-</template>
 
 <style scoped>
 .gb-app-panel-header {

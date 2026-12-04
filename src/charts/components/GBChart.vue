@@ -1,3 +1,121 @@
+<template>
+  <div
+    ref="root"
+    class="gb-chart"
+    :class="[theme ? `gb-${theme}` : undefined, { 'gb-chart--fullscreen': isFullscreen }]"
+    :style="{ height: heightStyle }"
+    role="figure"
+    :aria-label="label"
+    :aria-describedby="description ? `${id}-description` : undefined"
+    :aria-busy="props.loading || undefined"
+  >
+    <div v-if="showToolbar" class="gb-chart__toolbar" role="group" :aria-label="t('chart.toolbar')">
+      <div class="gb-chart__toolbar-start">
+        <slot name="toolbar-start" />
+        <ChartToolbarItems
+          v-if="toolbarActions.items.length"
+          :items="toolbarActions.items"
+          @action="emit('toolbar-action', $event)"
+          @change="emit('toolbar-change', $event)"
+        />
+      </div>
+      <div class="gb-chart__toolbar-end">
+        <slot name="toolbar-end" />
+        <GBIconButton
+          v-if="toolbarActions.resetZoom"
+          :icon="ICONS.zoomReset"
+          :label="t('chart.resetZoom')"
+          size="sm"
+          @click="resetZoom()"
+        />
+        <GBMenu
+          v-if="hasDownloads && toolbarActions.downloadMenu"
+          :label="t('chart.downloadMenu')"
+          :icon="ICONS.download"
+          icon-only
+          size="sm"
+          align="end"
+          :items="downloadItems"
+          @select="download($event.id as ChartImageFormat | 'csv')"
+        />
+        <template v-else-if="hasDownloads">
+          <GBButton
+            v-for="item in downloadItems"
+            :key="item.id"
+            variant="ghost"
+            size="sm"
+            :icon="ICONS.download"
+            :aria-label="item.label"
+            :title="item.label"
+            @click="download(item.id as ChartImageFormat | 'csv')"
+          >
+            {{ item.id.toUpperCase() }}
+          </GBButton>
+        </template>
+        <GBIconButton
+          v-if="toolbarActions.fullscreen"
+          :icon="isFullscreen ? ICONS.fullscreenExit : ICONS.fullscreen"
+          :label="isFullscreen ? t('chart.exitFullscreen') : t('chart.fullscreen')"
+          size="sm"
+          @click="toggleFullscreen"
+        />
+      </div>
+    </div>
+    <!--
+      Área de datos: con el foco, las flechas mueven el cursor (role="application"
+      para que el lector de pantalla deje pasar las teclas en vez de usarlas él).
+    -->
+    <div
+      class="gb-chart__body"
+      :role="message ? undefined : 'application'"
+      :tabindex="message ? undefined : 0"
+      :aria-label="message ? undefined : t('chart.plotArea')"
+      :aria-describedby="message ? undefined : `${id}-keys`"
+      @keydown="onKeydown"
+      @blur="clearCursor"
+    >
+      <div ref="canvas" class="gb-chart__canvas" :class="{ 'gb-chart__canvas--hidden': message }" />
+      <div
+        v-if="message"
+        class="gb-chart__message"
+        :class="{ 'gb-chart__message--error': props.error || loadError }"
+      >
+        {{ message }}
+      </div>
+    </div>
+
+    <!-- Solo para lectores de pantalla. -->
+    <p v-if="description" :id="`${id}-description`" class="gb-chart__sr">{{ description }}</p>
+    <p :id="`${id}-keys`" class="gb-chart__sr">{{ t('chart.keyboardHelp') }}</p>
+    <div class="gb-chart__sr" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
+    <!--
+      La tabla va dentro de un div oculto: una <table> crece hasta su contenido
+      aunque se le dé 1 px y overflow: hidden, y desbordaría el contenedor.
+    -->
+    <div v-if="table && !message" class="gb-chart__sr">
+      <table>
+        <caption>
+          {{
+            table.caption
+          }}
+          <template v-if="table.truncated"> {{ table.truncated }}</template>
+        </caption>
+        <thead>
+          <tr>
+            <th v-for="header in table.headers" :key="header" scope="col">{{ header }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in table.rows" :key="row.key">
+            <th scope="row">{{ row.x }}</th>
+            <td v-for="(value, index) in row.values" :key="index">{{ value }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</template>
+
 <script lang="ts">
 /** Contador para ids únicos (`useId` llega en Vue 3.5 y la librería admite 3.4). */
 let instanceCount = 0
@@ -306,124 +424,6 @@ const exposed: ChartExposed = {
 }
 defineExpose(exposed)
 </script>
-
-<template>
-  <div
-    ref="root"
-    class="gb-chart"
-    :class="[theme ? `gb-${theme}` : undefined, { 'gb-chart--fullscreen': isFullscreen }]"
-    :style="{ height: heightStyle }"
-    role="figure"
-    :aria-label="label"
-    :aria-describedby="description ? `${id}-description` : undefined"
-    :aria-busy="props.loading || undefined"
-  >
-    <div v-if="showToolbar" class="gb-chart__toolbar" role="group" :aria-label="t('chart.toolbar')">
-      <div class="gb-chart__toolbar-start">
-        <slot name="toolbar-start" />
-        <ChartToolbarItems
-          v-if="toolbarActions.items.length"
-          :items="toolbarActions.items"
-          @action="emit('toolbar-action', $event)"
-          @change="emit('toolbar-change', $event)"
-        />
-      </div>
-      <div class="gb-chart__toolbar-end">
-        <slot name="toolbar-end" />
-        <GBIconButton
-          v-if="toolbarActions.resetZoom"
-          :icon="ICONS.zoomReset"
-          :label="t('chart.resetZoom')"
-          size="sm"
-          @click="resetZoom()"
-        />
-        <GBMenu
-          v-if="hasDownloads && toolbarActions.downloadMenu"
-          :label="t('chart.downloadMenu')"
-          :icon="ICONS.download"
-          icon-only
-          size="sm"
-          align="end"
-          :items="downloadItems"
-          @select="download($event.id as ChartImageFormat | 'csv')"
-        />
-        <template v-else-if="hasDownloads">
-          <GBButton
-            v-for="item in downloadItems"
-            :key="item.id"
-            variant="ghost"
-            size="sm"
-            :icon="ICONS.download"
-            :aria-label="item.label"
-            :title="item.label"
-            @click="download(item.id as ChartImageFormat | 'csv')"
-          >
-            {{ item.id.toUpperCase() }}
-          </GBButton>
-        </template>
-        <GBIconButton
-          v-if="toolbarActions.fullscreen"
-          :icon="isFullscreen ? ICONS.fullscreenExit : ICONS.fullscreen"
-          :label="isFullscreen ? t('chart.exitFullscreen') : t('chart.fullscreen')"
-          size="sm"
-          @click="toggleFullscreen"
-        />
-      </div>
-    </div>
-    <!--
-      Área de datos: con el foco, las flechas mueven el cursor (role="application"
-      para que el lector de pantalla deje pasar las teclas en vez de usarlas él).
-    -->
-    <div
-      class="gb-chart__body"
-      :role="message ? undefined : 'application'"
-      :tabindex="message ? undefined : 0"
-      :aria-label="message ? undefined : t('chart.plotArea')"
-      :aria-describedby="message ? undefined : `${id}-keys`"
-      @keydown="onKeydown"
-      @blur="clearCursor"
-    >
-      <div ref="canvas" class="gb-chart__canvas" :class="{ 'gb-chart__canvas--hidden': message }" />
-      <div
-        v-if="message"
-        class="gb-chart__message"
-        :class="{ 'gb-chart__message--error': props.error || loadError }"
-      >
-        {{ message }}
-      </div>
-    </div>
-
-    <!-- Solo para lectores de pantalla. -->
-    <p v-if="description" :id="`${id}-description`" class="gb-chart__sr">{{ description }}</p>
-    <p :id="`${id}-keys`" class="gb-chart__sr">{{ t('chart.keyboardHelp') }}</p>
-    <div class="gb-chart__sr" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
-    <!--
-      La tabla va dentro de un div oculto: una <table> crece hasta su contenido
-      aunque se le dé 1 px y overflow: hidden, y desbordaría el contenedor.
-    -->
-    <div v-if="table && !message" class="gb-chart__sr">
-      <table>
-        <caption>
-          {{
-            table.caption
-          }}
-          <template v-if="table.truncated"> {{ table.truncated }}</template>
-        </caption>
-        <thead>
-          <tr>
-            <th v-for="header in table.headers" :key="header" scope="col">{{ header }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in table.rows" :key="row.key">
-            <th scope="row">{{ row.x }}</th>
-            <td v-for="(value, index) in row.values" :key="index">{{ value }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gb-chart {

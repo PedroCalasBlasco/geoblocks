@@ -1,3 +1,144 @@
+<template>
+  <div class="widget-playground">
+    <aside class="widget-playground__left" aria-label="Configuración del compositor">
+      <section class="widget-playground__section">
+        <h2 class="widget-playground__heading">Motor de mapas</h2>
+        <div class="widget-playground__radio-group" role="radiogroup" aria-label="Motor de mapas">
+          <label
+            v-for="lib in ['leaflet', 'maplibre'] as const"
+            :key="lib"
+            class="widget-playground__radio"
+          >
+            <input v-model="mapLibrary" type="radio" name="map-library" :value="lib" />
+            <span>{{ lib === 'leaflet' ? 'Leaflet' : 'MapLibre GL JS' }}</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="widget-playground__section">
+        <h2 class="widget-playground__heading">Motor de gráficas</h2>
+        <label class="widget-playground__field">
+          <span>Gráfica de la feature seleccionada</span>
+          <select v-model="chartLibrary">
+            <option value="echarts">ECharts</option>
+            <option value="chartjs">Chart.js</option>
+            <option value="apexcharts">ApexCharts</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="widget-playground__section">
+        <h2 class="widget-playground__heading">Añadir widget</h2>
+
+        <label class="widget-playground__field">
+          <span>Widget</span>
+          <select v-model="widgetTypeToAdd">
+            <option v-for="entry in widgetRegistry" :key="entry.id" :value="entry.id">
+              {{ entry.label }}
+            </option>
+          </select>
+        </label>
+
+        <label class="widget-playground__field">
+          <span>Posición</span>
+          <select v-model="positionToAdd">
+            <option v-for="position in positions" :key="position" :value="position">
+              {{ position }}
+            </option>
+          </select>
+        </label>
+
+        <button type="button" class="widget-playground__add" @click="addWidget">
+          + Añadir al mapa
+        </button>
+      </section>
+
+      <section class="widget-playground__section">
+        <h2 class="widget-playground__heading">Capas de ejemplo</h2>
+        <ul class="widget-playground__layer-list">
+          <li v-for="example in layerExamples" :key="example.config.id">
+            <label class="widget-playground__layer" :title="example.description">
+              <input
+                type="checkbox"
+                :checked="activeLayerIds.has(example.config.id)"
+                @change="toggleLayerExample(example.config.id)"
+              />
+              <span class="widget-playground__layer-name">
+                {{ LAYER_TYPE_LABELS[example.config.type] }} — {{ example.config.name }}
+              </span>
+              <span
+                v-if="layerStatus[example.config.id]"
+                class="widget-playground__layer-status"
+                :class="`widget-playground__layer-status--${layerStatus[example.config.id]!.state}`"
+              >
+                {{ layerStatus[example.config.id]!.state }}
+              </span>
+            </label>
+            <p
+              v-if="layerStatus[example.config.id]?.state === 'error'"
+              class="widget-playground__layer-error"
+            >
+              {{ layerStatus[example.config.id]!.error }}
+            </p>
+            <p
+              v-else-if="layerStatus[example.config.id]?.capabilities"
+              class="widget-playground__layer-caps"
+            >
+              {{
+                (
+                  Object.entries(layerStatus[example.config.id]!.capabilities!).filter(
+                    ([key, value]) => key !== 'timeRange' && value,
+                  ) as [string, unknown][]
+                )
+                  .map(([key]) => key)
+                  .join(', ') || 'sin capacidades especiales'
+              }}
+            </p>
+          </li>
+        </ul>
+      </section>
+    </aside>
+
+    <main class="widget-playground__main">
+      <div class="widget-playground__canvas">
+        <MapCanvas
+          :map-library="mapLibrary"
+          :placements="placements"
+          :selected-id="selectedId"
+          :layers="activeLayers"
+          :basemaps="basemapExamples"
+          :basemap="activeBasemap"
+          @select="selectWidget"
+          @log-event="onLogEvent"
+          @layer-loaded="onLayerLoaded"
+          @layer-error="onLayerError"
+          @layer-unloaded="onLayerUnloaded"
+          @capability-detected="onCapabilityDetected"
+          @update:basemap="onBasemapChanged"
+          @feature-selected="onFeatureSelected"
+        />
+      </div>
+      <FeatureSeriesPanel
+        :feature="selectedFeature"
+        :timeline="timeline"
+        :current-time="currentTime"
+        :chart-library="chartLibrary"
+        @time-select="onChartTimeSelect"
+      />
+    </main>
+
+    <WidgetPanel
+      class="widget-playground__right"
+      :placements="placements"
+      :selected-id="selectedId"
+      :event-log="eventLog"
+      @select="selectWidget"
+      @remove="removeWidget"
+      @update-prop="updateProp"
+    />
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { defined } from '@/core/utils/defined'
@@ -174,147 +315,6 @@ function onLogEvent(widgetLabel: string, name: string, payload: unknown): void {
   ].slice(0, 20)
 }
 </script>
-
-<template>
-  <div class="widget-playground">
-    <aside class="widget-playground__left" aria-label="Configuración del compositor">
-      <section class="widget-playground__section">
-        <h2 class="widget-playground__heading">Motor de mapas</h2>
-        <div class="widget-playground__radio-group" role="radiogroup" aria-label="Motor de mapas">
-          <label
-            v-for="lib in ['leaflet', 'maplibre'] as const"
-            :key="lib"
-            class="widget-playground__radio"
-          >
-            <input v-model="mapLibrary" type="radio" name="map-library" :value="lib" />
-            <span>{{ lib === 'leaflet' ? 'Leaflet' : 'MapLibre GL JS' }}</span>
-          </label>
-        </div>
-      </section>
-
-      <section class="widget-playground__section">
-        <h2 class="widget-playground__heading">Motor de gráficas</h2>
-        <label class="widget-playground__field">
-          <span>Gráfica de la feature seleccionada</span>
-          <select v-model="chartLibrary">
-            <option value="echarts">ECharts</option>
-            <option value="chartjs">Chart.js</option>
-            <option value="apexcharts">ApexCharts</option>
-          </select>
-        </label>
-      </section>
-
-      <section class="widget-playground__section">
-        <h2 class="widget-playground__heading">Añadir widget</h2>
-
-        <label class="widget-playground__field">
-          <span>Widget</span>
-          <select v-model="widgetTypeToAdd">
-            <option v-for="entry in widgetRegistry" :key="entry.id" :value="entry.id">
-              {{ entry.label }}
-            </option>
-          </select>
-        </label>
-
-        <label class="widget-playground__field">
-          <span>Posición</span>
-          <select v-model="positionToAdd">
-            <option v-for="position in positions" :key="position" :value="position">
-              {{ position }}
-            </option>
-          </select>
-        </label>
-
-        <button type="button" class="widget-playground__add" @click="addWidget">
-          + Añadir al mapa
-        </button>
-      </section>
-
-      <section class="widget-playground__section">
-        <h2 class="widget-playground__heading">Capas de ejemplo</h2>
-        <ul class="widget-playground__layer-list">
-          <li v-for="example in layerExamples" :key="example.config.id">
-            <label class="widget-playground__layer" :title="example.description">
-              <input
-                type="checkbox"
-                :checked="activeLayerIds.has(example.config.id)"
-                @change="toggleLayerExample(example.config.id)"
-              />
-              <span class="widget-playground__layer-name">
-                {{ LAYER_TYPE_LABELS[example.config.type] }} — {{ example.config.name }}
-              </span>
-              <span
-                v-if="layerStatus[example.config.id]"
-                class="widget-playground__layer-status"
-                :class="`widget-playground__layer-status--${layerStatus[example.config.id]!.state}`"
-              >
-                {{ layerStatus[example.config.id]!.state }}
-              </span>
-            </label>
-            <p
-              v-if="layerStatus[example.config.id]?.state === 'error'"
-              class="widget-playground__layer-error"
-            >
-              {{ layerStatus[example.config.id]!.error }}
-            </p>
-            <p
-              v-else-if="layerStatus[example.config.id]?.capabilities"
-              class="widget-playground__layer-caps"
-            >
-              {{
-                (
-                  Object.entries(layerStatus[example.config.id]!.capabilities!).filter(
-                    ([key, value]) => key !== 'timeRange' && value,
-                  ) as [string, unknown][]
-                )
-                  .map(([key]) => key)
-                  .join(', ') || 'sin capacidades especiales'
-              }}
-            </p>
-          </li>
-        </ul>
-      </section>
-    </aside>
-
-    <main class="widget-playground__main">
-      <div class="widget-playground__canvas">
-        <MapCanvas
-          :map-library="mapLibrary"
-          :placements="placements"
-          :selected-id="selectedId"
-          :layers="activeLayers"
-          :basemaps="basemapExamples"
-          :basemap="activeBasemap"
-          @select="selectWidget"
-          @log-event="onLogEvent"
-          @layer-loaded="onLayerLoaded"
-          @layer-error="onLayerError"
-          @layer-unloaded="onLayerUnloaded"
-          @capability-detected="onCapabilityDetected"
-          @update:basemap="onBasemapChanged"
-          @feature-selected="onFeatureSelected"
-        />
-      </div>
-      <FeatureSeriesPanel
-        :feature="selectedFeature"
-        :timeline="timeline"
-        :current-time="currentTime"
-        :chart-library="chartLibrary"
-        @time-select="onChartTimeSelect"
-      />
-    </main>
-
-    <WidgetPanel
-      class="widget-playground__right"
-      :placements="placements"
-      :selected-id="selectedId"
-      :event-log="eventLog"
-      @select="selectWidget"
-      @remove="removeWidget"
-      @update-prop="updateProp"
-    />
-  </div>
-</template>
 
 <style scoped>
 .widget-playground {

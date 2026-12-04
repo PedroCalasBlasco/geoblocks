@@ -1,3 +1,66 @@
+<template>
+  <div
+    ref="rootEl"
+    class="gb-basemaps-selector"
+    :class="[`gb-basemaps-selector--${props.position}`, `gb-basemaps-selector--${resolvedTheme}`]"
+    :style="offsetStyle"
+    @keydown.escape="isOpen = false"
+  >
+    <button
+      type="button"
+      class="gb-basemaps-selector__trigger"
+      aria-haspopup="menu"
+      :aria-expanded="isOpen"
+      :aria-label="t('basemaps.current', { name: activeBasemap?.name ?? t('basemaps.none') })"
+      :title="activeBasemap?.name"
+      :disabled="otherBasemaps.length === 0"
+      @click="toggleOpen"
+    >
+      <span class="gb-basemaps-selector__thumb">
+        <img
+          v-if="activeBasemap?.thumbnail"
+          class="gb-basemaps-selector__thumb-img"
+          :src="activeBasemap.thumbnail"
+          alt=""
+        />
+        <span v-else class="gb-basemaps-selector__thumb-fallback">{{
+          initials(activeBasemap?.name)
+        }}</span>
+      </span>
+    </button>
+
+    <div
+      v-if="isOpen"
+      class="gb-basemaps-selector__menu"
+      role="menu"
+      :aria-label="t('basemaps.list')"
+    >
+      <button
+        v-for="option in otherBasemaps"
+        :key="option.id"
+        type="button"
+        role="menuitem"
+        class="gb-basemaps-selector__option"
+        :title="option.name"
+        @click="select(option.id)"
+      >
+        <span class="gb-basemaps-selector__thumb">
+          <img
+            v-if="option.thumbnail"
+            class="gb-basemaps-selector__thumb-img"
+            :src="option.thumbnail"
+            alt=""
+          />
+          <span v-else class="gb-basemaps-selector__thumb-fallback">{{
+            initials(option.name)
+          }}</span>
+        </span>
+        <span class="gb-basemaps-selector__option-name">{{ option.name }}</span>
+      </button>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -77,69 +140,6 @@ const offsetStyle = computed(() => {
   return { [vertical]: resolved, [horizontal]: resolved }
 })
 </script>
-
-<template>
-  <div
-    ref="rootEl"
-    class="gb-basemaps-selector"
-    :class="[`gb-basemaps-selector--${props.position}`, `gb-basemaps-selector--${resolvedTheme}`]"
-    :style="offsetStyle"
-    @keydown.escape="isOpen = false"
-  >
-    <button
-      type="button"
-      class="gb-basemaps-selector__trigger"
-      aria-haspopup="menu"
-      :aria-expanded="isOpen"
-      :aria-label="t('basemaps.current', { name: activeBasemap?.name ?? t('basemaps.none') })"
-      :title="activeBasemap?.name"
-      :disabled="otherBasemaps.length === 0"
-      @click="toggleOpen"
-    >
-      <span class="gb-basemaps-selector__thumb">
-        <img
-          v-if="activeBasemap?.thumbnail"
-          class="gb-basemaps-selector__thumb-img"
-          :src="activeBasemap.thumbnail"
-          alt=""
-        />
-        <span v-else class="gb-basemaps-selector__thumb-fallback">{{
-          initials(activeBasemap?.name)
-        }}</span>
-      </span>
-    </button>
-
-    <div
-      v-if="isOpen"
-      class="gb-basemaps-selector__menu"
-      role="menu"
-      :aria-label="t('basemaps.list')"
-    >
-      <button
-        v-for="option in otherBasemaps"
-        :key="option.id"
-        type="button"
-        role="menuitem"
-        class="gb-basemaps-selector__option"
-        :title="option.name"
-        @click="select(option.id)"
-      >
-        <span class="gb-basemaps-selector__thumb">
-          <img
-            v-if="option.thumbnail"
-            class="gb-basemaps-selector__thumb-img"
-            :src="option.thumbnail"
-            alt=""
-          />
-          <span v-else class="gb-basemaps-selector__thumb-fallback">{{
-            initials(option.name)
-          }}</span>
-        </span>
-        <span class="gb-basemaps-selector__option-name">{{ option.name }}</span>
-      </button>
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gb-basemaps-selector {

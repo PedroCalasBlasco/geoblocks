@@ -1,3 +1,207 @@
+<template>
+  <GBFormField
+    :id="id"
+    v-slot="{ describedBy, invalid }"
+    class="gb-select"
+    :label="props.label"
+    :hint="props.hint"
+    :error="props.error"
+    :required="props.required"
+    :disabled="props.disabled"
+    :size="props.size"
+    :theme="props.theme"
+  >
+    <div ref="root" class="gb-select__anchor">
+      <div
+        class="gb-control-box gb-select__box"
+        :class="[
+          `gb-control-box--${props.size}`,
+          {
+            'gb-control-box--invalid': invalid,
+            'gb-control-box--disabled': props.disabled,
+            'gb-select__box--open': isOpen,
+            'gb-select__box--chips': props.multiple && selectedOptions.length > 0,
+          },
+        ]"
+        @click="onBoxClick"
+      >
+        <ul
+          v-if="props.multiple && selectedOptions.length"
+          class="gb-select__chips"
+          aria-hidden="true"
+        >
+          <li v-for="option in visibleChips" :key="option.value" class="gb-select__chip">
+            <slot name="chip" :option="option" :remove="() => remove(option.value)">
+              <span class="gb-select__chip-label">{{ option.label }}</span>
+              <button
+                v-if="!props.disabled"
+                type="button"
+                class="gb-select__chip-remove"
+                tabindex="-1"
+                :title="t('forms.removeOption', { label: option.label })"
+                @mousedown.prevent
+                @click="remove(option.value)"
+              >
+                <GBIcon :path="ICONS.close" :size="14" />
+              </button>
+            </slot>
+          </li>
+          <li
+            v-if="hiddenChips"
+            class="gb-select__chip"
+            :title="t('forms.moreSelected', { count: hiddenChips })"
+          >
+            +{{ hiddenChips }}
+          </li>
+        </ul>
+
+        <input
+          v-if="props.searchable"
+          :id="id"
+          ref="combobox"
+          class="gb-select__combobox gb-select__input"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          aria-autocomplete="list"
+          :value="inputValue"
+          :placeholder="
+            selectedOptions.length && props.multiple ? undefined : (singleLabel ?? placeholderText)
+          "
+          :disabled="props.disabled"
+          :aria-expanded="isOpen"
+          :aria-controls="listboxId"
+          aria-haspopup="listbox"
+          :aria-activedescendant="isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined"
+          :aria-describedby="[describedBy, selectionId].filter(Boolean).join(' ') || undefined"
+          :aria-invalid="invalid || undefined"
+          :aria-required="props.required || undefined"
+          @input="onInput"
+          @keydown="onKeydown"
+          @focus="focused = true"
+          @blur="focused = false"
+        />
+        <div
+          v-else
+          :id="id"
+          ref="combobox"
+          class="gb-select__combobox"
+          role="combobox"
+          :tabindex="props.disabled ? -1 : 0"
+          :aria-labelledby="props.label ? labelId : undefined"
+          :aria-expanded="isOpen"
+          :aria-controls="listboxId"
+          aria-haspopup="listbox"
+          :aria-activedescendant="isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined"
+          :aria-describedby="[describedBy, selectionId].filter(Boolean).join(' ') || undefined"
+          :aria-invalid="invalid || undefined"
+          :aria-required="props.required || undefined"
+          :aria-disabled="props.disabled || undefined"
+          @keydown="onKeydown"
+        >
+          <template v-if="!selectedOptions.length">
+            <span class="gb-control-box__placeholder">{{ placeholderText }}</span>
+          </template>
+          <template v-else-if="!props.multiple">{{ singleLabel }}</template>
+        </div>
+
+        <!-- Los chips son solo visuales: lo elegido se anuncia desde aquí. -->
+        <span v-if="selectionId" :id="selectionId" class="gb-control-box__sr-only">
+          {{ selectedOptions.map((option) => option.label).join(', ') }}
+        </span>
+        <button
+          v-if="showClear"
+          type="button"
+          class="gb-control-box__button"
+          :aria-label="t('forms.clear')"
+          :title="t('forms.clear')"
+          @click="clear"
+        >
+          <GBIcon :path="ICONS.close" :size="16" />
+        </button>
+        <GBIcon class="gb-control-box__icon gb-select__chevron" :path="ICONS.chevronDown" />
+      </div>
+
+      <ul
+        v-show="isOpen"
+        :id="listboxId"
+        class="gb-listbox"
+        :class="`gb-listbox--${placement}`"
+        role="listbox"
+        :aria-labelledby="props.label ? labelId : undefined"
+        :aria-label="props.label ? undefined : t('forms.options')"
+        :aria-multiselectable="props.multiple || undefined"
+        @mousedown.prevent
+      >
+        <li v-for="section in sections" :key="section.key" role="presentation">
+          <ul
+            class="gb-listbox__group"
+            :role="section.label ? 'group' : 'presentation'"
+            :aria-labelledby="section.label ? `${listboxId}-${section.key}` : undefined"
+          >
+            <li
+              v-if="section.label"
+              :id="`${listboxId}-${section.key}`"
+              class="gb-listbox__group-label"
+              role="presentation"
+            >
+              {{ section.label }}
+            </li>
+            <li
+              v-for="{ option, index } in section.options"
+              :id="optionId(index)"
+              :key="option.value"
+              class="gb-listbox__option"
+              :class="{
+                'gb-listbox__option--active': index === activeIndex,
+                'gb-listbox__option--selected': isSelected(option.value),
+                'gb-listbox__option--disabled': option.disabled,
+              }"
+              role="option"
+              :aria-selected="isSelected(option.value)"
+              :aria-disabled="option.disabled || undefined"
+              @click="choose(option)"
+              @mousemove="index !== activeIndex && !option.disabled && (activeIndex = index)"
+            >
+              <slot
+                name="option"
+                :option="option"
+                :selected="isSelected(option.value)"
+                :active="index === activeIndex"
+              >
+                <span v-if="props.multiple" class="gb-select__check" aria-hidden="true">
+                  <GBIcon v-if="isSelected(option.value)" :path="ICONS.check" size="100%" />
+                </span>
+                <GBIcon
+                  v-if="option.icon"
+                  class="gb-listbox__option-icon"
+                  :icon="option.icon"
+                  :size="18"
+                />
+                <span class="gb-listbox__option-text">
+                  {{ option.label }}
+                  <small v-if="option.description" class="gb-listbox__description">
+                    {{ option.description }}
+                  </small>
+                </span>
+                <GBIcon
+                  v-if="!props.multiple && isSelected(option.value)"
+                  class="gb-select__tick"
+                  :path="ICONS.check"
+                  :size="18"
+                />
+              </slot>
+            </li>
+          </ul>
+        </li>
+        <li v-if="!visible.length" class="gb-listbox__empty" role="presentation">
+          <slot name="empty">{{ props.noOptionsText ?? t('forms.noOptions') }}</slot>
+        </li>
+      </ul>
+    </div>
+  </GBFormField>
+</template>
+
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -370,210 +574,6 @@ defineExpose({
   close,
 })
 </script>
-
-<template>
-  <GBFormField
-    :id="id"
-    v-slot="{ describedBy, invalid }"
-    class="gb-select"
-    :label="props.label"
-    :hint="props.hint"
-    :error="props.error"
-    :required="props.required"
-    :disabled="props.disabled"
-    :size="props.size"
-    :theme="props.theme"
-  >
-    <div ref="root" class="gb-select__anchor">
-      <div
-        class="gb-control-box gb-select__box"
-        :class="[
-          `gb-control-box--${props.size}`,
-          {
-            'gb-control-box--invalid': invalid,
-            'gb-control-box--disabled': props.disabled,
-            'gb-select__box--open': isOpen,
-            'gb-select__box--chips': props.multiple && selectedOptions.length > 0,
-          },
-        ]"
-        @click="onBoxClick"
-      >
-        <ul
-          v-if="props.multiple && selectedOptions.length"
-          class="gb-select__chips"
-          aria-hidden="true"
-        >
-          <li v-for="option in visibleChips" :key="option.value" class="gb-select__chip">
-            <slot name="chip" :option="option" :remove="() => remove(option.value)">
-              <span class="gb-select__chip-label">{{ option.label }}</span>
-              <button
-                v-if="!props.disabled"
-                type="button"
-                class="gb-select__chip-remove"
-                tabindex="-1"
-                :title="t('forms.removeOption', { label: option.label })"
-                @mousedown.prevent
-                @click="remove(option.value)"
-              >
-                <GBIcon :path="ICONS.close" :size="14" />
-              </button>
-            </slot>
-          </li>
-          <li
-            v-if="hiddenChips"
-            class="gb-select__chip"
-            :title="t('forms.moreSelected', { count: hiddenChips })"
-          >
-            +{{ hiddenChips }}
-          </li>
-        </ul>
-
-        <input
-          v-if="props.searchable"
-          :id="id"
-          ref="combobox"
-          class="gb-select__combobox gb-select__input"
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          aria-autocomplete="list"
-          :value="inputValue"
-          :placeholder="
-            selectedOptions.length && props.multiple ? undefined : (singleLabel ?? placeholderText)
-          "
-          :disabled="props.disabled"
-          :aria-expanded="isOpen"
-          :aria-controls="listboxId"
-          aria-haspopup="listbox"
-          :aria-activedescendant="isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined"
-          :aria-describedby="[describedBy, selectionId].filter(Boolean).join(' ') || undefined"
-          :aria-invalid="invalid || undefined"
-          :aria-required="props.required || undefined"
-          @input="onInput"
-          @keydown="onKeydown"
-          @focus="focused = true"
-          @blur="focused = false"
-        />
-        <div
-          v-else
-          :id="id"
-          ref="combobox"
-          class="gb-select__combobox"
-          role="combobox"
-          :tabindex="props.disabled ? -1 : 0"
-          :aria-labelledby="props.label ? labelId : undefined"
-          :aria-expanded="isOpen"
-          :aria-controls="listboxId"
-          aria-haspopup="listbox"
-          :aria-activedescendant="isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined"
-          :aria-describedby="[describedBy, selectionId].filter(Boolean).join(' ') || undefined"
-          :aria-invalid="invalid || undefined"
-          :aria-required="props.required || undefined"
-          :aria-disabled="props.disabled || undefined"
-          @keydown="onKeydown"
-        >
-          <template v-if="!selectedOptions.length">
-            <span class="gb-control-box__placeholder">{{ placeholderText }}</span>
-          </template>
-          <template v-else-if="!props.multiple">{{ singleLabel }}</template>
-        </div>
-
-        <!-- Los chips son solo visuales: lo elegido se anuncia desde aquí. -->
-        <span v-if="selectionId" :id="selectionId" class="gb-control-box__sr-only">
-          {{ selectedOptions.map((option) => option.label).join(', ') }}
-        </span>
-        <button
-          v-if="showClear"
-          type="button"
-          class="gb-control-box__button"
-          :aria-label="t('forms.clear')"
-          :title="t('forms.clear')"
-          @click="clear"
-        >
-          <GBIcon :path="ICONS.close" :size="16" />
-        </button>
-        <GBIcon class="gb-control-box__icon gb-select__chevron" :path="ICONS.chevronDown" />
-      </div>
-
-      <ul
-        v-show="isOpen"
-        :id="listboxId"
-        class="gb-listbox"
-        :class="`gb-listbox--${placement}`"
-        role="listbox"
-        :aria-labelledby="props.label ? labelId : undefined"
-        :aria-label="props.label ? undefined : t('forms.options')"
-        :aria-multiselectable="props.multiple || undefined"
-        @mousedown.prevent
-      >
-        <li v-for="section in sections" :key="section.key" role="presentation">
-          <ul
-            class="gb-listbox__group"
-            :role="section.label ? 'group' : 'presentation'"
-            :aria-labelledby="section.label ? `${listboxId}-${section.key}` : undefined"
-          >
-            <li
-              v-if="section.label"
-              :id="`${listboxId}-${section.key}`"
-              class="gb-listbox__group-label"
-              role="presentation"
-            >
-              {{ section.label }}
-            </li>
-            <li
-              v-for="{ option, index } in section.options"
-              :id="optionId(index)"
-              :key="option.value"
-              class="gb-listbox__option"
-              :class="{
-                'gb-listbox__option--active': index === activeIndex,
-                'gb-listbox__option--selected': isSelected(option.value),
-                'gb-listbox__option--disabled': option.disabled,
-              }"
-              role="option"
-              :aria-selected="isSelected(option.value)"
-              :aria-disabled="option.disabled || undefined"
-              @click="choose(option)"
-              @mousemove="index !== activeIndex && !option.disabled && (activeIndex = index)"
-            >
-              <slot
-                name="option"
-                :option="option"
-                :selected="isSelected(option.value)"
-                :active="index === activeIndex"
-              >
-                <span v-if="props.multiple" class="gb-select__check" aria-hidden="true">
-                  <GBIcon v-if="isSelected(option.value)" :path="ICONS.check" size="100%" />
-                </span>
-                <GBIcon
-                  v-if="option.icon"
-                  class="gb-listbox__option-icon"
-                  :icon="option.icon"
-                  :size="18"
-                />
-                <span class="gb-listbox__option-text">
-                  {{ option.label }}
-                  <small v-if="option.description" class="gb-listbox__description">
-                    {{ option.description }}
-                  </small>
-                </span>
-                <GBIcon
-                  v-if="!props.multiple && isSelected(option.value)"
-                  class="gb-select__tick"
-                  :path="ICONS.check"
-                  :size="18"
-                />
-              </slot>
-            </li>
-          </ul>
-        </li>
-        <li v-if="!visible.length" class="gb-listbox__empty" role="presentation">
-          <slot name="empty">{{ props.noOptionsText ?? t('forms.noOptions') }}</slot>
-        </li>
-      </ul>
-    </div>
-  </GBFormField>
-</template>
 
 <style scoped src="../styles/control-box.css"></style>
 <style scoped src="../styles/listbox.css"></style>

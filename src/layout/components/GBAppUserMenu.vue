@@ -1,3 +1,37 @@
+<template>
+  <GBMenu
+    class="gb-app-user-menu"
+    :label="props.label ?? t('layout.userMenu')"
+    icon-only
+    align="end"
+    :items="entries"
+    @select="onSelect"
+  >
+    <template #trigger>
+      <span class="gb-app-user-menu__avatar" aria-hidden="true">
+        <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
+        <template v-else-if="initials">{{ initials }}</template>
+        <GBIcon v-else :path="ICONS.account" :size="22" />
+      </span>
+    </template>
+    <template v-if="props.user.name || props.user.email" #header>
+      <div class="gb-app-user-menu__header">
+        <span class="gb-app-user-menu__avatar gb-app-user-menu__avatar--large" aria-hidden="true">
+          <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
+          <template v-else-if="initials">{{ initials }}</template>
+          <GBIcon v-else :path="ICONS.account" :size="28" />
+        </span>
+        <span class="gb-app-user-menu__identity">
+          <strong v-if="props.user.name">{{ props.user.name }}</strong>
+          <span v-if="props.user.email" class="gb-app-user-menu__email">
+            {{ props.user.email }}
+          </span>
+        </span>
+      </div>
+    </template>
+  </GBMenu>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -118,40 +152,6 @@ function onSelect(item: MenuItem): void {
   }
 }
 </script>
-
-<template>
-  <GBMenu
-    class="gb-app-user-menu"
-    :label="props.label ?? t('layout.userMenu')"
-    icon-only
-    align="end"
-    :items="entries"
-    @select="onSelect"
-  >
-    <template #trigger>
-      <span class="gb-app-user-menu__avatar" aria-hidden="true">
-        <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
-        <template v-else-if="initials">{{ initials }}</template>
-        <GBIcon v-else :path="ICONS.account" :size="22" />
-      </span>
-    </template>
-    <template v-if="props.user.name || props.user.email" #header>
-      <div class="gb-app-user-menu__header">
-        <span class="gb-app-user-menu__avatar gb-app-user-menu__avatar--large" aria-hidden="true">
-          <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
-          <template v-else-if="initials">{{ initials }}</template>
-          <GBIcon v-else :path="ICONS.account" :size="28" />
-        </span>
-        <span class="gb-app-user-menu__identity">
-          <strong v-if="props.user.name">{{ props.user.name }}</strong>
-          <span v-if="props.user.email" class="gb-app-user-menu__email">
-            {{ props.user.email }}
-          </span>
-        </span>
-      </div>
-    </template>
-  </GBMenu>
-</template>
 
 <style scoped>
 /* Botón redondo sobre la barra corporativa: el avatar ocupa todo el botón. */

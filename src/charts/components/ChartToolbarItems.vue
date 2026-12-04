@@ -1,3 +1,75 @@
+<template>
+  <template v-for="item in props.items" :key="item.id">
+    <template v-if="item.type === 'button'">
+      <span :title="item.disabled ? item.disabledReason : undefined" class="gb-chart-tools__slot">
+        <GBIconButton
+          v-if="item.icon"
+          :icon="item.icon"
+          :label="item.label"
+          size="sm"
+          :pressed="item.pressed"
+          :disabled="item.disabled"
+          @click="emit('action', { id: item.id })"
+        />
+        <GBButton
+          v-else
+          variant="ghost"
+          size="sm"
+          :disabled="item.disabled"
+          :aria-pressed="item.pressed"
+          :class="{ 'gb-chart-tools__pressed': item.pressed }"
+          @click="emit('action', { id: item.id })"
+        >
+          {{ item.label }}
+        </GBButton>
+      </span>
+    </template>
+
+    <GBMenu
+      v-else-if="item.type === 'select'"
+      :label="item.label"
+      :icon="item.icon"
+      :icon-only="Boolean(item.icon)"
+      :badge="selectBadge(item)"
+      size="sm"
+      :disabled="item.disabled"
+      :disabled-reason="item.disabledReason"
+      :items="selectEntries(item)"
+      @select="onSelect(item, $event)"
+    />
+
+    <GBMenu
+      v-else-if="item.type === 'menu'"
+      :label="item.label"
+      :icon="item.icon"
+      :icon-only="Boolean(item.icon)"
+      size="sm"
+      :active="isMenuActive(item)"
+      :disabled="item.disabled"
+      :disabled-reason="item.disabledReason"
+      :items="menuEntries(item)"
+      @select="emit('action', { id: item.id, itemId: $event.id })"
+    />
+
+    <span
+      v-else-if="item.type === 'chip'"
+      class="gb-chart-tools__chip"
+      :class="`gb-chart-tools__chip--${item.tone ?? 'neutral'}`"
+    >
+      {{ item.label }}
+    </span>
+
+    <span v-else-if="item.type === 'info'" class="gb-chart-tools__info">
+      <strong v-if="item.label" class="gb-chart-tools__info-title">{{ item.label }}</strong
+      >{{ ' ' }}
+      <span v-for="entry in item.values" :key="entry.label">
+        {{ entry.label }}: <strong>{{ formatValue(entry.value, entry.unit) }}</strong
+        >{{ ' ' }}
+      </span>
+    </span>
+  </template>
+</template>
+
 <script setup lang="ts">
 import { useLocale } from '@/core/composables/useLocale'
 import GBButton from '@/forms/components/GBButton.vue'
@@ -102,78 +174,6 @@ function formatValue(value: number | null, unit?: string): string {
   return unit ? formatUnit(value, unit) : formatNumber(value)
 }
 </script>
-
-<template>
-  <template v-for="item in props.items" :key="item.id">
-    <template v-if="item.type === 'button'">
-      <span :title="item.disabled ? item.disabledReason : undefined" class="gb-chart-tools__slot">
-        <GBIconButton
-          v-if="item.icon"
-          :icon="item.icon"
-          :label="item.label"
-          size="sm"
-          :pressed="item.pressed"
-          :disabled="item.disabled"
-          @click="emit('action', { id: item.id })"
-        />
-        <GBButton
-          v-else
-          variant="ghost"
-          size="sm"
-          :disabled="item.disabled"
-          :aria-pressed="item.pressed"
-          :class="{ 'gb-chart-tools__pressed': item.pressed }"
-          @click="emit('action', { id: item.id })"
-        >
-          {{ item.label }}
-        </GBButton>
-      </span>
-    </template>
-
-    <GBMenu
-      v-else-if="item.type === 'select'"
-      :label="item.label"
-      :icon="item.icon"
-      :icon-only="Boolean(item.icon)"
-      :badge="selectBadge(item)"
-      size="sm"
-      :disabled="item.disabled"
-      :disabled-reason="item.disabledReason"
-      :items="selectEntries(item)"
-      @select="onSelect(item, $event)"
-    />
-
-    <GBMenu
-      v-else-if="item.type === 'menu'"
-      :label="item.label"
-      :icon="item.icon"
-      :icon-only="Boolean(item.icon)"
-      size="sm"
-      :active="isMenuActive(item)"
-      :disabled="item.disabled"
-      :disabled-reason="item.disabledReason"
-      :items="menuEntries(item)"
-      @select="emit('action', { id: item.id, itemId: $event.id })"
-    />
-
-    <span
-      v-else-if="item.type === 'chip'"
-      class="gb-chart-tools__chip"
-      :class="`gb-chart-tools__chip--${item.tone ?? 'neutral'}`"
-    >
-      {{ item.label }}
-    </span>
-
-    <span v-else-if="item.type === 'info'" class="gb-chart-tools__info">
-      <strong v-if="item.label" class="gb-chart-tools__info-title">{{ item.label }}</strong
-      >{{ ' ' }}
-      <span v-for="entry in item.values" :key="entry.label">
-        {{ entry.label }}: <strong>{{ formatValue(entry.value, entry.unit) }}</strong
-        >{{ ' ' }}
-      </span>
-    </span>
-  </template>
-</template>
 
 <style scoped>
 .gb-chart-tools__slot {

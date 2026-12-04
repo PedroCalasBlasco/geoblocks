@@ -1,3 +1,76 @@
+<template>
+  <GBFormField
+    :id="props.id"
+    v-slot="{ id, describedBy, invalid }"
+    class="gb-input"
+    :class="attrs.class"
+    :style="attrs.style"
+    :label="props.label"
+    :hint="props.hint"
+    :error="props.error"
+    :required="props.required"
+    :disabled="props.disabled"
+    :size="props.size"
+    :theme="props.theme"
+  >
+    <div
+      class="gb-control-box gb-input__box"
+      :class="[
+        `gb-control-box--${props.size}`,
+        {
+          'gb-control-box--invalid': invalid,
+          'gb-control-box--disabled': props.disabled,
+          'gb-control-box--readonly': props.readonly,
+        },
+      ]"
+      @click="focusFromBox"
+    >
+      <span v-if="$slots.prefix || props.prefixIcon" class="gb-control-box__affix">
+        <slot name="prefix"><GBIcon class="gb-control-box__icon" :icon="props.prefixIcon" /></slot>
+      </span>
+      <input
+        v-bind="inputAttrs"
+        :id="id"
+        ref="input"
+        class="gb-input__control"
+        :class="{ 'gb-input__control--number': isNumber }"
+        :type="isNumber ? 'text' : props.type"
+        :inputmode="isNumber ? 'decimal' : undefined"
+        :value="text"
+        :placeholder="props.placeholder"
+        :readonly="props.readonly"
+        :disabled="props.disabled"
+        :autocomplete="props.autocomplete"
+        :aria-required="props.required || undefined"
+        :aria-invalid="invalid || undefined"
+        :aria-describedby="
+          [describedBy, props.unit && `${id}-unit`].filter(Boolean).join(' ') || undefined
+        "
+        @input="onInput"
+        @keydown="onKeydown"
+        @focus="emit('focus', $event)"
+        @blur="emit('blur', $event)"
+      />
+      <button
+        v-if="showClear"
+        type="button"
+        class="gb-control-box__button"
+        :aria-label="t('forms.clear')"
+        :title="t('forms.clear')"
+        @click="clear"
+      >
+        <GBIcon :path="ICONS.close" :size="16" />
+      </button>
+      <span v-if="props.unit" :id="`${id}-unit`" class="gb-control-box__affix gb-input__unit">{{
+        props.unit
+      }}</span>
+      <span v-if="$slots.suffix || props.suffixIcon" class="gb-control-box__affix">
+        <slot name="suffix"><GBIcon class="gb-control-box__icon" :icon="props.suffixIcon" /></slot>
+      </span>
+    </div>
+  </GBFormField>
+</template>
+
 <script setup lang="ts">
 import { computed, ref, useAttrs, watch } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -126,79 +199,6 @@ defineExpose({
   select: () => input.value?.select(),
 })
 </script>
-
-<template>
-  <GBFormField
-    :id="props.id"
-    v-slot="{ id, describedBy, invalid }"
-    class="gb-input"
-    :class="attrs.class"
-    :style="attrs.style"
-    :label="props.label"
-    :hint="props.hint"
-    :error="props.error"
-    :required="props.required"
-    :disabled="props.disabled"
-    :size="props.size"
-    :theme="props.theme"
-  >
-    <div
-      class="gb-control-box gb-input__box"
-      :class="[
-        `gb-control-box--${props.size}`,
-        {
-          'gb-control-box--invalid': invalid,
-          'gb-control-box--disabled': props.disabled,
-          'gb-control-box--readonly': props.readonly,
-        },
-      ]"
-      @click="focusFromBox"
-    >
-      <span v-if="$slots.prefix || props.prefixIcon" class="gb-control-box__affix">
-        <slot name="prefix"><GBIcon class="gb-control-box__icon" :icon="props.prefixIcon" /></slot>
-      </span>
-      <input
-        v-bind="inputAttrs"
-        :id="id"
-        ref="input"
-        class="gb-input__control"
-        :class="{ 'gb-input__control--number': isNumber }"
-        :type="isNumber ? 'text' : props.type"
-        :inputmode="isNumber ? 'decimal' : undefined"
-        :value="text"
-        :placeholder="props.placeholder"
-        :readonly="props.readonly"
-        :disabled="props.disabled"
-        :autocomplete="props.autocomplete"
-        :aria-required="props.required || undefined"
-        :aria-invalid="invalid || undefined"
-        :aria-describedby="
-          [describedBy, props.unit && `${id}-unit`].filter(Boolean).join(' ') || undefined
-        "
-        @input="onInput"
-        @keydown="onKeydown"
-        @focus="emit('focus', $event)"
-        @blur="emit('blur', $event)"
-      />
-      <button
-        v-if="showClear"
-        type="button"
-        class="gb-control-box__button"
-        :aria-label="t('forms.clear')"
-        :title="t('forms.clear')"
-        @click="clear"
-      >
-        <GBIcon :path="ICONS.close" :size="16" />
-      </button>
-      <span v-if="props.unit" :id="`${id}-unit`" class="gb-control-box__affix gb-input__unit">{{
-        props.unit
-      }}</span>
-      <span v-if="$slots.suffix || props.suffixIcon" class="gb-control-box__affix">
-        <slot name="suffix"><GBIcon class="gb-control-box__icon" :icon="props.suffixIcon" /></slot>
-      </span>
-    </div>
-  </GBFormField>
-</template>
 
 <style scoped src="../styles/control-box.css"></style>
 

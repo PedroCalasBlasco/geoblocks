@@ -1,3 +1,11 @@
+<template>
+  <p v-if="hint" :id="`${id}-hint`" class="gb-field-messages__hint">{{ hint }}</p>
+  <p v-if="typeof error === 'string' && error" :id="`${id}-error`" class="gb-field-messages__error">
+    <GBIcon :path="ICONS.alertCircle" size="1.1em" />
+    <span>{{ error }}</span>
+  </p>
+</template>
+
 <script setup lang="ts">
 import GBIcon from '@/core/components/GBIcon.vue'
 import { ICONS } from '@/core/icons/icons'
@@ -13,14 +21,6 @@ defineProps<{
   error?: string | boolean
 }>()
 </script>
-
-<template>
-  <p v-if="hint" :id="`${id}-hint`" class="gb-field-messages__hint">{{ hint }}</p>
-  <p v-if="typeof error === 'string' && error" :id="`${id}-error`" class="gb-field-messages__error">
-    <GBIcon :path="ICONS.alertCircle" size="1.1em" />
-    <span>{{ error }}</span>
-  </p>
-</template>
 
 <style scoped>
 .gb-field-messages__hint,

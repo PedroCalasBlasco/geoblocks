@@ -1,3 +1,83 @@
+<template>
+  <GBCard
+    :title="title"
+    :loading="props.loading"
+    :skeleton-lines="5"
+    :empty="!columns.length"
+    :theme="props.theme"
+  >
+    <template #actions>
+      <SegmentedControl
+        :label="format.t('detail.aggregate')"
+        :options="aggregateOptions"
+        :model-value="props.aggregate"
+        @update:model-value="emit('update:aggregate', $event)"
+      />
+    </template>
+
+    <div
+      class="gb-value-matrix__scroll"
+      role="region"
+      tabindex="0"
+      :aria-label="format.t('detail.matrixRegion', { title })"
+    >
+      <table class="gb-value-matrix">
+        <caption class="gb-value-matrix__sr-only">
+          {{
+            title
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="gb-value-matrix__corner">{{ format.t('detail.series') }}</th>
+            <th v-for="start in columns" :key="start" scope="col">{{ header(start) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in rows" :key="row.series.id">
+            <th scope="row" class="gb-value-matrix__series">
+              {{ row.series.label }}
+              <span v-if="row.series.unit" class="gb-value-matrix__unit"
+                >({{ row.series.unit }})</span
+              >
+            </th>
+            <template v-for="start in columns" :key="start">
+              <td
+                v-if="cell(row, start)"
+                class="gb-value-matrix__cell"
+                :class="`gb-value-matrix__cell--${cell(row, start)!.level}`"
+                :title="
+                  cell(row, start)!.level === 'normal'
+                    ? undefined
+                    : format.levelName(cell(row, start)!.level)
+                "
+              >
+                {{ cell(row, start)!.text }}
+                <span v-if="cell(row, start)!.level !== 'normal'" class="gb-value-matrix__sr-only">
+                  ,
+                  {{
+                    format.t('detail.levelName', {
+                      level: format.levelName(cell(row, start)!.level).toLowerCase(),
+                    })
+                  }}
+                </span>
+              </td>
+              <td v-else class="gb-value-matrix__cell gb-value-matrix__cell--missing">—</td>
+            </template>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul v-if="legend.length" class="gb-value-matrix__legend">
+      <li v-for="item in legend" :key="item.level">
+        <GBStatusBadge :level="item.level" size="sm" />
+        {{ item.text }}
+      </li>
+    </ul>
+  </GBCard>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -119,86 +199,6 @@ const legend = computed(() =>
     : [],
 )
 </script>
-
-<template>
-  <GBCard
-    :title="title"
-    :loading="props.loading"
-    :skeleton-lines="5"
-    :empty="!columns.length"
-    :theme="props.theme"
-  >
-    <template #actions>
-      <SegmentedControl
-        :label="format.t('detail.aggregate')"
-        :options="aggregateOptions"
-        :model-value="props.aggregate"
-        @update:model-value="emit('update:aggregate', $event)"
-      />
-    </template>
-
-    <div
-      class="gb-value-matrix__scroll"
-      role="region"
-      tabindex="0"
-      :aria-label="format.t('detail.matrixRegion', { title })"
-    >
-      <table class="gb-value-matrix">
-        <caption class="gb-value-matrix__sr-only">
-          {{
-            title
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col" class="gb-value-matrix__corner">{{ format.t('detail.series') }}</th>
-            <th v-for="start in columns" :key="start" scope="col">{{ header(start) }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in rows" :key="row.series.id">
-            <th scope="row" class="gb-value-matrix__series">
-              {{ row.series.label }}
-              <span v-if="row.series.unit" class="gb-value-matrix__unit"
-                >({{ row.series.unit }})</span
-              >
-            </th>
-            <template v-for="start in columns" :key="start">
-              <td
-                v-if="cell(row, start)"
-                class="gb-value-matrix__cell"
-                :class="`gb-value-matrix__cell--${cell(row, start)!.level}`"
-                :title="
-                  cell(row, start)!.level === 'normal'
-                    ? undefined
-                    : format.levelName(cell(row, start)!.level)
-                "
-              >
-                {{ cell(row, start)!.text }}
-                <span v-if="cell(row, start)!.level !== 'normal'" class="gb-value-matrix__sr-only">
-                  ,
-                  {{
-                    format.t('detail.levelName', {
-                      level: format.levelName(cell(row, start)!.level).toLowerCase(),
-                    })
-                  }}
-                </span>
-              </td>
-              <td v-else class="gb-value-matrix__cell gb-value-matrix__cell--missing">—</td>
-            </template>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <ul v-if="legend.length" class="gb-value-matrix__legend">
-      <li v-for="item in legend" :key="item.level">
-        <GBStatusBadge :level="item.level" size="sm" />
-        {{ item.text }}
-      </li>
-    </ul>
-  </GBCard>
-</template>
 
 <style scoped>
 .gb-value-matrix__scroll {

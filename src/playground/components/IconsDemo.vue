@@ -1,3 +1,21 @@
+<template>
+  <div class="pg-icons-demo">
+    <div class="pg-icons-demo__live">
+      <GBIcon :icon="props.icon" :size="props.size" :label="props.label" />
+      <code>{{ props.icon }}</code>
+    </div>
+    <div class="pg-icons-demo__sources">
+      <figure v-for="source in SOURCES" :key="source.title" class="pg-icons-demo__source">
+        <GBAppRail :sections="source.sections" active-section="0" />
+        <figcaption>
+          <strong>{{ source.title }}</strong>
+          <code>{{ source.code }}</code>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { mdiAlert, mdiFileDocument, mdiLayers, mdiMap, mdiTune } from '@mdi/js'
 import { defined } from '@/core/utils/defined'
@@ -59,24 +77,6 @@ const SOURCES: { title: string; code: string; sections: AppSection[] }[] = [
   },
 ]
 </script>
-
-<template>
-  <div class="pg-icons-demo">
-    <div class="pg-icons-demo__live">
-      <GBIcon :icon="props.icon" :size="props.size" :label="props.label" />
-      <code>{{ props.icon }}</code>
-    </div>
-    <div class="pg-icons-demo__sources">
-      <figure v-for="source in SOURCES" :key="source.title" class="pg-icons-demo__source">
-        <GBAppRail :sections="source.sections" active-section="0" />
-        <figcaption>
-          <strong>{{ source.title }}</strong>
-          <code>{{ source.code }}</code>
-        </figcaption>
-      </figure>
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .pg-icons-demo {

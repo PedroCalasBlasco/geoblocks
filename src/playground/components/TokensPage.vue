@@ -1,36 +1,3 @@
-<script setup lang="ts">
-import { onMounted, ref, shallowRef } from 'vue'
-import TokenPanel from './TokenPanel.vue'
-import { readTokens } from '@/core/utils/readTokens'
-import type { FontSizeToken, SpaceToken, ThemeTokens, ZIndexLayer } from '@/core/types/theme'
-
-/**
- * Página "Tokens" del playground: los colores de ambos temas uno al lado del
- * otro (cada panel fuerza el suyo), y debajo los tokens que no dependen del
- * tema (tipografía, espaciado, radios, capas).
- */
-const tokens = shallowRef<ThemeTokens | null>(null)
-const root = ref<HTMLElement | null>(null)
-
-onMounted(() => {
-  if (root.value) tokens.value = readTokens(root.value)
-})
-
-const fontSizes: FontSizeToken[] = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']
-const spaces: SpaceToken[] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16]
-const radii = ['sm', 'md', 'lg', 'full'] as const
-const zLayers: ZIndexLayer[] = [
-  'base',
-  'mapControl',
-  'dropdown',
-  'sticky',
-  'drawer',
-  'modal',
-  'toast',
-  'tooltip',
-]
-</script>
-
 <template>
   <div ref="root" class="tk-page">
     <header class="tk-page__header">
@@ -94,6 +61,39 @@ const zLayers: ZIndexLayer[] = [
     </section>
   </div>
 </template>
+
+<script setup lang="ts">
+import { onMounted, ref, shallowRef } from 'vue'
+import TokenPanel from './TokenPanel.vue'
+import { readTokens } from '@/core/utils/readTokens'
+import type { FontSizeToken, SpaceToken, ThemeTokens, ZIndexLayer } from '@/core/types/theme'
+
+/**
+ * Página "Tokens" del playground: los colores de ambos temas uno al lado del
+ * otro (cada panel fuerza el suyo), y debajo los tokens que no dependen del
+ * tema (tipografía, espaciado, radios, capas).
+ */
+const tokens = shallowRef<ThemeTokens | null>(null)
+const root = ref<HTMLElement | null>(null)
+
+onMounted(() => {
+  if (root.value) tokens.value = readTokens(root.value)
+})
+
+const fontSizes: FontSizeToken[] = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']
+const spaces: SpaceToken[] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16]
+const radii = ['sm', 'md', 'lg', 'full'] as const
+const zLayers: ZIndexLayer[] = [
+  'base',
+  'mapControl',
+  'dropdown',
+  'sticky',
+  'drawer',
+  'modal',
+  'toast',
+  'tooltip',
+]
+</script>
 
 <style scoped>
 .tk-page {

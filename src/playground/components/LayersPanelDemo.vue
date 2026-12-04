@@ -1,3 +1,55 @@
+<template>
+  <div class="layers-demo">
+    <aside class="layers-demo__panel" :class="props.theme && `gb-${props.theme}`">
+      <GBAppPanelHeader title="Capas" />
+      <div class="layers-demo__groups">
+        <GBCollapsible title="Zonas" :badge="zones.length" :theme="props.theme">
+          <GBTreeList
+            v-model="zones"
+            :items="PANEL_ZONE_TREE"
+            selection="single"
+            label="Zonas"
+            :dense="props.dense"
+            :theme="props.theme"
+            @update:model-value="emit('log', 'zonas', $event)"
+          />
+        </GBCollapsible>
+        <GBCollapsible title="Estaciones" :badge="stations.length" :theme="props.theme">
+          <GBTreeList
+            v-model="stations"
+            v-model:opacities="opacities"
+            :items="PANEL_STATION_TREE"
+            label="Capas de estaciones"
+            :dense="props.dense"
+            :theme="props.theme"
+            @update:model-value="emit('log', 'estaciones', $event)"
+            @update:opacities="emit('log', 'opacidades', $event)"
+          />
+        </GBCollapsible>
+        <GBCollapsible title="Escenarios" :default-open="false" :theme="props.theme">
+          <GBTreeList
+            v-model="scenario"
+            :items="eventsTree"
+            selection="single"
+            label="Eventos pasados"
+            :dense="props.dense"
+            :theme="props.theme"
+            @expand="loadEvents"
+            @node-action="onAction"
+          />
+        </GBCollapsible>
+      </div>
+    </aside>
+    <GBMap
+      class="layers-demo__map"
+      map-library="leaflet"
+      :center="[40.1, -4.1]"
+      :zoom="7"
+      :layers="layers"
+    />
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import GBCollapsible from '@/forms/components/GBCollapsible.vue'
@@ -61,58 +113,6 @@ function onAction({ node, action }: { node: TreeNode; action: string }): void {
   if (action === 'borrar') events.value = events.value.filter((event) => event.id !== node.id)
 }
 </script>
-
-<template>
-  <div class="layers-demo">
-    <aside class="layers-demo__panel" :class="props.theme && `gb-${props.theme}`">
-      <GBAppPanelHeader title="Capas" />
-      <div class="layers-demo__groups">
-        <GBCollapsible title="Zonas" :badge="zones.length" :theme="props.theme">
-          <GBTreeList
-            v-model="zones"
-            :items="PANEL_ZONE_TREE"
-            selection="single"
-            label="Zonas"
-            :dense="props.dense"
-            :theme="props.theme"
-            @update:model-value="emit('log', 'zonas', $event)"
-          />
-        </GBCollapsible>
-        <GBCollapsible title="Estaciones" :badge="stations.length" :theme="props.theme">
-          <GBTreeList
-            v-model="stations"
-            v-model:opacities="opacities"
-            :items="PANEL_STATION_TREE"
-            label="Capas de estaciones"
-            :dense="props.dense"
-            :theme="props.theme"
-            @update:model-value="emit('log', 'estaciones', $event)"
-            @update:opacities="emit('log', 'opacidades', $event)"
-          />
-        </GBCollapsible>
-        <GBCollapsible title="Escenarios" :default-open="false" :theme="props.theme">
-          <GBTreeList
-            v-model="scenario"
-            :items="eventsTree"
-            selection="single"
-            label="Eventos pasados"
-            :dense="props.dense"
-            :theme="props.theme"
-            @expand="loadEvents"
-            @node-action="onAction"
-          />
-        </GBCollapsible>
-      </div>
-    </aside>
-    <GBMap
-      class="layers-demo__map"
-      map-library="leaflet"
-      :center="[40.1, -4.1]"
-      :zoom="7"
-      :layers="layers"
-    />
-  </div>
-</template>
 
 <style scoped>
 .layers-demo {

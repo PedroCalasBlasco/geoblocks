@@ -1,3 +1,36 @@
+<template>
+  <GBCard
+    :title="props.title ?? format.t('detail.thresholdSummary')"
+    :loading="props.loading"
+    :skeleton-lines="4"
+    :empty="!hasData"
+    :empty-text="format.t(props.mode === 'forecast' ? 'detail.noForecast' : 'detail.noObserved')"
+    :theme="props.theme"
+  >
+    <ul v-if="items.length" class="gb-threshold-summary">
+      <li v-for="item in items" :key="item.id" class="gb-threshold-summary__item">
+        <span
+          class="gb-threshold-summary__dot"
+          :class="`gb-threshold-summary__dot--${item.level}`"
+          aria-hidden="true"
+        />
+        <span>{{ item.text }}</span>
+      </li>
+    </ul>
+    <p v-else class="gb-threshold-summary__none">
+      <span
+        class="gb-threshold-summary__dot gb-threshold-summary__dot--normal"
+        aria-hidden="true"
+      />
+      {{
+        format.t(
+          props.mode === 'forecast' ? 'detail.noExceedanceForecast' : 'detail.noExceedanceObserved',
+        )
+      }}
+    </p>
+  </GBCard>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { isSameDay } from 'date-fns'
@@ -72,39 +105,6 @@ const items = computed(() => {
   return result
 })
 </script>
-
-<template>
-  <GBCard
-    :title="props.title ?? format.t('detail.thresholdSummary')"
-    :loading="props.loading"
-    :skeleton-lines="4"
-    :empty="!hasData"
-    :empty-text="format.t(props.mode === 'forecast' ? 'detail.noForecast' : 'detail.noObserved')"
-    :theme="props.theme"
-  >
-    <ul v-if="items.length" class="gb-threshold-summary">
-      <li v-for="item in items" :key="item.id" class="gb-threshold-summary__item">
-        <span
-          class="gb-threshold-summary__dot"
-          :class="`gb-threshold-summary__dot--${item.level}`"
-          aria-hidden="true"
-        />
-        <span>{{ item.text }}</span>
-      </li>
-    </ul>
-    <p v-else class="gb-threshold-summary__none">
-      <span
-        class="gb-threshold-summary__dot gb-threshold-summary__dot--normal"
-        aria-hidden="true"
-      />
-      {{
-        format.t(
-          props.mode === 'forecast' ? 'detail.noExceedanceForecast' : 'detail.noExceedanceObserved',
-        )
-      }}
-    </p>
-  </GBCard>
-</template>
 
 <style scoped>
 .gb-threshold-summary {

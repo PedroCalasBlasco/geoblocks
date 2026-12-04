@@ -1,3 +1,108 @@
+<template>
+  <GBFormField
+    :id="id"
+    v-slot="{ describedBy, invalid }"
+    class="gb-date-picker"
+    :label="props.label"
+    :hint="props.hint"
+    :error="shownError"
+    :required="props.required"
+    :disabled="props.disabled"
+    :size="props.size"
+    :theme="props.theme"
+  >
+    <div ref="root" class="gb-popover-anchor">
+      <div
+        class="gb-control-box"
+        :class="[
+          `gb-control-box--${props.size}`,
+          { 'gb-control-box--invalid': invalid, 'gb-control-box--disabled': props.disabled },
+        ]"
+      >
+        <input
+          :id="id"
+          v-model="text"
+          class="gb-date-picker__input"
+          type="text"
+          autocomplete="off"
+          :placeholder="placeholderText"
+          :disabled="props.disabled"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid || undefined"
+          :aria-required="props.required || undefined"
+          @change="commitText"
+          @keydown.enter.prevent="commitText"
+          @keydown.alt.down.prevent="openCalendar"
+        />
+        <button
+          v-if="props.clearable && props.modelValue && !props.disabled"
+          type="button"
+          class="gb-control-box__button"
+          :aria-label="t('forms.clear')"
+          :title="t('forms.clear')"
+          @click="clear"
+        >
+          <GBIcon :path="ICONS.close" :size="16" />
+        </button>
+        <button
+          ref="toggle"
+          type="button"
+          class="gb-control-box__button gb-date-picker__toggle"
+          :aria-label="t('dates.chooseDate')"
+          :title="t('dates.chooseDate')"
+          aria-haspopup="dialog"
+          :aria-expanded="isOpen"
+          :disabled="props.disabled"
+          @click="openCalendar"
+        >
+          <GBIcon :path="ICONS.calendar" :size="18" />
+        </button>
+      </div>
+
+      <div
+        v-if="isOpen"
+        ref="panel"
+        class="gb-popover"
+        :class="`gb-popover--${placement}`"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('dates.chooseDate')"
+        @keydown="onKeydown"
+      >
+        <CalendarGrid
+          ref="calendar"
+          v-model:focused="focused"
+          :selected="props.modelValue"
+          :min="props.min"
+          :max="props.max"
+          @select="selectDay"
+        />
+        <TimeFields
+          v-if="props.withTime"
+          :legend="t('dates.time')"
+          :date="props.modelValue"
+          :minute-step="props.minuteStep"
+          @update="commit($event)"
+        />
+        <div class="gb-popover__footer">
+          <GBButton
+            class="gb-popover__footer-start"
+            variant="ghost"
+            size="sm"
+            :disabled="outOfRange(new Date())"
+            @click="setToday"
+          >
+            {{ props.withTime ? t('dates.now') : t('dates.today') }}
+          </GBButton>
+          <GBButton v-if="props.withTime" variant="primary" size="sm" @click="close()">
+            {{ t('dates.done') }}
+          </GBButton>
+        </div>
+      </div>
+    </div>
+  </GBFormField>
+</template>
+
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { endOfDay, setHours, setMinutes, startOfDay } from 'date-fns'
@@ -146,111 +251,6 @@ function clear(): void {
   document.getElementById(id.value)?.focus()
 }
 </script>
-
-<template>
-  <GBFormField
-    :id="id"
-    v-slot="{ describedBy, invalid }"
-    class="gb-date-picker"
-    :label="props.label"
-    :hint="props.hint"
-    :error="shownError"
-    :required="props.required"
-    :disabled="props.disabled"
-    :size="props.size"
-    :theme="props.theme"
-  >
-    <div ref="root" class="gb-popover-anchor">
-      <div
-        class="gb-control-box"
-        :class="[
-          `gb-control-box--${props.size}`,
-          { 'gb-control-box--invalid': invalid, 'gb-control-box--disabled': props.disabled },
-        ]"
-      >
-        <input
-          :id="id"
-          v-model="text"
-          class="gb-date-picker__input"
-          type="text"
-          autocomplete="off"
-          :placeholder="placeholderText"
-          :disabled="props.disabled"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid || undefined"
-          :aria-required="props.required || undefined"
-          @change="commitText"
-          @keydown.enter.prevent="commitText"
-          @keydown.alt.down.prevent="openCalendar"
-        />
-        <button
-          v-if="props.clearable && props.modelValue && !props.disabled"
-          type="button"
-          class="gb-control-box__button"
-          :aria-label="t('forms.clear')"
-          :title="t('forms.clear')"
-          @click="clear"
-        >
-          <GBIcon :path="ICONS.close" :size="16" />
-        </button>
-        <button
-          ref="toggle"
-          type="button"
-          class="gb-control-box__button gb-date-picker__toggle"
-          :aria-label="t('dates.chooseDate')"
-          :title="t('dates.chooseDate')"
-          aria-haspopup="dialog"
-          :aria-expanded="isOpen"
-          :disabled="props.disabled"
-          @click="openCalendar"
-        >
-          <GBIcon :path="ICONS.calendar" :size="18" />
-        </button>
-      </div>
-
-      <div
-        v-if="isOpen"
-        ref="panel"
-        class="gb-popover"
-        :class="`gb-popover--${placement}`"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="t('dates.chooseDate')"
-        @keydown="onKeydown"
-      >
-        <CalendarGrid
-          ref="calendar"
-          v-model:focused="focused"
-          :selected="props.modelValue"
-          :min="props.min"
-          :max="props.max"
-          @select="selectDay"
-        />
-        <TimeFields
-          v-if="props.withTime"
-          :legend="t('dates.time')"
-          :date="props.modelValue"
-          :minute-step="props.minuteStep"
-          @update="commit($event)"
-        />
-        <div class="gb-popover__footer">
-          <GBButton
-            class="gb-popover__footer-start"
-            variant="ghost"
-            size="sm"
-            :disabled="outOfRange(new Date())"
-            @click="setToday"
-          >
-            {{ props.withTime ? t('dates.now') : t('dates.today') }}
-          </GBButton>
-          <GBButton v-if="props.withTime" variant="primary" size="sm" @click="close()">
-            {{ t('dates.done') }}
-          </GBButton>
-        </div>
-      </div>
-    </div>
-  </GBFormField>
-</template>
 
 <style scoped src="../styles/control-box.css"></style>
 <style scoped src="../styles/popover.css"></style>

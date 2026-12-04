@@ -1,17 +1,3 @@
-<script setup lang="ts">
-import { ref } from 'vue'
-import GBFormField from '@/forms/components/GBFormField.vue'
-import type { FormFieldProps } from '@/forms/types/FormFieldProps'
-
-/**
- * Ejemplo de `GBFormField` para el playground: envuelve un control que no es
- * de la librería (un `<input type="range">` nativo) para darle etiqueta,
- * ayuda y error enlazados.
- */
-const props = defineProps<FormFieldProps>()
-const value = ref(40)
-</script>
-
 <template>
   <GBFormField v-slot="{ id, describedBy, invalid }" v-bind="props">
     <div class="demo-range">
@@ -29,6 +15,20 @@ const value = ref(40)
     </div>
   </GBFormField>
 </template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import GBFormField from '@/forms/components/GBFormField.vue'
+import type { FormFieldProps } from '@/forms/types/FormFieldProps'
+
+/**
+ * Ejemplo de `GBFormField` para el playground: envuelve un control que no es
+ * de la librería (un `<input type="range">` nativo) para darle etiqueta,
+ * ayuda y error enlazados.
+ */
+const props = defineProps<FormFieldProps>()
+const value = ref(40)
+</script>
 
 <style scoped>
 .demo-range {

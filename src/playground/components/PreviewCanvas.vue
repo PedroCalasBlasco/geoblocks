@@ -1,3 +1,28 @@
+<template>
+  <div class="pg-canvas">
+    <div class="pg-canvas__toolbar" role="group" aria-label="Ancho del lienzo">
+      <button
+        v-for="preset in PRESETS"
+        :key="preset.label"
+        type="button"
+        class="pg-canvas__preset"
+        :class="{ 'pg-canvas__preset--active': width === preset.width }"
+        :aria-pressed="width === preset.width"
+        @click="applyPreset(preset.width)"
+      >
+        {{ preset.label }}
+      </button>
+      <span class="pg-canvas__width" aria-live="polite">{{ measuredWidth }} px</span>
+    </div>
+    <div class="pg-canvas__viewport">
+      <div ref="frame" class="pg-canvas__frame" :style="{ width }">
+        <slot />
+      </div>
+    </div>
+    <p class="pg-canvas__hint">Arrastra la esquina inferior derecha para cambiar el ancho.</p>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
@@ -37,31 +62,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 </script>
-
-<template>
-  <div class="pg-canvas">
-    <div class="pg-canvas__toolbar" role="group" aria-label="Ancho del lienzo">
-      <button
-        v-for="preset in PRESETS"
-        :key="preset.label"
-        type="button"
-        class="pg-canvas__preset"
-        :class="{ 'pg-canvas__preset--active': width === preset.width }"
-        :aria-pressed="width === preset.width"
-        @click="applyPreset(preset.width)"
-      >
-        {{ preset.label }}
-      </button>
-      <span class="pg-canvas__width" aria-live="polite">{{ measuredWidth }} px</span>
-    </div>
-    <div class="pg-canvas__viewport">
-      <div ref="frame" class="pg-canvas__frame" :style="{ width }">
-        <slot />
-      </div>
-    </div>
-    <p class="pg-canvas__hint">Arrastra la esquina inferior derecha para cambiar el ancho.</p>
-  </div>
-</template>
 
 <style scoped>
 .pg-canvas {

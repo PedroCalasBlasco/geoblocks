@@ -1,3 +1,56 @@
+<template>
+  <div
+    class="gb-day-interval-controls"
+    :class="[
+      `gb-day-interval-controls--${props.position}`,
+      `gb-day-interval-controls--${resolvedTheme}`,
+    ]"
+    :style="[accentStyle, widthStyle, offsetStyle]"
+  >
+    <div class="gb-day-interval-controls__header">
+      <div>
+        <div class="gb-day-interval-controls__title">
+          {{ props.title ?? t('dayInterval.title') }}
+        </div>
+        <div v-if="props.subtitle" class="gb-day-interval-controls__subtitle">
+          {{ props.subtitle }}
+        </div>
+      </div>
+
+      <div v-if="props.selectedIntervalStart" class="gb-day-interval-controls__current">
+        Intervalo seleccionado: {{ selectedDayLabel }} {{ selectedIntervalLabel }} hs
+      </div>
+    </div>
+
+    <div class="gb-day-interval-controls__days" :style="gridStyle">
+      <div v-for="day in dayViews" :key="day.key" class="gb-day-interval-controls__day">
+        <div class="gb-day-interval-controls__day-title">{{ day.title }}</div>
+
+        <div class="gb-day-interval-controls__row" :style="rowStyle">
+          <button
+            v-for="interval in day.intervals"
+            :key="interval.key"
+            type="button"
+            class="gb-day-interval-controls__pill"
+            :class="{
+              'gb-day-interval-controls__pill--selected': interval.isSelected,
+              'gb-day-interval-controls__pill--selected-neutral':
+                interval.isSelected && !interval.level,
+              'gb-day-interval-controls__pill--current': interval.isCurrent,
+            }"
+            :style="pillStyle(interval)"
+            :aria-pressed="interval.isSelected"
+            :aria-label="interval.ariaLabel"
+            @click="selectInterval(interval)"
+          >
+            {{ interval.label }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -245,59 +298,6 @@ const rowStyle = computed(() => ({
   gridTemplateColumns: `repeat(${intervalsPerDay.value}, minmax(0, 1fr))`,
 }))
 </script>
-
-<template>
-  <div
-    class="gb-day-interval-controls"
-    :class="[
-      `gb-day-interval-controls--${props.position}`,
-      `gb-day-interval-controls--${resolvedTheme}`,
-    ]"
-    :style="[accentStyle, widthStyle, offsetStyle]"
-  >
-    <div class="gb-day-interval-controls__header">
-      <div>
-        <div class="gb-day-interval-controls__title">
-          {{ props.title ?? t('dayInterval.title') }}
-        </div>
-        <div v-if="props.subtitle" class="gb-day-interval-controls__subtitle">
-          {{ props.subtitle }}
-        </div>
-      </div>
-
-      <div v-if="props.selectedIntervalStart" class="gb-day-interval-controls__current">
-        Intervalo seleccionado: {{ selectedDayLabel }} {{ selectedIntervalLabel }} hs
-      </div>
-    </div>
-
-    <div class="gb-day-interval-controls__days" :style="gridStyle">
-      <div v-for="day in dayViews" :key="day.key" class="gb-day-interval-controls__day">
-        <div class="gb-day-interval-controls__day-title">{{ day.title }}</div>
-
-        <div class="gb-day-interval-controls__row" :style="rowStyle">
-          <button
-            v-for="interval in day.intervals"
-            :key="interval.key"
-            type="button"
-            class="gb-day-interval-controls__pill"
-            :class="{
-              'gb-day-interval-controls__pill--selected': interval.isSelected,
-              'gb-day-interval-controls__pill--selected-neutral':
-                interval.isSelected && !interval.level,
-              'gb-day-interval-controls__pill--current': interval.isCurrent,
-            }"
-            :style="pillStyle(interval)"
-            :aria-pressed="interval.isSelected"
-            :aria-label="interval.ariaLabel"
-            @click="selectInterval(interval)"
-          >
-            {{ interval.label }}
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gb-day-interval-controls {

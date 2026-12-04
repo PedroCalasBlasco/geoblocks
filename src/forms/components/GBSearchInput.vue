@@ -1,3 +1,179 @@
+<template>
+  <GBFormField
+    :id="id"
+    v-slot="{ describedBy, invalid }"
+    class="gb-search-input"
+    :label="props.label"
+    :hide-label="props.hideLabel"
+    :hint="props.hint"
+    :error="props.error"
+    :required="props.required"
+    :disabled="props.disabled"
+    :size="props.size"
+    :theme="props.theme"
+  >
+    <div ref="root" class="gb-search-input__anchor">
+      <div
+        class="gb-control-box gb-search-input__box"
+        :class="[
+          `gb-control-box--${props.size}`,
+          { 'gb-control-box--invalid': invalid, 'gb-control-box--disabled': props.disabled },
+        ]"
+      >
+        <GBIcon class="gb-control-box__icon gb-search-input__icon" :path="ICONS.magnify" />
+        <input
+          :id="id"
+          ref="input"
+          class="gb-search-input__control"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          aria-autocomplete="list"
+          :value="text"
+          :placeholder="props.placeholder"
+          :disabled="props.disabled"
+          :aria-expanded="showList"
+          :aria-controls="listboxId"
+          :aria-busy="status === 'loading' || undefined"
+          :aria-activedescendant="
+            showList && activeIndex >= 0 ? optionId(ordered[activeIndex]!.index) : undefined
+          "
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid || undefined"
+          :aria-required="props.required || undefined"
+          @input="onInput"
+          @keydown="onKeydown"
+        />
+        <span v-if="status === 'loading'" class="gb-search-input__spinner" aria-hidden="true" />
+        <button
+          v-if="props.clearable && text && !props.disabled"
+          type="button"
+          class="gb-control-box__button"
+          :aria-label="t('forms.clear')"
+          :title="t('forms.clear')"
+          @click="clear"
+        >
+          <GBIcon :path="ICONS.close" :size="16" />
+        </button>
+      </div>
+
+      <ul
+        v-show="showList"
+        :id="listboxId"
+        class="gb-listbox gb-listbox--bottom"
+        role="listbox"
+        :aria-label="props.label ?? t('search.suggestions')"
+        @mousedown.prevent
+      >
+        <li v-for="(section, position) in sections" :key="section.key" role="presentation">
+          <ul
+            class="gb-listbox__group"
+            :role="section.label ? 'group' : 'presentation'"
+            :aria-labelledby="section.label ? `${listboxId}-group-${position}` : undefined"
+          >
+            <li
+              v-if="section.label"
+              :id="`${listboxId}-group-${position}`"
+              class="gb-listbox__group-label"
+              role="presentation"
+            >
+              {{ section.label }}
+            </li>
+            <li
+              v-for="{ suggestion, index } in section.items"
+              :id="optionId(index)"
+              :key="suggestion.id"
+              class="gb-listbox__option"
+              :class="{
+                'gb-listbox__option--active': ordered[activeIndex]?.index === index,
+                'gb-search-input__option--unavailable': suggestion.unavailable,
+              }"
+              role="option"
+              :aria-selected="ordered[activeIndex]?.index === index"
+              @click="choose(suggestion)"
+            >
+              <slot
+                name="suggestion"
+                :suggestion="suggestion"
+                :active="ordered[activeIndex]?.index === index"
+                :parts="highlight(suggestion.label)"
+              >
+                <GBIcon
+                  v-if="suggestion.icon"
+                  class="gb-listbox__option-icon"
+                  :icon="suggestion.icon"
+                  :size="18"
+                />
+                <span class="gb-listbox__option-text">
+                  <span class="gb-search-input__label">
+                    <span>
+                      <template v-for="(part, i) in highlight(suggestion.label)" :key="i">
+                        <mark v-if="part.match" class="gb-search-input__match">{{
+                          part.text
+                        }}</mark>
+                        <template v-else>{{ part.text }}</template>
+                      </template>
+                    </span>
+                    <span
+                      v-for="tag in suggestion.tags ?? []"
+                      :key="tag.label"
+                      class="gb-search-input__tag"
+                      :style="
+                        tag.color
+                          ? { background: tag.color, color: readableTextOn(tag.color) }
+                          : undefined
+                      "
+                    >
+                      {{ tag.label }}
+                    </span>
+                  </span>
+                  <small v-if="suggestion.description" class="gb-listbox__description">
+                    {{ suggestion.description }}
+                  </small>
+                </span>
+                <span
+                  v-if="suggestion.unavailable"
+                  class="gb-search-input__unavailable"
+                  :title="suggestion.unavailableReason"
+                >
+                  <GBIcon :path="ICONS.alertCircle" :size="16" />
+                  <span v-if="suggestion.unavailableReason" class="gb-control-box__sr-only">
+                    {{ suggestion.unavailableReason }}
+                  </span>
+                </span>
+                <!-- Atajos para el ratón: con el teclado, Mayús + Intro ejecuta la primera. -->
+                <button
+                  v-for="action in suggestion.actions ?? []"
+                  :key="action.id"
+                  type="button"
+                  class="gb-control-box__button gb-search-input__action"
+                  tabindex="-1"
+                  :aria-label="action.label"
+                  :title="action.label"
+                  :disabled="action.disabled"
+                  @mousedown.prevent
+                  @click.stop="runAction(action.id, suggestion)"
+                >
+                  <GBIcon :icon="action.icon" :size="16" />
+                </button>
+              </slot>
+            </li>
+          </ul>
+        </li>
+        <li
+          v-if="status !== 'done' || !suggestions.length"
+          class="gb-listbox__empty"
+          role="presentation"
+        >
+          {{ announcement }}
+        </li>
+      </ul>
+      <!-- Anuncia "Buscando…" y el número de resultados sin mover el foco. -->
+      <span class="gb-control-box__sr-only" role="status">{{ showList ? announcement : '' }}</span>
+    </div>
+  </GBFormField>
+</template>
+
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -276,182 +452,6 @@ defineExpose({
   focus: () => input.value?.focus(),
 })
 </script>
-
-<template>
-  <GBFormField
-    :id="id"
-    v-slot="{ describedBy, invalid }"
-    class="gb-search-input"
-    :label="props.label"
-    :hide-label="props.hideLabel"
-    :hint="props.hint"
-    :error="props.error"
-    :required="props.required"
-    :disabled="props.disabled"
-    :size="props.size"
-    :theme="props.theme"
-  >
-    <div ref="root" class="gb-search-input__anchor">
-      <div
-        class="gb-control-box gb-search-input__box"
-        :class="[
-          `gb-control-box--${props.size}`,
-          { 'gb-control-box--invalid': invalid, 'gb-control-box--disabled': props.disabled },
-        ]"
-      >
-        <GBIcon class="gb-control-box__icon gb-search-input__icon" :path="ICONS.magnify" />
-        <input
-          :id="id"
-          ref="input"
-          class="gb-search-input__control"
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          aria-autocomplete="list"
-          :value="text"
-          :placeholder="props.placeholder"
-          :disabled="props.disabled"
-          :aria-expanded="showList"
-          :aria-controls="listboxId"
-          :aria-busy="status === 'loading' || undefined"
-          :aria-activedescendant="
-            showList && activeIndex >= 0 ? optionId(ordered[activeIndex]!.index) : undefined
-          "
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid || undefined"
-          :aria-required="props.required || undefined"
-          @input="onInput"
-          @keydown="onKeydown"
-        />
-        <span v-if="status === 'loading'" class="gb-search-input__spinner" aria-hidden="true" />
-        <button
-          v-if="props.clearable && text && !props.disabled"
-          type="button"
-          class="gb-control-box__button"
-          :aria-label="t('forms.clear')"
-          :title="t('forms.clear')"
-          @click="clear"
-        >
-          <GBIcon :path="ICONS.close" :size="16" />
-        </button>
-      </div>
-
-      <ul
-        v-show="showList"
-        :id="listboxId"
-        class="gb-listbox gb-listbox--bottom"
-        role="listbox"
-        :aria-label="props.label ?? t('search.suggestions')"
-        @mousedown.prevent
-      >
-        <li v-for="(section, position) in sections" :key="section.key" role="presentation">
-          <ul
-            class="gb-listbox__group"
-            :role="section.label ? 'group' : 'presentation'"
-            :aria-labelledby="section.label ? `${listboxId}-group-${position}` : undefined"
-          >
-            <li
-              v-if="section.label"
-              :id="`${listboxId}-group-${position}`"
-              class="gb-listbox__group-label"
-              role="presentation"
-            >
-              {{ section.label }}
-            </li>
-            <li
-              v-for="{ suggestion, index } in section.items"
-              :id="optionId(index)"
-              :key="suggestion.id"
-              class="gb-listbox__option"
-              :class="{
-                'gb-listbox__option--active': ordered[activeIndex]?.index === index,
-                'gb-search-input__option--unavailable': suggestion.unavailable,
-              }"
-              role="option"
-              :aria-selected="ordered[activeIndex]?.index === index"
-              @click="choose(suggestion)"
-            >
-              <slot
-                name="suggestion"
-                :suggestion="suggestion"
-                :active="ordered[activeIndex]?.index === index"
-                :parts="highlight(suggestion.label)"
-              >
-                <GBIcon
-                  v-if="suggestion.icon"
-                  class="gb-listbox__option-icon"
-                  :icon="suggestion.icon"
-                  :size="18"
-                />
-                <span class="gb-listbox__option-text">
-                  <span class="gb-search-input__label">
-                    <span>
-                      <template v-for="(part, i) in highlight(suggestion.label)" :key="i">
-                        <mark v-if="part.match" class="gb-search-input__match">{{
-                          part.text
-                        }}</mark>
-                        <template v-else>{{ part.text }}</template>
-                      </template>
-                    </span>
-                    <span
-                      v-for="tag in suggestion.tags ?? []"
-                      :key="tag.label"
-                      class="gb-search-input__tag"
-                      :style="
-                        tag.color
-                          ? { background: tag.color, color: readableTextOn(tag.color) }
-                          : undefined
-                      "
-                    >
-                      {{ tag.label }}
-                    </span>
-                  </span>
-                  <small v-if="suggestion.description" class="gb-listbox__description">
-                    {{ suggestion.description }}
-                  </small>
-                </span>
-                <span
-                  v-if="suggestion.unavailable"
-                  class="gb-search-input__unavailable"
-                  :title="suggestion.unavailableReason"
-                >
-                  <GBIcon :path="ICONS.alertCircle" :size="16" />
-                  <span v-if="suggestion.unavailableReason" class="gb-control-box__sr-only">
-                    {{ suggestion.unavailableReason }}
-                  </span>
-                </span>
-                <!-- Atajos para el ratón: con el teclado, Mayús + Intro ejecuta la primera. -->
-                <button
-                  v-for="action in suggestion.actions ?? []"
-                  :key="action.id"
-                  type="button"
-                  class="gb-control-box__button gb-search-input__action"
-                  tabindex="-1"
-                  :aria-label="action.label"
-                  :title="action.label"
-                  :disabled="action.disabled"
-                  @mousedown.prevent
-                  @click.stop="runAction(action.id, suggestion)"
-                >
-                  <GBIcon :icon="action.icon" :size="16" />
-                </button>
-              </slot>
-            </li>
-          </ul>
-        </li>
-        <li
-          v-if="status !== 'done' || !suggestions.length"
-          class="gb-listbox__empty"
-          role="presentation"
-        >
-          {{ announcement }}
-        </li>
-      </ul>
-      <!-- Anuncia "Buscando…" y el número de resultados sin mover el foco. -->
-      <span class="gb-control-box__sr-only" role="status">{{ showList ? announcement : '' }}</span>
-    </div>
-  </GBFormField>
-</template>
 
 <style scoped src="../styles/control-box.css"></style>
 <style scoped src="../styles/listbox.css"></style>

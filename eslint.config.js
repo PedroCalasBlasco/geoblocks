@@ -53,6 +53,8 @@ export default [
       'vue/require-default-prop': 'off',
       // `style="..."` estático va a una clase; `:style` se permite para valores calculados.
       'vue/no-static-inline-styles': 'error',
+      // Normas de código: el HTML primero.
+      'vue/block-order': ['error', { order: ['template', 'script', 'style'] }],
       '@typescript-eslint/no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },

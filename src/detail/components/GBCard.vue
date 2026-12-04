@@ -1,3 +1,41 @@
+<template>
+  <section
+    class="gb-card"
+    :class="theme && `gb-card--${theme}`"
+    :aria-labelledby="props.title || slots.title ? titleId : undefined"
+    :aria-busy="props.loading || undefined"
+  >
+    <header v-if="hasHeader" class="gb-card__header">
+      <component
+        :is="`h${props.headingLevel}`"
+        v-if="props.title || slots.title"
+        :id="titleId"
+        class="gb-card__title"
+        :title="props.title"
+      >
+        <slot name="title">{{ props.title }}</slot>
+      </component>
+      <div v-if="slots.actions" class="gb-card__actions"><slot name="actions" /></div>
+    </header>
+
+    <div class="gb-card__body">
+      <div v-if="props.loading" class="gb-card__skeleton">
+        <span class="gb-card__sr-only">{{ t('detail.loading') }}</span>
+        <span
+          v-for="line in props.skeletonLines"
+          :key="line"
+          class="gb-card__skeleton-line"
+          aria-hidden="true"
+        />
+      </div>
+      <div v-else-if="props.empty" class="gb-card__empty">
+        <slot name="empty">{{ props.emptyText ?? t('detail.empty') }}</slot>
+      </div>
+      <slot v-else />
+    </div>
+  </section>
+</template>
+
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
 import { useFieldId } from '@/core/composables/useFieldId'
@@ -36,44 +74,6 @@ const theme = useResolvedTheme(() => props.theme, null)
 const titleId = useFieldId(() => undefined, 'gb-card')
 const hasHeader = computed(() => Boolean(props.title || slots.title || slots.actions))
 </script>
-
-<template>
-  <section
-    class="gb-card"
-    :class="theme && `gb-card--${theme}`"
-    :aria-labelledby="props.title || slots.title ? titleId : undefined"
-    :aria-busy="props.loading || undefined"
-  >
-    <header v-if="hasHeader" class="gb-card__header">
-      <component
-        :is="`h${props.headingLevel}`"
-        v-if="props.title || slots.title"
-        :id="titleId"
-        class="gb-card__title"
-        :title="props.title"
-      >
-        <slot name="title">{{ props.title }}</slot>
-      </component>
-      <div v-if="slots.actions" class="gb-card__actions"><slot name="actions" /></div>
-    </header>
-
-    <div class="gb-card__body">
-      <div v-if="props.loading" class="gb-card__skeleton">
-        <span class="gb-card__sr-only">{{ t('detail.loading') }}</span>
-        <span
-          v-for="line in props.skeletonLines"
-          :key="line"
-          class="gb-card__skeleton-line"
-          aria-hidden="true"
-        />
-      </div>
-      <div v-else-if="props.empty" class="gb-card__empty">
-        <slot name="empty">{{ props.emptyText ?? t('detail.empty') }}</slot>
-      </div>
-      <slot v-else />
-    </div>
-  </section>
-</template>
 
 <style scoped>
 .gb-card {

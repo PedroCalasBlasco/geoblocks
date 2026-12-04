@@ -1,3 +1,33 @@
+<template>
+  <nav class="pg-sidebar" aria-label="Selector de componentes">
+    <div class="pg-sidebar__brand">
+      <strong>@pedrocalasblasco/geoblocks</strong>
+      <span class="pg-sidebar__version">playground</span>
+    </div>
+    <div v-for="group in grouped" :key="group.key" class="pg-sidebar__group">
+      <h3 class="pg-sidebar__group-title">{{ group.label }}</h3>
+      <!-- Las categorías sin componentes se listan igual: el catálogo muestra el plan completo. -->
+      <p v-if="group.subgroups.length === 0" class="pg-sidebar__empty">Próximamente</p>
+      <div v-for="subgroup in group.subgroups" :key="subgroup.key" class="pg-sidebar__subgroup">
+        <h4 v-if="subgroup.label" class="pg-sidebar__subgroup-title">{{ subgroup.label }}</h4>
+        <ul class="pg-sidebar__list">
+          <li v-for="item in subgroup.items" :key="item.id">
+            <button
+              type="button"
+              class="pg-sidebar__item"
+              :class="{ 'pg-sidebar__item--active': item.id === props.activeId }"
+              :aria-current="item.id === props.activeId ? 'true' : undefined"
+              @click="emit('select', item.id)"
+            >
+              {{ item.name }}
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { registry, type RegistryEntry } from '../registry'
@@ -43,36 +73,6 @@ const grouped = computed(() =>
   }),
 )
 </script>
-
-<template>
-  <nav class="pg-sidebar" aria-label="Selector de componentes">
-    <div class="pg-sidebar__brand">
-      <strong>@pedrocalasblasco/geoblocks</strong>
-      <span class="pg-sidebar__version">playground</span>
-    </div>
-    <div v-for="group in grouped" :key="group.key" class="pg-sidebar__group">
-      <h3 class="pg-sidebar__group-title">{{ group.label }}</h3>
-      <!-- Las categorías sin componentes se listan igual: el catálogo muestra el plan completo. -->
-      <p v-if="group.subgroups.length === 0" class="pg-sidebar__empty">Próximamente</p>
-      <div v-for="subgroup in group.subgroups" :key="subgroup.key" class="pg-sidebar__subgroup">
-        <h4 v-if="subgroup.label" class="pg-sidebar__subgroup-title">{{ subgroup.label }}</h4>
-        <ul class="pg-sidebar__list">
-          <li v-for="item in subgroup.items" :key="item.id">
-            <button
-              type="button"
-              class="pg-sidebar__item"
-              :class="{ 'pg-sidebar__item--active': item.id === props.activeId }"
-              :aria-current="item.id === props.activeId ? 'true' : undefined"
-              @click="emit('select', item.id)"
-            >
-              {{ item.name }}
-            </button>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </nav>
-</template>
 
 <style scoped>
 .pg-sidebar {

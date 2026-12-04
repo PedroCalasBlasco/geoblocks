@@ -1,3 +1,37 @@
+<template>
+  <button
+    class="gb-button"
+    :class="[
+      `gb-button--${props.variant}`,
+      `gb-button--${props.size}`,
+      theme && `gb-button--${theme}`,
+      {
+        'gb-button--block': props.block,
+        'gb-button--loading': props.loading,
+        'gb-button--icon-only': iconOnly,
+      },
+    ]"
+    :type="props.type"
+    :disabled="props.disabled"
+    :aria-busy="props.loading || undefined"
+    :aria-disabled="props.loading || undefined"
+    @click="onClick"
+  >
+    <span class="gb-button__content">
+      <template v-if="hasIcon && props.iconPosition === 'start'">
+        <slot name="icon"><GBIcon class="gb-button__icon" :icon="props.icon" /></slot>
+      </template>
+      <span v-if="slots.default" class="gb-button__label"><slot /></span>
+      <template v-if="hasIcon && props.iconPosition === 'end'">
+        <slot name="icon"><GBIcon class="gb-button__icon" :icon="props.icon" /></slot>
+      </template>
+    </span>
+    <span v-if="props.loading" class="gb-button__spinner">
+      <span class="gb-button__sr-only">{{ t('forms.loading') }}</span>
+    </span>
+  </button>
+</template>
+
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -47,40 +81,6 @@ function onClick(event: MouseEvent): void {
   emit('click', event)
 }
 </script>
-
-<template>
-  <button
-    class="gb-button"
-    :class="[
-      `gb-button--${props.variant}`,
-      `gb-button--${props.size}`,
-      theme && `gb-button--${theme}`,
-      {
-        'gb-button--block': props.block,
-        'gb-button--loading': props.loading,
-        'gb-button--icon-only': iconOnly,
-      },
-    ]"
-    :type="props.type"
-    :disabled="props.disabled"
-    :aria-busy="props.loading || undefined"
-    :aria-disabled="props.loading || undefined"
-    @click="onClick"
-  >
-    <span class="gb-button__content">
-      <template v-if="hasIcon && props.iconPosition === 'start'">
-        <slot name="icon"><GBIcon class="gb-button__icon" :icon="props.icon" /></slot>
-      </template>
-      <span v-if="slots.default" class="gb-button__label"><slot /></span>
-      <template v-if="hasIcon && props.iconPosition === 'end'">
-        <slot name="icon"><GBIcon class="gb-button__icon" :icon="props.icon" /></slot>
-      </template>
-    </span>
-    <span v-if="props.loading" class="gb-button__spinner">
-      <span class="gb-button__sr-only">{{ t('forms.loading') }}</span>
-    </span>
-  </button>
-</template>
 
 <style scoped>
 .gb-button {

@@ -1,24 +1,3 @@
-<script setup lang="ts">
-import GBCollapsible from '@/forms/components/GBCollapsible.vue'
-import GBButton from '@/forms/components/GBButton.vue'
-import type { CollapsibleProps } from '@/forms/types/CollapsibleProps'
-
-/**
- * Demo de `GBCollapsible`: la sección editable con contenido y una acción
- * en la cabecera, y debajo otra plana, para ver cómo se apilan en un panel.
- */
-const props = withDefaults(defineProps<CollapsibleProps>(), {
-  open: undefined,
-  defaultOpen: true,
-  badge: undefined,
-  headingLevel: 3,
-  flat: false,
-  id: undefined,
-  theme: undefined,
-})
-const emit = defineEmits<{ 'update:open': [open: boolean]; action: [] }>()
-</script>
-
 <template>
   <div class="collapsible-demo">
     <GBCollapsible v-bind="props" @update:open="emit('update:open', $event)">
@@ -43,6 +22,27 @@ const emit = defineEmits<{ 'update:open': [open: boolean]; action: [] }>()
     </GBCollapsible>
   </div>
 </template>
+
+<script setup lang="ts">
+import GBCollapsible from '@/forms/components/GBCollapsible.vue'
+import GBButton from '@/forms/components/GBButton.vue'
+import type { CollapsibleProps } from '@/forms/types/CollapsibleProps'
+
+/**
+ * Demo de `GBCollapsible`: la sección editable con contenido y una acción
+ * en la cabecera, y debajo otra plana, para ver cómo se apilan en un panel.
+ */
+const props = withDefaults(defineProps<CollapsibleProps>(), {
+  open: undefined,
+  defaultOpen: true,
+  badge: undefined,
+  headingLevel: 3,
+  flat: false,
+  id: undefined,
+  theme: undefined,
+})
+const emit = defineEmits<{ 'update:open': [open: boolean]; action: [] }>()
+</script>
 
 <style scoped>
 .collapsible-demo {

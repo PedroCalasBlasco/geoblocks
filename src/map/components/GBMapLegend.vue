@@ -1,3 +1,62 @@
+<template>
+  <div
+    class="gb-legend"
+    :class="[`gb-legend--${props.position}`, `gb-legend--${resolvedTheme}`]"
+    :style="offsetStyle"
+  >
+    <div class="gb-legend__header">
+      <span class="gb-legend__title">{{ props.title ?? t('legend.title') }}</span>
+      <button
+        v-if="props.collapsible"
+        type="button"
+        class="gb-legend__toggle"
+        :aria-label="collapsed ? t('legend.expand') : t('legend.collapse')"
+        :aria-expanded="!collapsed"
+        @click="collapsed = !collapsed"
+      >
+        {{ collapsed ? '▸' : '▾' }}
+      </button>
+    </div>
+
+    <div v-if="!collapsed" class="gb-legend__body">
+      <p v-if="sections.length === 0" class="gb-legend__empty">{{ t('legend.empty') }}</p>
+
+      <section v-for="section in sections" :key="section.layerId" class="gb-legend__section">
+        <h4 class="gb-legend__section-title">{{ section.layerName }}</h4>
+
+        <div v-if="isRamp(section.result)" class="gb-legend__ramp">
+          <div class="gb-legend__ramp-bar" :style="{ background: rampGradient(section.result) }" />
+          <div class="gb-legend__ramp-labels">
+            <span v-for="step in section.result.steps" :key="step.id">{{ step.label }}</span>
+          </div>
+        </div>
+
+        <ul v-else class="gb-legend__items">
+          <li v-for="item in section.result" :key="item.id" class="gb-legend__item">
+            <img
+              v-if="item.type === 'image' && item.image"
+              class="gb-legend__item-image"
+              :src="item.image"
+              :alt="item.label"
+            />
+            <span
+              v-else-if="item.symbol"
+              class="gb-legend__item-swatch"
+              :class="`gb-legend__item-swatch--${item.symbol.type}`"
+              :style="{
+                backgroundColor: item.symbol.color,
+                borderColor: item.symbol.strokeColor,
+                opacity: item.symbol.opacity,
+              }"
+            />
+            <span class="gb-legend__item-label">{{ item.label }}</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -87,65 +146,6 @@ const offsetStyle = computed(() => {
   return { [vertical]: resolved, [horizontal]: resolved }
 })
 </script>
-
-<template>
-  <div
-    class="gb-legend"
-    :class="[`gb-legend--${props.position}`, `gb-legend--${resolvedTheme}`]"
-    :style="offsetStyle"
-  >
-    <div class="gb-legend__header">
-      <span class="gb-legend__title">{{ props.title ?? t('legend.title') }}</span>
-      <button
-        v-if="props.collapsible"
-        type="button"
-        class="gb-legend__toggle"
-        :aria-label="collapsed ? t('legend.expand') : t('legend.collapse')"
-        :aria-expanded="!collapsed"
-        @click="collapsed = !collapsed"
-      >
-        {{ collapsed ? '▸' : '▾' }}
-      </button>
-    </div>
-
-    <div v-if="!collapsed" class="gb-legend__body">
-      <p v-if="sections.length === 0" class="gb-legend__empty">{{ t('legend.empty') }}</p>
-
-      <section v-for="section in sections" :key="section.layerId" class="gb-legend__section">
-        <h4 class="gb-legend__section-title">{{ section.layerName }}</h4>
-
-        <div v-if="isRamp(section.result)" class="gb-legend__ramp">
-          <div class="gb-legend__ramp-bar" :style="{ background: rampGradient(section.result) }" />
-          <div class="gb-legend__ramp-labels">
-            <span v-for="step in section.result.steps" :key="step.id">{{ step.label }}</span>
-          </div>
-        </div>
-
-        <ul v-else class="gb-legend__items">
-          <li v-for="item in section.result" :key="item.id" class="gb-legend__item">
-            <img
-              v-if="item.type === 'image' && item.image"
-              class="gb-legend__item-image"
-              :src="item.image"
-              :alt="item.label"
-            />
-            <span
-              v-else-if="item.symbol"
-              class="gb-legend__item-swatch"
-              :class="`gb-legend__item-swatch--${item.symbol.type}`"
-              :style="{
-                backgroundColor: item.symbol.color,
-                borderColor: item.symbol.strokeColor,
-                opacity: item.symbol.opacity,
-              }"
-            />
-            <span class="gb-legend__item-label">{{ item.label }}</span>
-          </li>
-        </ul>
-      </section>
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gb-legend {

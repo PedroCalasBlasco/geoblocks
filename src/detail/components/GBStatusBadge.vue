@@ -1,3 +1,15 @@
+<template>
+  <span
+    class="gb-status-badge"
+    :class="[`gb-status-badge--${props.level}`, `gb-status-badge--${props.size}`]"
+  >
+    {{ props.label ?? levelName }}
+    <span v-if="props.label" class="gb-status-badge__sr-only">
+      ({{ t('detail.levelName', { level: levelName.toLowerCase() }) }})
+    </span>
+  </span>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -23,18 +35,6 @@ const props = withDefaults(defineProps<StatusBadgeProps>(), {
 const { t } = useLocale()
 const levelName = computed(() => t(`detail.level.${props.level}` as MessageKey))
 </script>
-
-<template>
-  <span
-    class="gb-status-badge"
-    :class="[`gb-status-badge--${props.level}`, `gb-status-badge--${props.size}`]"
-  >
-    {{ props.label ?? levelName }}
-    <span v-if="props.label" class="gb-status-badge__sr-only">
-      ({{ t('detail.levelName', { level: levelName.toLowerCase() }) }})
-    </span>
-  </span>
-</template>
 
 <style scoped>
 .gb-status-badge {

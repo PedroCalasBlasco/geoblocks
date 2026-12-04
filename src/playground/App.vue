@@ -1,131 +1,3 @@
-<script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { defined } from '@/core/utils/defined'
-import PlaygroundSidebar from './components/PlaygroundSidebar.vue'
-import PropsEditor from './components/PropsEditor.vue'
-import CodePreview from './components/CodePreview.vue'
-import DocsPanel from './components/DocsPanel.vue'
-import EventLog, { type LogEntry } from './components/EventLog.vue'
-import WidgetPlayground from './components/WidgetPlayground.vue'
-import TokensPage from './components/TokensPage.vue'
-import { registry, getEntry } from './registry'
-import { buildSnippet, getCategory } from './propTypes'
-import PreviewCanvas from './components/PreviewCanvas.vue'
-import { provideTheme } from '@/core/composables/useTheme'
-import { provideIcons } from '@/core/composables/useIcons'
-import { playgroundIcons } from './utils/icons'
-import { provideLocale, type LocaleCode } from '@/core/composables/useLocale'
-import type { ThemeMode } from '@/core/types/theme'
-
-const { mode, resolvedMode, setMode } = provideTheme('auto')
-const modes: ThemeMode[] = ['light', 'dark', 'auto']
-const MODE_LABELS: Record<ThemeMode, string> = { light: 'Claro', dark: 'Oscuro', auto: 'Auto' }
-
-// Idioma de los textos y formatos de todos los componentes del playground.
-const { locale, setLocale } = provideLocale('es')
-// Iconos por nombre ('mdi:layers', 'tabler:map', 'mdi-layers'), como en un proyecto.
-provideIcons(playgroundIcons)
-const locales: LocaleCode[] = ['es', 'en']
-
-/** Alterna entre la galería de un solo componente, el compositor de widgets sobre un mapa y los tokens de diseño. */
-type ViewMode = 'gallery' | 'composer' | 'tokens'
-const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'tokens']
-
-// La vista (y, en la galería, el componente) va en el hash para poder enlazar
-// directamente a ella: `#tokens`, `#composer`, `#gallery/gb-hydrograph-chart`.
-const [hashView, hashEntry] = window.location.hash.slice(1).split('/')
-const viewMode = ref<ViewMode>(VIEW_MODES.find((view) => view === hashView) ?? 'gallery')
-const activeId = ref<string>(
-  registry.find((entry) => entry.id === hashEntry)?.id ?? defined(registry[0]).id,
-)
-watch([viewMode, activeId], ([view, id]) =>
-  history.replaceState(null, '', view === 'gallery' ? `#gallery/${id}` : `#${view}`),
-)
-const entry = computed(() => getEntry(activeId.value) ?? defined(registry[0]))
-const category = computed(() => getCategory(entry.value.category))
-
-/**
- * Valores de props del preview. Las claves declaradas en `propsSchema` son
- * primitivas y editables desde `PropsEditor`; `staticProps` puede añadir
- * además claves complejas no editables (arrays, objetos, `Date`...) que los
- * `bindings` del registro sincronizan en vivo con lo que emite el widget.
- */
-const propValues = reactive<Record<string, unknown>>({})
-const slotContent = ref('')
-const logEntries = ref<LogEntry[]>([])
-let nextLogId = 0
-
-function resetState(): void {
-  for (const key of Object.keys(propValues)) delete propValues[key]
-  for (const field of entry.value.propsSchema.filter((f) => !f.docOnly)) {
-    // Copia: el editor JSON no debe tocar los datos de ejemplo del registro.
-    propValues[field.key] =
-      typeof field.default === 'object' ? structuredClone(field.default) : field.default
-  }
-  Object.assign(propValues, entry.value.staticProps ?? {})
-  slotContent.value = entry.value.slotDefault ?? ''
-  logEntries.value = []
-}
-
-watch(activeId, resetState, { immediate: true })
-
-function updateField(key: string, value: unknown): void {
-  propValues[key] = value
-}
-
-function logEvent(name: string, payload?: unknown): void {
-  logEntries.value = [
-    { id: nextLogId++, name, payload, time: new Date().toLocaleTimeString('es-ES') },
-    ...logEntries.value,
-  ].slice(0, 20)
-}
-
-const liveListeners = computed(() => entry.value.bindings?.(propValues, logEvent) ?? {})
-
-/**
- * Motor con el que se ha dibujado de verdad la gráfica (evento `ready`): los
- * tres motores se ven casi iguales a propósito, así que sin esto no se nota el cambio.
- */
-const renderedWith = ref<string | null>(null)
-const ENGINE_LABELS: Record<string, string> = {
-  echarts: 'ECharts (un lienzo canvas)',
-  chartjs: 'Chart.js (un lienzo canvas por panel)',
-  apexcharts: 'ApexCharts (un SVG por panel)',
-}
-watch(activeId, () => (renderedWith.value = null))
-
-const previewProps = computed(() => {
-  const listeners = liveListeners.value as Record<
-    string,
-    ((...args: unknown[]) => void) | undefined
-  >
-  return {
-    ...(entry.value.toProps ? entry.value.toProps(propValues) : propValues),
-    ...listeners,
-    ...(category.value.key === 'charts'
-      ? {
-          onReady: (event: unknown) => {
-            renderedWith.value = (event as { library: string }).library
-            listeners.onReady?.(event)
-          },
-        }
-      : {}),
-  }
-})
-
-const code = computed(
-  () =>
-    entry.value.toSnippet?.(propValues) ??
-    entry.value.codeOverride ??
-    buildSnippet(
-      entry.value.name,
-      entry.value.propsSchema,
-      propValues,
-      entry.value.slotDefault !== undefined ? slotContent.value : undefined,
-    ),
-)
-</script>
-
 <template>
   <div class="pg-app" :class="{ 'gb-dark': resolvedMode === 'dark' }">
     <nav class="pg-view-switch" aria-label="Modo del playground">
@@ -279,6 +151,134 @@ const code = computed(
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import { defined } from '@/core/utils/defined'
+import PlaygroundSidebar from './components/PlaygroundSidebar.vue'
+import PropsEditor from './components/PropsEditor.vue'
+import CodePreview from './components/CodePreview.vue'
+import DocsPanel from './components/DocsPanel.vue'
+import EventLog, { type LogEntry } from './components/EventLog.vue'
+import WidgetPlayground from './components/WidgetPlayground.vue'
+import TokensPage from './components/TokensPage.vue'
+import { registry, getEntry } from './registry'
+import { buildSnippet, getCategory } from './propTypes'
+import PreviewCanvas from './components/PreviewCanvas.vue'
+import { provideTheme } from '@/core/composables/useTheme'
+import { provideIcons } from '@/core/composables/useIcons'
+import { playgroundIcons } from './utils/icons'
+import { provideLocale, type LocaleCode } from '@/core/composables/useLocale'
+import type { ThemeMode } from '@/core/types/theme'
+
+const { mode, resolvedMode, setMode } = provideTheme('auto')
+const modes: ThemeMode[] = ['light', 'dark', 'auto']
+const MODE_LABELS: Record<ThemeMode, string> = { light: 'Claro', dark: 'Oscuro', auto: 'Auto' }
+
+// Idioma de los textos y formatos de todos los componentes del playground.
+const { locale, setLocale } = provideLocale('es')
+// Iconos por nombre ('mdi:layers', 'tabler:map', 'mdi-layers'), como en un proyecto.
+provideIcons(playgroundIcons)
+const locales: LocaleCode[] = ['es', 'en']
+
+/** Alterna entre la galería de un solo componente, el compositor de widgets sobre un mapa y los tokens de diseño. */
+type ViewMode = 'gallery' | 'composer' | 'tokens'
+const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'tokens']
+
+// La vista (y, en la galería, el componente) va en el hash para poder enlazar
+// directamente a ella: `#tokens`, `#composer`, `#gallery/gb-hydrograph-chart`.
+const [hashView, hashEntry] = window.location.hash.slice(1).split('/')
+const viewMode = ref<ViewMode>(VIEW_MODES.find((view) => view === hashView) ?? 'gallery')
+const activeId = ref<string>(
+  registry.find((entry) => entry.id === hashEntry)?.id ?? defined(registry[0]).id,
+)
+watch([viewMode, activeId], ([view, id]) =>
+  history.replaceState(null, '', view === 'gallery' ? `#gallery/${id}` : `#${view}`),
+)
+const entry = computed(() => getEntry(activeId.value) ?? defined(registry[0]))
+const category = computed(() => getCategory(entry.value.category))
+
+/**
+ * Valores de props del preview. Las claves declaradas en `propsSchema` son
+ * primitivas y editables desde `PropsEditor`; `staticProps` puede añadir
+ * además claves complejas no editables (arrays, objetos, `Date`...) que los
+ * `bindings` del registro sincronizan en vivo con lo que emite el widget.
+ */
+const propValues = reactive<Record<string, unknown>>({})
+const slotContent = ref('')
+const logEntries = ref<LogEntry[]>([])
+let nextLogId = 0
+
+function resetState(): void {
+  for (const key of Object.keys(propValues)) delete propValues[key]
+  for (const field of entry.value.propsSchema.filter((f) => !f.docOnly)) {
+    // Copia: el editor JSON no debe tocar los datos de ejemplo del registro.
+    propValues[field.key] =
+      typeof field.default === 'object' ? structuredClone(field.default) : field.default
+  }
+  Object.assign(propValues, entry.value.staticProps ?? {})
+  slotContent.value = entry.value.slotDefault ?? ''
+  logEntries.value = []
+}
+
+watch(activeId, resetState, { immediate: true })
+
+function updateField(key: string, value: unknown): void {
+  propValues[key] = value
+}
+
+function logEvent(name: string, payload?: unknown): void {
+  logEntries.value = [
+    { id: nextLogId++, name, payload, time: new Date().toLocaleTimeString('es-ES') },
+    ...logEntries.value,
+  ].slice(0, 20)
+}
+
+const liveListeners = computed(() => entry.value.bindings?.(propValues, logEvent) ?? {})
+
+/**
+ * Motor con el que se ha dibujado de verdad la gráfica (evento `ready`): los
+ * tres motores se ven casi iguales a propósito, así que sin esto no se nota el cambio.
+ */
+const renderedWith = ref<string | null>(null)
+const ENGINE_LABELS: Record<string, string> = {
+  echarts: 'ECharts (un lienzo canvas)',
+  chartjs: 'Chart.js (un lienzo canvas por panel)',
+  apexcharts: 'ApexCharts (un SVG por panel)',
+}
+watch(activeId, () => (renderedWith.value = null))
+
+const previewProps = computed(() => {
+  const listeners = liveListeners.value as Record<
+    string,
+    ((...args: unknown[]) => void) | undefined
+  >
+  return {
+    ...(entry.value.toProps ? entry.value.toProps(propValues) : propValues),
+    ...listeners,
+    ...(category.value.key === 'charts'
+      ? {
+          onReady: (event: unknown) => {
+            renderedWith.value = (event as { library: string }).library
+            listeners.onReady?.(event)
+          },
+        }
+      : {}),
+  }
+})
+
+const code = computed(
+  () =>
+    entry.value.toSnippet?.(propValues) ??
+    entry.value.codeOverride ??
+    buildSnippet(
+      entry.value.name,
+      entry.value.propsSchema,
+      propValues,
+      entry.value.slotDefault !== undefined ? slotContent.value : undefined,
+    ),
+)
+</script>
 
 <style scoped>
 .pg-app {

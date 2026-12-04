@@ -1,3 +1,21 @@
+<template>
+  <GBChart
+    ref="chart"
+    v-bind="chartProps"
+    @point-click="emit('point-click', $event)"
+    @x-click="emit('x-click', $event)"
+    @range-change="emit('range-change', $event)"
+    @ready="emit('ready', $event)"
+    @time-select="emit('time-select', $event)"
+    @update:current-time="emit('update:currentTime', $event)"
+    @toolbar-action="onToolbarAction"
+    @toolbar-change="onToolbarChange"
+  >
+    <template v-if="$slots['toolbar-start']" #toolbar-start><slot name="toolbar-start" /></template>
+    <template v-if="$slots['toolbar-end']" #toolbar-end><slot name="toolbar-end" /></template>
+  </GBChart>
+</template>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ICONS } from '@/core/icons/icons'
@@ -291,21 +309,3 @@ const exposed: ChartExposed = {
 }
 defineExpose(exposed)
 </script>
-
-<template>
-  <GBChart
-    ref="chart"
-    v-bind="chartProps"
-    @point-click="emit('point-click', $event)"
-    @x-click="emit('x-click', $event)"
-    @range-change="emit('range-change', $event)"
-    @ready="emit('ready', $event)"
-    @time-select="emit('time-select', $event)"
-    @update:current-time="emit('update:currentTime', $event)"
-    @toolbar-action="onToolbarAction"
-    @toolbar-change="onToolbarChange"
-  >
-    <template v-if="$slots['toolbar-start']" #toolbar-start><slot name="toolbar-start" /></template>
-    <template v-if="$slots['toolbar-end']" #toolbar-end><slot name="toolbar-end" /></template>
-  </GBChart>
-</template>

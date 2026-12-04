@@ -1,57 +1,3 @@
-<script setup lang="ts">
-import { nextTick, ref } from 'vue'
-import type { SelectOption } from '@/forms/types/common'
-import type { RadioGroupEmits, RadioGroupProps } from '@/forms/types/RadioGroupProps'
-import GBFormField from './GBFormField.vue'
-
-/**
- * Grupo de opciones de selección única: radios nativos dentro de un
- * `<fieldset>` con su `<legend>`. El grupo es un solo punto de tabulación y
- * las flechas cambian la opción, con el comportamiento nativo del navegador.
- *
- * Controlado: emite el `value` elegido y marca lo que devuelva el padre.
- * Para más de 5 o 6 opciones, mejor `GBSelect`.
- *
- * @example
- * ```vue
- * <GBRadioGroup
- *   v-model="fuente"
- *   label="Fuente de datos"
- *   orientation="horizontal"
- *   :options="[
- *     { value: 'observado', label: 'Observado' },
- *     { value: 'harmonie', label: 'Harmonie' },
- *   ]"
- * />
- * ```
- */
-const props = withDefaults(defineProps<RadioGroupProps>(), {
-  label: undefined,
-  hint: undefined,
-  error: undefined,
-  size: 'md',
-  id: undefined,
-  theme: undefined,
-  modelValue: null,
-  orientation: 'vertical',
-  name: undefined,
-})
-
-const emit = defineEmits<RadioGroupEmits>()
-const inputs = ref<HTMLInputElement[]>([])
-
-function select(option: SelectOption): void {
-  emit('update:modelValue', option.value)
-  // Controlado: si el padre no acepta el cambio, vuelve a marcarse la opción de la prop.
-  void nextTick(() => {
-    props.options.forEach((item, index) => {
-      const el = inputs.value[index]
-      if (el) el.checked = item.value === props.modelValue
-    })
-  })
-}
-</script>
-
 <template>
   <GBFormField
     :id="props.id"
@@ -109,6 +55,60 @@ function select(option: SelectOption): void {
     </div>
   </GBFormField>
 </template>
+
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import type { SelectOption } from '@/forms/types/common'
+import type { RadioGroupEmits, RadioGroupProps } from '@/forms/types/RadioGroupProps'
+import GBFormField from './GBFormField.vue'
+
+/**
+ * Grupo de opciones de selección única: radios nativos dentro de un
+ * `<fieldset>` con su `<legend>`. El grupo es un solo punto de tabulación y
+ * las flechas cambian la opción, con el comportamiento nativo del navegador.
+ *
+ * Controlado: emite el `value` elegido y marca lo que devuelva el padre.
+ * Para más de 5 o 6 opciones, mejor `GBSelect`.
+ *
+ * @example
+ * ```vue
+ * <GBRadioGroup
+ *   v-model="fuente"
+ *   label="Fuente de datos"
+ *   orientation="horizontal"
+ *   :options="[
+ *     { value: 'observado', label: 'Observado' },
+ *     { value: 'harmonie', label: 'Harmonie' },
+ *   ]"
+ * />
+ * ```
+ */
+const props = withDefaults(defineProps<RadioGroupProps>(), {
+  label: undefined,
+  hint: undefined,
+  error: undefined,
+  size: 'md',
+  id: undefined,
+  theme: undefined,
+  modelValue: null,
+  orientation: 'vertical',
+  name: undefined,
+})
+
+const emit = defineEmits<RadioGroupEmits>()
+const inputs = ref<HTMLInputElement[]>([])
+
+function select(option: SelectOption): void {
+  emit('update:modelValue', option.value)
+  // Controlado: si el padre no acepta el cambio, vuelve a marcarse la opción de la prop.
+  void nextTick(() => {
+    props.options.forEach((item, index) => {
+      const el = inputs.value[index]
+      if (el) el.checked = item.value === props.modelValue
+    })
+  })
+}
+</script>
 
 <style scoped>
 .gb-radio-group__options {

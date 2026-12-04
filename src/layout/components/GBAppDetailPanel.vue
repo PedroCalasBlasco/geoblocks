@@ -1,3 +1,49 @@
+<template>
+  <aside
+    ref="panel"
+    class="gb-app-detail-panel"
+    :class="{
+      'gb-app-detail-panel--open': props.open,
+      'gb-app-detail-panel--sized': currentWidth !== undefined,
+      'gb-app-detail-panel--resizing': resizing,
+    }"
+    :style="style"
+    :aria-label="props.label ?? t('layout.detail')"
+    :inert="!props.open || undefined"
+  >
+    <div
+      v-if="props.resizable"
+      class="gb-app-detail-panel__resizer"
+      role="separator"
+      aria-orientation="vertical"
+      tabindex="0"
+      :aria-label="t('layout.resizeDetail')"
+      :title="t('layout.resizeDetail')"
+      :aria-valuenow="currentWidth"
+      :aria-valuemin="props.minWidth"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerUp"
+      @dblclick="setWidth(undefined)"
+      @keydown="onKeydown"
+    />
+    <div class="gb-app-detail-panel__body">
+      <button
+        v-if="props.closeButton"
+        type="button"
+        class="gb-app-detail-panel__close"
+        :aria-label="props.closeLabel ?? t('layout.closeDetail')"
+        :title="props.closeLabel ?? t('layout.closeDetail')"
+        @click="emit('close')"
+      >
+        <GBIcon :path="ICONS.close" />
+      </button>
+      <slot />
+    </div>
+  </aside>
+</template>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -100,52 +146,6 @@ const style = computed(() => ({
   '--gb-app-detail-width': currentWidth.value === undefined ? undefined : `${currentWidth.value}px`,
 }))
 </script>
-
-<template>
-  <aside
-    ref="panel"
-    class="gb-app-detail-panel"
-    :class="{
-      'gb-app-detail-panel--open': props.open,
-      'gb-app-detail-panel--sized': currentWidth !== undefined,
-      'gb-app-detail-panel--resizing': resizing,
-    }"
-    :style="style"
-    :aria-label="props.label ?? t('layout.detail')"
-    :inert="!props.open || undefined"
-  >
-    <div
-      v-if="props.resizable"
-      class="gb-app-detail-panel__resizer"
-      role="separator"
-      aria-orientation="vertical"
-      tabindex="0"
-      :aria-label="t('layout.resizeDetail')"
-      :title="t('layout.resizeDetail')"
-      :aria-valuenow="currentWidth"
-      :aria-valuemin="props.minWidth"
-      @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
-      @dblclick="setWidth(undefined)"
-      @keydown="onKeydown"
-    />
-    <div class="gb-app-detail-panel__body">
-      <button
-        v-if="props.closeButton"
-        type="button"
-        class="gb-app-detail-panel__close"
-        :aria-label="props.closeLabel ?? t('layout.closeDetail')"
-        :title="props.closeLabel ?? t('layout.closeDetail')"
-        @click="emit('close')"
-      >
-        <GBIcon :path="ICONS.close" />
-      </button>
-      <slot />
-    </div>
-  </aside>
-</template>
 
 <style scoped>
 .gb-app-detail-panel {

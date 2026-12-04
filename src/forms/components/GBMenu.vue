@@ -1,3 +1,86 @@
+<template>
+  <div
+    ref="root"
+    class="gb-menu"
+    :class="theme && `gb-menu--${theme}`"
+    :title="props.disabled ? props.disabledReason : undefined"
+  >
+    <GBButton
+      ref="trigger"
+      class="gb-menu__trigger"
+      :class="{ 'gb-menu__trigger--active': props.active }"
+      :variant="props.variant"
+      :size="props.size"
+      :icon="props.icon"
+      :disabled="props.disabled"
+      aria-haspopup="menu"
+      :aria-expanded="isOpen"
+      :aria-controls="menuId"
+      :aria-label="props.iconOnly ? props.label : undefined"
+      :title="props.iconOnly && !props.disabled ? props.label : undefined"
+      @click="toggle"
+      @keydown="onTriggerKeydown"
+    >
+      <template v-if="$slots.trigger" #default><slot name="trigger" /></template>
+      <template v-else-if="!props.iconOnly || props.badge !== undefined" #default>
+        <span v-if="!props.iconOnly">{{ props.label }}</span>
+        <!-- Espacio real: separa nombre y contador también para los lectores de pantalla. -->
+        {{ !props.iconOnly && props.badge !== undefined ? ' ' : '' }}
+        <span v-if="props.badge !== undefined" class="gb-menu__badge">{{ props.badge }}</span>
+      </template>
+    </GBButton>
+
+    <ul
+      v-show="isOpen"
+      :id="menuId"
+      ref="menu"
+      class="gb-menu__list"
+      :class="[`gb-menu__list--${placement}`, `gb-menu__list--${props.align}`]"
+      role="menu"
+      :aria-label="props.label"
+      @keydown="onMenuKeydown"
+    >
+      <li v-if="$slots.header" class="gb-menu__header" role="presentation">
+        <slot name="header" />
+      </li>
+      <template v-for="entry in props.items" :key="entry.id">
+        <li v-if="entry.type === 'separator'" class="gb-menu__separator" role="separator" />
+        <li
+          v-else
+          class="gb-menu__item"
+          :class="{ 'gb-menu__item--disabled': entry.disabled }"
+          :role="roleOf(entry)"
+          tabindex="-1"
+          :aria-checked="isChecked(entry)"
+          :aria-disabled="entry.disabled || undefined"
+          @click="activate(entry)"
+          @mouseenter="!entry.disabled && focusItem(selectable.indexOf(entry))"
+        >
+          <span
+            v-if="entry.type === 'checkbox' || entry.type === 'radio'"
+            class="gb-menu__mark"
+            :class="[`gb-menu__mark--${entry.type}`, { 'gb-menu__mark--checked': entry.checked }]"
+            aria-hidden="true"
+          >
+            <GBIcon
+              v-if="entry.type === 'checkbox' && entry.checked"
+              :path="ICONS.check"
+              size="100%"
+            />
+          </span>
+          <GBIcon v-if="entry.icon" class="gb-menu__icon" :icon="entry.icon" :size="18" />
+          <span class="gb-menu__text">
+            {{ entry.label }}
+            <small v-if="entry.description" class="gb-menu__description">
+              {{ entry.description }}
+            </small>
+          </span>
+        </li>
+      </template>
+    </ul>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -196,89 +279,6 @@ defineExpose({
   close: () => close(false),
 })
 </script>
-
-<template>
-  <div
-    ref="root"
-    class="gb-menu"
-    :class="theme && `gb-menu--${theme}`"
-    :title="props.disabled ? props.disabledReason : undefined"
-  >
-    <GBButton
-      ref="trigger"
-      class="gb-menu__trigger"
-      :class="{ 'gb-menu__trigger--active': props.active }"
-      :variant="props.variant"
-      :size="props.size"
-      :icon="props.icon"
-      :disabled="props.disabled"
-      aria-haspopup="menu"
-      :aria-expanded="isOpen"
-      :aria-controls="menuId"
-      :aria-label="props.iconOnly ? props.label : undefined"
-      :title="props.iconOnly && !props.disabled ? props.label : undefined"
-      @click="toggle"
-      @keydown="onTriggerKeydown"
-    >
-      <template v-if="$slots.trigger" #default><slot name="trigger" /></template>
-      <template v-else-if="!props.iconOnly || props.badge !== undefined" #default>
-        <span v-if="!props.iconOnly">{{ props.label }}</span>
-        <!-- Espacio real: separa nombre y contador también para los lectores de pantalla. -->
-        {{ !props.iconOnly && props.badge !== undefined ? ' ' : '' }}
-        <span v-if="props.badge !== undefined" class="gb-menu__badge">{{ props.badge }}</span>
-      </template>
-    </GBButton>
-
-    <ul
-      v-show="isOpen"
-      :id="menuId"
-      ref="menu"
-      class="gb-menu__list"
-      :class="[`gb-menu__list--${placement}`, `gb-menu__list--${props.align}`]"
-      role="menu"
-      :aria-label="props.label"
-      @keydown="onMenuKeydown"
-    >
-      <li v-if="$slots.header" class="gb-menu__header" role="presentation">
-        <slot name="header" />
-      </li>
-      <template v-for="entry in props.items" :key="entry.id">
-        <li v-if="entry.type === 'separator'" class="gb-menu__separator" role="separator" />
-        <li
-          v-else
-          class="gb-menu__item"
-          :class="{ 'gb-menu__item--disabled': entry.disabled }"
-          :role="roleOf(entry)"
-          tabindex="-1"
-          :aria-checked="isChecked(entry)"
-          :aria-disabled="entry.disabled || undefined"
-          @click="activate(entry)"
-          @mouseenter="!entry.disabled && focusItem(selectable.indexOf(entry))"
-        >
-          <span
-            v-if="entry.type === 'checkbox' || entry.type === 'radio'"
-            class="gb-menu__mark"
-            :class="[`gb-menu__mark--${entry.type}`, { 'gb-menu__mark--checked': entry.checked }]"
-            aria-hidden="true"
-          >
-            <GBIcon
-              v-if="entry.type === 'checkbox' && entry.checked"
-              :path="ICONS.check"
-              size="100%"
-            />
-          </span>
-          <GBIcon v-if="entry.icon" class="gb-menu__icon" :icon="entry.icon" :size="18" />
-          <span class="gb-menu__text">
-            {{ entry.label }}
-            <small v-if="entry.description" class="gb-menu__description">
-              {{ entry.description }}
-            </small>
-          </span>
-        </li>
-      </template>
-    </ul>
-  </div>
-</template>
 
 <style scoped>
 .gb-menu {

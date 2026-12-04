@@ -1,3 +1,119 @@
+<template>
+  <div
+    class="gb-time-controls"
+    :class="[`gb-time-controls--${props.position}`, `gb-time-controls--${resolvedTheme}`]"
+    :style="[accentStyle, widthStyle]"
+  >
+    <div class="gb-time-controls__header">
+      <span class="gb-time-controls__title">
+        <span
+          v-if="props.accentColor"
+          class="gb-time-controls__accent-dot"
+          :style="{ backgroundColor: props.accentColor }"
+          aria-hidden="true"
+        />
+        <span class="gb-time-controls__date">{{ formattedDate }}</span>
+      </span>
+      <span class="gb-time-controls__hour">{{ formattedHour }}</span>
+    </div>
+
+    <div class="gb-time-controls__row">
+      <GBIconButton
+        class="gb-time-controls__button"
+        size="sm"
+        :label="t('time.previous')"
+        :disabled="props.currentTimeIndex <= 0"
+        @click="stepBack"
+      >
+        <template #icon>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M19 20 9 12l10-8v16ZM5 19V5" />
+          </svg>
+        </template>
+      </GBIconButton>
+
+      <GBIconButton
+        class="gb-time-controls__button"
+        size="sm"
+        :label="props.isPlaying ? t('time.pause') : t('time.play')"
+        @click="togglePlay"
+      >
+        <template #icon>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path :d="playPauseIconPath" />
+          </svg>
+        </template>
+      </GBIconButton>
+
+      <GBIconButton
+        class="gb-time-controls__button"
+        size="sm"
+        :label="t('time.next')"
+        :disabled="props.currentTimeIndex >= props.timeline.length - 1"
+        @click="stepForward"
+      >
+        <template #icon>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M5 4l10 8-10 8V4ZM19 5v14" />
+          </svg>
+        </template>
+      </GBIconButton>
+
+      <input
+        type="range"
+        class="gb-time-controls__slider"
+        min="0"
+        :max="Math.max(props.timeline.length - 1, 0)"
+        step="1"
+        :value="props.currentTimeIndex"
+        :aria-label="t('time.position')"
+        :aria-valuetext="`${formattedDate} ${formattedHour}`"
+        @input="onSliderInput"
+        @pointerdown="onSliderStart"
+        @pointerup="onSliderEnd"
+      />
+    </div>
+
+    <div class="gb-time-controls__range">
+      <span>{{ startLabel }}</span>
+      <span>{{ endLabel }}</span>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -147,122 +263,6 @@ const playPauseIconPath = computed(() =>
   props.isPlaying ? 'M6 4h4v16H6ZM14 4h4v16h-4Z' : 'M5 3l14 9-14 9V3Z',
 )
 </script>
-
-<template>
-  <div
-    class="gb-time-controls"
-    :class="[`gb-time-controls--${props.position}`, `gb-time-controls--${resolvedTheme}`]"
-    :style="[accentStyle, widthStyle]"
-  >
-    <div class="gb-time-controls__header">
-      <span class="gb-time-controls__title">
-        <span
-          v-if="props.accentColor"
-          class="gb-time-controls__accent-dot"
-          :style="{ backgroundColor: props.accentColor }"
-          aria-hidden="true"
-        />
-        <span class="gb-time-controls__date">{{ formattedDate }}</span>
-      </span>
-      <span class="gb-time-controls__hour">{{ formattedHour }}</span>
-    </div>
-
-    <div class="gb-time-controls__row">
-      <GBIconButton
-        class="gb-time-controls__button"
-        size="sm"
-        :label="t('time.previous')"
-        :disabled="props.currentTimeIndex <= 0"
-        @click="stepBack"
-      >
-        <template #icon>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M19 20 9 12l10-8v16ZM5 19V5" />
-          </svg>
-        </template>
-      </GBIconButton>
-
-      <GBIconButton
-        class="gb-time-controls__button"
-        size="sm"
-        :label="props.isPlaying ? t('time.pause') : t('time.play')"
-        @click="togglePlay"
-      >
-        <template #icon>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path :d="playPauseIconPath" />
-          </svg>
-        </template>
-      </GBIconButton>
-
-      <GBIconButton
-        class="gb-time-controls__button"
-        size="sm"
-        :label="t('time.next')"
-        :disabled="props.currentTimeIndex >= props.timeline.length - 1"
-        @click="stepForward"
-      >
-        <template #icon>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M5 4l10 8-10 8V4ZM19 5v14" />
-          </svg>
-        </template>
-      </GBIconButton>
-
-      <input
-        type="range"
-        class="gb-time-controls__slider"
-        min="0"
-        :max="Math.max(props.timeline.length - 1, 0)"
-        step="1"
-        :value="props.currentTimeIndex"
-        :aria-label="t('time.position')"
-        :aria-valuetext="`${formattedDate} ${formattedHour}`"
-        @input="onSliderInput"
-        @pointerdown="onSliderStart"
-        @pointerup="onSliderEnd"
-      />
-    </div>
-
-    <div class="gb-time-controls__range">
-      <span>{{ startLabel }}</span>
-      <span>{{ endLabel }}</span>
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gb-time-controls {

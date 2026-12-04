@@ -1,3 +1,114 @@
+<template>
+  <div
+    ref="root"
+    class="gb-app-shell"
+    :class="[theme ? `gb-${theme}` : undefined, { 'gb-app-shell--mobile': mobile }]"
+    :style="{
+      height: props.height,
+    }"
+    @keydown="onKeydown"
+  >
+    <GBAppTopBar :position="mobile ? 'bottom' : 'top'">
+      <template v-if="mobile" #start>
+        <button
+          type="button"
+          class="gb-app-shell__bar-button"
+          :aria-label="t('layout.menu')"
+          :title="t('layout.menu')"
+          :aria-expanded="menuOpen"
+          :aria-controls="`${id}-menu`"
+          @click="menuOpen = !menuOpen"
+        >
+          <GBIcon :path="ICONS.menu" />
+        </button>
+      </template>
+      <template v-if="$slots.brand" #brand><slot name="brand" /></template>
+      <template v-if="$slots.search && !mobile" #search><slot name="search" /></template>
+      <template v-if="$slots.actions || ($slots.search && mobile)" #actions>
+        <button
+          v-if="$slots.search && mobile"
+          type="button"
+          class="gb-app-shell__bar-button"
+          :aria-label="t('layout.search')"
+          :title="t('layout.search')"
+          :aria-expanded="searchOpen"
+          @click="searchOpen = !searchOpen"
+        >
+          <GBIcon :path="ICONS.magnify" />
+        </button>
+        <slot name="actions" />
+      </template>
+    </GBAppTopBar>
+
+    <div class="gb-app-shell__body">
+      <!-- Escritorio: barra de iconos y panel de la sección, que empuja el contenido o lo tapa -->
+      <template v-if="!mobile">
+        <GBAppRail
+          :sections="props.sections"
+          :active-section="props.activeSection"
+          :width="props.railWidth"
+          :controls="`${id}-panel`"
+          @toggle="toggleSection"
+        />
+        <GBAppDrawer
+          :id="`${id}-panel`"
+          :open="panelOpen"
+          :width="props.drawerWidth"
+          :mode="props.drawerMode"
+          :label="currentSection?.label"
+        >
+          <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
+        </GBAppDrawer>
+      </template>
+
+      <main class="gb-app-shell__main">
+        <slot />
+      </main>
+
+      <!-- Móvil: menú de secciones encima de la barra, y el panel que sube -->
+      <template v-if="mobile">
+        <GBAppMobileMenu
+          :id="`${id}-menu`"
+          v-model:open="menuOpen"
+          :sections="props.sections"
+          :active-section="props.activeSection"
+          @select="chooseFromMenu"
+        />
+        <GBAppBottomSheet :id="`${id}-panel`" :open="panelOpen" :label="currentSection?.label">
+          <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
+        </GBAppBottomSheet>
+        <div v-if="searchOpen" class="gb-app-shell__mobile-search">
+          <div class="gb-app-shell__mobile-search-field"><slot name="search" /></div>
+          <button
+            type="button"
+            class="gb-app-shell__bar-button"
+            :aria-label="t('layout.closeSearch')"
+            :title="t('layout.closeSearch')"
+            @click="searchOpen = false"
+          >
+            <GBIcon :path="ICONS.close" />
+          </button>
+        </div>
+      </template>
+
+      <!-- Detalle: tapa el contenido desde el borde de los menús -->
+      <GBAppDetailPanel
+        :open="props.detailOpen"
+        :offset="detailLeft"
+        :label="props.detailLabel"
+        :close-button="props.detailCloseButton"
+        :width="mobile ? undefined : props.detailWidth"
+        :resizable="props.detailResizable && !mobile"
+        :min-width="props.detailMinWidth"
+        @update:width="emit('update:detailWidth', $event)"
+        @close="closeDetail"
+      >
+        <slot name="detail" />
+      </GBAppDetailPanel>
+    </div>
+  </div>
+</template>
+
 <script lang="ts">
 /** Contador para ids únicos (`useId` llega en Vue 3.5 y la librería admite 3.4). */
 let instanceCount = 0
@@ -201,117 +312,6 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
     : null,
 )
 </script>
-
-<template>
-  <div
-    ref="root"
-    class="gb-app-shell"
-    :class="[theme ? `gb-${theme}` : undefined, { 'gb-app-shell--mobile': mobile }]"
-    :style="{
-      height: props.height,
-    }"
-    @keydown="onKeydown"
-  >
-    <GBAppTopBar :position="mobile ? 'bottom' : 'top'">
-      <template v-if="mobile" #start>
-        <button
-          type="button"
-          class="gb-app-shell__bar-button"
-          :aria-label="t('layout.menu')"
-          :title="t('layout.menu')"
-          :aria-expanded="menuOpen"
-          :aria-controls="`${id}-menu`"
-          @click="menuOpen = !menuOpen"
-        >
-          <GBIcon :path="ICONS.menu" />
-        </button>
-      </template>
-      <template v-if="$slots.brand" #brand><slot name="brand" /></template>
-      <template v-if="$slots.search && !mobile" #search><slot name="search" /></template>
-      <template v-if="$slots.actions || ($slots.search && mobile)" #actions>
-        <button
-          v-if="$slots.search && mobile"
-          type="button"
-          class="gb-app-shell__bar-button"
-          :aria-label="t('layout.search')"
-          :title="t('layout.search')"
-          :aria-expanded="searchOpen"
-          @click="searchOpen = !searchOpen"
-        >
-          <GBIcon :path="ICONS.magnify" />
-        </button>
-        <slot name="actions" />
-      </template>
-    </GBAppTopBar>
-
-    <div class="gb-app-shell__body">
-      <!-- Escritorio: barra de iconos y panel de la sección, que empuja el contenido o lo tapa -->
-      <template v-if="!mobile">
-        <GBAppRail
-          :sections="props.sections"
-          :active-section="props.activeSection"
-          :width="props.railWidth"
-          :controls="`${id}-panel`"
-          @toggle="toggleSection"
-        />
-        <GBAppDrawer
-          :id="`${id}-panel`"
-          :open="panelOpen"
-          :width="props.drawerWidth"
-          :mode="props.drawerMode"
-          :label="currentSection?.label"
-        >
-          <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
-        </GBAppDrawer>
-      </template>
-
-      <main class="gb-app-shell__main">
-        <slot />
-      </main>
-
-      <!-- Móvil: menú de secciones encima de la barra, y el panel que sube -->
-      <template v-if="mobile">
-        <GBAppMobileMenu
-          :id="`${id}-menu`"
-          v-model:open="menuOpen"
-          :sections="props.sections"
-          :active-section="props.activeSection"
-          @select="chooseFromMenu"
-        />
-        <GBAppBottomSheet :id="`${id}-panel`" :open="panelOpen" :label="currentSection?.label">
-          <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
-        </GBAppBottomSheet>
-        <div v-if="searchOpen" class="gb-app-shell__mobile-search">
-          <div class="gb-app-shell__mobile-search-field"><slot name="search" /></div>
-          <button
-            type="button"
-            class="gb-app-shell__bar-button"
-            :aria-label="t('layout.closeSearch')"
-            :title="t('layout.closeSearch')"
-            @click="searchOpen = false"
-          >
-            <GBIcon :path="ICONS.close" />
-          </button>
-        </div>
-      </template>
-
-      <!-- Detalle: tapa el contenido desde el borde de los menús -->
-      <GBAppDetailPanel
-        :open="props.detailOpen"
-        :offset="detailLeft"
-        :label="props.detailLabel"
-        :close-button="props.detailCloseButton"
-        :width="mobile ? undefined : props.detailWidth"
-        :resizable="props.detailResizable && !mobile"
-        :min-width="props.detailMinWidth"
-        @update:width="emit('update:detailWidth', $event)"
-        @close="closeDetail"
-      >
-        <slot name="detail" />
-      </GBAppDetailPanel>
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gb-app-shell {

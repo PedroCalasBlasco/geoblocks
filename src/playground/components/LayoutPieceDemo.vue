@@ -1,45 +1,3 @@
-<script setup lang="ts">
-import { useAttrs } from 'vue'
-import GBAppBottomSheet from '@/layout/components/GBAppBottomSheet.vue'
-import GBAppBrand from '@/layout/components/GBAppBrand.vue'
-import GBAppDetailPanel from '@/layout/components/GBAppDetailPanel.vue'
-import GBAppDrawer from '@/layout/components/GBAppDrawer.vue'
-import GBAppMobileMenu from '@/layout/components/GBAppMobileMenu.vue'
-import GBAppPanelHeader from '@/layout/components/GBAppPanelHeader.vue'
-import GBAppRail from '@/layout/components/GBAppRail.vue'
-import GBAppSearch from '@/layout/components/GBAppSearch.vue'
-import GBAppTopBar from '@/layout/components/GBAppTopBar.vue'
-import GBAppUserMenu from '@/layout/components/GBAppUserMenu.vue'
-
-/**
- * Muestra una pieza del layout en su sitio, para el playground: las de la
- * barra (marca, buscador, usuario) sobre el color corporativo; los paneles,
- * dentro de un marco con su contenido de ejemplo. Los props y los listeners
- * (`$attrs`) pasan tal cual a la pieza.
- */
-defineOptions({ inheritAttrs: false })
-defineProps<{
-  piece:
-    | 'brand'
-    | 'search'
-    | 'user-menu'
-    | 'top-bar'
-    | 'rail'
-    | 'panel-header'
-    | 'drawer'
-    | 'detail'
-    | 'sheet'
-    | 'mobile-menu'
-}>()
-
-// Los props llegan como $attrs desde el registro (cada pieza tiene los suyos):
-// el tipo no se puede conocer aquí.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const attrs = useAttrs() as any
-
-const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
-</script>
-
 <template>
   <!-- Piezas de la barra: sobre el color corporativo, como en la aplicación. -->
   <GBAppTopBar v-if="piece === 'brand'"
@@ -96,6 +54,48 @@ const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
     <GBAppMobileMenu v-bind="attrs" />
   </div>
 </template>
+
+<script setup lang="ts">
+import { useAttrs } from 'vue'
+import GBAppBottomSheet from '@/layout/components/GBAppBottomSheet.vue'
+import GBAppBrand from '@/layout/components/GBAppBrand.vue'
+import GBAppDetailPanel from '@/layout/components/GBAppDetailPanel.vue'
+import GBAppDrawer from '@/layout/components/GBAppDrawer.vue'
+import GBAppMobileMenu from '@/layout/components/GBAppMobileMenu.vue'
+import GBAppPanelHeader from '@/layout/components/GBAppPanelHeader.vue'
+import GBAppRail from '@/layout/components/GBAppRail.vue'
+import GBAppSearch from '@/layout/components/GBAppSearch.vue'
+import GBAppTopBar from '@/layout/components/GBAppTopBar.vue'
+import GBAppUserMenu from '@/layout/components/GBAppUserMenu.vue'
+
+/**
+ * Muestra una pieza del layout en su sitio, para el playground: las de la
+ * barra (marca, buscador, usuario) sobre el color corporativo; los paneles,
+ * dentro de un marco con su contenido de ejemplo. Los props y los listeners
+ * (`$attrs`) pasan tal cual a la pieza.
+ */
+defineOptions({ inheritAttrs: false })
+defineProps<{
+  piece:
+    | 'brand'
+    | 'search'
+    | 'user-menu'
+    | 'top-bar'
+    | 'rail'
+    | 'panel-header'
+    | 'drawer'
+    | 'detail'
+    | 'sheet'
+    | 'mobile-menu'
+}>()
+
+// Los props llegan como $attrs desde el registro (cada pieza tiene los suyos):
+// el tipo no se puede conocer aquí.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const attrs = useAttrs() as any
+
+const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
+</script>
 
 <style scoped>
 .demo-piece {

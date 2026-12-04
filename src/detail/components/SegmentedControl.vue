@@ -1,18 +1,3 @@
-<script setup lang="ts" generic="T extends string">
-/**
- * Grupo de botones de selección única (interno del dominio): elegir la serie
- * de `GBObservedSummary` o el agregado de `GBValueMatrix`. Botones nativos
- * con `aria-pressed` dentro de un `role="group"` con nombre.
- */
-const props = defineProps<{
-  label: string
-  options: { value: T; label: string; disabled?: boolean }[]
-  modelValue: T | undefined
-}>()
-
-const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
-</script>
-
 <template>
   <div class="gb-segmented" role="group" :aria-label="props.label">
     <button
@@ -28,6 +13,21 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
     </button>
   </div>
 </template>
+
+<script setup lang="ts" generic="T extends string">
+/**
+ * Grupo de botones de selección única (interno del dominio): elegir la serie
+ * de `GBObservedSummary` o el agregado de `GBValueMatrix`. Botones nativos
+ * con `aria-pressed` dentro de un `role="group"` con nombre.
+ */
+const props = defineProps<{
+  label: string
+  options: { value: T; label: string; disabled?: boolean }[]
+  modelValue: T | undefined
+}>()
+
+const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
+</script>
 
 <style scoped>
 .gb-segmented {

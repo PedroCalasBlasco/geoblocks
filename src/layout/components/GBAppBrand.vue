@@ -1,3 +1,31 @@
+<template>
+  <div class="gb-app-brand" :class="{ 'gb-app-brand--compact': isCompact }">
+    <template v-for="logo in logos" :key="logo.src">
+      <a v-if="logo.href" class="gb-app-brand__link" :href="logo.href">
+        <img
+          class="gb-app-brand__logo"
+          :src="logo.src"
+          :alt="logo.alt"
+          :height="logo.shownHeight"
+        />
+      </a>
+      <img
+        v-else
+        class="gb-app-brand__logo"
+        :src="logo.src"
+        :alt="logo.alt"
+        :height="logo.shownHeight"
+      />
+    </template>
+    <div v-if="props.title" class="gb-app-brand__titles">
+      <span class="gb-app-brand__title">{{ props.title }}</span>
+      <span v-if="props.subtitle && !isCompact" class="gb-app-brand__subtitle">
+        {{ props.subtitle }}
+      </span>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAppShellContext } from '@/layout/composables/useAppShellContext'
@@ -38,34 +66,6 @@ const logos = computed(() =>
     })),
 )
 </script>
-
-<template>
-  <div class="gb-app-brand" :class="{ 'gb-app-brand--compact': isCompact }">
-    <template v-for="logo in logos" :key="logo.src">
-      <a v-if="logo.href" class="gb-app-brand__link" :href="logo.href">
-        <img
-          class="gb-app-brand__logo"
-          :src="logo.src"
-          :alt="logo.alt"
-          :height="logo.shownHeight"
-        />
-      </a>
-      <img
-        v-else
-        class="gb-app-brand__logo"
-        :src="logo.src"
-        :alt="logo.alt"
-        :height="logo.shownHeight"
-      />
-    </template>
-    <div v-if="props.title" class="gb-app-brand__titles">
-      <span class="gb-app-brand__title">{{ props.title }}</span>
-      <span v-if="props.subtitle && !isCompact" class="gb-app-brand__subtitle">
-        {{ props.subtitle }}
-      </span>
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gb-app-brand {

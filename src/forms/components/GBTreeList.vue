@@ -1,3 +1,182 @@
+<template>
+  <div
+    class="gb-tree-list"
+    :class="[theme && `gb-tree-list--${theme}`, { 'gb-tree-list--dense': props.dense }]"
+  >
+    <p v-if="props.loading" class="gb-tree-list__status" role="status">
+      {{ t('forms.loading') }}
+    </p>
+    <p v-else-if="props.items.length === 0" class="gb-tree-list__status">
+      <slot name="empty">{{ props.emptyText ?? t('treeList.empty') }}</slot>
+    </p>
+    <ul
+      v-else
+      ref="tree"
+      class="gb-tree-list__tree"
+      role="tree"
+      :aria-label="props.label"
+      :aria-multiselectable="props.selection === 'multiple' || undefined"
+      @keydown="onKeydown"
+    >
+      <template v-for="row in rows" :key="row.key">
+        <li
+          v-if="row.kind === 'empty'"
+          :id="rowId(row.key)"
+          class="gb-tree-list__item gb-tree-list__item--empty"
+          role="treeitem"
+          aria-disabled="true"
+          :aria-level="row.level"
+          :aria-posinset="row.position"
+          :aria-setsize="row.size"
+          :tabindex="row.key === activeKey ? 0 : -1"
+          :style="{ '--gb-tree-level': row.level }"
+          @click="onRowClick(row)"
+        >
+          <span class="gb-tree-list__row">{{ row.node.emptyText }}</span>
+        </li>
+        <li
+          v-else
+          :id="rowId(row.key)"
+          class="gb-tree-list__item"
+          :class="{
+            'gb-tree-list__item--group': isGroup(row.node),
+            'gb-tree-list__item--selected': !isGroup(row.node) && selected.includes(row.node.id),
+            'gb-tree-list__item--disabled': row.node.disabled,
+          }"
+          role="treeitem"
+          v-bind="ariaState(row.node)"
+          :aria-expanded="isGroup(row.node) ? isExpanded(row.node) : undefined"
+          :aria-disabled="row.node.disabled || undefined"
+          :aria-busy="row.node.loading || undefined"
+          :aria-level="row.level"
+          :aria-posinset="row.position"
+          :aria-setsize="row.size"
+          :aria-labelledby="`${rowId(row.key)}-label`"
+          :aria-describedby="describedBy(row)"
+          :title="row.node.disabled ? row.node.disabledReason : undefined"
+          :tabindex="row.key === activeKey ? 0 : -1"
+          :style="{ '--gb-tree-level': row.level }"
+          @click="onRowClick(row)"
+          @focus="focusKey = row.key"
+        >
+          <div class="gb-tree-list__row">
+            <GBIcon
+              v-if="isGroup(row.node)"
+              class="gb-tree-list__chevron"
+              :icon="ICONS.chevronRight"
+              :size="18"
+            />
+            <span v-else class="gb-tree-list__chevron-space" />
+
+            <span v-if="row.node.loading" class="gb-tree-list__spinner" aria-hidden="true" />
+            <span
+              v-else-if="props.selection === 'multiple'"
+              class="gb-tree-list__check"
+              :class="`gb-tree-list__check--${stateOf(row.node)}`"
+              aria-hidden="true"
+              @click.stop="toggleSelection(row.node)"
+            >
+              <GBIcon
+                v-if="stateOf(row.node) !== 'unchecked'"
+                :icon="stateOf(row.node) === 'mixed' ? ICONS.minus : ICONS.check"
+                size="100%"
+              />
+            </span>
+            <span
+              v-else-if="props.selection === 'single' && !isGroup(row.node)"
+              class="gb-tree-list__radio"
+              :class="{ 'gb-tree-list__radio--on': selected.includes(row.node.id) }"
+              aria-hidden="true"
+            />
+
+            <span
+              v-if="row.node.swatch"
+              class="gb-tree-list__swatch"
+              :style="{ background: row.node.swatch }"
+              aria-hidden="true"
+            />
+            <GBIcon
+              v-if="row.node.icon"
+              class="gb-tree-list__icon"
+              :icon="row.node.icon"
+              :size="18"
+            />
+
+            <span class="gb-tree-list__text">
+              <!-- El id va fuera del slot: el nombre accesible no se pierde al personalizarlo. -->
+              <span :id="`${rowId(row.key)}-label`" class="gb-tree-list__label">
+                <slot
+                  name="node"
+                  :node="row.node"
+                  :level="row.level"
+                  :state="stateOf(row.node)"
+                  :expanded="isExpanded(row.node)"
+                >
+                  {{ row.node.label }}
+                </slot>
+              </span>
+              <span
+                v-if="row.node.description"
+                :id="`${rowId(row.key)}-desc`"
+                class="gb-tree-list__description"
+              >
+                {{ row.node.description }}
+              </span>
+              <span
+                v-if="row.node.disabled && row.node.disabledReason"
+                :id="`${rowId(row.key)}-reason`"
+                class="gb-tree-list__reason"
+              >
+                {{ row.node.disabledReason }}
+              </span>
+            </span>
+
+            <span
+              v-if="hasBadge(row.node)"
+              :id="`${rowId(row.key)}-badge`"
+              class="gb-tree-list__badge"
+            >
+              {{ row.node.badge }}
+            </span>
+
+            <span
+              v-if="row.node.actions?.length"
+              class="gb-tree-list__actions"
+              @click.stop
+              @keydown.stop
+            >
+              <GBIconButton
+                v-for="action in row.node.actions"
+                :key="action.id"
+                class="gb-tree-list__action"
+                :class="{ 'gb-tree-list__action--danger': action.danger }"
+                variant="ghost"
+                size="sm"
+                :icon="action.icon"
+                :label="action.label"
+                :tabindex="row.key === activeKey ? 0 : -1"
+                @click="emit('node-action', { node: row.node, action: action.id })"
+              />
+            </span>
+          </div>
+
+          <div v-if="showsOpacity(row.node)" class="gb-tree-list__extra" @click.stop @keydown.stop>
+            <GBSlider
+              :model-value="Math.round(opacityOf(row.node.id) * 100)"
+              :label="t('treeList.opacity', { label: row.node.label })"
+              hide-label
+              :step="5"
+              :format="percent"
+              :focusable="row.key === activeKey"
+              @update:model-value="setOpacity(row.node, $event)"
+            />
+          </div>
+        </li>
+      </template>
+    </ul>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -239,185 +418,6 @@ function describedBy(row: TreeRow): string | undefined {
 
 const percent = (value: number): string => `${formatNumber(value)} %`
 </script>
-
-<template>
-  <div
-    class="gb-tree-list"
-    :class="[theme && `gb-tree-list--${theme}`, { 'gb-tree-list--dense': props.dense }]"
-  >
-    <p v-if="props.loading" class="gb-tree-list__status" role="status">
-      {{ t('forms.loading') }}
-    </p>
-    <p v-else-if="props.items.length === 0" class="gb-tree-list__status">
-      <slot name="empty">{{ props.emptyText ?? t('treeList.empty') }}</slot>
-    </p>
-    <ul
-      v-else
-      ref="tree"
-      class="gb-tree-list__tree"
-      role="tree"
-      :aria-label="props.label"
-      :aria-multiselectable="props.selection === 'multiple' || undefined"
-      @keydown="onKeydown"
-    >
-      <template v-for="row in rows" :key="row.key">
-        <li
-          v-if="row.kind === 'empty'"
-          :id="rowId(row.key)"
-          class="gb-tree-list__item gb-tree-list__item--empty"
-          role="treeitem"
-          aria-disabled="true"
-          :aria-level="row.level"
-          :aria-posinset="row.position"
-          :aria-setsize="row.size"
-          :tabindex="row.key === activeKey ? 0 : -1"
-          :style="{ '--gb-tree-level': row.level }"
-          @click="onRowClick(row)"
-        >
-          <span class="gb-tree-list__row">{{ row.node.emptyText }}</span>
-        </li>
-        <li
-          v-else
-          :id="rowId(row.key)"
-          class="gb-tree-list__item"
-          :class="{
-            'gb-tree-list__item--group': isGroup(row.node),
-            'gb-tree-list__item--selected': !isGroup(row.node) && selected.includes(row.node.id),
-            'gb-tree-list__item--disabled': row.node.disabled,
-          }"
-          role="treeitem"
-          v-bind="ariaState(row.node)"
-          :aria-expanded="isGroup(row.node) ? isExpanded(row.node) : undefined"
-          :aria-disabled="row.node.disabled || undefined"
-          :aria-busy="row.node.loading || undefined"
-          :aria-level="row.level"
-          :aria-posinset="row.position"
-          :aria-setsize="row.size"
-          :aria-labelledby="`${rowId(row.key)}-label`"
-          :aria-describedby="describedBy(row)"
-          :title="row.node.disabled ? row.node.disabledReason : undefined"
-          :tabindex="row.key === activeKey ? 0 : -1"
-          :style="{ '--gb-tree-level': row.level }"
-          @click="onRowClick(row)"
-          @focus="focusKey = row.key"
-        >
-          <div class="gb-tree-list__row">
-            <GBIcon
-              v-if="isGroup(row.node)"
-              class="gb-tree-list__chevron"
-              :icon="ICONS.chevronRight"
-              :size="18"
-            />
-            <span v-else class="gb-tree-list__chevron-space" />
-
-            <span v-if="row.node.loading" class="gb-tree-list__spinner" aria-hidden="true" />
-            <span
-              v-else-if="props.selection === 'multiple'"
-              class="gb-tree-list__check"
-              :class="`gb-tree-list__check--${stateOf(row.node)}`"
-              aria-hidden="true"
-              @click.stop="toggleSelection(row.node)"
-            >
-              <GBIcon
-                v-if="stateOf(row.node) !== 'unchecked'"
-                :icon="stateOf(row.node) === 'mixed' ? ICONS.minus : ICONS.check"
-                size="100%"
-              />
-            </span>
-            <span
-              v-else-if="props.selection === 'single' && !isGroup(row.node)"
-              class="gb-tree-list__radio"
-              :class="{ 'gb-tree-list__radio--on': selected.includes(row.node.id) }"
-              aria-hidden="true"
-            />
-
-            <span
-              v-if="row.node.swatch"
-              class="gb-tree-list__swatch"
-              :style="{ background: row.node.swatch }"
-              aria-hidden="true"
-            />
-            <GBIcon
-              v-if="row.node.icon"
-              class="gb-tree-list__icon"
-              :icon="row.node.icon"
-              :size="18"
-            />
-
-            <span class="gb-tree-list__text">
-              <!-- El id va fuera del slot: el nombre accesible no se pierde al personalizarlo. -->
-              <span :id="`${rowId(row.key)}-label`" class="gb-tree-list__label">
-                <slot
-                  name="node"
-                  :node="row.node"
-                  :level="row.level"
-                  :state="stateOf(row.node)"
-                  :expanded="isExpanded(row.node)"
-                >
-                  {{ row.node.label }}
-                </slot>
-              </span>
-              <span
-                v-if="row.node.description"
-                :id="`${rowId(row.key)}-desc`"
-                class="gb-tree-list__description"
-              >
-                {{ row.node.description }}
-              </span>
-              <span
-                v-if="row.node.disabled && row.node.disabledReason"
-                :id="`${rowId(row.key)}-reason`"
-                class="gb-tree-list__reason"
-              >
-                {{ row.node.disabledReason }}
-              </span>
-            </span>
-
-            <span
-              v-if="hasBadge(row.node)"
-              :id="`${rowId(row.key)}-badge`"
-              class="gb-tree-list__badge"
-            >
-              {{ row.node.badge }}
-            </span>
-
-            <span
-              v-if="row.node.actions?.length"
-              class="gb-tree-list__actions"
-              @click.stop
-              @keydown.stop
-            >
-              <GBIconButton
-                v-for="action in row.node.actions"
-                :key="action.id"
-                class="gb-tree-list__action"
-                :class="{ 'gb-tree-list__action--danger': action.danger }"
-                variant="ghost"
-                size="sm"
-                :icon="action.icon"
-                :label="action.label"
-                :tabindex="row.key === activeKey ? 0 : -1"
-                @click="emit('node-action', { node: row.node, action: action.id })"
-              />
-            </span>
-          </div>
-
-          <div v-if="showsOpacity(row.node)" class="gb-tree-list__extra" @click.stop @keydown.stop>
-            <GBSlider
-              :model-value="Math.round(opacityOf(row.node.id) * 100)"
-              :label="t('treeList.opacity', { label: row.node.label })"
-              hide-label
-              :step="5"
-              :format="percent"
-              :focusable="row.key === activeKey"
-              @update:model-value="setOpacity(row.node, $event)"
-            />
-          </div>
-        </li>
-      </template>
-    </ul>
-  </div>
-</template>
 
 <style scoped>
 .gb-tree-list {

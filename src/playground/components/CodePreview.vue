@@ -1,3 +1,15 @@
+<template>
+  <div class="pg-code-preview">
+    <div class="pg-code-preview__toolbar">
+      <span>Código</span>
+      <button type="button" class="pg-code-preview__copy" @click="copyCode">
+        {{ copied ? 'Copiado ✓' : 'Copiar' }}
+      </button>
+    </div>
+    <pre class="pg-code-preview__pre"><code>{{ props.code }}</code></pre>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { ref } from 'vue'
 
@@ -15,18 +27,6 @@ async function copyCode(): Promise<void> {
   }
 }
 </script>
-
-<template>
-  <div class="pg-code-preview">
-    <div class="pg-code-preview__toolbar">
-      <span>Código</span>
-      <button type="button" class="pg-code-preview__copy" @click="copyCode">
-        {{ copied ? 'Copiado ✓' : 'Copiar' }}
-      </button>
-    </div>
-    <pre class="pg-code-preview__pre"><code>{{ props.code }}</code></pre>
-  </div>
-</template>
 
 <style scoped>
 .pg-code-preview {

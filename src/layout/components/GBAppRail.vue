@@ -1,40 +1,3 @@
-<script setup lang="ts">
-import { computed } from 'vue'
-import { useLocale } from '@/core/composables/useLocale'
-import type { AppRailEmits, AppRailProps } from '@/layout/types/AppRailProps'
-import GBIcon from '@/core/components/GBIcon.vue'
-import { hasBadge, sectionLabel, sectionTooltip } from '@/layout/utils/sections'
-
-/**
- * Barra vertical de iconos con el color corporativo: una sección por
- * icono, en dos grupos (arriba y abajo del todo). Pulsar un icono emite
- * `toggle`; quien la usa decide si abre la sección o la cierra (lo hace
- * `GBAppShell`).
- *
- * Cada icono lleva el nombre de su sección como tooltip y nombre accesible,
- * y `aria-pressed` indica cuál está abierta.
- *
- * @example
- * ```vue
- * <GBAppRail :sections="secciones" :active-section="activa" @toggle="alternar" />
- * ```
- */
-const props = withDefaults(defineProps<AppRailProps>(), {
-  activeSection: null,
-  width: 56,
-  controls: undefined,
-})
-
-const emit = defineEmits<AppRailEmits>()
-const { t } = useLocale()
-
-const visible = computed(() => props.sections.filter((section) => !section.hidden))
-const groups = computed(() => [
-  { id: 'top', sections: visible.value.filter((section) => section.position !== 'bottom') },
-  { id: 'bottom', sections: visible.value.filter((section) => section.position === 'bottom') },
-])
-</script>
-
 <template>
   <nav
     class="gb-app-rail"
@@ -72,6 +35,43 @@ const groups = computed(() => [
     </ul>
   </nav>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useLocale } from '@/core/composables/useLocale'
+import type { AppRailEmits, AppRailProps } from '@/layout/types/AppRailProps'
+import GBIcon from '@/core/components/GBIcon.vue'
+import { hasBadge, sectionLabel, sectionTooltip } from '@/layout/utils/sections'
+
+/**
+ * Barra vertical de iconos con el color corporativo: una sección por
+ * icono, en dos grupos (arriba y abajo del todo). Pulsar un icono emite
+ * `toggle`; quien la usa decide si abre la sección o la cierra (lo hace
+ * `GBAppShell`).
+ *
+ * Cada icono lleva el nombre de su sección como tooltip y nombre accesible,
+ * y `aria-pressed` indica cuál está abierta.
+ *
+ * @example
+ * ```vue
+ * <GBAppRail :sections="secciones" :active-section="activa" @toggle="alternar" />
+ * ```
+ */
+const props = withDefaults(defineProps<AppRailProps>(), {
+  activeSection: null,
+  width: 56,
+  controls: undefined,
+})
+
+const emit = defineEmits<AppRailEmits>()
+const { t } = useLocale()
+
+const visible = computed(() => props.sections.filter((section) => !section.hidden))
+const groups = computed(() => [
+  { id: 'top', sections: visible.value.filter((section) => section.position !== 'bottom') },
+  { id: 'bottom', sections: visible.value.filter((section) => section.position === 'bottom') },
+])
+</script>
 
 <style scoped>
 .gb-app-rail {

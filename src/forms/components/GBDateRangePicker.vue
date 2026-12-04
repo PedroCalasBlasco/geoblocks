@@ -1,3 +1,121 @@
+<template>
+  <GBFormField
+    :id="id"
+    v-slot="{ describedBy, invalid }"
+    class="gb-date-range-picker"
+    :label="props.label"
+    :hint="props.hint"
+    :error="props.error"
+    :required="props.required"
+    :disabled="props.disabled"
+    :size="props.size"
+    :theme="props.theme"
+  >
+    <div ref="root" class="gb-popover-anchor">
+      <div
+        class="gb-control-box"
+        :class="[
+          `gb-control-box--${props.size}`,
+          { 'gb-control-box--invalid': invalid, 'gb-control-box--disabled': props.disabled },
+        ]"
+      >
+        <button
+          :id="id"
+          ref="trigger"
+          type="button"
+          class="gb-date-range-picker__trigger"
+          aria-haspopup="dialog"
+          :aria-expanded="isOpen"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid || undefined"
+          :aria-required="props.required || undefined"
+          :disabled="props.disabled"
+          @click="openPanel"
+        >
+          <GBIcon class="gb-control-box__icon gb-date-range-picker__icon" :path="ICONS.calendar" />
+          <span v-if="valueText" class="gb-date-range-picker__value">{{ valueText }}</span>
+          <span v-else class="gb-control-box__placeholder">
+            {{ props.placeholder ?? t('dates.rangePlaceholder') }}
+          </span>
+        </button>
+        <button
+          v-if="props.clearable && props.modelValue && !props.disabled"
+          type="button"
+          class="gb-control-box__button"
+          :aria-label="t('forms.clear')"
+          :title="t('forms.clear')"
+          @click="clear"
+        >
+          <GBIcon :path="ICONS.close" :size="16" />
+        </button>
+      </div>
+
+      <div
+        v-if="isOpen"
+        ref="panel"
+        class="gb-popover gb-date-range-picker__panel"
+        :class="`gb-popover--${placement}`"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('dates.chooseRange')"
+        @keydown="onKeydown"
+      >
+        <ul
+          v-if="presetList.length"
+          class="gb-date-range-picker__presets"
+          :aria-label="t('dates.presets')"
+        >
+          <li v-for="preset in presetList" :key="preset.id">
+            <button
+              type="button"
+              class="gb-date-range-picker__preset"
+              :aria-pressed="activePreset === preset.id"
+              @click="applyPreset(preset)"
+            >
+              {{ preset.label }}
+            </button>
+          </li>
+        </ul>
+
+        <div class="gb-date-range-picker__custom">
+          <CalendarGrid
+            ref="calendar"
+            v-model:focused="focused"
+            :range-start="draftStart"
+            :range-end="draftEnd"
+            :min="props.min"
+            :max="props.max"
+            @select="selectDay"
+          />
+          <template v-if="props.withTime">
+            <TimeFields
+              :legend="t('dates.startTime')"
+              :date="draftStart"
+              :minute-step="props.minuteStep"
+              @update="draftStart = $event"
+            />
+            <TimeFields
+              :legend="t('dates.endTime')"
+              :date="draftEnd"
+              :minute-step="props.minuteStep"
+              @update="draftEnd = $event"
+            />
+          </template>
+          <div class="gb-popover__footer">
+            <p class="gb-popover__footer-start gb-date-range-picker__status" aria-live="polite">
+              {{ status }}
+            </p>
+            <GBButton variant="ghost" size="sm" @click="close()">{{ t('dates.cancel') }}</GBButton>
+            <GBButton variant="primary" size="sm" :disabled="!canApply" @click="apply">
+              {{ t('dates.apply') }}
+            </GBButton>
+          </div>
+        </div>
+      </div>
+    </div>
+  </GBFormField>
+</template>
+
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { endOfDay, setHours, setMinutes, startOfDay } from 'date-fns'
@@ -171,124 +289,6 @@ function clear(): void {
   trigger.value?.focus()
 }
 </script>
-
-<template>
-  <GBFormField
-    :id="id"
-    v-slot="{ describedBy, invalid }"
-    class="gb-date-range-picker"
-    :label="props.label"
-    :hint="props.hint"
-    :error="props.error"
-    :required="props.required"
-    :disabled="props.disabled"
-    :size="props.size"
-    :theme="props.theme"
-  >
-    <div ref="root" class="gb-popover-anchor">
-      <div
-        class="gb-control-box"
-        :class="[
-          `gb-control-box--${props.size}`,
-          { 'gb-control-box--invalid': invalid, 'gb-control-box--disabled': props.disabled },
-        ]"
-      >
-        <button
-          :id="id"
-          ref="trigger"
-          type="button"
-          class="gb-date-range-picker__trigger"
-          aria-haspopup="dialog"
-          :aria-expanded="isOpen"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid || undefined"
-          :aria-required="props.required || undefined"
-          :disabled="props.disabled"
-          @click="openPanel"
-        >
-          <GBIcon class="gb-control-box__icon gb-date-range-picker__icon" :path="ICONS.calendar" />
-          <span v-if="valueText" class="gb-date-range-picker__value">{{ valueText }}</span>
-          <span v-else class="gb-control-box__placeholder">
-            {{ props.placeholder ?? t('dates.rangePlaceholder') }}
-          </span>
-        </button>
-        <button
-          v-if="props.clearable && props.modelValue && !props.disabled"
-          type="button"
-          class="gb-control-box__button"
-          :aria-label="t('forms.clear')"
-          :title="t('forms.clear')"
-          @click="clear"
-        >
-          <GBIcon :path="ICONS.close" :size="16" />
-        </button>
-      </div>
-
-      <div
-        v-if="isOpen"
-        ref="panel"
-        class="gb-popover gb-date-range-picker__panel"
-        :class="`gb-popover--${placement}`"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="t('dates.chooseRange')"
-        @keydown="onKeydown"
-      >
-        <ul
-          v-if="presetList.length"
-          class="gb-date-range-picker__presets"
-          :aria-label="t('dates.presets')"
-        >
-          <li v-for="preset in presetList" :key="preset.id">
-            <button
-              type="button"
-              class="gb-date-range-picker__preset"
-              :aria-pressed="activePreset === preset.id"
-              @click="applyPreset(preset)"
-            >
-              {{ preset.label }}
-            </button>
-          </li>
-        </ul>
-
-        <div class="gb-date-range-picker__custom">
-          <CalendarGrid
-            ref="calendar"
-            v-model:focused="focused"
-            :range-start="draftStart"
-            :range-end="draftEnd"
-            :min="props.min"
-            :max="props.max"
-            @select="selectDay"
-          />
-          <template v-if="props.withTime">
-            <TimeFields
-              :legend="t('dates.startTime')"
-              :date="draftStart"
-              :minute-step="props.minuteStep"
-              @update="draftStart = $event"
-            />
-            <TimeFields
-              :legend="t('dates.endTime')"
-              :date="draftEnd"
-              :minute-step="props.minuteStep"
-              @update="draftEnd = $event"
-            />
-          </template>
-          <div class="gb-popover__footer">
-            <p class="gb-popover__footer-start gb-date-range-picker__status" aria-live="polite">
-              {{ status }}
-            </p>
-            <GBButton variant="ghost" size="sm" @click="close()">{{ t('dates.cancel') }}</GBButton>
-            <GBButton variant="primary" size="sm" :disabled="!canApply" @click="apply">
-              {{ t('dates.apply') }}
-            </GBButton>
-          </div>
-        </div>
-      </div>
-    </div>
-  </GBFormField>
-</template>
 
 <style scoped src="../styles/control-box.css"></style>
 <style scoped src="../styles/popover.css"></style>

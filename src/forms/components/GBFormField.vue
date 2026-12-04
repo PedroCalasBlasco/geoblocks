@@ -1,3 +1,39 @@
+<template>
+  <component
+    :is="props.as"
+    class="gb-form-field"
+    :class="[
+      `gb-form-field--${props.size}`,
+      theme && `gb-form-field--${theme}`,
+      { 'gb-form-field--disabled': props.disabled, 'gb-form-field--invalid': slotProps.invalid },
+    ]"
+    :disabled="props.as === 'fieldset' ? props.disabled : undefined"
+    :aria-describedby="props.as === 'fieldset' ? slotProps.describedBy : undefined"
+  >
+    <legend
+      v-if="props.as === 'fieldset' && props.label"
+      :id="slotProps.labelId"
+      class="gb-form-field__label"
+      :class="{ 'gb-form-field__label--hidden': props.hideLabel }"
+    >
+      {{ props.label
+      }}<span v-if="props.required" class="gb-form-field__required" aria-hidden="true">*</span>
+    </legend>
+    <label
+      v-else-if="props.label"
+      :id="slotProps.labelId"
+      :for="id"
+      class="gb-form-field__label"
+      :class="{ 'gb-form-field__label--hidden': props.hideLabel }"
+    >
+      {{ props.label
+      }}<span v-if="props.required" class="gb-form-field__required" aria-hidden="true">*</span>
+    </label>
+    <slot v-bind="slotProps" />
+    <FieldMessages :id="id" :hint="props.hint" :error="props.error" />
+  </component>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useResolvedTheme } from '@/core/composables/useTheme'
@@ -42,42 +78,6 @@ const slotProps = computed<FormFieldSlotProps>(() => ({
   invalid: isInvalid(props.error),
 }))
 </script>
-
-<template>
-  <component
-    :is="props.as"
-    class="gb-form-field"
-    :class="[
-      `gb-form-field--${props.size}`,
-      theme && `gb-form-field--${theme}`,
-      { 'gb-form-field--disabled': props.disabled, 'gb-form-field--invalid': slotProps.invalid },
-    ]"
-    :disabled="props.as === 'fieldset' ? props.disabled : undefined"
-    :aria-describedby="props.as === 'fieldset' ? slotProps.describedBy : undefined"
-  >
-    <legend
-      v-if="props.as === 'fieldset' && props.label"
-      :id="slotProps.labelId"
-      class="gb-form-field__label"
-      :class="{ 'gb-form-field__label--hidden': props.hideLabel }"
-    >
-      {{ props.label
-      }}<span v-if="props.required" class="gb-form-field__required" aria-hidden="true">*</span>
-    </legend>
-    <label
-      v-else-if="props.label"
-      :id="slotProps.labelId"
-      :for="id"
-      class="gb-form-field__label"
-      :class="{ 'gb-form-field__label--hidden': props.hideLabel }"
-    >
-      {{ props.label
-      }}<span v-if="props.required" class="gb-form-field__required" aria-hidden="true">*</span>
-    </label>
-    <slot v-bind="slotProps" />
-    <FieldMessages :id="id" :hint="props.hint" :error="props.error" />
-  </component>
-</template>
 
 <style scoped>
 .gb-form-field {

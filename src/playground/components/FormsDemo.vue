@@ -1,97 +1,3 @@
-<script setup lang="ts">
-import { reactive, ref } from 'vue'
-import GBButton from '@/forms/components/GBButton.vue'
-import GBIconButton from '@/forms/components/GBIconButton.vue'
-import GBInput from '@/forms/components/GBInput.vue'
-import GBSelect from '@/forms/components/GBSelect.vue'
-import GBCheckbox from '@/forms/components/GBCheckbox.vue'
-import GBSwitch from '@/forms/components/GBSwitch.vue'
-import GBRadioGroup from '@/forms/components/GBRadioGroup.vue'
-import GBSearchInput from '@/forms/components/GBSearchInput.vue'
-import GBDateRangePicker from '@/forms/components/GBDateRangePicker.vue'
-import type { DateRange } from '@/forms/types/DateRangePickerProps'
-import type { ControlSize, SelectValue } from '@/forms/types/common'
-import {
-  DEMO_ICONS,
-  DEMO_SOURCES,
-  DEMO_STATIONS,
-  demoFetchSuggestions,
-} from '../utils/formsExample'
-
-/**
- * Formulario de ejemplo para el playground: un filtro de estaciones con
- * todas las primitivas juntas, para ver cómo casan en claro y oscuro y en
- * cada tamaño. Valida al enviar y emite el filtro aplicado.
- */
-const props = defineProps<{
-  size?: ControlSize
-  disabled?: boolean
-  theme?: 'light' | 'dark'
-}>()
-
-const emit = defineEmits<{ submit: [filter: Record<string, unknown>]; reset: [] }>()
-
-const BASINS = [
-  { value: 'tajo', label: 'Tajo' },
-  { value: 'jarama', label: 'Jarama' },
-  { value: 'alberche', label: 'Alberche' },
-  { value: 'tietar', label: 'Tiétar' },
-]
-const TYPES = [
-  { value: 'aforo', label: 'Aforo' },
-  { value: 'embalse', label: 'Embalse' },
-  { value: 'pluviometro', label: 'Pluviómetro' },
-  { value: 'piezometro', label: 'Piezómetro' },
-]
-
-interface FilterState {
-  search: string
-  period: DateRange | null
-  basin: SelectValue | null
-  types: SelectValue[]
-  stations: SelectValue[]
-  threshold: number | null
-  source: SelectValue | null
-  onlyAlerts: boolean
-  autoRefresh: boolean
-}
-
-function initial(): FilterState {
-  return {
-    search: '',
-    period: null,
-    basin: null,
-    types: ['aforo'],
-    stations: [],
-    threshold: 150,
-    source: 'observado',
-    onlyAlerts: false,
-    autoRefresh: true,
-  }
-}
-
-const form = reactive(initial())
-const errors = reactive<{ basin?: string; threshold?: string }>({})
-const showFilters = ref(true)
-const fetchSuggestions = demoFetchSuggestions(400, false)
-
-function submit(): void {
-  errors.basin = form.basin ? undefined : 'Elige una cuenca'
-  errors.threshold =
-    form.threshold === null || form.threshold < 0
-      ? 'Indica un caudal mayor o igual que 0'
-      : undefined
-  if (!errors.basin && !errors.threshold) emit('submit', { ...form })
-}
-
-function reset(): void {
-  Object.assign(form, initial())
-  errors.basin = undefined
-  errors.threshold = undefined
-  emit('reset')
-}
-</script>
-
 <template>
   <form class="demo-form" novalidate @submit.prevent="submit">
     <div class="demo-form__row">
@@ -226,6 +132,100 @@ function reset(): void {
     </div>
   </form>
 </template>
+
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import GBButton from '@/forms/components/GBButton.vue'
+import GBIconButton from '@/forms/components/GBIconButton.vue'
+import GBInput from '@/forms/components/GBInput.vue'
+import GBSelect from '@/forms/components/GBSelect.vue'
+import GBCheckbox from '@/forms/components/GBCheckbox.vue'
+import GBSwitch from '@/forms/components/GBSwitch.vue'
+import GBRadioGroup from '@/forms/components/GBRadioGroup.vue'
+import GBSearchInput from '@/forms/components/GBSearchInput.vue'
+import GBDateRangePicker from '@/forms/components/GBDateRangePicker.vue'
+import type { DateRange } from '@/forms/types/DateRangePickerProps'
+import type { ControlSize, SelectValue } from '@/forms/types/common'
+import {
+  DEMO_ICONS,
+  DEMO_SOURCES,
+  DEMO_STATIONS,
+  demoFetchSuggestions,
+} from '../utils/formsExample'
+
+/**
+ * Formulario de ejemplo para el playground: un filtro de estaciones con
+ * todas las primitivas juntas, para ver cómo casan en claro y oscuro y en
+ * cada tamaño. Valida al enviar y emite el filtro aplicado.
+ */
+const props = defineProps<{
+  size?: ControlSize
+  disabled?: boolean
+  theme?: 'light' | 'dark'
+}>()
+
+const emit = defineEmits<{ submit: [filter: Record<string, unknown>]; reset: [] }>()
+
+const BASINS = [
+  { value: 'tajo', label: 'Tajo' },
+  { value: 'jarama', label: 'Jarama' },
+  { value: 'alberche', label: 'Alberche' },
+  { value: 'tietar', label: 'Tiétar' },
+]
+const TYPES = [
+  { value: 'aforo', label: 'Aforo' },
+  { value: 'embalse', label: 'Embalse' },
+  { value: 'pluviometro', label: 'Pluviómetro' },
+  { value: 'piezometro', label: 'Piezómetro' },
+]
+
+interface FilterState {
+  search: string
+  period: DateRange | null
+  basin: SelectValue | null
+  types: SelectValue[]
+  stations: SelectValue[]
+  threshold: number | null
+  source: SelectValue | null
+  onlyAlerts: boolean
+  autoRefresh: boolean
+}
+
+function initial(): FilterState {
+  return {
+    search: '',
+    period: null,
+    basin: null,
+    types: ['aforo'],
+    stations: [],
+    threshold: 150,
+    source: 'observado',
+    onlyAlerts: false,
+    autoRefresh: true,
+  }
+}
+
+const form = reactive(initial())
+const errors = reactive<{ basin?: string; threshold?: string }>({})
+const showFilters = ref(true)
+const fetchSuggestions = demoFetchSuggestions(400, false)
+
+function submit(): void {
+  errors.basin = form.basin ? undefined : 'Elige una cuenca'
+  errors.threshold =
+    form.threshold === null || form.threshold < 0
+      ? 'Indica un caudal mayor o igual que 0'
+      : undefined
+  if (!errors.basin && !errors.threshold) emit('submit', { ...form })
+}
+
+function reset(): void {
+  Object.assign(form, initial())
+  errors.basin = undefined
+  errors.threshold = undefined
+  emit('reset')
+}
+</script>
 
 <style scoped>
 .demo-form {
