@@ -2,7 +2,7 @@
   "name": "@pedrocalasblasco/geoblocks",
   "version": "0.1.0",
   "description": "GeoBlocks: componentes Vue 3 + TypeScript para visores de mapas y datos hidrológicos: mapas (agnósticos del motor: Leaflet, MapLibre...) y, por dominios, gráficas, detalle, layout y formularios.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PedroCalasBlasco/geoblocks.git"
