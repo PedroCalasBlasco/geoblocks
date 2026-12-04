@@ -1,0 +1,490 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import Sidebar from './components/Sidebar.vue'
+import PropsEditor from './components/PropsEditor.vue'
+import CodePreview from './components/CodePreview.vue'
+import DocsPanel from './components/DocsPanel.vue'
+import EventLog, { type LogEntry } from './components/EventLog.vue'
+import WidgetPlayground from './components/WidgetPlayground.vue'
+import TokensPage from './components/TokensPage.vue'
+import { registry, getEntry } from './registry'
+import { buildSnippet, getCategory } from './propTypes'
+import PreviewCanvas from './components/PreviewCanvas.vue'
+import { provideTheme } from '@/core/composables/useTheme'
+import { provideIcons } from '@/core/composables/useIcons'
+import { playgroundIcons } from './utils/icons'
+import { provideLocale, type LocaleCode } from '@/core/composables/useLocale'
+import type { ThemeMode } from '@/core/types/theme'
+
+const { mode, resolvedMode, setMode } = provideTheme('auto')
+const modes: ThemeMode[] = ['light', 'dark', 'auto']
+const MODE_LABELS: Record<ThemeMode, string> = { light: 'Claro', dark: 'Oscuro', auto: 'Auto' }
+
+// Idioma de los textos y formatos de todos los componentes del playground.
+const { locale, setLocale } = provideLocale('es')
+// Iconos por nombre ('mdi:layers', 'tabler:map', 'mdi-layers'), como en un proyecto.
+provideIcons(playgroundIcons)
+const locales: LocaleCode[] = ['es', 'en']
+
+/** Alterna entre la galería de un solo componente, el compositor de widgets sobre un mapa y los tokens de diseño. */
+type ViewMode = 'gallery' | 'composer' | 'tokens'
+const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'tokens']
+
+// La vista (y, en la galería, el componente) va en el hash para poder enlazar
+// directamente a ella: `#tokens`, `#composer`, `#gallery/as-hydrograph-chart`.
+const [hashView, hashEntry] = window.location.hash.slice(1).split('/')
+const viewMode = ref<ViewMode>(VIEW_MODES.find((view) => view === hashView) ?? 'gallery')
+const activeId = ref<string>(
+  registry.find((entry) => entry.id === hashEntry)?.id ?? registry[0]!.id,
+)
+watch([viewMode, activeId], ([view, id]) =>
+  history.replaceState(null, '', view === 'gallery' ? `#gallery/${id}` : `#${view}`),
+)
+const entry = computed(() => getEntry(activeId.value) ?? registry[0]!)
+const category = computed(() => getCategory(entry.value.category))
+
+/**
+ * Valores de props del preview. Las claves declaradas en `propsSchema` son
+ * primitivas y editables desde `PropsEditor`; `staticProps` puede añadir
+ * además claves complejas no editables (arrays, objetos, `Date`...) que los
+ * `bindings` del registro sincronizan en vivo con lo que emite el widget.
+ */
+const propValues = reactive<Record<string, unknown>>({})
+const slotContent = ref('')
+const logEntries = ref<LogEntry[]>([])
+
+function resetState(): void {
+  for (const key of Object.keys(propValues)) delete propValues[key]
+  for (const field of entry.value.propsSchema.filter((f) => !f.docOnly)) {
+    // Copia: el editor JSON no debe tocar los datos de ejemplo del registro.
+    propValues[field.key] =
+      typeof field.default === 'object' ? structuredClone(field.default) : field.default
+  }
+  Object.assign(propValues, entry.value.staticProps ?? {})
+  slotContent.value = entry.value.slotDefault ?? ''
+  logEntries.value = []
+}
+
+watch(activeId, resetState, { immediate: true })
+
+function updateField(key: string, value: unknown): void {
+  propValues[key] = value
+}
+
+function logEvent(name: string, payload?: unknown): void {
+  logEntries.value = [
+    { name, payload, time: new Date().toLocaleTimeString('es-ES') },
+    ...logEntries.value,
+  ].slice(0, 20)
+}
+
+const liveListeners = computed(() => entry.value.bindings?.(propValues, logEvent) ?? {})
+
+/**
+ * Motor con el que se ha dibujado de verdad la gráfica (evento `ready`): los
+ * tres motores se ven casi iguales a propósito, así que sin esto no se nota el cambio.
+ */
+const renderedWith = ref<string | null>(null)
+const ENGINE_LABELS: Record<string, string> = {
+  echarts: 'ECharts (un lienzo canvas)',
+  chartjs: 'Chart.js (un lienzo canvas por panel)',
+  apexcharts: 'ApexCharts (un SVG por panel)',
+}
+watch(activeId, () => (renderedWith.value = null))
+
+const previewProps = computed(() => {
+  const listeners = liveListeners.value as Record<
+    string,
+    ((...args: unknown[]) => void) | undefined
+  >
+  return {
+    ...(entry.value.toProps ? entry.value.toProps(propValues) : propValues),
+    ...listeners,
+    ...(category.value.key === 'charts'
+      ? {
+          onReady: (event: unknown) => {
+            renderedWith.value = (event as { library: string }).library
+            listeners.onReady?.(event)
+          },
+        }
+      : {}),
+  }
+})
+
+const code = computed(
+  () =>
+    entry.value.toSnippet?.(propValues) ??
+    entry.value.codeOverride ??
+    buildSnippet(
+      entry.value.name,
+      entry.value.propsSchema,
+      propValues,
+      entry.value.slotDefault !== undefined ? slotContent.value : undefined,
+    ),
+)
+</script>
+
+<template>
+  <div class="pg-app" :class="{ 'as-dark': resolvedMode === 'dark' }">
+    <nav class="pg-view-switch" aria-label="Modo del playground">
+      <button
+        type="button"
+        class="pg-view-switch__button"
+        :class="{ 'pg-view-switch__button--active': viewMode === 'gallery' }"
+        :aria-pressed="viewMode === 'gallery'"
+        @click="viewMode = 'gallery'"
+      >
+        Galería de componentes
+      </button>
+      <button
+        type="button"
+        class="pg-view-switch__button"
+        :class="{ 'pg-view-switch__button--active': viewMode === 'composer' }"
+        :aria-pressed="viewMode === 'composer'"
+        @click="viewMode = 'composer'"
+      >
+        Compositor sobre mapa
+      </button>
+      <button
+        type="button"
+        class="pg-view-switch__button"
+        :class="{ 'pg-view-switch__button--active': viewMode === 'tokens' }"
+        :aria-pressed="viewMode === 'tokens'"
+        @click="viewMode = 'tokens'"
+      >
+        Tokens de diseño
+      </button>
+      <!-- Tema e idioma globales: aplican a la galería, al compositor y a los tokens. -->
+      <div class="pg-app__settings">
+        <div class="pg-theme-toggle" role="group" aria-label="Idioma">
+          <button
+            v-for="lang in locales"
+            :key="lang"
+            type="button"
+            class="pg-theme-toggle__button"
+            :class="{ 'pg-theme-toggle__button--active': locale === lang }"
+            :aria-pressed="locale === lang"
+            @click="setLocale(lang)"
+          >
+            {{ lang.toUpperCase() }}
+          </button>
+        </div>
+        <div class="pg-theme-toggle" role="group" aria-label="Tema">
+          <button
+            v-for="m in modes"
+            :key="m"
+            type="button"
+            class="pg-theme-toggle__button"
+            :class="{ 'pg-theme-toggle__button--active': mode === m }"
+            :aria-pressed="mode === m"
+            @click="setMode(m)"
+          >
+            {{ MODE_LABELS[m] }}
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="pg-app__body">
+      <template v-if="viewMode === 'gallery'">
+        <Sidebar :active-id="activeId" @select="activeId = $event" />
+
+        <main class="pg-main">
+          <header class="pg-main__header">
+            <div>
+              <h1 class="pg-main__title">{{ entry.name }}</h1>
+              <p class="pg-main__category">{{ category.label }}</p>
+            </div>
+          </header>
+
+          <div class="pg-main__grid">
+            <section
+              class="pg-card pg-card--preview"
+              :class="{ 'pg-card--wide': category.preview === 'canvas' }"
+              aria-label="Vista previa en vivo"
+            >
+              <h2 class="pg-card__heading">
+                Vista previa
+                <span v-if="renderedWith" class="pg-engine-badge">
+                  Dibujado con {{ ENGINE_LABELS[renderedWith] ?? renderedWith }}
+                </span>
+              </h2>
+              <PreviewCanvas v-if="category.preview === 'canvas'" :key="activeId">
+                <component :is="entry.component" v-bind="previewProps">
+                  <template v-if="entry.slotDefault !== undefined" #default>{{
+                    slotContent
+                  }}</template>
+                </component>
+              </PreviewCanvas>
+              <div v-else class="pg-preview__stage">
+                <!--
+                  `:key="activeId"` fuerza a Vue a desmontar/remontar en vez de
+                  parchear en sitio: varias entradas (todas las de "as-map" y
+                  "layers") comparten el mismo componente `ASMap`, así que sin
+                  key, cambiar entre ellas reutiliza la MISMA instancia viva y
+                  le empuja un salto brusco de center/zoom/layers por props
+                  reactivas en vez de una recreación limpia — Leaflet no lo
+                  soporta bien y lanza errores internos (`setView` a mitad de
+                  una animación de zoom con capas cambiando a la vez).
+                -->
+                <component :is="entry.component" :key="activeId" v-bind="previewProps">
+                  <template v-if="entry.slotDefault !== undefined" #default>{{
+                    slotContent
+                  }}</template>
+                </component>
+              </div>
+              <h3 class="pg-card__subheading">Eventos emitidos</h3>
+              <EventLog :entries="logEntries" />
+              <h3 class="pg-card__subheading">Código</h3>
+              <CodePreview :code="code" />
+              <template v-for="example in entry.examples ?? []" :key="example.title">
+                <h3 class="pg-card__subheading">{{ example.title }}</h3>
+                <p v-if="example.description" class="pg-card__example-note">
+                  {{ example.description }}
+                </p>
+                <CodePreview :code="example.code" />
+              </template>
+            </section>
+
+            <section class="pg-card" aria-label="Editor de props">
+              <h2 class="pg-card__heading">Props</h2>
+              <PropsEditor
+                :schema="entry.propsSchema"
+                :values="propValues"
+                @update-field="updateField"
+              />
+              <div v-if="entry.slotDefault !== undefined" class="pg-slot-editor">
+                <label class="pg-slot-editor__label" for="slot-content">Contenido (slot)</label>
+                <input
+                  id="slot-content"
+                  v-model="slotContent"
+                  type="text"
+                  class="pg-slot-editor__input"
+                />
+              </div>
+            </section>
+
+            <section class="pg-card" aria-label="Documentación">
+              <h2 class="pg-card__heading">Documentación</h2>
+              <DocsPanel :entry="entry" />
+            </section>
+          </div>
+        </main>
+      </template>
+
+      <WidgetPlayground v-else-if="viewMode === 'composer'" class="pg-app__composer" />
+      <TokensPage v-else class="pg-app__tokens" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.pg-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.pg-view-switch {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--pg-border);
+}
+
+.pg-view-switch__button {
+  border: 1px solid var(--pg-border);
+  background: none;
+  color: var(--pg-text);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.pg-view-switch__button--active {
+  background-color: var(--pg-primary);
+  border-color: var(--pg-primary);
+  color: var(--pg-primary-contrast);
+}
+
+.pg-app__body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 0;
+}
+
+.pg-app__tokens {
+  grid-column: 1 / -1;
+}
+
+.pg-app__composer {
+  grid-column: 1 / -1;
+  padding: 20px 28px 40px;
+  min-height: 0;
+}
+
+.pg-main {
+  padding: 20px 28px 40px;
+  overflow-y: auto;
+}
+
+.pg-app__settings {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.pg-main__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pg-main__title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.pg-main__category {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--pg-text-muted);
+}
+
+.pg-theme-toggle {
+  display: inline-flex;
+  border: 1px solid var(--pg-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.pg-theme-toggle__button {
+  border: none;
+  background: none;
+  color: var(--pg-text);
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+
+.pg-theme-toggle__button--active {
+  background-color: var(--pg-primary);
+  color: var(--pg-primary-contrast);
+}
+
+.pg-main__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.pg-card {
+  background-color: var(--pg-surface);
+  border: 1px solid var(--pg-border);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.pg-card--preview {
+  grid-row: span 2;
+}
+
+.pg-card__heading {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+}
+
+.pg-card__subheading {
+  margin: 16px 0 8px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pg-text-muted);
+}
+
+.pg-preview__stage {
+  position: relative;
+  height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border-radius: 8px;
+  background-image:
+    linear-gradient(45deg, var(--pg-surface-muted) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--pg-surface-muted) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--pg-surface-muted) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--pg-surface-muted) 75%);
+  background-size: 20px 20px;
+  background-position:
+    0 0,
+    0 10px,
+    10px -10px,
+    -10px 0px;
+}
+
+.pg-slot-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.pg-slot-editor__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--pg-text-muted);
+}
+
+.pg-slot-editor__input {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--pg-border);
+  background-color: var(--pg-surface);
+  color: var(--pg-text);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .pg-app__body {
+    grid-template-columns: 1fr;
+  }
+  .pg-main__grid {
+    grid-template-columns: 1fr;
+  }
+  .pg-card--preview {
+    grid-row: auto;
+  }
+}
+
+/* El lienzo de componentes no-mapa ocupa todo el ancho para poder probar escritorio. */
+.pg-card--wide {
+  grid-column: 1 / -1;
+}
+.pg-engine-badge {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--pg-surface-muted);
+  border: 1px solid var(--pg-border);
+  color: var(--pg-text-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  vertical-align: middle;
+}
+.pg-card__example-note {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--pg-text-muted);
+}
+</style>
