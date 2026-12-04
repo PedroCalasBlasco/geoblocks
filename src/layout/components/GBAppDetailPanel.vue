@@ -113,7 +113,9 @@ function setWidth(width: number | undefined): void {
 }
 
 /** Ancho que se ve ahora (sin `width`, todo lo disponible). */
-const shownWidth = (): number => Math.min(currentWidth.value ?? Infinity, available())
+function shownWidth(): number {
+  return Math.min(currentWidth.value ?? Infinity, available())
+}
 
 function onPointerDown(event: PointerEvent): void {
   if (event.button !== 0) return
