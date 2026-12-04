@@ -7,3 +7,6 @@ dist-playground
 .vscode/*
 !.vscode/extensions.json
 coverage
+
+# Documentos locales (no se versionan)
+docs/plan-normas-codigo.pdf
