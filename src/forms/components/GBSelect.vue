@@ -23,7 +23,7 @@
             'gb-select__box--chips': props.multiple && selectedOptions.length > 0,
           },
         ]"
-        @click="onBoxClick"
+        @click="handleBoxClick"
       >
         <ul
           v-if="props.multiple && selectedOptions.length"
@@ -76,10 +76,10 @@
           :aria-describedby="[describedBy, selectionId].filter(Boolean).join(' ') || undefined"
           :aria-invalid="invalid || undefined"
           :aria-required="props.required || undefined"
-          @input="onInput"
-          @keydown="onKeydown"
-          @focus="focused = true"
-          @blur="focused = false"
+          @input="handleInput"
+          @keydown="handleKeydown"
+          @focus="isFocused = true"
+          @blur="isFocused = false"
         />
         <div
           v-else
@@ -97,7 +97,7 @@
           :aria-invalid="invalid || undefined"
           :aria-required="props.required || undefined"
           :aria-disabled="props.disabled || undefined"
-          @keydown="onKeydown"
+          @keydown="handleKeydown"
         >
           <template v-if="!selectedOptions.length">
             <span class="gb-control-box__placeholder">{{ placeholderText }}</span>
@@ -277,7 +277,7 @@ const id = useFieldId(() => props.id)
 const root = ref<HTMLElement | null>(null)
 const combobox = ref<HTMLElement | null>(null)
 const isOpen = ref(false)
-const focused = ref(false)
+const isFocused = ref(false)
 const query = ref('')
 const activeIndex = ref(-1)
 
@@ -347,7 +347,7 @@ const singleLabel = computed(() => (props.multiple ? undefined : selectedOptions
 
 /** Valor del campo de búsqueda: lo que se escribe; sin foco, la opción elegida (selección única). */
 const inputValue = computed(() =>
-  focused.value || isOpen.value ? query.value : (singleLabel.value ?? ''),
+  isFocused.value || isOpen.value ? query.value : (singleLabel.value ?? ''),
 )
 
 /** Con selección múltiple, id del texto oculto que enumera lo elegido (lo que dicen los chips). */
@@ -502,7 +502,7 @@ function jumpTo(char: string): void {
   }
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   if (props.disabled) return
   const active = visible.value[activeIndex.value]
   switch (event.key) {
@@ -569,7 +569,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-function onInput(event: Event): void {
+function handleInput(event: Event): void {
   query.value = (event.target as HTMLInputElement).value
   emit('search', query.value)
   if (!isOpen.value) open()
@@ -577,7 +577,7 @@ function onInput(event: Event): void {
 }
 
 /** Clic en el marco: enfoca el campo y abre o cierra la lista (salvo en los botones). */
-function onBoxClick(event: MouseEvent): void {
+function handleBoxClick(event: MouseEvent): void {
   if (props.disabled || (event.target as Element).closest('button')) return
   combobox.value?.focus()
   if (isOpen.value && !props.searchable) close()

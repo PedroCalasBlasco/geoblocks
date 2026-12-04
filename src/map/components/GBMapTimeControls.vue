@@ -101,9 +101,9 @@
         :value="props.currentTimeIndex"
         :aria-label="t('time.position')"
         :aria-valuetext="`${formattedDate} ${formattedHour}`"
-        @input="onSliderInput"
-        @pointerdown="onSliderStart"
-        @pointerup="onSliderEnd"
+        @input="handleSliderInput"
+        @pointerdown="handleSliderStart"
+        @pointerup="handleSliderEnd"
       />
     </div>
 
@@ -249,18 +249,18 @@ function stepBack(): void {
   }
 }
 
-function onSliderInput(event: Event): void {
+function handleSliderInput(event: Event): void {
   emit('update:currentTimeIndex', Number((event.target as HTMLInputElement).value))
 }
 
-function onSliderStart(): void {
+function handleSliderStart(): void {
   isUserSliding.value = true
   if (props.isPlaying) {
     emit('update:isPlaying', false)
   }
 }
 
-function onSliderEnd(): void {
+function handleSliderEnd(): void {
   isUserSliding.value = false
 }
 </script>

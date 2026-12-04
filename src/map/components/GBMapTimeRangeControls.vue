@@ -88,7 +88,7 @@
           :value="startIndex"
           :aria-label="t('timeRange.start')"
           :aria-valuetext="`${formattedStartDate} ${formattedStartHour}`"
-          @input="onStartInput"
+          @input="handleStartInput"
         />
         <input
           type="range"
@@ -99,7 +99,7 @@
           :value="endIndex"
           :aria-label="t('timeRange.end')"
           :aria-valuetext="`${formattedEndDate} ${formattedEndHour}`"
-          @input="onEndInput"
+          @input="handleEndInput"
         />
       </div>
 
@@ -295,11 +295,11 @@ function stepToForward(): void {
   if (!isToForwardDisabled.value) setRange([startIndex.value, endIndex.value + 1])
 }
 
-function onStartInput(event: Event): void {
+function handleStartInput(event: Event): void {
   const value = Number((event.target as HTMLInputElement).value)
   setRange([Math.min(value, endIndex.value), endIndex.value])
 }
-function onEndInput(event: Event): void {
+function handleEndInput(event: Event): void {
   const value = Number((event.target as HTMLInputElement).value)
   setRange([startIndex.value, Math.max(value, startIndex.value)])
 }

@@ -41,8 +41,8 @@
           :aria-describedby="describedBy"
           :aria-invalid="invalid || undefined"
           :aria-required="props.required || undefined"
-          @input="onInput"
-          @keydown="onKeydown"
+          @input="handleInput"
+          @keydown="handleKeydown"
         />
         <span v-if="status === 'loading'" class="gb-search-input__spinner" aria-hidden="true" />
         <button
@@ -343,7 +343,7 @@ async function search(value: string): Promise<void> {
   }
 }
 
-function onInput(event: Event): void {
+function handleInput(event: Event): void {
   text.value = (event.target as HTMLInputElement).value
   emit('update:modelValue', text.value)
   cancel()
@@ -379,7 +379,7 @@ function close(): void {
   activeIndex.value = -1
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   const count = ordered.value.length
   switch (event.key) {
     case 'ArrowDown':

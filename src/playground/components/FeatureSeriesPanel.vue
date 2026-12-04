@@ -17,7 +17,7 @@
         :current-time="props.currentTime"
         sync-group="feature"
         :height="200"
-        @time-select="onTimeSelect"
+        @time-select="handleTimeSelect"
       />
       <GBChart
         :chart-library="props.chartLibrary"
@@ -26,7 +26,7 @@
         :current-time="props.currentTime"
         sync-group="feature"
         :height="150"
-        @time-select="onTimeSelect"
+        @time-select="handleTimeSelect"
       />
     </template>
   </section>
@@ -108,7 +108,7 @@ const rainSeries = computed<ChartSeries[]>(() => [
   },
 ])
 
-function onTimeSelect(event: { time: Date }): void {
+function handleTimeSelect(event: { time: Date }): void {
   emit('time-select', event.time)
 }
 </script>

@@ -15,7 +15,7 @@
     :disabled="props.disabled"
     :aria-busy="props.loading || undefined"
     :aria-disabled="props.loading || undefined"
-    @click="onClick"
+    @click="handleClick"
   >
     <span class="gb-button__content">
       <template v-if="hasIcon && props.iconPosition === 'start'">
@@ -73,7 +73,7 @@ const theme = useResolvedTheme(() => props.theme, null)
 const hasIcon = computed(() => Boolean(props.icon || slots.icon))
 const iconOnly = computed(() => !slots.default && hasIcon.value)
 
-function onClick(event: MouseEvent): void {
+function handleClick(event: MouseEvent): void {
   if (props.disabled || props.loading) {
     event.preventDefault()
     return

@@ -14,11 +14,11 @@
       <GBIconButton
         :icon="DEMO_ICONS.filtro!.path"
         label="Mostrar filtros avanzados"
-        :pressed="showFilters"
+        :pressed="areFiltersShown"
         :size="props.size"
         :disabled="props.disabled"
         :theme="props.theme"
-        @update:pressed="showFilters = $event"
+        @update:pressed="areFiltersShown = $event"
       />
     </div>
 
@@ -194,7 +194,7 @@ const emit = defineEmits<{ submit: [filter: Record<string, unknown>]; reset: [] 
 
 const form = reactive(initial())
 const errors = reactive<{ basin?: string; threshold?: string }>({})
-const showFilters = ref(true)
+const areFiltersShown = ref(true)
 
 function initial(): FilterState {
   return {

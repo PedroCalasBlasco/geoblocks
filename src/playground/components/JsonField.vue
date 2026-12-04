@@ -9,7 +9,7 @@
       spellcheck="false"
       :aria-invalid="Boolean(error)"
       :aria-describedby="error ? `${props.id}-error` : undefined"
-      @input="onInput"
+      @input="handleInput"
     />
     <p v-if="error" :id="`${props.id}-error`" class="pg-json-field__error" role="alert">
       JSON no válido: {{ error }}. Se mantiene el último valor correcto.
@@ -52,7 +52,7 @@ function format(value: unknown): string {
   return JSON.stringify(value ?? null, null, 2)
 }
 
-function onInput(event: Event): void {
+function handleInput(event: Event): void {
   text.value = (event.target as HTMLTextAreaElement).value
   try {
     const parsed: unknown = JSON.parse(text.value)

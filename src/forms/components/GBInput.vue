@@ -46,8 +46,8 @@
         :aria-describedby="
           [describedBy, props.unit && `${id}-unit`].filter(Boolean).join(' ') || undefined
         "
-        @input="onInput"
-        @keydown="onKeydown"
+        @input="handleInput"
+        @keydown="handleKeydown"
         @focus="emit('focus', $event)"
         @blur="emit('blur', $event)"
       />
@@ -169,11 +169,11 @@ function emitText(value: string): void {
   emit('update:modelValue', isNumber.value ? parseDecimal(value) : value)
 }
 
-function onInput(event: Event): void {
+function handleInput(event: Event): void {
   emitText((event.target as HTMLInputElement).value)
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   if (!isNumber.value || props.readonly || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) {
     return
   }

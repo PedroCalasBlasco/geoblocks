@@ -16,7 +16,7 @@
       role="tree"
       :aria-label="props.label"
       :aria-multiselectable="props.selection === 'multiple' || undefined"
-      @keydown="onKeydown"
+      @keydown="handleKeydown"
     >
       <template v-for="row in rows" :key="row.key">
         <li
@@ -30,7 +30,7 @@
           :aria-setsize="row.size"
           :tabindex="row.key === activeKey ? 0 : -1"
           :style="{ '--gb-tree-level': row.level }"
-          @click="onRowClick(row)"
+          @click="handleRowClick(row)"
         >
           <span class="gb-tree-list__row">{{ row.node.emptyText }}</span>
         </li>
@@ -56,7 +56,7 @@
           :title="row.node.disabled ? row.node.disabledReason : undefined"
           :tabindex="row.key === activeKey ? 0 : -1"
           :style="{ '--gb-tree-level': row.level }"
-          @click="onRowClick(row)"
+          @click="handleRowClick(row)"
           @focus="focusKey = row.key"
         >
           <div class="gb-tree-list__row">
@@ -336,7 +336,7 @@ function setOpacity(node: TreeNode, percent: number): void {
   emit('update:opacities', next)
 }
 
-function onRowClick(row: TreeRow): void {
+function handleRowClick(row: TreeRow): void {
   focusKey.value = row.key
   if (row.kind === 'empty') return
   if (isGroup(row.node)) setExpanded(row.node, !isExpanded(row.node))
@@ -349,7 +349,7 @@ function focusRow(key: string | undefined): void {
   void nextTick(() => document.getElementById(rowId(key))?.focus())
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   // Solo las teclas pulsadas sobre una fila: el slider y los botones tienen las suyas.
   const target = event.target as HTMLElement
   if (target.getAttribute('role') !== 'treeitem') return

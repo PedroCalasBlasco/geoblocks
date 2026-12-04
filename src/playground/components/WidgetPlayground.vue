@@ -109,13 +109,13 @@
           :basemaps="basemapExamples"
           :basemap="activeBasemap"
           @select="selectWidget"
-          @log-event="onLogEvent"
-          @layer-loaded="onLayerLoaded"
-          @layer-error="onLayerError"
-          @layer-unloaded="onLayerUnloaded"
-          @capability-detected="onCapabilityDetected"
-          @update:basemap="onBasemapChanged"
-          @feature-selected="onFeatureSelected"
+          @log-event="handleLogEvent"
+          @layer-loaded="handleLayerLoaded"
+          @layer-error="handleLayerError"
+          @layer-unloaded="handleLayerUnloaded"
+          @capability-detected="handleCapabilityDetected"
+          @update:basemap="handleBasemapChanged"
+          @feature-selected="handleFeatureSelected"
         />
       </div>
       <FeatureSeriesPanel
@@ -123,7 +123,7 @@
         :timeline="timeline"
         :current-time="currentTime"
         :chart-library="chartLibrary"
-        @time-select="onChartTimeSelect"
+        @time-select="handleChartTimeSelect"
       />
     </main>
 
@@ -224,20 +224,23 @@ const activeLayers = computed<LayerConfig[]>(() =>
     .map((example) => example.config),
 )
 
-function onFeatureSelected(event: FeatureSelectedEvent): void {
+function handleFeatureSelected(event: FeatureSelectedEvent): void {
   selectedFeature.value = event
-  onLogEvent('GBMap', 'feature-selected', { layerId: event.layerId, properties: event.properties })
+  handleLogEvent('GBMap', 'feature-selected', {
+    layerId: event.layerId,
+    properties: event.properties,
+  })
 }
 /** Clic en la gráfica → mover los controles de tiempo al instante más cercano. */
-function onChartTimeSelect(time: Date): void {
-  onLogEvent('GBChart', 'time-select', time)
+function handleChartTimeSelect(time: Date): void {
+  handleLogEvent('GBChart', 'time-select', time)
   if (timeControls.value)
     timeControls.value.props.currentTimeIndex = nearestTimeIndex(timeline, time)
 }
 
-function onBasemapChanged(id: string): void {
+function handleBasemapChanged(id: string): void {
   activeBasemap.value = id
-  onLogEvent('GBMap', 'update:basemap', id)
+  handleLogEvent('GBMap', 'update:basemap', id)
 }
 
 function toggleLayerExample(id: string): void {
@@ -252,25 +255,28 @@ function toggleLayerExample(id: string): void {
   activeLayerIds.value = next
 }
 
-function onLayerLoaded(event: LayerLoadedEvent): void {
+function handleLayerLoaded(event: LayerLoadedEvent): void {
   layerStatus.value[event.layerId] = event.error
     ? { state: 'error', error: event.error.message }
     : { state: 'loaded', capabilities: event.capabilities }
-  onLogEvent('GBMap', 'layer-loaded', event)
+  handleLogEvent('GBMap', 'layer-loaded', event)
 }
 
-function onLayerError(event: { layerId: string; error: Error }): void {
+function handleLayerError(event: { layerId: string; error: Error }): void {
   layerStatus.value[event.layerId] = { state: 'error', error: event.error.message }
-  onLogEvent('GBMap', 'layer-error', event)
+  handleLogEvent('GBMap', 'layer-error', event)
 }
 
-function onLayerUnloaded(event: { layerId: string }): void {
+function handleLayerUnloaded(event: { layerId: string }): void {
   delete layerStatus.value[event.layerId]
-  onLogEvent('GBMap', 'layer-unloaded', event)
+  handleLogEvent('GBMap', 'layer-unloaded', event)
 }
 
-function onCapabilityDetected(event: { layerId: string; capability: LayerCapabilityName }): void {
-  onLogEvent('GBMap', 'capability-detected', event)
+function handleCapabilityDetected(event: {
+  layerId: string
+  capability: LayerCapabilityName
+}): void {
+  handleLogEvent('GBMap', 'capability-detected', event)
 }
 
 function addWidget(): void {
@@ -306,7 +312,7 @@ function updateProp(instanceId: string, key: string, value: unknown): void {
   if (placement) placement.props[key] = value
 }
 
-function onLogEvent(widgetLabel: string, name: string, payload: unknown): void {
+function handleLogEvent(widgetLabel: string, name: string, payload: unknown): void {
   eventLog.value = [
     {
       id: nextLogId++,

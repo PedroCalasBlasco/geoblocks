@@ -9,8 +9,8 @@
     :toolbar="{ items }"
     zoom
     file-name="embalse"
-    @toolbar-action="onAction"
-    @toolbar-change="onChange"
+    @toolbar-action="handleAction"
+    @toolbar-change="handleChange"
     @update:visible-forecasts="emit('update:visibleForecasts', $event)"
     @update:bands="emit('update:bands', $event)"
     @threshold-focus="emit('threshold-focus', $event)"
@@ -113,12 +113,12 @@ const precipitation = computed(() => ({
   forecasts: (examplePrecipitation.forecasts ?? []).filter((f) => f.id === rainSource.value),
 }))
 
-function onAction(event: ChartToolbarActionEvent): void {
+function handleAction(event: ChartToolbarActionEvent): void {
   if (event.id === 'simulacion') simulation.value = (simulation.value + 1) % SIMULATIONS.length
   emit('toolbar-action', event)
 }
 
-function onChange(event: ChartToolbarChangeEvent): void {
+function handleChange(event: ChartToolbarChangeEvent): void {
   if (event.id === 'lluvia') rainSource.value = event.value as string
   emit('toolbar-change', event)
 }

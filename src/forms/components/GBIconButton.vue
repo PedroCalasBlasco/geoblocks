@@ -12,7 +12,7 @@
     :aria-label="props.label"
     :title="props.label"
     :aria-pressed="props.pressed"
-    @click="onClick"
+    @click="handleClick"
   >
     <template v-if="$slots.icon" #icon><slot name="icon" /></template>
   </GBButton>
@@ -48,7 +48,7 @@ const props = withDefaults(defineProps<IconButtonProps>(), {
 
 const emit = defineEmits<IconButtonEmits>()
 
-function onClick(event: MouseEvent): void {
+function handleClick(event: MouseEvent): void {
   emit('click', event)
   if (props.pressed !== undefined) emit('update:pressed', !props.pressed)
 }

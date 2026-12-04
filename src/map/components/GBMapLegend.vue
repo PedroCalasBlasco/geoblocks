@@ -10,15 +10,15 @@
         v-if="props.collapsible"
         type="button"
         class="gb-legend__toggle"
-        :aria-label="collapsed ? t('legend.expand') : t('legend.collapse')"
-        :aria-expanded="!collapsed"
-        @click="collapsed = !collapsed"
+        :aria-label="isCollapsed ? t('legend.expand') : t('legend.collapse')"
+        :aria-expanded="!isCollapsed"
+        @click="isCollapsed = !isCollapsed"
       >
-        {{ collapsed ? '▸' : '▾' }}
+        {{ isCollapsed ? '▸' : '▾' }}
       </button>
     </div>
 
-    <div v-if="!collapsed" class="gb-legend__body">
+    <div v-if="!isCollapsed" class="gb-legend__body">
       <p v-if="sections.length === 0" class="gb-legend__empty">{{ t('legend.empty') }}</p>
 
       <section v-for="section in sections" :key="section.layerId" class="gb-legend__section">
@@ -106,7 +106,7 @@ const resolvedTheme = useResolvedTheme(() => props.theme)
 const { t } = useLocale()
 
 const sections = ref<LegendSection[]>([])
-const collapsed = ref(false)
+const isCollapsed = ref(false)
 
 const offsetStyle = computed(() => {
   const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset

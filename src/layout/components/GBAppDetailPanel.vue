@@ -5,7 +5,7 @@
     :class="{
       'gb-app-detail-panel--open': props.open,
       'gb-app-detail-panel--sized': currentWidth !== undefined,
-      'gb-app-detail-panel--resizing': resizing,
+      'gb-app-detail-panel--resizing': isResizing,
     }"
     :style="style"
     :aria-label="props.label ?? t('layout.detail')"
@@ -21,12 +21,12 @@
       :title="t('layout.resizeDetail')"
       :aria-valuenow="currentWidth"
       :aria-valuemin="props.minWidth"
-      @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
+      @pointerdown="handlePointerDown"
+      @pointermove="handlePointerMove"
+      @pointerup="handlePointerUp"
+      @pointercancel="handlePointerUp"
       @dblclick="setWidth(undefined)"
-      @keydown="onKeydown"
+      @keydown="handleKeydown"
     />
     <div class="gb-app-detail-panel__body">
       <button
@@ -91,7 +91,7 @@ const { t } = useLocale()
 const panel = ref<HTMLElement | null>(null)
 // El ancho vive aquí también: el asa funciona aunque el proyecto no enlace `v-model:width`.
 const currentWidth = ref(props.width)
-const resizing = ref(false)
+const isResizing = ref(false)
 
 const style = computed(() => ({
   '--gb-app-detail-offset': `${props.offset}px`,
@@ -124,22 +124,22 @@ function shownWidth(): number {
   return Math.min(currentWidth.value ?? Infinity, available())
 }
 
-function onPointerDown(event: PointerEvent): void {
+function handlePointerDown(event: PointerEvent): void {
   if (event.button !== 0) return
   event.preventDefault()
   ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
-  resizing.value = true
+  isResizing.value = true
 }
-function onPointerMove(event: PointerEvent): void {
-  if (!resizing.value) return
+function handlePointerMove(event: PointerEvent): void {
+  if (!isResizing.value) return
   const right = panel.value?.parentElement?.getBoundingClientRect().right ?? 0
   setWidth(right - event.clientX)
 }
-function onPointerUp(): void {
-  resizing.value = false
+function handlePointerUp(): void {
+  isResizing.value = false
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   const step = event.shiftKey ? KEY_STEP * 4 : KEY_STEP
   // El asa está a la izquierda: hacia la izquierda, más ancho.
   if (event.key === 'ArrowLeft') setWidth(shownWidth() + step)

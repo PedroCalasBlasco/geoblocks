@@ -71,7 +71,7 @@
       :tabindex="message ? undefined : 0"
       :aria-label="message ? undefined : t('chart.plotArea')"
       :aria-describedby="message ? undefined : `${id}-keys`"
-      @keydown="onKeydown"
+      @keydown="handleKeydown"
       @blur="clearCursor"
     >
       <div ref="canvas" class="gb-chart__canvas" :class="{ 'gb-chart__canvas--hidden': message }" />
@@ -228,7 +228,7 @@ const {
 } = useChart(props, root, canvas, emit)
 
 // ── Pantalla completa ──
-const fullscreenSupported = ref(false)
+const isFullscreenSupported = ref(false)
 const isFullscreen = ref(false)
 
 // Teclado: las flechas recorren los valores de X, como si se moviera el ratón.
@@ -265,7 +265,7 @@ const toolbarActions = computed(() => {
     svg: config.svg ?? true,
     csv: config.csv ?? true,
     resetZoom: (config.resetZoom ?? true) && hasZoom,
-    fullscreen: (config.fullscreen ?? true) && fullscreenSupported.value,
+    fullscreen: (config.fullscreen ?? true) && isFullscreenSupported.value,
     downloadMenu: config.downloadMenu ?? true,
     items: config.items ?? [],
   }
@@ -346,14 +346,14 @@ const table = computed(() => {
 })
 
 onMounted(() => {
-  fullscreenSupported.value = Boolean(document.fullscreenEnabled)
-  document.addEventListener('fullscreenchange', onFullscreenChange)
+  isFullscreenSupported.value = Boolean(document.fullscreenEnabled)
+  document.addEventListener('fullscreenchange', handleFullscreenChange)
 })
-onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscreenChange))
+onBeforeUnmount(() => document.removeEventListener('fullscreenchange', handleFullscreenChange))
 
 defineExpose(exposed)
 
-function onFullscreenChange(): void {
+function handleFullscreenChange(): void {
   isFullscreen.value = Boolean(root.value) && document.fullscreenElement === root.value
 }
 
@@ -379,7 +379,7 @@ async function download(format: ChartImageFormat | 'csv'): Promise<void> {
   if (format === 'csv') setTimeout(() => URL.revokeObjectURL(url))
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   const xs = dataModel.value?.rows.map((row) => row.x) ?? []
   if (!xs.length || !spec.value) return
   const last = xs.length - 1

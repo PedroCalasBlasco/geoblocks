@@ -35,7 +35,7 @@
             :dense="props.dense"
             :theme="props.theme"
             @expand="loadEvents"
-            @node-action="onAction"
+            @node-action="handleAction"
           />
         </GBCollapsible>
       </div>
@@ -78,7 +78,7 @@ const scenario = ref<string[]>([])
 
 /** Eventos: se piden al desplegar el grupo (aquí, un retardo simulado). */
 const events = ref<TreeNode[]>([])
-const loadingEvents = ref(false)
+const isLoadingEvents = ref(false)
 
 const layers = computed(() => panelLayers([...zones.value, ...stations.value], opacities.value))
 const eventsTree = computed<TreeNode[]>(() => [
@@ -86,14 +86,14 @@ const eventsTree = computed<TreeNode[]>(() => [
     id: 'eventos',
     label: 'Eventos pasados',
     children: events.value,
-    emptyText: loadingEvents.value ? 'Cargando eventos…' : 'No hay eventos guardados',
+    emptyText: isLoadingEvents.value ? 'Cargando eventos…' : 'No hay eventos guardados',
   },
 ])
 
 function loadEvents(node: TreeNode): void {
   emit('log', 'expand', node.id)
-  if (node.id !== 'eventos' || events.value.length || loadingEvents.value) return
-  loadingEvents.value = true
+  if (node.id !== 'eventos' || events.value.length || isLoadingEvents.value) return
+  isLoadingEvents.value = true
   setTimeout(() => {
     events.value = [
       { id: 'ev-2023', label: 'Avenida de diciembre de 2023', description: 'Tajo en Toledo' },
@@ -104,11 +104,11 @@ function loadEvents(node: TreeNode): void {
         { id: 'borrar', label: `Borrar ${event.label}`, icon: 'mdi:delete-outline', danger: true },
       ],
     }))
-    loadingEvents.value = false
+    isLoadingEvents.value = false
   }, 900)
 }
 
-function onAction({ node, action }: { node: TreeNode; action: string }): void {
+function handleAction({ node, action }: { node: TreeNode; action: string }): void {
   emit('log', 'node-action', { node: node.id, action })
   if (action === 'borrar') events.value = events.value.filter((event) => event.id !== node.id)
 }

@@ -8,7 +8,7 @@
     @ready="emit('ready', $event)"
     @time-select="emit('time-select', $event)"
     @update:current-time="emit('update:currentTime', $event)"
-    @toolbar-action="onToolbarAction"
+    @toolbar-action="handleToolbarAction"
     @toolbar-change="emit('toolbar-change', $event)"
   >
     <template v-if="$slots['toolbar-start']" #toolbar-start><slot name="toolbar-start" /></template>
@@ -156,7 +156,7 @@ watch(
 
 defineExpose(exposed)
 
-function onToolbarAction(event: ChartToolbarActionEvent): void {
+function handleToolbarAction(event: ChartToolbarActionEvent): void {
   if (event.id === CUMULATIVE) {
     showCumulative.value = !showCumulative.value
     emit('update:showCumulative', showCumulative.value)

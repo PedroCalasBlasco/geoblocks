@@ -6,7 +6,7 @@
     :style="{
       height: props.height,
     }"
-    @keydown="onKeydown"
+    @keydown="handleKeydown"
   >
     <GBAppTopBar :position="mobile ? 'bottom' : 'top'">
       <template v-if="mobile" #start>
@@ -15,9 +15,9 @@
           class="gb-app-shell__bar-button"
           :aria-label="t('layout.menu')"
           :title="t('layout.menu')"
-          :aria-expanded="menuOpen"
+          :aria-expanded="isMenuOpen"
           :aria-controls="`${id}-menu`"
-          @click="menuOpen = !menuOpen"
+          @click="isMenuOpen = !isMenuOpen"
         >
           <GBIcon :path="ICONS.menu" />
         </button>
@@ -31,8 +31,8 @@
           class="gb-app-shell__bar-button"
           :aria-label="t('layout.search')"
           :title="t('layout.search')"
-          :aria-expanded="searchOpen"
-          @click="searchOpen = !searchOpen"
+          :aria-expanded="isSearchOpen"
+          @click="isSearchOpen = !isSearchOpen"
         >
           <GBIcon :path="ICONS.magnify" />
         </button>
@@ -69,7 +69,7 @@
       <template v-if="mobile">
         <GBAppMobileMenu
           :id="`${id}-menu`"
-          v-model:open="menuOpen"
+          v-model:open="isMenuOpen"
           :sections="props.sections"
           :active-section="props.activeSection"
           @select="chooseFromMenu"
@@ -77,14 +77,14 @@
         <GBAppBottomSheet :id="`${id}-panel`" :open="panelOpen" :label="currentSection?.label">
           <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
         </GBAppBottomSheet>
-        <div v-if="searchOpen" class="gb-app-shell__mobile-search">
+        <div v-if="isSearchOpen" class="gb-app-shell__mobile-search">
           <div class="gb-app-shell__mobile-search-field"><slot name="search" /></div>
           <button
             type="button"
             class="gb-app-shell__bar-button"
             :aria-label="t('layout.closeSearch')"
             :title="t('layout.closeSearch')"
-            @click="searchOpen = false"
+            @click="isSearchOpen = false"
           >
             <GBIcon :path="ICONS.close" />
           </button>
@@ -226,8 +226,8 @@ const shownSection = ref<string | null>(props.activeSection)
 const panelOpen = ref(props.activeSection !== null)
 
 // ── Móvil: menú y buscador ──
-const menuOpen = ref(false)
-const searchOpen = ref(false)
+const isMenuOpen = ref(false)
+const isSearchOpen = ref(false)
 
 const mobile = computed(() => width.value < props.breakpoint)
 
@@ -270,8 +270,8 @@ watch(
   },
 )
 watch(mobile, () => {
-  menuOpen.value = false
-  searchOpen.value = false
+  isMenuOpen.value = false
+  isSearchOpen.value = false
 })
 
 onMounted(() => {
@@ -301,15 +301,15 @@ function closeDetail(): void {
 }
 
 function chooseFromMenu(sectionId: string): void {
-  menuOpen.value = false
+  isMenuOpen.value = false
   toggleSection(sectionId)
 }
 
 /** Escape cierra lo que esté encima: menú o buscador, luego el detalle y por último el panel. */
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape') return
-  if (menuOpen.value) menuOpen.value = false
-  else if (searchOpen.value) searchOpen.value = false
+  if (isMenuOpen.value) isMenuOpen.value = false
+  else if (isSearchOpen.value) isSearchOpen.value = false
   else if (props.detailOpen) closeDetail()
   else if (props.activeSection !== null) closeSection()
   else return

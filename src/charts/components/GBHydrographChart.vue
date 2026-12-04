@@ -8,8 +8,8 @@
     @ready="emit('ready', $event)"
     @time-select="emit('time-select', $event)"
     @update:current-time="emit('update:currentTime', $event)"
-    @toolbar-action="onToolbarAction"
-    @toolbar-change="onToolbarChange"
+    @toolbar-action="handleToolbarAction"
+    @toolbar-change="handleToolbarChange"
   >
     <template v-if="$slots['toolbar-start']" #toolbar-start><slot name="toolbar-start" /></template>
     <template v-if="$slots['toolbar-end']" #toolbar-end><slot name="toolbar-end" /></template>
@@ -290,7 +290,7 @@ function filterForecasts(
   }
 }
 
-function onToolbarAction(event: ChartToolbarActionEvent): void {
+function handleToolbarAction(event: ChartToolbarActionEvent): void {
   if (event.id === FOCUS) {
     const next = focusIndex.value + 1
     focusIndex.value = next < sortedThresholds.value.length ? next : -1
@@ -304,7 +304,7 @@ function onToolbarAction(event: ChartToolbarActionEvent): void {
   }
 }
 
-function onToolbarChange(event: ChartToolbarChangeEvent): void {
+function handleToolbarChange(event: ChartToolbarChangeEvent): void {
   if (event.id === FORECASTS) {
     visible.value = event.value as string[]
     emit('update:visibleForecasts', visible.value)

@@ -5,7 +5,7 @@
     icon-only
     align="end"
     :items="entries"
-    @select="onSelect"
+    @select="handleSelect"
   >
     <template #trigger>
       <span class="gb-app-user-menu__avatar" aria-hidden="true">
@@ -138,7 +138,7 @@ const entries = computed<MenuEntry[]>(() => {
   return result
 })
 
-function onSelect(item: MenuItem): void {
+function handleSelect(item: MenuItem): void {
   if (item.id === THEME_ID) {
     const next = currentTheme.value === 'dark' ? 'light' : 'dark'
     if (props.theme === undefined) themeContext.setMode(next)

@@ -27,7 +27,7 @@
       class="gb-calendar__grid"
       role="grid"
       :aria-labelledby="titleId"
-      @keydown="onKeydown"
+      @keydown="handleKeydown"
       @mouseleave="hovered = null"
     >
       <thead>
@@ -182,7 +182,7 @@ function moveTo(day: Date): void {
   void nextTick(focusActive)
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   const day = props.focused
   const options = { weekStartsOn: weekStartsOn.value }
   const moves: Record<string, () => Date> = {

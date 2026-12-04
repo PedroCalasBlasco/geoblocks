@@ -23,7 +23,7 @@
         :aria-required="props.required || undefined"
         :aria-invalid="isInvalid(props.error) || undefined"
         :aria-describedby="describedByOf(id, props.hint, props.error)"
-        @change="onChange"
+        @change="handleChange"
       />
       <span class="gb-checkbox__box" aria-hidden="true">
         <GBIcon
@@ -97,7 +97,7 @@ watchEffect(
   { flush: 'post' },
 )
 
-function onChange(): void {
+function handleChange(): void {
   const list = props.modelValue
   if (Array.isArray(list) && props.value !== undefined) {
     const value = props.value

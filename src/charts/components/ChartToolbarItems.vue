@@ -35,7 +35,7 @@
       :disabled="item.disabled"
       :disabled-reason="item.disabledReason"
       :items="selectEntries(item)"
-      @select="onSelect(item, $event)"
+      @select="handleSelect(item, $event)"
     />
 
     <GBMenu
@@ -138,7 +138,7 @@ function selectBadge(item: ChartToolbarSelect): string | number | undefined {
   return item.options.find((option) => option.value === item.value)?.label
 }
 
-function onSelect(item: ChartToolbarSelect, entry: MenuItem): void {
+function handleSelect(item: ChartToolbarSelect, entry: MenuItem): void {
   const values = selected(item)
   if (!item.multiple) {
     emit('change', { id: item.id, value: entry.id })

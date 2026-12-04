@@ -19,7 +19,7 @@
       :aria-label="props.iconOnly ? props.label : undefined"
       :title="props.iconOnly && !props.disabled ? props.label : undefined"
       @click="toggle"
-      @keydown="onTriggerKeydown"
+      @keydown="handleTriggerKeydown"
     >
       <template v-if="$slots.trigger" #default><slot name="trigger" /></template>
       <template v-else-if="!props.iconOnly || props.badge !== undefined" #default>
@@ -38,7 +38,7 @@
       :class="[`gb-menu__list--${placement}`, `gb-menu__list--${props.align}`]"
       role="menu"
       :aria-label="props.label"
-      @keydown="onMenuKeydown"
+      @keydown="handleMenuKeydown"
     >
       <li v-if="$slots.header" class="gb-menu__header" role="presentation">
         <slot name="header" />
@@ -225,14 +225,14 @@ function activate(entry: MenuItem): void {
   if (entry.type !== 'checkbox') close()
 }
 
-function onTriggerKeydown(event: KeyboardEvent): void {
+function handleTriggerKeydown(event: KeyboardEvent): void {
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     open(event.key === 'ArrowDown' ? 'first' : 'last')
   }
 }
 
-function onMenuKeydown(event: KeyboardEvent): void {
+function handleMenuKeydown(event: KeyboardEvent): void {
   const count = selectable.value.length
   const current = activeIndex.value
   switch (event.key) {
