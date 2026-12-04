@@ -200,7 +200,9 @@ export function renderLegend(
     color: spec.theme.text,
   } satisfies Partial<CSSStyleDeclaration>)
 
-  const escape = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+  function escape(text: string): string {
+    return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+  }
   const valueSpans = new Map<string, HTMLElement>()
 
   function appendItem(container: HTMLElement, series: ResolvedChartSpec['series'][number]): void {

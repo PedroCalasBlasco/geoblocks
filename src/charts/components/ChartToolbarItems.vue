@@ -99,12 +99,14 @@ const emit = defineEmits<{
 const { t, formatNumber, formatUnit } = useLocale()
 const SELECT_ALL = '__gb-select-all'
 
-const selected = (item: ChartToolbarSelect): string[] =>
-  Array.isArray(item.value) ? item.value : [item.value]
+function selected(item: ChartToolbarSelect): string[] {
+  return Array.isArray(item.value) ? item.value : [item.value]
+}
 
 /** Opciones elegibles (no deshabilitadas) de un selector. */
-const enabledValues = (item: ChartToolbarSelect): string[] =>
-  item.options.filter((option) => !option.disabled).map((option) => option.value)
+function enabledValues(item: ChartToolbarSelect): string[] {
+  return item.options.filter((option) => !option.disabled).map((option) => option.value)
+}
 
 function selectEntries(item: ChartToolbarSelect): MenuEntry[] {
   const values = selected(item)
@@ -168,7 +170,9 @@ function menuEntries(item: ChartToolbarMenu): MenuEntry[] {
   )
 }
 
-const isMenuActive = (item: ChartToolbarMenu): boolean => item.items.some((entry) => entry.pressed)
+function isMenuActive(item: ChartToolbarMenu): boolean {
+  return item.items.some((entry) => entry.pressed)
+}
 
 function formatValue(value: number | null, unit?: string): string {
   return unit ? formatUnit(value, unit) : formatNumber(value)

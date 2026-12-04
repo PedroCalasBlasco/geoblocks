@@ -29,8 +29,9 @@ export interface PrecipitationIntervalOptions {
 const HOUR = 3_600_000
 
 /** Valor válido o `null` (los no numéricos y `NaN` cuentan como hueco). */
-const valid = (value: number | null): number | null =>
-  value === null || !Number.isFinite(value) ? null : value
+function valid(value: number | null): number | null {
+  return value === null || !Number.isFinite(value) ? null : value
+}
 
 /** Puntos ordenados por fecha (las APIs no siempre los devuelven en orden). */
 export function sortByTime(points: readonly HydroPoint[]): HydroPoint[] {

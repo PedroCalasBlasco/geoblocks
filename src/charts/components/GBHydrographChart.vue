@@ -177,8 +177,9 @@ function filterForecasts(
 ): HydroVariable | undefined {
   if (!variable?.forecasts) return variable
   const ids = sources.value.map((s) => s.id)
-  const colorOf = (f: HydroForecast): string =>
-    f.style?.color ?? `var(--gb-data-cat-${(ids.indexOf(f.id) % 7) + 2})`
+  function colorOf(f: HydroForecast): string {
+    return f.style?.color ?? `var(--gb-data-cat-${(ids.indexOf(f.id) % 7) + 2})`
+  }
   return {
     ...variable,
     forecasts: variable.forecasts

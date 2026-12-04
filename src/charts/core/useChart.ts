@@ -75,7 +75,7 @@ export function useChart(
   // motor puede reaccionar emitiendo a su vez hover/zoom, y eso no debe
   // reenviarse al grupo (rebotaría sin fin).
   let remote = false
-  const applyRemote = (action: () => void): void => {
+  function applyRemote(action: () => void): void {
     remote = true
     try {
       action()
@@ -84,7 +84,9 @@ export function useChart(
       requestAnimationFrame(() => (remote = false))
     }
   }
-  const normalize = (x: ChartX): number | string => (x instanceof Date ? x.getTime() : x)
+  function normalize(x: ChartX): number | string {
+    return x instanceof Date ? x.getTime() : x
+  }
   let sync: ReturnType<typeof joinSyncGroup> | null = null
   function joinGroup(group: string | undefined): void {
     sync?.leave()

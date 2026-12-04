@@ -221,7 +221,7 @@ const id = `gb-chart-${++instanceCount}`
 // ── Pantalla completa ──
 const fullscreenSupported = ref(false)
 const isFullscreen = ref(false)
-const onFullscreenChange = (): void => {
+function onFullscreenChange(): void {
   isFullscreen.value = Boolean(root.value) && document.fullscreenElement === root.value
 }
 onMounted(() => {

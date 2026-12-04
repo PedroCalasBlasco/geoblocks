@@ -34,7 +34,7 @@ export function chartDataTable(spec: ResolvedChartSpec, t: Translate): ChartData
   const lookups: Map<number | string, number | null>[] = []
   const xs: (number | string)[] = []
   const seen = new Set<number | string>()
-  const addX = (x: number | string): void => {
+  function addX(x: number | string): void {
     if (seen.has(x)) return
     seen.add(x)
     xs.push(x)
@@ -112,24 +112,26 @@ export function chartToCsv(
     throw new Error('[GBChart] El separador de columnas no puede ser el separador decimal.')
   }
 
-  const number = (value: number | null): string =>
-    value === null || !Number.isFinite(value)
+  function number(value: number | null): string {
+    return value === null || !Number.isFinite(value)
       ? ''
       : formatNumber(value, {
           locale: 'en-US',
           useGrouping: false,
           maximumFractionDigits: 6,
         }).replace('.', decimal)
+  }
 
   const withSeconds =
     spec.xAxis.type === 'time' && table.rows.some(({ x }) => Number(x) % 60_000 !== 0)
   const pattern = withSeconds ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd HH:mm'
-  const xCell = (x: number | string): string =>
-    spec.xAxis.type === 'time'
+  function xCell(x: number | string): string {
+    return spec.xAxis.type === 'time'
       ? formatDate(Number(x), { pattern })
       : spec.xAxis.type === 'value'
         ? number(Number(x))
         : textCell(String(x), separator)
+  }
 
   const header = [
     textCell(table.xLabel, separator),
