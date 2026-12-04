@@ -8,7 +8,7 @@ import type { IconResolver, ResolvedIcon } from '@/core/types/icon'
  * editor JSON de `sections`, por ejemplo) en vez de pegar un trazado.
  *
  * Los dos juegos completos (MDI y Tabler) pesan varios MB: se cargan aparte,
- * después de la app. El resolvedor lee refs reactivas, así que ASIcon vuelve
+ * después de la app. El resolvedor lee refs reactivas, así que GBIcon vuelve
  * a pintar el icono cuando llegan; mientras, un hueco del mismo tamaño.
  */
 

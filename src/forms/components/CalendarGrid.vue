@@ -10,7 +10,7 @@ import {
   startOfDay,
   startOfWeek,
 } from 'date-fns'
-import ASIcon from '@/core/components/ASIcon.vue'
+import GBIcon from '@/core/components/GBIcon.vue'
 import { ICONS } from '@/core/icons/icons'
 import { useFieldId } from '@/core/composables/useFieldId'
 import { useLocale } from '@/core/composables/useLocale'
@@ -23,7 +23,7 @@ import { calendarWeeks, isDayDisabled } from '@/forms/utils/dates'
  * RePág/AvPág (mes; con Mayús, año), Intro/Espacio (elegir).
  *
  * Controlado: el mes visible es el del día enfocado (`focused`), y tanto
- * moverse como elegir se emiten al padre (`ASDatePicker`, `ASDateRangePicker`).
+ * moverse como elegir se emiten al padre (`GBDatePicker`, `GBDateRangePicker`).
  */
 const props = defineProps<{
   /** Día enfocado: decide el mes que se ve. */
@@ -43,7 +43,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, formatDate, dateFnsLocale } = useLocale()
-const titleId = useFieldId(() => undefined, 'as-calendar')
+const titleId = useFieldId(() => undefined, 'gb-calendar')
 const grid = ref<HTMLTableElement | null>(null)
 /** Día bajo el ratón: previsualiza el periodo mientras falta el fin. */
 const hovered = ref<Date | null>(null)
@@ -140,32 +140,32 @@ defineExpose({ focusActive })
 </script>
 
 <template>
-  <div class="as-calendar">
-    <div class="as-calendar__header">
+  <div class="gb-calendar">
+    <div class="gb-calendar__header">
       <button
         type="button"
-        class="as-calendar__nav"
+        class="gb-calendar__nav"
         :aria-label="t('dates.previousMonth')"
         :title="t('dates.previousMonth')"
         @click="emit('update:focused', addMonths(props.focused, -1))"
       >
-        <ASIcon :path="ICONS.chevronLeft" :size="20" />
+        <GBIcon :path="ICONS.chevronLeft" :size="20" />
       </button>
-      <h2 :id="titleId" class="as-calendar__title" aria-live="polite">{{ title }}</h2>
+      <h2 :id="titleId" class="gb-calendar__title" aria-live="polite">{{ title }}</h2>
       <button
         type="button"
-        class="as-calendar__nav"
+        class="gb-calendar__nav"
         :aria-label="t('dates.nextMonth')"
         :title="t('dates.nextMonth')"
         @click="emit('update:focused', addMonths(props.focused, 1))"
       >
-        <ASIcon :path="ICONS.chevronRight" :size="20" />
+        <GBIcon :path="ICONS.chevronRight" :size="20" />
       </button>
     </div>
 
     <table
       ref="grid"
-      class="as-calendar__grid"
+      class="gb-calendar__grid"
       role="grid"
       :aria-labelledby="titleId"
       @keydown="onKeydown"
@@ -183,14 +183,14 @@ defineExpose({ focusActive })
           <td
             v-for="day in week"
             :key="day.getTime()"
-            class="as-calendar__day"
+            class="gb-calendar__day"
             :class="{
-              'as-calendar__day--outside': !isSameMonth(day, props.focused),
-              'as-calendar__day--today': isSameDay(day, today),
-              'as-calendar__day--selected': isSelected(day),
-              'as-calendar__day--in-range': inRange(day),
-              'as-calendar__day--edge': isEdge(day),
-              'as-calendar__day--disabled': isDayDisabled(day, props.min, props.max),
+              'gb-calendar__day--outside': !isSameMonth(day, props.focused),
+              'gb-calendar__day--today': isSameDay(day, today),
+              'gb-calendar__day--selected': isSelected(day),
+              'gb-calendar__day--in-range': inRange(day),
+              'gb-calendar__day--edge': isEdge(day),
+              'gb-calendar__day--disabled': isDayDisabled(day, props.min, props.max),
             }"
             :tabindex="isSameDay(day, props.focused) ? 0 : -1"
             :aria-label="label(day)"
@@ -209,121 +209,121 @@ defineExpose({ focusActive })
 </template>
 
 <style scoped>
-.as-calendar {
+.gb-calendar {
   width: max-content;
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  font-size: var(--as-font-size-sm, 0.875rem);
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-calendar__header {
+.gb-calendar__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--as-space-2, 8px);
+  margin-bottom: var(--gb-space-2, 8px);
 }
 
-.as-calendar__title {
+.gb-calendar__title {
   margin: 0;
-  font-size: var(--as-font-size-sm, 0.875rem);
-  font-weight: var(--as-font-weight-semibold, 600);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  font-weight: var(--gb-font-weight-semibold, 600);
 }
 
 /* El nombre del mes lo da Intl en minúscula ("octubre de 2026"). */
-.as-calendar__title::first-letter {
+.gb-calendar__title::first-letter {
   text-transform: uppercase;
 }
 
-.as-calendar__nav {
+.gb-calendar__nav {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
   border: none;
-  border-radius: var(--as-radius-full, 9999px);
+  border-radius: var(--gb-radius-full, 9999px);
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
 
-.as-calendar__nav:hover {
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+.gb-calendar__nav:hover {
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
-.as-calendar__nav:focus-visible {
+.gb-calendar__nav:focus-visible {
   outline: none;
-  box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-calendar__grid {
+.gb-calendar__grid {
   border-collapse: collapse;
 }
 
-.as-calendar__grid th {
+.gb-calendar__grid th {
   width: 36px;
   height: 28px;
   padding: 0;
-  font-size: var(--as-font-size-xs, 0.75rem);
-  font-weight: var(--as-font-weight-medium, 500);
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  font-weight: var(--gb-font-weight-medium, 500);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   text-transform: uppercase;
 }
 
-.as-calendar__day {
+.gb-calendar__day {
   width: 36px;
   height: 36px;
   padding: 0;
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
   font-variant-numeric: tabular-nums;
   text-align: center;
   cursor: pointer;
 }
 
-.as-calendar__day:not(.as-calendar__day--selected, .as-calendar__day--edge):hover {
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+.gb-calendar__day:not(.gb-calendar__day--selected, .gb-calendar__day--edge):hover {
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
-.as-calendar__day:focus-visible {
+.gb-calendar__day:focus-visible {
   outline: none;
-  box-shadow: inset var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-calendar__day--outside {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+.gb-calendar__day--outside {
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 /* Hoy: subrayado, no solo color. */
-.as-calendar__day--today {
-  font-weight: var(--as-font-weight-bold, 700);
+.gb-calendar__day--today {
+  font-weight: var(--gb-font-weight-bold, 700);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.as-calendar__day--in-range {
+.gb-calendar__day--in-range {
   border-radius: 0;
   background-color: color-mix(
     in srgb,
-    var(--as-color-primary, light-dark(#2563eb, #60a5fa)) 16%,
+    var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) 16%,
     transparent
   );
 }
 
-.as-calendar__day--selected:not(.as-calendar__day--in-range),
-.as-calendar__day--edge {
-  border-radius: var(--as-radius-sm, 4px);
-  background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
-  color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
+.gb-calendar__day--selected:not(.gb-calendar__day--in-range),
+.gb-calendar__day--edge {
+  border-radius: var(--gb-radius-sm, 4px);
+  background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
-.as-calendar__day--disabled {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+.gb-calendar__day--disabled {
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   text-decoration: line-through;
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.as-calendar__day--disabled:hover {
+.gb-calendar__day--disabled:hover {
   background: none;
 }
 </style>

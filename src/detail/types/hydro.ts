@@ -63,5 +63,5 @@ export interface IntervalAggregate {
   count: number
 }
 
-/** Agregado que muestra `ASValueMatrix` en cada celda. */
+/** Agregado que muestra `GBValueMatrix` en cada celda. */
 export type AggregateKind = 'min' | 'mean' | 'max'

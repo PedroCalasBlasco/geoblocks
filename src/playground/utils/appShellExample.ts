@@ -2,7 +2,7 @@ import type { AppSection } from '@/layout/types/AppShellProps'
 import type { PropField } from '../propTypes'
 
 /**
- * Secciones de ejemplo de `ASAppShell` (las de un visor SAIH). Los iconos van
+ * Secciones de ejemplo de `GBAppShell` (las de un visor SAIH). Los iconos van
  * por nombre: los traduce el `provideIcons` del playground (`utils/icons.ts`),
  * `mdi:` con `@mdi/js` y `tabler:` con Iconify. Son JSON puro para que se
  * puedan editar en el playground.
@@ -77,7 +77,7 @@ export function appShellToSnippet(values: Values): string {
   if (values.detailMinWidth !== 320) attributes.push(`:detail-min-width="${values.detailMinWidth}"`)
   if (values.theme) attributes.push(`theme="${values.theme}"`)
   return [
-    '<ASAppShell',
+    '<GBAppShell',
     ...attributes.map((attribute) => `  ${attribute}`),
     '>',
     '  <template #brand><img src="/logo.svg" alt="Mi visor" /></template>',
@@ -85,13 +85,13 @@ export function appShellToSnippet(values: Values): string {
     '  <template #actions><MiMenuUsuario /></template>',
     '',
     '  <template #section="{ section, close, mobile }">',
-    `    <ASAppPanelHeader :title="section.label" :direction="mobile ? 'down' : 'left'" @close="close" />`,
+    `    <GBAppPanelHeader :title="section.label" :direction="mobile ? 'down' : 'left'" @close="close" />`,
     `    <PanelCapas v-if="section.id === 'capas'" />`,
     '  </template>',
     '',
     '  <template #detail><!-- ficha de la estación, gráficas... --></template>',
     '',
-    '  <ASMap :layers="capas" @map-click="detalle = true" />',
-    '</ASAppShell>',
+    '  <GBMap :layers="capas" @map-click="detalle = true" />',
+    '</GBAppShell>',
   ].join('\n')
 }

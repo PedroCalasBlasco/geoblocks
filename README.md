@@ -8,12 +8,12 @@ Cada dominio se importa desde su propio subpath, así que un proyecto solo carga
 
 | Import                         | Contenido                                                                                       |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) y `ASIcon` |
-| `@pedrocalasblasco/geoblocks/map`       | `ASMap`, widgets `ASMap*`, capas (`useLayerManager`, `geoServerLayer`...), leyendas y sus tipos |
-| `@pedrocalasblasco/geoblocks/charts`    | `ASChart`, `ASHydrographChart` y `ASPrecipitationChart`, con ECharts, Chart.js o ApexCharts (a elegir) |
-| `@pedrocalasblasco/geoblocks/layout`    | `ASAppShell` y sus piezas `ASApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
-| `@pedrocalasblasco/geoblocks/forms`     | Primitivas de formulario: `ASButton`, `ASIconButton`, `ASInput`, `ASSelect`, `ASCheckbox`, `ASSwitch`, `ASRadioGroup`, `ASDatePicker`, `ASDateRangePicker`, `ASSearchInput`, `ASSlider`, `ASFormField`, y para paneles `ASCollapsible` y `ASTreeList` |
-| `@pedrocalasblasco/geoblocks/detail`    | Ficha de una estación: `ASDetailHeader`, `ASCard`, `ASStatusBadge` y tarjetas hidrológicas (`ASAlertStatus`, `ASObservedSummary`, `ASThresholdSummary`, `ASValueMatrix`, `ASThresholdLegend`) |
+| `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) y `GBIcon` |
+| `@pedrocalasblasco/geoblocks/map`       | `GBMap`, widgets `GBMap*`, capas (`useLayerManager`, `geoServerLayer`...), leyendas y sus tipos |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` y `GBPrecipitationChart`, con ECharts, Chart.js o ApexCharts (a elegir) |
+| `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` y sus piezas `GBApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
+| `@pedrocalasblasco/geoblocks/forms`     | Primitivas de formulario: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, y para paneles `GBCollapsible` y `GBTreeList` |
+| `@pedrocalasblasco/geoblocks/detail`    | Ficha de una estación: `GBDetailHeader`, `GBCard`, `GBStatusBadge` y tarjetas hidrológicas (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
 | `@pedrocalasblasco/geoblocks/style.css` | Tokens de tema y estilos de todos los componentes                                               |
 
 Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o MapLibre. Medido en un proyecto de prueba, añade ~1 kB al bundle frente a una app que solo usa Vue.
@@ -22,76 +22,76 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 
 | Componente                                                              | Import    | Qué es                                                                       | Depende de                          |
 | ----------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------- | ----------------------------------- |
-| [`ASMap`](src/map/components/ASMap.vue)                                 | `/map`    | Contenedor de mapa con capas y mapas base                                    | `leaflet` o `maplibre-gl` (a elegir) |
-| [`ASMapTimeControls`](src/map/components/ASMapTimeControls.vue)         | `/map`    | Reproducción de una línea de tiempo (play/pause, paso a paso, slider)        | —                                   |
-| [`ASMapTimeRangeControls`](src/map/components/ASMapTimeRangeControls.vue) | `/map`  | Selección de un rango de tiempo con dos manejadores                          | —                                   |
-| [`ASMapDayIntervalControls`](src/map/components/ASMapDayIntervalControls.vue) | `/map` | Intervalos horarios por día, coloreados por aviso                         | —                                   |
-| [`ASMapBasemapsSelector`](src/map/components/ASMapBasemapsSelector.vue) | `/map`    | Selector de mapa base con miniaturas                                         | —                                   |
-| [`ASMapScale`](src/map/components/ASMapScale.vue)                       | `/map`    | Escala del mapa (regla graduada o razón numérica)                            | —                                   |
-| [`ASMapLegend`](src/map/components/ASMapLegend.vue)                     | `/map`    | Leyenda de las capas dinámicas                                               | —                                   |
-| [`ASMapButtonToggle`](src/map/components/ASMapButtonToggle.vue)         | `/map`    | Grupo de botones de selección única                                          | —                                   |
-| [`ASChart`](src/charts/components/ASChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
-| [`ASHydrographChart`](src/charts/components/ASHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `ASChart`               |
-| [`ASPrecipitationChart`](src/charts/components/ASPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `ASChart`               |
-| [`ASAppShell`](src/layout/components/ASAppShell.vue)                    | `/layout` | Layout de aplicación de mapa: barra, iconos, panel de sección y de detalle; escritorio y móvil | —                  |
-| [`ASAppTopBar`](src/layout/components/ASAppTopBar.vue)                  | `/layout` | Barra superior corporativa (marca, buscador, acciones)                       | —                                   |
-| [`ASAppRail`](src/layout/components/ASAppRail.vue)                      | `/layout` | Barra vertical de iconos de sección                                          | —                                   |
-| [`ASAppPanelHeader`](src/layout/components/ASAppPanelHeader.vue)        | `/layout` | Cabecera de panel: título y botón de cerrar con flecha                       | —                                   |
-| [`ASAppBrand`](src/layout/components/ASAppBrand.vue)                    | `/layout` | Logos, nombre y subtítulo de la aplicación en la barra                       | —                                   |
-| [`ASAppSearch`](src/layout/components/ASAppSearch.vue)                  | `/layout` | Buscador de la barra (sobre `ASSearchInput`)                                 | —                                   |
-| [`ASAppUserMenu`](src/layout/components/ASAppUserMenu.vue)              | `/layout` | Avatar con el menú del usuario: tema, idioma y cerrar sesión                 | —                                   |
-| [`ASAppDrawer`](src/layout/components/ASAppDrawer.vue)                  | `/layout` | Panel de sección de escritorio que empuja el contenido o lo tapa             | —                                   |
-| [`ASAppDetailPanel`](src/layout/components/ASAppDetailPanel.vue)        | `/layout` | Panel de detalle que entra por la derecha                                    | —                                   |
-| [`ASAppBottomSheet`](src/layout/components/ASAppBottomSheet.vue)        | `/layout` | Panel móvil que sube desde abajo, con asa para ampliarlo                     | —                                   |
-| [`ASAppMobileMenu`](src/layout/components/ASAppMobileMenu.vue)          | `/layout` | Menú de secciones del móvil, encima de la barra                              | —                                   |
-| [`ASMenu`](src/forms/components/ASMenu.vue)                             | `/forms`  | Botón que despliega un menú de acciones, casillas y radios                   | —                                   |
-| [`ASButton`](src/forms/components/ASButton.vue)                         | `/forms`  | Botón primary / secondary / ghost / danger, con icono y estado de carga      | —                                   |
-| [`ASIconButton`](src/forms/components/ASIconButton.vue)                 | `/forms`  | Botón cuadrado solo con icono; opcionalmente interruptor (`v-model:pressed`) | —                                   |
-| [`ASInput`](src/forms/components/ASInput.vue)                           | `/forms`  | Campo de texto o número: iconos, unidad, borrar, coma decimal                | —                                   |
-| [`ASSelect`](src/forms/components/ASSelect.vue)                         | `/forms`  | Desplegable con búsqueda, selección múltiple con chips y grupos              | —                                   |
-| [`ASCheckbox`](src/forms/components/ASCheckbox.vue)                     | `/forms`  | Casilla booleana o de grupo, con estado indeterminado                        | —                                   |
-| [`ASSwitch`](src/forms/components/ASSwitch.vue)                         | `/forms`  | Interruptor de encendido y apagado                                           | —                                   |
-| [`ASRadioGroup`](src/forms/components/ASRadioGroup.vue)                 | `/forms`  | Opciones de selección única                                                  | —                                   |
-| [`ASDatePicker`](src/forms/components/ASDatePicker.vue)                 | `/forms`  | Fecha (y hora opcional): se escribe o se elige en un calendario              | —                                   |
-| [`ASDateRangePicker`](src/forms/components/ASDateRangePicker.vue)       | `/forms`  | Periodo con atajos (últimas 24 h, año hidrológico...) y calendario           | —                                   |
-| [`ASSearchInput`](src/forms/components/ASSearchInput.vue)               | `/forms`  | Buscador con sugerencias asíncronas (`fetchSuggestions`)                     | —                                   |
-| [`ASSlider`](src/forms/components/ASSlider.vue)                         | `/forms`  | Slider (range nativo) con el valor formateado (`format`)                     | —                                   |
-| [`ASCollapsible`](src/forms/components/ASCollapsible.vue)               | `/forms`  | Sección plegable con título, contador y acciones (`v-model:open`)            | —                                   |
-| [`ASTreeList`](src/forms/components/ASTreeList.vue)                     | `/forms`  | Árbol con selección (capas, estaciones, escenarios), opacidad y acciones     | —                                   |
-| [`ASFormField`](src/forms/components/ASFormField.vue)                   | `/forms`  | Etiqueta, ayuda y error enlazados a cualquier control                        | —                                   |
-| [`ASDetailHeader`](src/detail/components/ASDetailHeader.vue)            | `/detail` | Cabecera de una ficha: título, etiquetas y cerrar, fija arriba               | —                                   |
-| [`ASCard`](src/detail/components/ASCard.vue)                            | `/detail` | Tarjeta con título, acciones, esqueleto de carga y texto sin datos           | —                                   |
-| [`ASStatusBadge`](src/detail/components/ASStatusBadge.vue)              | `/detail` | Píldora de un nivel de aviso (normal, amarillo, naranja, rojo)               | —                                   |
-| [`ASAlertStatus`](src/detail/components/ASAlertStatus.vue)              | `/detail` | Nivel de aviso actual (observado) o previsto (máximo de las previsiones)     | —                                   |
-| [`ASObservedSummary`](src/detail/components/ASObservedSummary.vue)      | `/detail` | Último valor y máximo observados, con su fecha y su nivel                    | —                                   |
-| [`ASThresholdSummary`](src/detail/components/ASThresholdSummary.vue)    | `/detail` | Superaciones de umbral por serie y nivel                                     | —                                   |
-| [`ASValueMatrix`](src/detail/components/ASValueMatrix.vue)              | `/detail` | Tabla de valores por intervalo (mín./media/máx.) teñida por nivel            | —                                   |
-| [`ASThresholdLegend`](src/detail/components/ASThresholdLegend.vue)      | `/detail` | Umbrales con su valor; resalta uno (p. ej. en el hidrograma)                 | —                                   |
-| [`ASIcon`](src/core/components/ASIcon.vue)                              | raíz      | Icono de cualquier librería: trazado (`@mdi/js`), componente o nombre (`provideIcons`) | —                                   |
+| [`GBMap`](src/map/components/GBMap.vue)                                 | `/map`    | Contenedor de mapa con capas y mapas base                                    | `leaflet` o `maplibre-gl` (a elegir) |
+| [`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)         | `/map`    | Reproducción de una línea de tiempo (play/pause, paso a paso, slider)        | —                                   |
+| [`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue) | `/map`  | Selección de un rango de tiempo con dos manejadores                          | —                                   |
+| [`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue) | `/map` | Intervalos horarios por día, coloreados por aviso                         | —                                   |
+| [`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue) | `/map`    | Selector de mapa base con miniaturas                                         | —                                   |
+| [`GBMapScale`](src/map/components/GBMapScale.vue)                       | `/map`    | Escala del mapa (regla graduada o razón numérica)                            | —                                   |
+| [`GBMapLegend`](src/map/components/GBMapLegend.vue)                     | `/map`    | Leyenda de las capas dinámicas                                               | —                                   |
+| [`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)         | `/map`    | Grupo de botones de selección única                                          | —                                   |
+| [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
+| [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
+| [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
+| [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Layout de aplicación de mapa: barra, iconos, panel de sección y de detalle; escritorio y móvil | —                  |
+| [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Barra superior corporativa (marca, buscador, acciones)                       | —                                   |
+| [`GBAppRail`](src/layout/components/GBAppRail.vue)                      | `/layout` | Barra vertical de iconos de sección                                          | —                                   |
+| [`GBAppPanelHeader`](src/layout/components/GBAppPanelHeader.vue)        | `/layout` | Cabecera de panel: título y botón de cerrar con flecha                       | —                                   |
+| [`GBAppBrand`](src/layout/components/GBAppBrand.vue)                    | `/layout` | Logos, nombre y subtítulo de la aplicación en la barra                       | —                                   |
+| [`GBAppSearch`](src/layout/components/GBAppSearch.vue)                  | `/layout` | Buscador de la barra (sobre `GBSearchInput`)                                 | —                                   |
+| [`GBAppUserMenu`](src/layout/components/GBAppUserMenu.vue)              | `/layout` | Avatar con el menú del usuario: tema, idioma y cerrar sesión                 | —                                   |
+| [`GBAppDrawer`](src/layout/components/GBAppDrawer.vue)                  | `/layout` | Panel de sección de escritorio que empuja el contenido o lo tapa             | —                                   |
+| [`GBAppDetailPanel`](src/layout/components/GBAppDetailPanel.vue)        | `/layout` | Panel de detalle que entra por la derecha                                    | —                                   |
+| [`GBAppBottomSheet`](src/layout/components/GBAppBottomSheet.vue)        | `/layout` | Panel móvil que sube desde abajo, con asa para ampliarlo                     | —                                   |
+| [`GBAppMobileMenu`](src/layout/components/GBAppMobileMenu.vue)          | `/layout` | Menú de secciones del móvil, encima de la barra                              | —                                   |
+| [`GBMenu`](src/forms/components/GBMenu.vue)                             | `/forms`  | Botón que despliega un menú de acciones, casillas y radios                   | —                                   |
+| [`GBButton`](src/forms/components/GBButton.vue)                         | `/forms`  | Botón primary / secondary / ghost / danger, con icono y estado de carga      | —                                   |
+| [`GBIconButton`](src/forms/components/GBIconButton.vue)                 | `/forms`  | Botón cuadrado solo con icono; opcionalmente interruptor (`v-model:pressed`) | —                                   |
+| [`GBInput`](src/forms/components/GBInput.vue)                           | `/forms`  | Campo de texto o número: iconos, unidad, borrar, coma decimal                | —                                   |
+| [`GBSelect`](src/forms/components/GBSelect.vue)                         | `/forms`  | Desplegable con búsqueda, selección múltiple con chips y grupos              | —                                   |
+| [`GBCheckbox`](src/forms/components/GBCheckbox.vue)                     | `/forms`  | Casilla booleana o de grupo, con estado indeterminado                        | —                                   |
+| [`GBSwitch`](src/forms/components/GBSwitch.vue)                         | `/forms`  | Interruptor de encendido y apagado                                           | —                                   |
+| [`GBRadioGroup`](src/forms/components/GBRadioGroup.vue)                 | `/forms`  | Opciones de selección única                                                  | —                                   |
+| [`GBDatePicker`](src/forms/components/GBDatePicker.vue)                 | `/forms`  | Fecha (y hora opcional): se escribe o se elige en un calendario              | —                                   |
+| [`GBDateRangePicker`](src/forms/components/GBDateRangePicker.vue)       | `/forms`  | Periodo con atajos (últimas 24 h, año hidrológico...) y calendario           | —                                   |
+| [`GBSearchInput`](src/forms/components/GBSearchInput.vue)               | `/forms`  | Buscador con sugerencias asíncronas (`fetchSuggestions`)                     | —                                   |
+| [`GBSlider`](src/forms/components/GBSlider.vue)                         | `/forms`  | Slider (range nativo) con el valor formateado (`format`)                     | —                                   |
+| [`GBCollapsible`](src/forms/components/GBCollapsible.vue)               | `/forms`  | Sección plegable con título, contador y acciones (`v-model:open`)            | —                                   |
+| [`GBTreeList`](src/forms/components/GBTreeList.vue)                     | `/forms`  | Árbol con selección (capas, estaciones, escenarios), opacidad y acciones     | —                                   |
+| [`GBFormField`](src/forms/components/GBFormField.vue)                   | `/forms`  | Etiqueta, ayuda y error enlazados a cualquier control                        | —                                   |
+| [`GBDetailHeader`](src/detail/components/GBDetailHeader.vue)            | `/detail` | Cabecera de una ficha: título, etiquetas y cerrar, fija arriba               | —                                   |
+| [`GBCard`](src/detail/components/GBCard.vue)                            | `/detail` | Tarjeta con título, acciones, esqueleto de carga y texto sin datos           | —                                   |
+| [`GBStatusBadge`](src/detail/components/GBStatusBadge.vue)              | `/detail` | Píldora de un nivel de aviso (normal, amarillo, naranja, rojo)               | —                                   |
+| [`GBAlertStatus`](src/detail/components/GBAlertStatus.vue)              | `/detail` | Nivel de aviso actual (observado) o previsto (máximo de las previsiones)     | —                                   |
+| [`GBObservedSummary`](src/detail/components/GBObservedSummary.vue)      | `/detail` | Último valor y máximo observados, con su fecha y su nivel                    | —                                   |
+| [`GBThresholdSummary`](src/detail/components/GBThresholdSummary.vue)    | `/detail` | Superaciones de umbral por serie y nivel                                     | —                                   |
+| [`GBValueMatrix`](src/detail/components/GBValueMatrix.vue)              | `/detail` | Tabla de valores por intervalo (mín./media/máx.) teñida por nivel            | —                                   |
+| [`GBThresholdLegend`](src/detail/components/GBThresholdLegend.vue)      | `/detail` | Umbrales con su valor; resalta uno (p. ej. en el hidrograma)                 | —                                   |
+| [`GBIcon`](src/core/components/GBIcon.vue)                              | raíz      | Icono de cualquier librería: trazado (`@mdi/js`), componente o nombre (`provideIcons`) | —                                   |
 
-Los widgets de control `ASMap*` no dependen de ninguna librería de mapas; las dependencias de la última columna son motores opcionales que el proyecto instala solo si los usa (ver [Motores opcionales](#motores-opcionales)).
+Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las dependencias de la última columna son motores opcionales que el proyecto instala solo si los usa (ver [Motores opcionales](#motores-opcionales)).
 
 ## Componentes del dominio `map`
 
-- **[`ASMap`](src/map/components/ASMap.vue)**: contenedor de mapa. Instancia Leaflet o MapLibre GL JS (a elección) y muestra un mapa base de OpenStreetMap por defecto. Su slot por defecto aloja los widgets posicionados sobre el mapa.
-- **[`ASMapTimeControls`](src/map/components/ASMapTimeControls.vue)**: reproducción de una línea de tiempo (play/pause, paso a paso y slider).
-- **[`ASMapTimeRangeControls`](src/map/components/ASMapTimeRangeControls.vue)**: selección de un **rango** de tiempo con dos manejadores sobre un slider doble.
-- **[`ASMapDayIntervalControls`](src/map/components/ASMapDayIntervalControls.vue)**: selector de intervalos horarios agrupados por día (p. ej. bloques de 6h × 3 días), coloreados según avisos/severidad.
-- **[`ASMapBasemapsSelector`](src/map/components/ASMapBasemapsSelector.vue)**: selector de mapa base con miniaturas.
-- **[`ASMapScale`](src/map/components/ASMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
-- **[`ASMapLegend`](src/map/components/ASMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa.
-- **[`ASMapButtonToggle`](src/map/components/ASMapButtonToggle.vue)**: grupo de botones de selección única.
+- **[`GBMap`](src/map/components/GBMap.vue)**: contenedor de mapa. Instancia Leaflet o MapLibre GL JS (a elección) y muestra un mapa base de OpenStreetMap por defecto. Su slot por defecto aloja los widgets posicionados sobre el mapa.
+- **[`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)**: reproducción de una línea de tiempo (play/pause, paso a paso y slider).
+- **[`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue)**: selección de un **rango** de tiempo con dos manejadores sobre un slider doble.
+- **[`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue)**: selector de intervalos horarios agrupados por día (p. ej. bloques de 6h × 3 días), coloreados según avisos/severidad.
+- **[`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue)**: selector de mapa base con miniaturas.
+- **[`GBMapScale`](src/map/components/GBMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
+- **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa.
+- **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
 
 ### Por qué es agnóstica del mapa
 
-Ningún widget de control importa una librería de mapas: solo `ASMap` y el sistema de capas lo hacen, y de forma opcional (ver más abajo). El resto son componentes **controlados**: reciben sus datos (línea de tiempo, rango, avisos...) como props ya resueltas y emiten eventos (`update:*`, `*-changed`). El proyecto consumidor decide qué hacer con ellos (p. ej. actualizar los parámetros de una capa temporal en su propio store). Ninguno depende de Pinia, Vuex ni ningún store.
+Ningún widget de control importa una librería de mapas: solo `GBMap` y el sistema de capas lo hacen, y de forma opcional (ver más abajo). El resto son componentes **controlados**: reciben sus datos (línea de tiempo, rango, avisos...) como props ya resueltas y emiten eventos (`update:*`, `*-changed`). El proyecto consumidor decide qué hacer con ellos (p. ej. actualizar los parámetros de una capa temporal en su propio store). Ninguno depende de Pinia, Vuex ni ningún store.
 
 ## Gráficas (`@pedrocalasblasco/geoblocks/charts`)
 
-- **[`ASChart`](src/charts/components/ASChart.vue)**: gráfica cartesiana genérica (líneas, barras, áreas, bandas y dispersión sobre un eje temporal, numérico o de categorías).
-- **[`ASHydrographChart`](src/charts/components/ASHydrographChart.vue)**: hidrograma, con la precipitación arriba (barras, eje invertido) y el caudal o nivel abajo. La precipitación puede ir alineada en su propio panel (`precipitation-layout="panel"`, por defecto) o superpuesta al caudal con su eje a la derecha (`"overlay"`), colgando desde arriba o no (`precipitation-inverted`). Nombre y estilo de cada serie (observada o prevista) con su `name` y su `style` (ver abajo). Cualquier serie generada (eje, estilo, leyenda…) se retoca con `seriesOverrides` por su id, y los ejes con `yAxisOverrides`. Distingue observado y previsto, admite varias fuentes de previsión con bandas de percentiles p10–p90 y p25–p75, y marca los umbrales de aviso y la línea "ahora".
+- **[`GBChart`](src/charts/components/GBChart.vue)**: gráfica cartesiana genérica (líneas, barras, áreas, bandas y dispersión sobre un eje temporal, numérico o de categorías).
+- **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hidrograma, con la precipitación arriba (barras, eje invertido) y el caudal o nivel abajo. La precipitación puede ir alineada en su propio panel (`precipitation-layout="panel"`, por defecto) o superpuesta al caudal con su eje a la derecha (`"overlay"`), colgando desde arriba o no (`precipitation-inverted`). Nombre y estilo de cada serie (observada o prevista) con su `name` y su `style` (ver abajo). Cualquier serie generada (eje, estilo, leyenda…) se retoca con `seriesOverrides` por su id, y los ejes con `yAxisOverrides`. Distingue observado y previsto, admite varias fuentes de previsión con bandas de percentiles p10–p90 y p25–p75, y marca los umbrales de aviso y la línea "ahora".
 
-**Tres motores con los mismos props**, igual que `ASMap` con Leaflet y MapLibre. Se elige con `chart-library` y se instala solo el que se use:
+**Tres motores con los mismos props**, igual que `GBMap` con Leaflet y MapLibre. Se elige con `chart-library` y se instala solo el que se use:
 
 ```bash
 npm install echarts                     # chart-library="echarts" (por defecto)
@@ -104,7 +104,7 @@ Todo se ajusta por props:
 - paneles apilados con el eje X compartido (`panels`);
 - umbrales e intervalos como anotaciones (`annotations`), coloreados por nivel de aviso;
 - línea "ahora" (`now`);
-- nombre y color de cada serie (`series[i].name` / `.color`; también `'var(--as-data-cat-N)'`) y en qué eje va (`series[i].yAxis`);
+- nombre y color de cada serie (`series[i].name` / `.color`; también `'var(--gb-data-cat-N)'`) y en qué eje va (`series[i].yAxis`);
 - barra de herramientas (`toolbar`), igual en los tres motores: restablecer zoom, descargas (PNG, SVG, CSV) y pantalla completa, más elementos propios del proyecto;
 - tramas en los rellenos (`patterns`) para no depender del color;
 - leyenda arriba, abajo o a un lado (`legend="bottom"`), con los valores bajo el cursor si se activa `legend-values` (con `:tooltip="false"`, en vez del tooltip);
@@ -114,14 +114,14 @@ Todo se ajusta por props:
 Colores, textos y formatos salen de los tokens y del idioma activo: claro/oscuro y español de España por defecto.
 
 ```vue
-<ASChart
+<GBChart
   :series="[{ id: 'q', name: 'Caudal', type: 'line', data: caudal }]"
   :y-axes="[{ id: 'q', label: 'Caudal', unit: 'm³/s' }]"
   :annotations="{ y: [{ value: 120, level: 'rojo', label: 'Umbral rojo' }] }"
   now
 />
 
-<ASHydrographChart
+<GBHydrographChart
   :discharge="{
     observed: [{ id: 'saih', name: 'Observado', values: caudal }],
     forecasts: [{ id: 'eps', name: 'EPS', values: mediana, percentiles }],
@@ -163,7 +163,7 @@ Puede haber varios observados por variable (p. ej. la estación SAIH y los aforo
 Todas son `HydroVariable` (observado y previsiones con percentiles, como `discharge`), y `discharge` es opcional: una gráfica de embalse puede llevar solo entrada, salida, volumen y nivel. Volumen y nivel colocan su eje en el lado con menos ejes, sin forzar el 0; cada variable tiene un color fijo (que no cambia al ocultar previsiones) y sus previsiones se llaman "Variable · Fuente". Los umbrales van al eje de su `variable`:
 
 ```vue
-<ASHydrographChart
+<GBHydrographChart
   :inflow="{
     observed: [{ id: 'saih', name: 'Entrada', values: entrada }],
     forecasts: [{ id: 'eps', name: 'EPS', values: entradaEps }],
@@ -181,7 +181,7 @@ Todas son `HydroVariable` (observado y previsiones con percentiles, como `discha
 **Estilo de cada serie.** Cada observado y cada previsión lleva su `style` (`HydroLineStyle`), con `color`, `width` (px) y `type`, que puede ser `'solid'` (continua), `'dashed'` (discontinua), `'dotted'` (puntos) o `'dashdot'` (punto y raya). Por defecto, el observado es continuo y las previsiones discontinuas, de 2 px. El color de una previsión tiñe también sus bandas de percentiles y sus barras de lluvia; en la precipitación (barras) solo cuenta el color.
 
 ```vue
-<ASHydrographChart
+<GBHydrographChart
   :discharge="{
     observed: [{ id: 'saih', name: 'Observado', values: caudal, style: { color: '#2a78d6', width: 3 } }],
     forecasts: [
@@ -206,7 +206,7 @@ Todas son `HydroVariable` (observado y previsiones con percentiles, como `discha
 - **Tooltip, tabla y CSV**: cada banda sale con su inferior y su superior.
 
 ```vue
-<ASHydrographChart
+<GBHydrographChart
   :discharge="{
     observed: [{ id: 'saih', name: 'Observado', values: caudal }],
     forecasts: [
@@ -228,14 +228,14 @@ Todas son `HydroVariable` (observado y previsiones con percentiles, como `discha
 
 **Unidades.** Cada variable lleva su `unit`, que sale en el título del eje, el tooltip, la tabla y el CSV. La precipitación usa `mm` por defecto (acumulada en cada intervalo); para intensidad, `unit: 'mm/h'`. En un panel bajo, si el título completo ("Precipitación (mm/h)") no cabe, el eje muestra solo la unidad ("mm/h").
 
-Con precipitación, caudal, volumen y nivel se llega a los 4 ejes Y que admite `ASChart`. Los ids de las series siguen el patrón `<variable>-observed-<id>`, `<variable>-<fuente>` y `<variable>-<fuente>-p10-p90` (para `seriesOverrides`), y los ejes son `'precipitation'`, `'discharge'`, `'volume'` y `'level'` (para `yAxisOverrides`).
+Con precipitación, caudal, volumen y nivel se llega a los 4 ejes Y que admite `GBChart`. Los ids de las series siguen el patrón `<variable>-observed-<id>`, `<variable>-<fuente>` y `<variable>-<fuente>-p10-p90` (para `seriesOverrides`), y los ejes son `'precipitation'`, `'discharge'`, `'volume'` y `'level'` (para `yAxisOverrides`).
 
-### Precipitación: `ASPrecipitationChart`
+### Precipitación: `GBPrecipitationChart`
 
 Precipitación observada (telemetría, precipitación areal...) y prevista (WRF, ECMWF...) en el eje izquierdo, y el **acumulado** de cada serie que lo pida en el derecho (mm). Por defecto, el tooltip solo da la fecha y los valores van en la leyenda, con los acumulados en su propia línea.
 
 ```vue
-<ASPrecipitationChart
+<GBPrecipitationChart
   v-model:show-cumulative="verAcumulados"
   toolbar
   :series="[
@@ -274,7 +274,7 @@ Precipitación observada (telemetría, precipitación areal...) y prevista (WRF,
 **Selector de modelo** (como en los visores con WRF y ECMWF): un `select` propio de la barra; la gráfica no pide datos, el proyecto cambia la serie al recibir `toolbar-change`:
 
 ```vue
-<ASPrecipitationChart
+<GBPrecipitationChart
   :series="series"
   :toolbar="{ items: [{ type: 'select', id: 'modelo', label: 'Modelo', value: modelo, showCount: true,
     options: [{ value: 'WRF', label: 'WRF (3 días)' }, { value: 'ECMWF', label: 'ECMWF (7 días)' }] }] }"
@@ -284,9 +284,9 @@ Precipitación observada (telemetría, precipitación areal...) y prevista (WRF,
 
 ### Props, eventos y métodos
 
-Las dos gráficas comparten nombres, tipos y valores por defecto: `ASHydrographChart` es una configuración de `ASChart`, y todo lo que no es propio del hidrograma se le pasa tal cual.
+Las dos gráficas comparten nombres, tipos y valores por defecto: `GBHydrographChart` es una configuración de `GBChart`, y todo lo que no es propio del hidrograma se le pasa tal cual.
 
-| Prop                         | `ASChart`                     | `ASHydrographChart`        | Para qué                                                    |
+| Prop                         | `GBChart`                     | `GBHydrographChart`        | Para qué                                                    |
 | ---------------------------- | ----------------------------- | -------------------------- | ----------------------------------------------------------- |
 | `chart-library`              | `'echarts'`                   | `'echarts'`                | Motor: `'echarts'`, `'chartjs'` o `'apexcharts'`            |
 | `series` / `discharge`, `precipitation` | obligatoria        | `discharge` obligatoria    | Datos                                                       |
@@ -344,7 +344,7 @@ Un objeto elige cuáles: `:toolbar="{ svg: false, fullscreen: false }"`. Con `do
 Todo elemento admite `disabled` y `disabledReason` (el tooltip que explica por qué). Para lo que no encaje, los slots `#toolbar-start` y `#toolbar-end`.
 
 ```vue
-<ASHydrographChart
+<GBHydrographChart
   :discharge="caudal"
   :toolbar="{
     items: [
@@ -357,16 +357,16 @@ Todo elemento admite `disabled` y `disabledReason` (el tooltip que explica por q
 />
 ```
 
-**Acciones propias del hidrograma.** Con `toolbar`, `ASHydrographChart` añade tres, que solo aparecen si tienen sentido con los datos y se desactivan una a una (`focusThreshold`, `forecastSelector` y `bandsToggle`, a `false`):
+**Acciones propias del hidrograma.** Con `toolbar`, `GBHydrographChart` añade tres, que solo aparecen si tienen sentido con los datos y se desactivan una a una (`focusThreshold`, `forecastSelector` y `bandsToggle`, a `false`):
 - **Enfocar umbral**: cada pulsación deja solo un umbral, de menor a mayor, y el eje se ajusta a los datos y a ese umbral. Tras el último, vuelve a todos (evento `threshold-focus`).
 - **Previsiones**: casillas para elegir las fuentes que se ven, en los dos paneles (`v-model:visible-forecasts`). Ocultar una no cambia el color de las demás.
 - **Percentiles**: muestra u oculta las bandas (`v-model:bands`).
 
-Funcionan sin escribir nada; con `v-model`, el proyecto conoce y controla su estado. El ejemplo completo está en el playground, en "ASHydrographChart: barra a medida".
+Funcionan sin escribir nada; con `v-model`, el proyecto conoce y controla su estado. El ejemplo completo está en el playground, en "GBHydrographChart: barra a medida".
 
 ### Exportar
 
-Las descargas de la barra también se pueden hacer desde fuera, con una `ref` (tipo `ChartExposed`). Sirve igual para `ASChart` y para `ASHydrographChart`:
+Las descargas de la barra también se pueden hacer desde fuera, con una `ref` (tipo `ChartExposed`). Sirve igual para `GBChart` y para `GBHydrographChart`:
 
 ```ts
 const chart = ref<ChartExposed>()
@@ -406,8 +406,8 @@ El contraste se comprueba en los dos temas: las tramas, contra su relleno (`patt
 Las gráficas temporales se integran con el resto de la librería con tres piezas:
 
 - **`current-time`**: dibuja una línea vertical en ese instante. Al hacer clic en la gráfica se emite **`time-select`** (`{ time: Date }`) y `update:current-time`, así que admite `v-model:current-time`.
-- **`sync-group`**: las gráficas con el mismo nombre de grupo comparten cursor, tooltip y zoom, aunque usen motores distintos. Vale para varias `ASChart` o `ASHydrographChart` sueltas en un panel.
-- **`nearestTimeIndex(timeline, time)`** (en el paquete raíz): convierte una fecha en el índice del instante más cercano. `ASMapTimeControls` trabaja con índices y las gráficas con fechas.
+- **`sync-group`**: las gráficas con el mismo nombre de grupo comparten cursor, tooltip y zoom, aunque usen motores distintos. Vale para varias `GBChart` o `GBHydrographChart` sueltas en un panel.
+- **`nearestTimeIndex(timeline, time)`** (en el paquete raíz): convierte una fecha en el índice del instante más cercano. `GBMapTimeControls` trabaja con índices y las gráficas con fechas.
 
 El patrón completo: al seleccionar una feature del mapa se muestra su serie, y la gráfica y el slider de tiempo van a la par.
 
@@ -415,8 +415,8 @@ El patrón completo: al seleccionar una feature del mapa se muestra su serie, y 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { nearestTimeIndex } from '@pedrocalasblasco/geoblocks'
-import { ASMap, ASMapTimeControls, type FeatureSelectedEvent } from '@pedrocalasblasco/geoblocks/map'
-import { ASChart } from '@pedrocalasblasco/geoblocks/charts'
+import { GBMap, GBMapTimeControls, type FeatureSelectedEvent } from '@pedrocalasblasco/geoblocks/map'
+import { GBChart } from '@pedrocalasblasco/geoblocks/charts'
 
 const timeline: Date[] = /* instantes de la capa temporal */ []
 const index = ref(0)
@@ -429,22 +429,22 @@ const onTimeSelect = ({ time }: { time: Date }) => (index.value = nearestTimeInd
 </script>
 
 <template>
-  <ASMap :layers="layers" @feature-selected="selected = $event">
-    <ASMapTimeControls
+  <GBMap :layers="layers" @feature-selected="selected = $event">
+    <GBMapTimeControls
       :timeline="timeline"
       v-model:current-time-index="index"
       v-model:is-playing="playing"
     />
-  </ASMap>
+  </GBMap>
 
   <template v-if="selected">
-    <ASChart
+    <GBChart
       :series="[{ id: 'q', name: 'Caudal', type: 'line', data: caudalDe(selected) }]"
       :current-time="currentTime"
       sync-group="estacion"
       @time-select="onTimeSelect"
     />
-    <ASChart
+    <GBChart
       :series="[{ id: 'p', name: 'Precipitación', type: 'bar', data: lluviaDe(selected) }]"
       :current-time="currentTime"
       sync-group="estacion"
@@ -460,9 +460,9 @@ Para verlo funcionando, abre el compositor del playground (`#composer`). Activa 
 
 ## Layout (`@pedrocalasblasco/geoblocks/layout`)
 
-**`ASAppShell`** da la estructura de los visores de mapa: el contenido principal (el mapa) ocupa todo, con una **barra corporativa** arriba, una **barra de iconos** a la izquierda que abre el **panel de cada sección**, y un **panel de detalle** que entra por la derecha. Abre y cierra igual que los visores SAIH:
+**`GBAppShell`** da la estructura de los visores de mapa: el contenido principal (el mapa) ocupa todo, con una **barra corporativa** arriba, una **barra de iconos** a la izquierda que abre el **panel de cada sección**, y un **panel de detalle** que entra por la derecha. Abre y cierra igual que los visores SAIH:
 
-- **Panel de sección** (escritorio): junto a la barra de iconos, de 320 px, y **empuja** el mapa (no lo tapa; `ASMap` se reajusta solo). Con `drawer-mode="overlay"` entra **encima** del mapa, que no se mueve ni cambia de tamaño (útil si el reajuste molesta, p. ej. con capas pesadas o animaciones en curso); el panel lleva sombra y los controles del mapa que queden debajo se tapan mientras está abierto. Pulsar la sección abierta lo cierra; pulsar otra lo cierra y lo **vuelve a abrir con la nueva a los 280 ms** (`switch-delay`).
+- **Panel de sección** (escritorio): junto a la barra de iconos, de 320 px, y **empuja** el mapa (no lo tapa; `GBMap` se reajusta solo). Con `drawer-mode="overlay"` entra **encima** del mapa, que no se mueve ni cambia de tamaño (útil si el reajuste molesta, p. ej. con capas pesadas o animaciones en curso); el panel lleva sombra y los controles del mapa que queden debajo se tapan mientras está abierto. Pulsar la sección abierta lo cierra; pulsar otra lo cierra y lo **vuelve a abrir con la nueva a los 280 ms** (`switch-delay`).
 - **Detalle**: entra por la derecha y tapa el mapa **desde el borde de los menús**; si el panel de sección se abre o se cierra, se ajusta sin cerrarse. Siempre tiene botón de cerrar (`detail-close-button`), y por ahora su contenido es un slot vacío.
   - **Ancho**: por defecto lo tapa todo. Con `v-model:detail-width` (px) se pega a la derecha y el mapa se ve a su izquierda.
   - **Redimensionable** (`detail-resizable`): un asa en su borde izquierdo cambia el ancho arrastrando o con las flechas (Mayús, en pasos mayores); Fin lo lleva al mínimo (`detail-min-width`, 320 px) y doble clic o Inicio lo vuelve a ocupar todo. Funciona sin `v-model:detail-width`; enlázalo si quieres guardar el ancho del usuario.
@@ -476,23 +476,23 @@ Para verlo funcionando, abre el compositor del playground (`#composer`). Activa 
 - **Teclado**: Escape cierra lo que esté encima (menú o buscador, luego el detalle y por último el panel). Los paneles cerrados son inertes.
 
 ```vue
-<ASAppShell :sections="secciones" v-model:active-section="seccion" v-model:detail-open="detalle">
-  <template #brand><ASAppBrand :logos="logos" title="Visor" /></template>
+<GBAppShell :sections="secciones" v-model:active-section="seccion" v-model:detail-open="detalle">
+  <template #brand><GBAppBrand :logos="logos" title="Visor" /></template>
   <template #search>
-    <ASAppSearch :fetch-suggestions="buscar" @select="abrirFicha" @suggestion-action="centrar" />
+    <GBAppSearch :fetch-suggestions="buscar" @select="abrirFicha" @suggestion-action="centrar" />
   </template>
-  <template #actions><ASAppUserMenu :user="usuario" @logout="cerrarSesion" /></template>
+  <template #actions><GBAppUserMenu :user="usuario" @logout="cerrarSesion" /></template>
 
   <template #section="{ section, close, mobile }">
-    <ASAppPanelHeader :title="section.label" :direction="mobile ? 'down' : 'left'" @close="close" />
+    <GBAppPanelHeader :title="section.label" :direction="mobile ? 'down' : 'left'" @close="close" />
     <PanelCapas v-if="section.id === 'capas'" />
     <PanelMapasBase v-else-if="section.id === 'mapasbase'" />
   </template>
 
   <template #detail><!-- ficha de estación, gráficas... --></template>
 
-  <ASMap :layers="capas" @feature-selected="detalle = true" />
-</ASAppShell>
+  <GBMap :layers="capas" @feature-selected="detalle = true" />
+</GBAppShell>
 ```
 
 Las secciones las decide cada proyecto (`AppSection[]`): cuántas, en qué orden y si van arriba o abajo de la barra (`position`). Cada una puede llevar un contador (`badge`), estar oculta (`hidden`) o deshabilitada con su motivo (`disabled`, `disabledReason`), y un tooltip propio (`tooltip`). El icono es cualquier [`IconValue`](#iconos):
@@ -538,30 +538,30 @@ const detalle = computed({
 
 ### Piezas
 
-`ASAppShell` coordina piezas que también son componentes públicos, cada una con su entrada en el playground. Las equivalencias con el `MainLayout.vue` de los visores SAIH:
+`GBAppShell` coordina piezas que también son componentes públicos, cada una con su entrada en el playground. Las equivalencias con el `MainLayout.vue` de los visores SAIH:
 
 | Pieza | En los visores SAIH | Qué hace |
 | --- | --- | --- |
-| `ASAppTopBar` | `TopBar.vue` | Marco de la barra, con los slots `brand`, `search` y `actions` |
-| `ASAppBrand` | logos de `TopBar.vue` | Logos (`{ src, alt, href?, hideOnMobile? }`), nombre y subtítulo; dentro del shell en móvil se reduce sola |
-| `ASAppSearch` | autocompletado de `TopBar.vue` | `ASSearchInput` en forma de píldora, con etiquetas, acciones ("Centrar en el mapa") y avisos de no disponible por sugerencia |
-| `ASAppUserMenu` | `UserMenu.vue` | Avatar con nombre y correo, tema oscuro, idioma, opciones propias y "Cerrar sesión" (solo emite `logout`) |
-| `ASAppRail` | `DesktopRail.vue` | Barra de iconos de sección |
-| `ASAppDrawer` | `SecondaryDrawer.vue` | Panel de sección que empuja el contenido |
-| `ASAppDetailPanel` | `RightNavigation.vue` | Panel de detalle por la derecha, desde `offset` |
-| `ASAppBottomSheet` | `MobileBottomDrawer.vue` | Panel móvil que sube desde abajo, con asa para ampliarlo |
-| `ASAppMobileMenu` | menú móvil de `TopBar.vue` | Secciones encima de la barra móvil |
-| `ASAppPanelHeader` | — | Cabecera de un panel de sección |
+| `GBAppTopBar` | `TopBar.vue` | Marco de la barra, con los slots `brand`, `search` y `actions` |
+| `GBAppBrand` | logos de `TopBar.vue` | Logos (`{ src, alt, href?, hideOnMobile? }`), nombre y subtítulo; dentro del shell en móvil se reduce sola |
+| `GBAppSearch` | autocompletado de `TopBar.vue` | `GBSearchInput` en forma de píldora, con etiquetas, acciones ("Centrar en el mapa") y avisos de no disponible por sugerencia |
+| `GBAppUserMenu` | `UserMenu.vue` | Avatar con nombre y correo, tema oscuro, idioma, opciones propias y "Cerrar sesión" (solo emite `logout`) |
+| `GBAppRail` | `DesktopRail.vue` | Barra de iconos de sección |
+| `GBAppDrawer` | `SecondaryDrawer.vue` | Panel de sección que empuja el contenido |
+| `GBAppDetailPanel` | `RightNavigation.vue` | Panel de detalle por la derecha, desde `offset` |
+| `GBAppBottomSheet` | `MobileBottomDrawer.vue` | Panel móvil que sube desde abajo, con asa para ampliarlo |
+| `GBAppMobileMenu` | menú móvil de `TopBar.vue` | Secciones encima de la barra móvil |
+| `GBAppPanelHeader` | — | Cabecera de un panel de sección |
 
-`ASAppUserMenu` cambia el tema y el idioma de `provideTheme` y `provideLocale`. Con `v-model:theme` y `v-model:locale`, los controla el proyecto (p. ej. para guardarlos). Las piezas de la barra saben si el shell está en móvil con `useAppShellContext()`.
+`GBAppUserMenu` cambia el tema y el idioma de `provideTheme` y `provideLocale`. Con `v-model:theme` y `v-model:locale`, los controla el proyecto (p. ej. para guardarlos). Las piezas de la barra saben si el shell está en móvil con `useAppShellContext()`.
 
-Si un proyecto necesita otra estructura, las mismas piezas se montan a mano: el ejemplo "Layout montado pieza a pieza" de la entrada `ASAppShell` del playground muestra cómo. Lo habitual, de todas formas, es usar `ASAppShell`, que ya coordina la reapertura al cambiar de sección, Escape y el móvil.
+Si un proyecto necesita otra estructura, las mismas piezas se montan a mano: el ejemplo "Layout montado pieza a pieza" de la entrada `GBAppShell` del playground muestra cómo. Lo habitual, de todas formas, es usar `GBAppShell`, que ya coordina la reapertura al cambiar de sección, Escape y el móvil.
 
-**Color corporativo de cada proyecto**: la barra y la barra de iconos usan `--as-app-chrome` (por defecto, el azul marino `#1d283a` de los visores SAIH) y los paneles, `--as-app-panel-*`. Cada proyecto pone el suyo:
+**Color corporativo de cada proyecto**: la barra y la barra de iconos usan `--gb-app-chrome` (por defecto, el azul marino `#1d283a` de los visores SAIH) y los paneles, `--gb-app-panel-*`. Cada proyecto pone el suyo:
 
 ```css
 :root {
-  --as-app-chrome: #00594f; /* el color de la marca */
+  --gb-app-chrome: #00594f; /* el color de la marca */
 }
 ```
 
@@ -574,37 +574,37 @@ Primitivas de formulario sin framework de UI, todas **controladas** (`v-model`) 
 ```vue
 <script setup lang="ts">
 import { mdiFilter } from '@mdi/js'
-import { ASButton, ASInput, ASSelect, ASCheckbox } from '@pedrocalasblasco/geoblocks/forms'
+import { GBButton, GBInput, GBSelect, GBCheckbox } from '@pedrocalasblasco/geoblocks/forms'
 </script>
 
 <template>
   <form @submit.prevent="aplicar">
-    <ASSelect v-model="cuenca" label="Cuenca" :options="cuencas" searchable required :error="errores.cuenca" />
-    <ASSelect v-model="estaciones" label="Estaciones" :options="porRio" multiple searchable clearable />
-    <ASInput v-model="umbral" type="number" label="Umbral" unit="m³/s" :min="0" :step="10" />
-    <ASCheckbox v-model="soloAvisos" label="Solo estaciones con aviso activo" />
-    <ASButton type="submit" variant="primary" :icon="mdiFilter">Aplicar filtro</ASButton>
+    <GBSelect v-model="cuenca" label="Cuenca" :options="cuencas" searchable required :error="errores.cuenca" />
+    <GBSelect v-model="estaciones" label="Estaciones" :options="porRio" multiple searchable clearable />
+    <GBInput v-model="umbral" type="number" label="Umbral" unit="m³/s" :min="0" :step="10" />
+    <GBCheckbox v-model="soloAvisos" label="Solo estaciones con aviso activo" />
+    <GBButton type="submit" variant="primary" :icon="mdiFilter">Aplicar filtro</GBButton>
   </form>
 </template>
 ```
 
-- **Props comunes de los campos**: `label`, `hint`, `error` (texto, o `true` para marcarlo sin mensaje), `required`, `disabled`, `size` (`sm`/`md`/`lg`: 28, 36 y 44 px, tokens `--as-control-height-*`), `id` (si no, se genera) y `theme`.
-- **`ASInput` con `type="number"`** emite `number | null`, admite coma o punto decimal al escribir (no depende del idioma del navegador) y muestra el valor con el separador del idioma activo. ↑/↓ suman o restan `step` dentro de `min`/`max`.
-- **`ASSelect`** sigue el patrón combobox de WAI-ARIA:
+- **Props comunes de los campos**: `label`, `hint`, `error` (texto, o `true` para marcarlo sin mensaje), `required`, `disabled`, `size` (`sm`/`md`/`lg`: 28, 36 y 44 px, tokens `--gb-control-height-*`), `id` (si no, se genera) y `theme`.
+- **`GBInput` con `type="number"`** emite `number | null`, admite coma o punto decimal al escribir (no depende del idioma del navegador) y muestra el valor con el separador del idioma activo. ↑/↓ suman o restan `step` dentro de `min`/`max`.
+- **`GBSelect`** sigue el patrón combobox de WAI-ARIA:
   - opciones sueltas o en grupos (`{ label, options }`);
   - `multiple` con chips (`max-chips` resume el resto en "+N");
   - `searchable` sin mayúsculas ni tildes, o con `filter` propio, y el evento `search` para pedir opciones al servidor;
   - teclado: ↑/↓, Inicio/Fin, RePág/AvPág, Intro, Escape (no cierra el panel que lo contiene), Tab y Retroceso. Sin búsqueda, escribir salta a la opción que empieza por esas letras.
-- **`ASDatePicker`** se escribe con el formato corto del idioma (`dd/mm/aaaa`, o `dd/mm/aaaa hh:mm` con `with-time`) o se elige en un calendario (patrón "date picker dialog" de WAI-ARIA):
+- **`GBDatePicker`** se escribe con el formato corto del idioma (`dd/mm/aaaa`, o `dd/mm/aaaa hh:mm` con `with-time`) o se elige en un calendario (patrón "date picker dialog" de WAI-ARIA):
   - en la rejilla: flechas, Inicio/Fin, RePág/AvPág (con Mayús, año), Intro y Escape;
   - `min`/`max` deshabilitan los días de fuera;
   - lo escrito que no es fecha, o queda fuera de rango, no se emite y se marca como error.
-- **`ASDateRangePicker`** emite `{ start, end }`:
+- **`GBDateRangePicker`** emite `{ start, end }`:
   - periodos predefinidos que se aplican al pulsarlos (`presets`: `'today'`, `'last24h'`, `'last7d'`, `'last30d'`, `'hydroYear'` o propios `{ id, label, range: (now) => ({ start, end }) }`);
   - o inicio y fin en el calendario, con "Aplicar";
   - el año hidrológico empieza el 1 de octubre (`hydrologicalYearStart`);
   - sin hora, el periodo va de las 00:00 del primer día al final del último.
-- **`ASSearchInput`** pide sugerencias a `fetchSuggestions(query, signal)`, la función que aporta el proyecto:
+- **`GBSearchInput`** pide sugerencias a `fetchSuggestions(query, signal)`, la función que aporta el proyecto:
   - tras `debounce` ms y con `minChars` caracteres;
   - aborta la petición anterior con la `signal`, y una respuesta tardía nunca pisa a la nueva;
   - agrupa por `group`, resalta lo buscado y anuncia "Buscando…" y el número de resultados;
@@ -618,24 +618,24 @@ import { ASButton, ASInput, ASSelect, ASCheckbox } from '@pedrocalasblasco/geobl
       id: r.codigo, label: r.nombre, description: r.tipo, group: r.grupo, data: r,
     }))
   ```
-- **`ASSlider`** es un `<input type="range">` nativo: `format` da el texto del valor, a la vista y en `aria-valuetext`; emite `update:modelValue` al moverlo y `change` al soltarlo.
+- **`GBSlider`** es un `<input type="range">` nativo: `format` da el texto del valor, a la vista y en `aria-valuetext`; emite `update:modelValue` al moverlo y `change` al soltarlo.
 - **Tema**: sin prop `theme` ni `provideTheme`, no fuerzan ninguno y heredan el del contenedor (un formulario en un panel oscuro se ve oscuro).
-- **Controles propios**: `ASFormField` da a cualquier control la misma etiqueta, ayuda y error, y le pasa por el slot el `id` y el `aria-describedby`.
+- **Controles propios**: `GBFormField` da a cualquier control la misma etiqueta, ayuda y error, y le pasa por el slot el `id` y el `aria-describedby`.
 
-### Paneles de capas: `ASCollapsible` + `ASTreeList`
+### Paneles de capas: `GBCollapsible` + `GBTreeList`
 
-Para los paneles laterales (una sección de `ASAppShell`, un `ASAppDrawer`) o cualquier lista jerárquica con selección. Sin stores: todo por props y eventos.
+Para los paneles laterales (una sección de `GBAppShell`, un `GBAppDrawer`) o cualquier lista jerárquica con selección. Sin stores: todo por props y eventos.
 
 ```vue
-<ASCollapsible title="Estaciones" :badge="visibles.length">
-  <ASTreeList
+<GBCollapsible title="Estaciones" :badge="visibles.length">
+  <GBTreeList
     v-model="visibles"
     v-model:opacities="opacidades"
     :items="estaciones"
     label="Capas de estaciones"
     @node-action="onAccion"
   />
-</ASCollapsible>
+</GBCollapsible>
 ```
 
 ```ts
@@ -658,7 +658,7 @@ const estaciones: TreeNode[] = [
 - **Cada `TreeNode`** puede llevar `description`, `icon`, `swatch` (muestra de color), `badge`, `disabled` con `disabledReason`, `loading` (indicador en lugar de la casilla), `opacity` (slider bajo la hoja seleccionada) y `actions` (botones que emiten `node-action`). El evento `expand` sirve para cargar los hijos de un grupo al desplegarlo.
 - **Teclado** (patrón *tree* de WAI-ARIA): ↑/↓ entre filas, → despliega o entra, ← pliega o sube al grupo, Inicio/Fin, Espacio selecciona e Intro despliega. Tab pasa al slider y los botones de la fila enfocada.
 - **La lógica del proyecto** (stores, capas excluyentes entre grupos) va en el `get`/`set` de un `computed` que se pasa como `v-model`. Para calcular lo mismo fuera del componente, `leafIds`, `checkState`, `toggleNode`, `findNode` e `isGroup` se exportan.
-- `ASCollapsible` sigue el patrón *disclosure* (botón con `aria-expanded` dentro de un encabezado `headingLevel`); cerrada, el contenido sigue montado pero inerte. Slot `#actions` para botones en la cabecera.
+- `GBCollapsible` sigue el patrón *disclosure* (botón con `aria-expanded` dentro de un encabezado `headingLevel`); cerrada, el contenido sigue montado pero inerte. Slot `#actions` para botones en la cabecera.
 
 **Iconos.** Las props de icono aceptan cualquier [`IconValue`](#iconos). Para logos o SVG multicolor, los componentes tienen slots (`#icon`, `#prefix`, `#suffix`).
 
@@ -681,9 +681,9 @@ provideIcons((name) => {
 })
 ```
 
-El resolvedor devuelve `{ path }`, `{ component, props? }` o `{ class }`. Si no conoce un nombre, `ASIcon` deja un hueco del mismo tamaño y avisa una vez en consola. Para pintar un icono suelto: `<ASIcon icon="tabler:map" :size="20" label="Mapa" />` (sin `label`, es decorativo).
+El resolvedor devuelve `{ path }`, `{ component, props? }` o `{ class }`. Si no conoce un nombre, `GBIcon` deja un hueco del mismo tamaño y avisa una vez en consola. Para pintar un icono suelto: `<GBIcon icon="tabler:map" :size="20" label="Mapa" />` (sin `label`, es decorativo).
 
-En el playground, la entrada **ASIcon** muestra la misma barra con `@mdi/js`, Lucide, Iconify y `@mdi/font`, y los ejemplos de `provideIcons` para cada caso.
+En el playground, la entrada **GBIcon** muestra la misma barra con `@mdi/js`, Lucide, Iconify y `@mdi/font`, y los ejemplos de `provideIcons` para cada caso.
 
 ## Detalle (`@pedrocalasblasco/geoblocks/detail`)
 
@@ -702,13 +702,13 @@ const umbrales: AlertThresholds = { amarillo: 90, naranja: 130, rojo: 180 }
 ```
 
 ```vue
-<ASDetailHeader :title="estacion.codigo" :subtitle="estacion.nombre" :tags="etiquetas" @close="cerrar" />
-<ASAlertStatus :series="[observado]" :thresholds="umbrales" />
-<ASAlertStatus :series="[harmonie, eps]" :thresholds="umbrales" mode="max" />
-<ASObservedSummary :series="[entrada, salida, volumen]" :thresholds="umbrales" v-model:active="vista" />
-<ASThresholdSummary :series="[harmonie, eps]" :thresholds="umbrales" mode="forecast" />
-<ASThresholdLegend :thresholds="umbrales" unit="m³/s" v-model:selected="umbral" />
-<ASValueMatrix :series="[observado, harmonie, eps]" :thresholds="umbrales" v-model:aggregate="agregado" />
+<GBDetailHeader :title="estacion.codigo" :subtitle="estacion.nombre" :tags="etiquetas" @close="cerrar" />
+<GBAlertStatus :series="[observado]" :thresholds="umbrales" />
+<GBAlertStatus :series="[harmonie, eps]" :thresholds="umbrales" mode="max" />
+<GBObservedSummary :series="[entrada, salida, volumen]" :thresholds="umbrales" v-model:active="vista" />
+<GBThresholdSummary :series="[harmonie, eps]" :thresholds="umbrales" mode="forecast" />
+<GBThresholdLegend :thresholds="umbrales" unit="m³/s" v-model:selected="umbral" />
+<GBValueMatrix :series="[observado, harmonie, eps]" :thresholds="umbrales" v-model:aggregate="agregado" />
 ```
 
 - **Niveles**: un valor está en el nivel más alto cuyo umbral alcanza, con el umbral incluido (`alertLevelOf`). Con varias series, manda la más grave. Una serie puede traer sus propios umbrales (p. ej. el volumen de un embalse), que mandan sobre los del componente.
@@ -716,12 +716,12 @@ const umbrales: AlertThresholds = { amarillo: 90, naranja: 130, rojo: 180 }
   - `summarizeSeries`: último valor, máximo y mínimo;
   - `exceedanceSegments`: tramos seguidos en un mismo nivel;
   - `aggregateByInterval`: mínimo, media y máximo por intervalo (si el intervalo divide el día, desde las 00:00 locales).
-- **Colores de aviso** de los tokens `--as-alert-*`, siempre con texto: el nivel nunca depende solo del color.
+- **Colores de aviso** de los tokens `--gb-alert-*`, siempre con texto: el nivel nunca depende solo del color.
 - **Matriz**:
   - cada celda anuncia su nivel a los lectores de pantalla;
   - debajo, una leyenda con los umbrales;
   - la zona de la tabla se enfoca para desplazarla con el teclado.
-- **Enlace con el hidrograma**: `ASThresholdLegend` emite el umbral resaltado; el proyecto se lo pasa a `ASHydrographChart` (en el playground, la "Ficha de estación de ejemplo").
+- **Enlace con el hidrograma**: `GBThresholdLegend` emite el umbral resaltado; el proyecto se lo pasa a `GBHydrographChart` (en el playground, la "Ficha de estación de ejemplo").
 
 ## Estructura
 
@@ -755,7 +755,7 @@ import '@pedrocalasblasco/geoblocks/style.css' // tokens de tema y estilos de lo
 ```vue
 <script setup lang="ts">
 import { provideTheme } from '@pedrocalasblasco/geoblocks'
-import { ASMap, ASMapTimeControls } from '@pedrocalasblasco/geoblocks/map'
+import { GBMap, GBMapTimeControls } from '@pedrocalasblasco/geoblocks/map'
 import { ref } from 'vue'
 
 provideTheme('auto')
@@ -766,29 +766,29 @@ const playing = ref(false)
 </script>
 
 <template>
-  <ASMap map-library="leaflet" :center="[40.4168, -3.7038]" :zoom="6">
-    <ASMapTimeControls
+  <GBMap map-library="leaflet" :center="[40.4168, -3.7038]" :zoom="6">
+    <GBMapTimeControls
       :timeline="timeline"
       v-model:current-time-index="index"
       v-model:is-playing="playing"
     />
-  </ASMap>
+  </GBMap>
 </template>
 ```
 
 ## Sistema de temas
 
-Todos los componentes se estilizan con variables CSS (`--as-*`) definidas en [`src/core/styles/tokens.css`](src/core/styles/tokens.css), con valores de respaldo inline en cada componente, así que funcionan aunque no importes el CSS. La página **Tokens de diseño** del playground (`npm run dev` → `#tokens`) los muestra todos en ambos temas, con su contraste.
+Todos los componentes se estilizan con variables CSS (`--gb-*`) definidas en [`src/core/styles/tokens.css`](src/core/styles/tokens.css), con valores de respaldo inline en cada componente, así que funcionan aunque no importes el CSS. La página **Tokens de diseño** del playground (`npm run dev` → `#tokens`) los muestra todos en ambos temas, con su contraste.
 
 | Grupo | Tokens |
 | --- | --- |
-| Interfaz | `--as-color-{primary,surface,surface-muted,text,text-muted,border,danger}` |
-| Tipografía | `--as-font-family`, `--as-font-family-mono`, `--as-font-size-{xs…3xl}`, `--as-font-weight-*`, `--as-line-height-*` |
-| Espaciado y forma | `--as-space-{1…16}` (múltiplos de `--as-spacing-unit`), `--as-radius-{sm,md,lg,full}`, `--as-shadow-{sm,md,lg}` |
-| Capas | `--as-z-{base,map-control,dropdown,sticky,drawer,modal,toast,tooltip}` |
-| Overlays sobre el mapa | `--as-overlay-{bg,text,text-muted,surface-muted,border}`: paneles de los widgets `ASMap*` |
-| Datos | `--as-data-cat-{1…8}` (series), `--as-data-seq-{100…700}` (magnitud), `--as-data-div-*` (polaridad), `--as-data-grid`, `--as-data-axis` |
-| Avisos | `--as-alert-{normal,amarillo,naranja,rojo}` y sus variantes `-text` / `-strong` |
+| Interfaz | `--gb-color-{primary,surface,surface-muted,text,text-muted,border,danger}` |
+| Tipografía | `--gb-font-family`, `--gb-font-family-mono`, `--gb-font-size-{xs…3xl}`, `--gb-font-weight-*`, `--gb-line-height-*` |
+| Espaciado y forma | `--gb-space-{1…16}` (múltiplos de `--gb-spacing-unit`), `--gb-radius-{sm,md,lg,full}`, `--gb-shadow-{sm,md,lg}` |
+| Capas | `--gb-z-{base,map-control,dropdown,sticky,drawer,modal,toast,tooltip}` |
+| Overlays sobre el mapa | `--gb-overlay-{bg,text,text-muted,surface-muted,border}`: paneles de los widgets `GBMap*` |
+| Datos | `--gb-data-cat-{1…8}` (series), `--gb-data-seq-{100…700}` (magnitud), `--gb-data-div-*` (polaridad), `--gb-data-grid`, `--gb-data-axis` |
+| Avisos | `--gb-alert-{normal,amarillo,naranja,rojo}` y sus variantes `-text` / `-strong` |
 
 Todos los colores cumplen WCAG AA contra la superficie en claro y en oscuro (textos ≥ 4.5:1, marcas ≥ 3:1), y la paleta categórica está validada para daltonismo. Hay un test que lo comprueba.
 
@@ -796,8 +796,8 @@ Para personalizar, sobreescribe las variables en tu propio CSS:
 
 ```css
 :root {
-  --as-color-primary: #16a34a;
-  --as-radius: 4px;
+  --gb-color-primary: #16a34a;
+  --gb-radius: 4px;
 }
 ```
 
@@ -885,23 +885,23 @@ formatNumber(12345.6) // "12.345,6"
 
 **Compositor sobre mapa** (`WidgetPlayground.vue`):
 
-- **Panel izquierdo**: elige el motor de mapas (Leaflet/MapLibre, vía `ASMap`) y añade instancias de cualquier widget `ASMap*` registrado con `composer` en una esquina o borde central (`top-left`/`top-center`/`top-right`/`bottom-left`/`bottom-center`/`bottom-right`).
+- **Panel izquierdo**: elige el motor de mapas (Leaflet/MapLibre, vía `GBMap`) y añade instancias de cualquier widget `GBMap*` registrado con `composer` en una esquina o borde central (`top-left`/`top-center`/`top-right`/`bottom-left`/`bottom-center`/`bottom-right`).
 - **Centro** (`MapCanvas.vue`): el mapa con todos los widgets colocados, cada uno seleccionable con un click.
 - **Panel derecho** (`WidgetPanel.vue`): lista de widgets colocados (seleccionar/eliminar), editor de props en vivo del seleccionado, código generado y monitor de eventos emitidos.
-- Pensado para probar composiciones reales, p. ej. `ASMapTimeControls` + `ASMapDayIntervalControls` a la vez sobre el mismo mapa.
+- Pensado para probar composiciones reales, p. ej. `GBMapTimeControls` + `GBMapDayIntervalControls` a la vez sobre el mismo mapa.
 
-### `ASMap` y las dependencias de mapas
+### `GBMap` y las dependencias de mapas
 
-`ASMap` instancia Leaflet o MapLibre GL JS y muestra, por defecto, un mapa base de **OpenStreetMap** (teselas ráster) en cualquiera de los dos motores — en MapLibre se construye un `style` mínimo con una fuente `raster` apuntando a `tileLayer`, ya que OSM no publica un estilo vectorial propio.
+`GBMap` instancia Leaflet o MapLibre GL JS y muestra, por defecto, un mapa base de **OpenStreetMap** (teselas ráster) en cualquiera de los dos motores — en MapLibre se construye un `style` mínimo con una fuente `raster` apuntando a `tileLayer`, ya que OSM no publica un estilo vectorial propio.
 
-Ninguna de las dos librerías es una dependencia del paquete: son [motores opcionales](#motores-opcionales), cargados con `import()` dinámico solo cuando se usa `<ASMap>`, y excluidos (`external`) del bundle de la librería — así un proyecto que no use `ASMap` no arrastra ninguna de las dos. Para usarlo, instala la que necesites:
+Ninguna de las dos librerías es una dependencia del paquete: son [motores opcionales](#motores-opcionales), cargados con `import()` dinámico solo cuando se usa `<GBMap>`, y excluidos (`external`) del bundle de la librería — así un proyecto que no use `GBMap` no arrastra ninguna de las dos. Para usarlo, instala la que necesites:
 
 ```bash
 npm install leaflet      # si usas mapLibrary="leaflet"
 npm install maplibre-gl  # si usas mapLibrary="maplibre"
 ```
 
-Si la librería elegida no está instalada, `ASMap` muestra un mensaje de error legible en su lugar en vez de fallar en silencio.
+Si la librería elegida no está instalada, `GBMap` muestra un mensaje de error legible en su lugar en vez de fallar en silencio.
 
 ## Publicación y versionado
 
@@ -924,8 +924,8 @@ Cada proyecto que instale este paquete necesita un `.npmrc` (en su raíz, o en `
 
 | Para usar                                                       | Instala                                                                                          |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `ASMap` con Leaflet                                             | `leaflet@^1.9`                                                                                   |
-| `ASMap` con MapLibre                                            | `maplibre-gl@^6`                                                                                 |
+| `GBMap` con Leaflet                                             | `leaflet@^1.9`                                                                                   |
+| `GBMap` con MapLibre                                            | `maplibre-gl@^6`                                                                                 |
 | Capas MVT en Leaflet                                            | `leaflet.vectorgrid@^1.3`                                                                        |
 | Capas COG                                                       | Leaflet: `georaster@^1.6 georaster-layer-for-leaflet@^4.1` · MapLibre: `@geomatico/maplibre-cog-protocol@^0.9` |
 | Capas TopoJSON / KML / KMZ                                      | `topojson-client@^3.1` / `@tmcw/togeojson@^7.1` / además `fflate@^0.8`                           |
@@ -956,11 +956,11 @@ Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workf
 
 ## Convenciones para nuevos widgets
 
-- Prefijo `ASMap*` para componentes que dependen del mapa (se colocan sobre él o necesitan su estado) y `AS*` para el resto (gráficas, tablas, layout...).
+- Prefijo `GBMap*` para componentes que dependen del mapa (se colocan sobre él o necesitan su estado) y `GB*` para el resto (gráficas, tablas, layout...).
 - Cada componente vive en su dominio (`src/<dominio>/components/`), con las props tipadas en una interfaz de `src/<dominio>/types/` (p. ej. `TimelineProps`), reutilizada por `defineProps<T>()` en el propio `.vue`.
 - Eventos declarados con `defineEmits<T>()` (tipo exportado junto a las props) y documentados con JSDoc.
 - JSDoc en la interfaz de props y en el bloque `<script setup>` explicando el propósito del widget y, si aplica, un `@example`.
-- Estilos `scoped` y **autocontenidos** (sin componentes base compartidos): iconos como SVG inline, botones como `<button>` nativo estilizado con `var(--as-*, <fallback>)` para heredar el tema sin depender de que se importe `tokens.css`.
+- Estilos `scoped` y **autocontenidos** (sin componentes base compartidos): iconos como SVG inline, botones como `<button>` nativo estilizado con `var(--gb-*, <fallback>)` para heredar el tema sin depender de que se importe `tokens.css`.
 - Sin dependencias externas pesadas. Los motores de mapas y gráficas van en `optionalPeerDependencies` (ver [Motores opcionales](#motores-opcionales)) y se cargan con `import()` dinámico — nunca como dependencia obligatoria del bundle (ver `vite.config.ts` → `rollupOptions.external`).
 - Accesibilidad: roles/aria correctos, soporte de teclado y foco visible.
 - Controlado y agnóstico de cualquier store: recibe datos ya resueltos por props y emite eventos `update:*`/`*-changed`, nunca lee un store directamente.

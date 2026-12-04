@@ -36,7 +36,7 @@ export {
   type FormatUnitOptions,
 } from './utils/format'
 export { readTokens } from './utils/readTokens'
-export { default as ASIcon } from './components/ASIcon.vue'
+export { default as GBIcon } from './components/GBIcon.vue'
 export type { IconProps } from './types/IconProps'
 export { provideIcons, useIconResolver, isSvgPath } from './composables/useIcons'
 export type { IconComponentValue, IconResolver, IconValue, ResolvedIcon } from './types/icon'

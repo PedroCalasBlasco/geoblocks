@@ -1,11 +1,11 @@
 /**
- * Props de `ASCollapsible`: una sección con cabecera que se pliega y despliega.
+ * Props de `GBCollapsible`: una sección con cabecera que se pliega y despliega.
  *
  * @example
  * ```vue
- * <ASCollapsible title="Estaciones" :badge="activas.length">
- *   <ASTreeList v-model="activas" :items="estaciones" label="Capas de estaciones" />
- * </ASCollapsible>
+ * <GBCollapsible title="Estaciones" :badge="activas.length">
+ *   <GBTreeList v-model="activas" :items="estaciones" label="Capas de estaciones" />
+ * </GBCollapsible>
  * ```
  */
 export interface CollapsibleProps {
@@ -44,7 +44,7 @@ export interface CollapsibleProps {
   theme?: 'light' | 'dark'
 }
 
-/** Eventos de `ASCollapsible`. */
+/** Eventos de `GBCollapsible`. */
 export interface CollapsibleEmits {
   /** Se abrió o se cerró (para `v-model:open`). */
   'update:open': [open: boolean]

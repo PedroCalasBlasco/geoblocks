@@ -8,7 +8,7 @@
  *
  * ```ts
  * import { provideTheme } from '@pedrocalasblasco/geoblocks'
- * import { ASMap, ASMapLegend } from '@pedrocalasblasco/geoblocks/map'
+ * import { GBMap, GBMapLegend } from '@pedrocalasblasco/geoblocks/map'
  * import '@pedrocalasblasco/geoblocks/style.css'
  * ```
  */

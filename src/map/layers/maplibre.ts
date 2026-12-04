@@ -52,7 +52,7 @@ import {
  * `properties` sobre el `instance.layerIds` devuelto.
  */
 
-/** Solo lo que se necesita de `maplibre-gl` aquí: registrar el protocolo `cog://` (ver `MaplibreNamespace` en `ASMap.vue` para el mismo patrón). */
+/** Solo lo que se necesita de `maplibre-gl` aquí: registrar el protocolo `cog://` (ver `MaplibreNamespace` en `GBMap.vue` para el mismo patrón). */
 interface MaplibreGlNamespace {
   addProtocol: (
     name: string,
@@ -75,7 +75,7 @@ async function loadMaplibreCogProtocol(): Promise<MaplibreCogProtocolModule> {
 /**
  * Registra el protocolo `cog://` en MapLibre la primera vez que se necesita
  * (registrarlo de nuevo es una operación segura, pero no hace falta
- * repetirla). Exportada porque no solo la usa `renderCOG` aquí: `ASMap.vue`
+ * repetirla). Exportada porque no solo la usa `renderCOG` aquí: `GBMap.vue`
  * también la necesita para su prop `terrain` cuando el DEM es un GeoTIFF en
  * vez de una plantilla de teselas terrain-RGB corriente.
  */

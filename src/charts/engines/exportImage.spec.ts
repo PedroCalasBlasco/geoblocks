@@ -57,8 +57,8 @@ describe('composeImage · SVG', () => {
   it('con `patterns`, la muestra de la leyenda usa la trama', async () => {
     mockCanvas()
     const svg = await composedSvg([svgPart], new Set(), { patterns: true })
-    expect(svg).toContain('<pattern id="as-legend-pattern-')
-    expect(svg).toMatch(/fill="url\(#as-legend-pattern-\d\)"/)
+    expect(svg).toContain('<pattern id="gb-legend-pattern-')
+    expect(svg).toMatch(/fill="url\(#gb-legend-pattern-\d\)"/)
   })
 
   it('sin leyenda (legend: false), solo los paneles', async () => {

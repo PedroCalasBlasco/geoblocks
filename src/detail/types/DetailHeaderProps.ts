@@ -1,6 +1,6 @@
 import type { IconValue } from '@/core/types/icon'
 
-/** Etiqueta de `ASDetailHeader` (zona, municipio, tipo de estación, área...). */
+/** Etiqueta de `GBDetailHeader` (zona, municipio, tipo de estación, área...). */
 export interface DetailTag {
   /** Texto ("Zona Alta", "Aranjuez", "Área: 1.234,5 km²"). */
   label: string
@@ -9,11 +9,11 @@ export interface DetailTag {
 }
 
 /**
- * Props de `ASDetailHeader`.
+ * Props de `GBDetailHeader`.
  *
  * @example
  * ```vue
- * <ASDetailHeader
+ * <GBDetailHeader
  *   title="3E01"
  *   subtitle="Tajo en Aranjuez"
  *   :tags="[{ label: 'Aforo', icon: mdiWater }, { label: 'Madrid', icon: mdiCity }]"
@@ -44,7 +44,7 @@ export interface DetailHeaderProps {
   closeLabel?: string
 }
 
-/** Eventos de `ASDetailHeader`. */
+/** Eventos de `GBDetailHeader`. */
 export interface DetailHeaderEmits {
   /** Se pulsó el botón de cerrar. */
   close: []

@@ -122,7 +122,7 @@ export function useChart(
         library,
         packages: ENGINE_PACKAGES[library].join(' '),
       })
-      console.error('[ASChart]', error)
+      console.error('[GBChart]', error)
     }
   }
 

@@ -1,6 +1,6 @@
 # ADR 0000 — Nombre, prefijos y estructura del paquete
 
-- **Estado**: Aceptada
+- **Estado**: Aceptada. La sección 2 (Prefijos) la modifica [ADR 0002](0002-prefijo-gb.md)
 - **Fecha**: 2026-10-17
 ## Contexto
 
@@ -13,7 +13,7 @@ Estado de partida que condiciona la decisión:
 - Las dependencias de mapas (Leaflet, MapLibre, georaster...) son `peerDependencies` opcionales cargadas con **`import()` dinámico** y marcadas `external` en `vite.config.ts`. Por eso hoy no rompen a quien no use mapas.
 - Una librería de gráficas como ECharts se usa con **imports estáticos** (`echarts/core` + `use([...])`). En un bundle único, ese `import` estático hace fallar el build de cualquier proyecto que no tenga ECharts instalado, aunque no use ninguna gráfica.
 - `src/composables/useLayerManager.ts` importa tipos de `leaflet` y `maplibre-gl`. Con un `.d.ts` único, todo consumidor necesita esos tipos, use mapas o no.
-- `src/types/playground.ts` (tipos internos del playground) se publica como API pública, y `MapLibraryOption`, que usa `ASMap`, vive ahí.
+- `src/types/playground.ts` (tipos internos del playground) se publica como API pública, y `MapLibraryOption`, que usa `GBMap`, vive ahí.
 - Los prefijos de las variables y clases CSS no seguían una convención común.
 - **Ningún proyecto consume todavía el paquete**, así que cualquier cambio de nombre o de API cuesta ahora lo mínimo.
 
@@ -26,6 +26,8 @@ Estado de partida que condiciona la decisión:
 - El nombre no habla solo de mapas, porque la mayoría de los componentes no lo serán.
 
 ### 2. Prefijos
+
+> **Modificada por [ADR 0002](0002-prefijo-gb.md)**: el prefijo pasa de `AS` a `GB` (`GBMap*`, `GB*`, `--gb-*`, `gb-*`). La tabla se conserva como registro de la decisión original.
 
 | Qué                                                              | Convención                                    | Ejemplo                                     |
 | ---------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------- |
@@ -53,7 +55,7 @@ src/
 │   └── utils/          # resolveNamespace.ts
 ├── map/                # Entry /map
 │   ├── index.ts
-│   ├── components/     # ASMap y widgets ASMap* (se fusionan mapping/ y controls/)
+│   ├── components/     # GBMap y widgets GBMap* (se fusionan mapping/ y controls/)
 │   ├── composables/    # useMapAdapter, useLayerManager
 │   ├── layers/
 │   ├── legend/
@@ -76,10 +78,10 @@ Cada dominio tiene su `index.ts` como **única API pública** y sus tipos junto 
 | `detail`                         | `core`, `forms`, `charts`        |
 | `layout`                         | `core`, `forms`                  |
 
-- `map` puede usar las primitivas de `forms` (los botones de los controles de tiempo son `ASIconButton`). `forms` no tiene dependencias externas, así que `/map` sigue sin arrastrar ningún paquete que no sea de mapas.
-- `charts` puede usar las primitivas de `forms` (la barra de herramientas usa `ASIconButton` y `ASMenu`). Como `forms` no tiene dependencias externas, `/charts` no arrastra nada que no sea de gráficas.
+- `map` puede usar las primitivas de `forms` (los botones de los controles de tiempo son `GBIconButton`). `forms` no tiene dependencias externas, así que `/map` sigue sin arrastrar ningún paquete que no sea de mapas.
+- `charts` puede usar las primitivas de `forms` (la barra de herramientas usa `GBIconButton` y `GBMenu`). Como `forms` no tiene dependencias externas, `/charts` no arrastra nada que no sea de gráficas.
 - Ningún dominio importa de `map`. La integración con el mapa se hace en el proyecto, a través de props y eventos.
-- Todo lo que `detail` use de `charts` tiene que funcionar sin el motor de gráficas (p. ej. un `ASSparkline` en SVG propio). Si no, importar `/detail` arrastraría ECharts.
+- Todo lo que `detail` use de `charts` tiene que funcionar sin el motor de gráficas (p. ej. un `GBSparkline` en SVG propio). Si no, importar `/detail` arrastraría ECharts.
 
 ### 4. Entry points por subpath
 
@@ -121,7 +123,7 @@ En `package.json` solo se declaran los subpaths que ya tienen contenido: al prin
 **Costes**
 
 - La reorganización implica mover casi todos los archivos (con `git mv`) y renombrar las clases y variables CSS en todos los componentes y en el playground.
-- Los imports cambian: `ASMap*` pasa a importarse desde `@pedrocalasblasco/geoblocks/map`, no desde la raíz.
+- Los imports cambian: `GBMap*` pasa a importarse desde `@pedrocalasblasco/geoblocks/map`, no desde la raíz.
 - Un arreglo en un dominio sube la versión del paquete entero. Es inocuo, pero el CHANGELOG mezcla dominios (cada changeset indicará el suyo).
 - Con un único `style.css`, un proyecto carga el CSS de todos los dominios aunque no los use. Es aceptable mientras sea pequeño.
 
@@ -146,6 +148,6 @@ Decisión:
 - Los motores pasan a **`optionalPeerDependencies`**, un campo propio que npm ignora. Guarda la lista y los rangos de versión en un único sitio: `vite.config.ts` lo usa para `external`, y el README los documenta para el proyecto.
 - `scripts/check-entries.mjs` falla si un motor vuelve a `peerDependencies`, si reaparece `peerDependenciesMeta`, si un paquete permitido a un entry no está en `optionalPeerDependencies` o si alguno de estos no está en `devDependencies` (tests y playground).
 
-Coste: npm ya no avisa si el proyecto instala una versión de un motor fuera de rango. Se compensa documentando los rangos, y con el error legible que muestran `ASMap` y `ASChart` cuando falta el motor.
+Coste: npm ya no avisa si el proyecto instala una versión de un motor fuera de rango. Se compensa documentando los rangos, y con el error legible que muestran `GBMap` y `GBChart` cuando falta el motor.
 
 Alternativas descartadas: `legacy-peer-deps=true` en el `.npmrc` de cada proyecto (lo tendría que recordar cada proyecto y desactiva también la comprobación de `vue`), y publicar en el registro público de npm (que sí sirve el campo, pero el paquete es privado).

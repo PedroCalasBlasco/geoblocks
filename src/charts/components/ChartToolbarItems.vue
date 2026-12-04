@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useLocale } from '@/core/composables/useLocale'
-import ASButton from '@/forms/components/ASButton.vue'
-import ASIconButton from '@/forms/components/ASIconButton.vue'
-import ASMenu from '@/forms/components/ASMenu.vue'
+import GBButton from '@/forms/components/GBButton.vue'
+import GBIconButton from '@/forms/components/GBIconButton.vue'
+import GBMenu from '@/forms/components/GBMenu.vue'
 import type { MenuEntry, MenuItem } from '@/forms/types/MenuProps'
 import type {
   ChartToolbarActionEvent,
@@ -25,7 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, formatNumber, formatUnit } = useLocale()
-const SELECT_ALL = '__as-select-all'
+const SELECT_ALL = '__gb-select-all'
 
 const selected = (item: ChartToolbarSelect): string[] =>
   Array.isArray(item.value) ? item.value : [item.value]
@@ -106,8 +106,8 @@ function formatValue(value: number | null, unit?: string): string {
 <template>
   <template v-for="item in props.items" :key="item.id">
     <template v-if="item.type === 'button'">
-      <span :title="item.disabled ? item.disabledReason : undefined" class="as-chart-tools__slot">
-        <ASIconButton
+      <span :title="item.disabled ? item.disabledReason : undefined" class="gb-chart-tools__slot">
+        <GBIconButton
           v-if="item.icon"
           :icon="item.icon"
           :label="item.label"
@@ -116,21 +116,21 @@ function formatValue(value: number | null, unit?: string): string {
           :disabled="item.disabled"
           @click="emit('action', { id: item.id })"
         />
-        <ASButton
+        <GBButton
           v-else
           variant="ghost"
           size="sm"
           :disabled="item.disabled"
           :aria-pressed="item.pressed"
-          :class="{ 'as-chart-tools__pressed': item.pressed }"
+          :class="{ 'gb-chart-tools__pressed': item.pressed }"
           @click="emit('action', { id: item.id })"
         >
           {{ item.label }}
-        </ASButton>
+        </GBButton>
       </span>
     </template>
 
-    <ASMenu
+    <GBMenu
       v-else-if="item.type === 'select'"
       :label="item.label"
       :icon="item.icon"
@@ -143,7 +143,7 @@ function formatValue(value: number | null, unit?: string): string {
       @select="onSelect(item, $event)"
     />
 
-    <ASMenu
+    <GBMenu
       v-else-if="item.type === 'menu'"
       :label="item.label"
       :icon="item.icon"
@@ -158,14 +158,14 @@ function formatValue(value: number | null, unit?: string): string {
 
     <span
       v-else-if="item.type === 'chip'"
-      class="as-chart-tools__chip"
-      :class="`as-chart-tools__chip--${item.tone ?? 'neutral'}`"
+      class="gb-chart-tools__chip"
+      :class="`gb-chart-tools__chip--${item.tone ?? 'neutral'}`"
     >
       {{ item.label }}
     </span>
 
-    <span v-else-if="item.type === 'info'" class="as-chart-tools__info">
-      <strong v-if="item.label" class="as-chart-tools__info-title">{{ item.label }}</strong
+    <span v-else-if="item.type === 'info'" class="gb-chart-tools__info">
+      <strong v-if="item.label" class="gb-chart-tools__info-title">{{ item.label }}</strong
       >{{ ' ' }}
       <span v-for="entry in item.values" :key="entry.label">
         {{ entry.label }}: <strong>{{ formatValue(entry.value, entry.unit) }}</strong
@@ -176,53 +176,53 @@ function formatValue(value: number | null, unit?: string): string {
 </template>
 
 <style scoped>
-.as-chart-tools__slot {
+.gb-chart-tools__slot {
   display: inline-flex;
 }
 
-.as-chart-tools__pressed {
-  --as-button-bg: color-mix(
+.gb-chart-tools__pressed {
+  --gb-button-bg: color-mix(
     in srgb,
-    var(--as-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
+    var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
     transparent
   );
-  --as-button-fg: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  --gb-button-fg: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-chart-tools__chip {
+.gb-chart-tools__chip {
   display: inline-flex;
   align-items: center;
   height: 22px;
-  padding: 0 var(--as-space-2, 8px);
-  border-radius: var(--as-radius-full, 9999px);
-  font-size: var(--as-font-size-xs, 0.75rem);
-  font-weight: var(--as-font-weight-semibold, 600);
+  padding: 0 var(--gb-space-2, 8px);
+  border-radius: var(--gb-radius-full, 9999px);
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  font-weight: var(--gb-font-weight-semibold, 600);
   white-space: nowrap;
 }
 
-.as-chart-tools__chip--neutral {
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+.gb-chart-tools__chip--neutral {
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-chart-tools__chip--primary {
-  background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
-  color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
+.gb-chart-tools__chip--primary {
+  background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
-.as-chart-tools__info {
+.gb-chart-tools__info {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--as-space-1, 4px) var(--as-space-3, 12px);
+  gap: var(--gb-space-1, 4px) var(--gb-space-3, 12px);
   align-items: center;
-  padding: 2px var(--as-space-3, 12px);
-  border-radius: var(--as-radius-full, 9999px);
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
-  font-size: var(--as-font-size-xs, 0.75rem);
+  padding: 2px var(--gb-space-3, 12px);
+  border-radius: var(--gb-radius-full, 9999px);
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+  font-size: var(--gb-font-size-xs, 0.75rem);
   font-variant-numeric: tabular-nums;
 }
 
-.as-chart-tools__info-title {
+.gb-chart-tools__info-title {
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }

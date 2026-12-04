@@ -1,4 +1,4 @@
-/** Props de `ASAppPanelHeader`. */
+/** Props de `GBAppPanelHeader`. */
 export interface AppPanelHeaderProps {
   /** Título del panel. */
   title: string
@@ -12,7 +12,7 @@ export interface AppPanelHeaderProps {
   closeLabel?: string
 }
 
-/** Eventos de `ASAppPanelHeader`. */
+/** Eventos de `GBAppPanelHeader`. */
 export interface AppPanelHeaderEmits {
   /** Se pulsó el botón de cerrar. */
   close: []

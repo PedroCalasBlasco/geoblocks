@@ -1,19 +1,19 @@
 /** Modo de color del tema. `'auto'` sigue la preferencia del sistema operativo. */
 export type ThemeMode = 'light' | 'dark' | 'auto'
 
-/** Escalones de la escala tipográfica (`--as-font-size-*`). */
+/** Escalones de la escala tipográfica (`--gb-font-size-*`). */
 export type FontSizeToken = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl'
 
-/** Escalones de espaciado (`--as-space-*`), múltiplos de `--as-spacing-unit`. */
+/** Escalones de espaciado (`--gb-space-*`), múltiplos de `--gb-spacing-unit`. */
 export type SpaceToken = 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | 16
 
-/** Capas de apilamiento (`--as-z-*`), de menor a mayor. */
+/** Capas de apilamiento (`--gb-z-*`), de menor a mayor. */
 export type ZIndexLayer =
   'base' | 'mapControl' | 'dropdown' | 'sticky' | 'drawer' | 'modal' | 'toast' | 'tooltip'
 
 /**
- * Niveles de aviso con color reservado (`--as-alert-*`), coherentes con los
- * `levels` por defecto de `ASMapDayIntervalControls` más el nivel `normal`.
+ * Niveles de aviso con color reservado (`--gb-alert-*`), coherentes con los
+ * `levels` por defecto de `GBMapDayIntervalControls` más el nivel `normal`.
  */
 export type AlertLevel = 'normal' | 'amarillo' | 'naranja' | 'rojo'
 
@@ -27,7 +27,7 @@ export interface AlertTokens {
   strong: string
 }
 
-/** Paneles semitransparentes de los widgets sobre el mapa (`--as-overlay-*`). */
+/** Paneles semitransparentes de los widgets sobre el mapa (`--gb-overlay-*`). */
 export interface OverlayTokens {
   bg: string
   text: string
@@ -36,7 +36,7 @@ export interface OverlayTokens {
   border: string
 }
 
-/** Layout de la aplicación (`--as-app-*`): color corporativo de la barra y fondo de los paneles. */
+/** Layout de la aplicación (`--gb-app-*`): color corporativo de la barra y fondo de los paneles. */
 export interface AppTokens {
   chrome: string
   chromeText: string
@@ -47,7 +47,7 @@ export interface AppTokens {
   panelSurface: string
 }
 
-/** Paletas para visualización de datos (`--as-data-*`). */
+/** Paletas para visualización de datos (`--gb-data-*`). */
 export interface DataTokens {
   /**
    * 8 colores de identidad de series, a asignar **en este orden y sin
@@ -66,7 +66,7 @@ export interface DataTokens {
 }
 
 /**
- * Tokens de diseño expuestos como variables CSS (`--as-*`) por
+ * Tokens de diseño expuestos como variables CSS (`--gb-*`) por
  * `src/core/styles/tokens.css`, tal como los devuelve `readTokens()`: valores
  * ya resueltos para el tema del elemento leído, listos para pasar a
  * librerías que no entienden `var(--x)` (p. ej. motores de gráficas).
@@ -87,11 +87,11 @@ export interface ThemeTokens {
   colorDangerContrast: string
   /** Alto de los controles de formulario por tamaño (botones, inputs, selects). */
   controlHeight: Record<'sm' | 'md' | 'lg', string>
-  /** Radio por defecto (`--as-radius`, = `radii.md`). */
+  /** Radio por defecto (`--gb-radius`, = `radii.md`). */
   radius: string
   spacingUnit: string
   fontFamily: string
-  /** Sombra por defecto (`--as-shadow`, = `shadows.md`). */
+  /** Sombra por defecto (`--gb-shadow`, = `shadows.md`). */
   shadow: string
 
   fontFamilyMono: string

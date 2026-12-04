@@ -1,7 +1,7 @@
 import type { TreeCheckState, TreeNode, TreeSelection } from '@/forms/types/TreeListProps'
 
 /*
- * Lógica pura de `ASTreeList`: qué hojas cuelgan de un nodo, el estado de
+ * Lógica pura de `GBTreeList`: qué hojas cuelgan de un nodo, el estado de
  * su casilla, qué selección resulta al pulsarlo y qué filas se ven. Se
  * exporta para que el proyecto calcule lo mismo fuera del componente (p. ej.
  * las capas visibles de un grupo para su store).

@@ -1,9 +1,9 @@
 /**
- * Props de `ASSlider`: un valor numérico dentro de un rango.
+ * Props de `GBSlider`: un valor numérico dentro de un rango.
  *
  * @example
  * ```vue
- * <ASSlider v-model="opacidad" label="Opacidad" :min="0" :max="100" :step="5"
+ * <GBSlider v-model="opacidad" label="Opacidad" :min="0" :max="100" :step="5"
  *   :format="(v) => `${v} %`" />
  * ```
  */
@@ -49,7 +49,7 @@ export interface SliderProps {
   disabled?: boolean
   /**
    * Entra en el orden de tabulación. `false` lo deja fuera (tabindex -1) para
-   * los controles compuestos que mueven el foco con las flechas, como `ASTreeList`.
+   * los controles compuestos que mueven el foco con las flechas, como `GBTreeList`.
    * @default true
    */
   focusable?: boolean
@@ -61,7 +61,7 @@ export interface SliderProps {
   theme?: 'light' | 'dark'
 }
 
-/** Eventos de `ASSlider`. */
+/** Eventos de `GBSlider`. */
 export interface SliderEmits {
   /** Cada cambio mientras se arrastra o con el teclado (para `v-model`). */
   'update:modelValue': [value: number]

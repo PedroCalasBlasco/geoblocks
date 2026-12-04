@@ -21,7 +21,7 @@ import {
 } from './utils/layoutExample'
 
 /**
- * Entradas de las piezas del layout (las que coordina `ASAppShell`, y las
+ * Entradas de las piezas del layout (las que coordina `GBAppShell`, y las
  * de su barra). Cada una se ve en su sitio con `LayoutPieceDemo`.
  */
 
@@ -77,7 +77,7 @@ const BRAND_SCHEMA: PropField[] = [
     label: 'Reducido (móvil)',
     type: 'boolean',
     default: false,
-    description: 'Dentro de ASAppShell se activa solo en móvil.',
+    description: 'Dentro de GBAppShell se activa solo en móvil.',
   },
 ]
 
@@ -158,7 +158,7 @@ const DETAIL_SCHEMA: PropField[] = [
     min: 0,
     max: 600,
     step: 20,
-    description: 'En ASAppShell, el borde de los menús.',
+    description: 'En GBAppShell, el borde de los menús.',
   },
   { key: 'closeButton', label: 'Botón de cerrar', type: 'boolean', default: true },
   { key: 'label', label: 'Nombre accesible', type: 'string', default: '' },
@@ -279,25 +279,25 @@ function pieceEntry(
 
 export const layoutEntries: RegistryEntry[] = [
   pieceEntry({
-    id: 'as-app-brand',
-    name: 'ASAppBrand',
+    id: 'gb-app-brand',
+    name: 'GBAppBrand',
     piece: 'brand',
     description:
-      'Logos, nombre y subtítulo de la aplicación en la barra. Dentro de ASAppShell en móvil se reduce sola.',
+      'Logos, nombre y subtítulo de la aplicación en la barra. Dentro de GBAppShell en móvil se reduce sola.',
     propsSchema: BRAND_SCHEMA,
     events: [],
     staticProps: { logos: DEMO_LOGOS },
     types: [APP_LOGO_DOC],
-    toSnippet: formsToSnippet('ASAppBrand', BRAND_SCHEMA, { extra: [':logos="logos"'] }),
+    toSnippet: formsToSnippet('GBAppBrand', BRAND_SCHEMA, { extra: [':logos="logos"'] }),
     notes:
       'Cada logo: { src, alt, href?, height?, mobileHeight?, hideOnMobile? }. Con "Reducido" se ve como en móvil: sin el logo del ministerio (hideOnMobile) ni el subtítulo.',
   }),
   pieceEntry({
-    id: 'as-app-search',
-    name: 'ASAppSearch',
+    id: 'gb-app-search',
+    name: 'GBAppSearch',
     piece: 'search',
     description:
-      'Buscador de la barra: ASSearchInput en forma de píldora, con etiquetas, acciones y avisos de no disponible por sugerencia.',
+      'Buscador de la barra: GBSearchInput en forma de píldora, con etiquetas, acciones y avisos de no disponible por sugerencia.',
     propsSchema: SEARCH_SCHEMA,
     events: [
       { name: 'update:modelValue', payload: 'string', description: 'Texto del campo.' },
@@ -311,7 +311,7 @@ export const layoutEntries: RegistryEntry[] = [
       { name: 'submit', payload: 'string', description: 'Intro sin sugerencia activa.' },
     ],
     staticProps: { fetchSuggestions: appSearchSuggestions() },
-    toSnippet: formsToSnippet('ASAppSearch', SEARCH_SCHEMA, {
+    toSnippet: formsToSnippet('GBAppSearch', SEARCH_SCHEMA, {
       extra: [
         ':fetch-suggestions="buscar"',
         '@select="abrirFicha"',
@@ -323,8 +323,8 @@ export const layoutEntries: RegistryEntry[] = [
     bindings: logBindings(['update:modelValue', 'select', 'suggestion-action', 'submit']),
   }),
   pieceEntry({
-    id: 'as-app-user-menu',
-    name: 'ASAppUserMenu',
+    id: 'gb-app-user-menu',
+    name: 'GBAppUserMenu',
     piece: 'user-menu',
     map: ({ userName, userEmail, ...props }) => ({
       ...props,
@@ -340,36 +340,36 @@ export const layoutEntries: RegistryEntry[] = [
       { name: 'select', payload: 'MenuItem', description: 'Opción propia (items).' },
       { name: 'logout', description: 'Cerrar sesión: el proyecto borra la sesión y redirige.' },
     ],
-    toSnippet: formsToSnippet('ASAppUserMenu', USER_MENU_SCHEMA, {
+    toSnippet: formsToSnippet('GBAppUserMenu', USER_MENU_SCHEMA, {
       extra: [':user="{ name, email }"', '@logout="cerrarSesion"'],
     }),
     notes:
-      'Sin v-model, el tema y el idioma cambian los del playground: pruébalo. Se maneja con el teclado como ASMenu.',
+      'Sin v-model, el tema y el idioma cambian los del playground: pruébalo. Se maneja con el teclado como GBMenu.',
     bindings: logBindings(['update:theme', 'update:locale', 'select', 'logout']),
   }),
   pieceEntry({
-    id: 'as-app-top-bar',
-    name: 'ASAppTopBar',
+    id: 'gb-app-top-bar',
+    name: 'GBAppTopBar',
     piece: 'top-bar',
     description:
-      'Barra corporativa: marco con los slots brand, search y actions (y start). ASAppShell la pone arriba en escritorio y abajo en móvil.',
+      'Barra corporativa: marco con los slots brand, search y actions (y start). GBAppShell la pone arriba en escritorio y abajo en móvil.',
     propsSchema: TOP_BAR_SCHEMA,
     events: [],
-    toSnippet: formsToSnippet('ASAppTopBar', TOP_BAR_SCHEMA, {
+    toSnippet: formsToSnippet('GBAppTopBar', TOP_BAR_SCHEMA, {
       slot: () =>
-        '\n  <template #brand><ASAppBrand :logos="logos" /></template>\n  <template #search><ASAppSearch :fetch-suggestions="buscar" /></template>\n  <template #actions><ASAppUserMenu :user="usuario" /></template>\n',
+        '\n  <template #brand><GBAppBrand :logos="logos" /></template>\n  <template #search><GBAppSearch :fetch-suggestions="buscar" /></template>\n  <template #actions><GBAppUserMenu :user="usuario" /></template>\n',
     }),
   }),
   pieceEntry({
-    id: 'as-app-rail',
-    name: 'ASAppRail',
+    id: 'gb-app-rail',
+    name: 'GBAppRail',
     piece: 'rail',
     description: 'Barra vertical de iconos de sección.',
     propsSchema: RAIL_SCHEMA,
     events: [{ name: 'toggle', payload: 'string', description: 'Sección pulsada.' }],
     types: [APP_SECTION_DOC, ICON_VALUE_DOC],
     examples: [sectionsExample],
-    toSnippet: formsToSnippet('ASAppRail', RAIL_SCHEMA, { extra: ['@toggle="alternar"'] }),
+    toSnippet: formsToSnippet('GBAppRail', RAIL_SCHEMA, { extra: ['@toggle="alternar"'] }),
     bindings: (values, log) => ({
       onToggle: (id) => {
         values.activeSection = values.activeSection === id ? '' : id
@@ -378,18 +378,18 @@ export const layoutEntries: RegistryEntry[] = [
     }),
   }),
   pieceEntry({
-    id: 'as-app-drawer',
-    name: 'ASAppDrawer',
+    id: 'gb-app-drawer',
+    name: 'GBAppDrawer',
     piece: 'drawer',
     description: 'Panel de sección de escritorio: se abre ensanchándose y empuja el contenido.',
     propsSchema: DRAWER_SCHEMA,
     events: [],
-    toSnippet: formsToSnippet('ASAppDrawer', DRAWER_SCHEMA, { slot: () => '<PanelCapas />' }),
+    toSnippet: formsToSnippet('GBAppDrawer', DRAWER_SCHEMA, { slot: () => '<PanelCapas />' }),
     notes: 'Cerrado mide 0 y es inerte, pero conserva su contenido mientras sale.',
   }),
   pieceEntry({
-    id: 'as-app-detail-panel',
-    name: 'ASAppDetailPanel',
+    id: 'gb-app-detail-panel',
+    name: 'GBAppDetailPanel',
     piece: 'detail',
     description: 'Panel de detalle: entra por la derecha y tapa el contenido desde offset.',
     propsSchema: DETAIL_SCHEMA,
@@ -402,7 +402,7 @@ export const layoutEntries: RegistryEntry[] = [
       },
     ],
     map: (values) => ({ ...values, width: values.width || undefined }),
-    toSnippet: formsToSnippet('ASAppDetailPanel', DETAIL_SCHEMA, {
+    toSnippet: formsToSnippet('GBAppDetailPanel', DETAIL_SCHEMA, {
       extra: ['@close="detalle = false"'],
       slot: () => '<FichaEstacion />',
     }),
@@ -418,8 +418,8 @@ export const layoutEntries: RegistryEntry[] = [
     }),
   }),
   pieceEntry({
-    id: 'as-app-bottom-sheet',
-    name: 'ASAppBottomSheet',
+    id: 'gb-app-bottom-sheet',
+    name: 'GBAppBottomSheet',
     piece: 'sheet',
     description: 'Panel móvil que sube desde abajo, con un asa para ampliarlo a toda la altura.',
     propsSchema: SHEET_SCHEMA,
@@ -430,12 +430,12 @@ export const layoutEntries: RegistryEntry[] = [
         description: 'Asa pulsada (v-model:expanded).',
       },
     ],
-    toSnippet: formsToSnippet('ASAppBottomSheet', SHEET_SCHEMA, { slot: () => '<PanelCapas />' }),
+    toSnippet: formsToSnippet('GBAppBottomSheet', SHEET_SCHEMA, { slot: () => '<PanelCapas />' }),
     bindings: logBindings(['update:expanded'], { 'update:expanded': 'expanded' }),
   }),
   pieceEntry({
-    id: 'as-app-mobile-menu',
-    name: 'ASAppMobileMenu',
+    id: 'gb-app-mobile-menu',
+    name: 'GBAppMobileMenu',
     piece: 'mobile-menu',
     description:
       'Menú de secciones del móvil: sube encima de la barra, con un fondo que lo cierra al tocar fuera.',
@@ -445,7 +445,7 @@ export const layoutEntries: RegistryEntry[] = [
       { name: 'select', payload: 'string', description: 'Sección elegida.' },
     ],
     types: [APP_SECTION_DOC, ICON_VALUE_DOC],
-    toSnippet: formsToSnippet('ASAppMobileMenu', MOBILE_MENU_SCHEMA, {
+    toSnippet: formsToSnippet('GBAppMobileMenu', MOBILE_MENU_SCHEMA, {
       extra: ['v-model:open="menu"', '@select="abrir"'],
     }),
     bindings: logBindings(['update:open', 'select'], {
@@ -454,8 +454,8 @@ export const layoutEntries: RegistryEntry[] = [
     }),
   }),
   pieceEntry({
-    id: 'as-app-panel-header',
-    name: 'ASAppPanelHeader',
+    id: 'gb-app-panel-header',
+    name: 'GBAppPanelHeader',
     piece: 'panel-header',
     description: 'Cabecera de un panel de sección: título y botón de cerrar con flecha.',
     propsSchema: PANEL_HEADER_SCHEMA,
@@ -468,14 +468,14 @@ export const layoutEntries: RegistryEntry[] = [
       },
     ],
     map: (values) => ({ ...values, width: values.width || undefined }),
-    toSnippet: formsToSnippet('ASAppPanelHeader', PANEL_HEADER_SCHEMA, {
+    toSnippet: formsToSnippet('GBAppPanelHeader', PANEL_HEADER_SCHEMA, {
       extra: ['@close="cerrarPanel"'],
     }),
     bindings: logBindings(['close']),
   }),
   {
-    id: 'as-icon',
-    name: 'ASIcon',
+    id: 'gb-icon',
+    name: 'GBIcon',
     category: 'layout',
     description:
       'Iconos de cualquier librería. Todas las props de icono (secciones, botones, menús, sugerencias...) aceptan lo mismo: un trazado de @mdi/js, un componente (Lucide, Font Awesome...) o un nombre que traduce provideIcons (Iconify, una fuente de iconos o un mapa propio). Abajo, la misma barra con cada origen.',
@@ -486,7 +486,7 @@ export const layoutEntries: RegistryEntry[] = [
     // Aparte: importa @mdi/js, que entero (lo usa el resolvedor del playground) pesa ~3 MB.
     component: defineAsyncComponent(() => import('./components/IconsDemo.vue')),
     toProps: withoutEmpty,
-    toSnippet: formsToSnippet('ASIcon', ICON_SCHEMA),
+    toSnippet: formsToSnippet('GBIcon', ICON_SCHEMA),
     notes:
       "El playground registra provideIcons con: 'mdi:…' → @mdi/js, 'mdi-…' → @mdi/font y cualquier otro 'prefijo:nombre' → Iconify (tabler incluido sin conexión). Escribe otro nombre en icon para probarlo.",
   },

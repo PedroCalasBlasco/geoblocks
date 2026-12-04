@@ -12,7 +12,7 @@ function mockComputedStyle(missing: string[] = []) {
     const style = (element as HTMLElement).style
     return {
       getPropertyValue: (name: string) =>
-        missing.includes(name) ? '' : name.startsWith('--as-z-') ? '1000' : 'definido',
+        missing.includes(name) ? '' : name.startsWith('--gb-z-') ? '1000' : 'definido',
       get color() {
         return `resuelto(${style.color})`
       },
@@ -34,20 +34,20 @@ describe('readTokens', () => {
   it('resuelve los colores a través de una sonda dentro del elemento', () => {
     mockComputedStyle()
     const tokens = readTokens()
-    expect(tokens.colorPrimary).toBe('resuelto(var(--as-color-primary))')
-    expect(tokens.data.categorical[0]).toBe('resuelto(var(--as-data-cat-1))')
+    expect(tokens.colorPrimary).toBe('resuelto(var(--gb-color-primary))')
+    expect(tokens.data.categorical[0]).toBe('resuelto(var(--gb-data-cat-1))')
     expect(tokens.alert.rojo).toEqual({
-      fill: 'resuelto(var(--as-alert-rojo))',
-      text: 'resuelto(var(--as-alert-rojo-text))',
-      strong: 'resuelto(var(--as-alert-rojo-strong))',
+      fill: 'resuelto(var(--gb-alert-rojo))',
+      text: 'resuelto(var(--gb-alert-rojo-text))',
+      strong: 'resuelto(var(--gb-alert-rojo-strong))',
     })
   })
 
   it('resuelve espaciados como longitud y sombras como box-shadow', () => {
     mockComputedStyle()
     const tokens = readTokens()
-    expect(tokens.space[4]).toBe('resuelto(var(--as-space-4))')
-    expect(tokens.shadows.lg).toBe('resuelto(var(--as-shadow-lg))')
+    expect(tokens.space[4]).toBe('resuelto(var(--gb-space-4))')
+    expect(tokens.shadows.lg).toBe('resuelto(var(--gb-shadow-lg))')
   })
 
   it('devuelve las paletas completas y en orden', () => {
@@ -55,8 +55,8 @@ describe('readTokens', () => {
     const { data } = readTokens()
     expect(data.categorical).toHaveLength(8)
     expect(data.sequential).toHaveLength(13)
-    expect(data.sequential[0]).toContain('--as-data-seq-100')
-    expect(data.sequential[12]).toContain('--as-data-seq-700')
+    expect(data.sequential[0]).toContain('--gb-data-seq-100')
+    expect(data.sequential[12]).toContain('--gb-data-seq-700')
     expect(data.diverging.map((c) => /data-div-([\w-]+)/.exec(c)?.[1])).toEqual([
       'cool-3',
       'cool-2',
@@ -74,7 +74,7 @@ describe('readTokens', () => {
   })
 
   it('devuelve cadena vacía (y NaN en z-index) si el token no está definido', () => {
-    mockComputedStyle(['--as-data-cat-1', '--as-z-modal'])
+    mockComputedStyle(['--gb-data-cat-1', '--gb-z-modal'])
     const tokens = readTokens()
     expect(tokens.data.categorical[0]).toBe('')
     expect(tokens.zIndex.modal).toBeNaN()

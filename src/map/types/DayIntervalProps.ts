@@ -28,7 +28,7 @@ export interface DayIntervalSelection {
 }
 
 /**
- * Props de `ASMapDayIntervalControls`.
+ * Props de `GBMapDayIntervalControls`.
  *
  * Genera una rejilla de `days` columnas (días) × intervalos de `intervalHours`
  * horas cada una (por defecto: 3 días × bloques de 6h) y permite seleccionar
@@ -57,15 +57,15 @@ export interface DayIntervalProps {
   levels?: string[]
   /**
    * Color de fondo por nivel (CSS válido, también `var(--x)`). Por defecto,
-   * los tokens de aviso `--as-alert-<nivel>` de core.
-   * @default { amarillo: 'var(--as-alert-amarillo, #ffd54f)', naranja: 'var(--as-alert-naranja, #fb8c00)', rojo: 'var(--as-alert-rojo, #d32f2f)' }
+   * los tokens de aviso `--gb-alert-<nivel>` de core.
+   * @default { amarillo: 'var(--gb-alert-amarillo, #ffd54f)', naranja: 'var(--gb-alert-naranja, #fb8c00)', rojo: 'var(--gb-alert-rojo, #d32f2f)' }
    */
   levelColors?: Record<string, string>
   /**
    * Color de texto por nivel; los niveles no listados usan blanco. Por
-   * defecto, los tokens `--as-alert-<nivel>-text` (contraste ≥ 4.5:1 sobre
+   * defecto, los tokens `--gb-alert-<nivel>-text` (contraste ≥ 4.5:1 sobre
    * su relleno).
-   * @default { amarillo: 'var(--as-alert-amarillo-text, #2f2f2f)', naranja: 'var(--as-alert-naranja-text, #1a1a1a)', rojo: 'var(--as-alert-rojo-text, #ffffff)' }
+   * @default { amarillo: 'var(--gb-alert-amarillo-text, #2f2f2f)', naranja: 'var(--gb-alert-naranja-text, #1a1a1a)', rojo: 'var(--gb-alert-rojo-text, #ffffff)' }
    */
   levelTextColors?: Record<string, string>
   /** Número de columnas de día. @default 3 */
@@ -89,7 +89,7 @@ export interface DayIntervalProps {
   /**
    * Distancia desde el lado anclado (`position`). Un `number` se interpreta
    * en píxeles. Útil para apilar este widget sobre otro (p. ej. sobre
-   * `ASMapTimeControls`) sin que se superpongan.
+   * `GBMapTimeControls`) sin que se superpongan.
    * @default 20 (píxeles)
    */
   offset?: string | number
@@ -111,7 +111,7 @@ export interface DayIntervalProps {
 }
 
 /**
- * Contrato de eventos de `ASMapDayIntervalControls`, útil para tipar
+ * Contrato de eventos de `GBMapDayIntervalControls`, útil para tipar
  * listeners externos sin duplicar las firmas declaradas en el propio componente.
  */
 export interface DayIntervalEmits {

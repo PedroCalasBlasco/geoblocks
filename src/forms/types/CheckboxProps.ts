@@ -1,15 +1,15 @@
 import type { FieldProps, SelectValue } from './common'
 
 /**
- * Props de `ASCheckbox`.
+ * Props de `GBCheckbox`.
  *
  * @example
  * ```vue
  * <!-- Booleano -->
- * <ASCheckbox v-model="soloConAviso" label="Solo estaciones con aviso" />
+ * <GBCheckbox v-model="soloConAviso" label="Solo estaciones con aviso" />
  * <!-- Grupo: varios checkboxes con el mismo array -->
- * <ASCheckbox v-model="tipos" value="aforo" label="Aforos" />
- * <ASCheckbox v-model="tipos" value="embalse" label="Embalses" />
+ * <GBCheckbox v-model="tipos" value="aforo" label="Aforos" />
+ * <GBCheckbox v-model="tipos" value="embalse" label="Embalses" />
  * ```
  */
 export interface CheckboxProps extends FieldProps {
@@ -28,7 +28,7 @@ export interface CheckboxProps extends FieldProps {
   indeterminate?: boolean
 }
 
-/** Eventos de `ASCheckbox`. */
+/** Eventos de `GBCheckbox`. */
 export interface CheckboxEmits {
   /** Nuevo estado (para `v-model`): el booleano o el array del grupo. */
   'update:modelValue': [value: boolean | SelectValue[]]

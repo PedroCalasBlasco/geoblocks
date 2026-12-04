@@ -42,7 +42,7 @@ export interface LegendRamp {
   steps: LegendItem[]
 }
 
-/** Qué puede ofrecer la leyenda de una capa concreta, análogo a `LayerCapabilities` (`src/map/types/layers.ts`) pero para `ASMapLegend`. */
+/** Qué puede ofrecer la leyenda de una capa concreta, análogo a `LayerCapabilities` (`src/map/types/layers.ts`) pero para `GBMapLegend`. */
 export interface LegendCapabilities {
   canGenerateLegend: boolean
   source: LegendSource
@@ -54,7 +54,7 @@ export interface LegendCapabilities {
 
 /**
  * Adapter de leyenda: sabe cómo generar la leyenda de un {@link LayerType}
- * concreto (`supports`). `ASMapLegend` no conoce los detalles de cada
+ * concreto (`supports`). `GBMapLegend` no conoce los detalles de cada
  * protocolo/formato de capa — delega en el adapter correspondiente, igual
  * que `src/map/layers/` delega el renderizado de cada tipo en su propio
  * `render*` por motor.

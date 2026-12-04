@@ -109,7 +109,7 @@ export function chartToCsv(
   const decimal = options.decimalSeparator ?? decimalSeparatorOf(spec.intlLocale)
   const separator = options.separator ?? (decimal === ',' ? ';' : ',')
   if (separator === decimal) {
-    throw new Error('[ASChart] El separador de columnas no puede ser el separador decimal.')
+    throw new Error('[GBChart] El separador de columnas no puede ser el separador decimal.')
   }
 
   const number = (value: number | null) =>

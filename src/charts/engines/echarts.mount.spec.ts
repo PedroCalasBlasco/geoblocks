@@ -4,7 +4,7 @@ import { at, noCanvas, sampleSpec, spyHandlers } from './engines.fixtures'
 
 /**
  * ECharts necesita canvas: se simula su API para comprobar cómo el motor
- * traduce sus eventos y acciones a los de ASChart.
+ * traduce sus eventos y acciones a los de GBChart.
  */
 const fake = vi.hoisted(() => {
   type Handler = (event: Record<string, unknown>) => void
@@ -84,7 +84,7 @@ describe('echartsEngine.mount', () => {
     expect(chart.options).toEqual({ renderer: 'canvas' })
     expect(chart.setOption).toHaveBeenCalledOnce()
     expect(nativeOptions).toHaveBeenCalledWith(expect.any(Object), 'echarts')
-    expect(element.querySelectorAll('[data-as-legend] button')).toHaveLength(3)
+    expect(element.querySelectorAll('[data-gb-legend] button')).toHaveLength(3)
   })
 
   it('traduce el puntero del eje a onHover (con fecha en ejes temporales) y la salida a null', async () => {
@@ -128,7 +128,7 @@ describe('echartsEngine.mount', () => {
 
   it('la leyenda oculta y vuelve a mostrar la serie, también tras redibujar', async () => {
     const { element, chart, instance } = await mount()
-    const button = () => element.querySelector<HTMLButtonElement>('[data-as-legend] button')!
+    const button = () => element.querySelector<HTMLButtonElement>('[data-gb-legend] button')!
     button().click()
     expect(chart.dispatchAction).toHaveBeenLastCalledWith({
       type: 'legendUnSelect',

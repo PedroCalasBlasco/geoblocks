@@ -37,9 +37,9 @@ import {
 
 /**
  * Registro de renderers de capas dinámicas para Leaflet. Cada `render` carga
- * Leaflet de forma perezosa (vía `import()` dinámico, igual que `ASMap`) y
+ * Leaflet de forma perezosa (vía `import()` dinámico, igual que `GBMap`) y
  * necesita la instancia real de `L.Map` — no la interfaz mínima que usa
- * `ASMap` internamente para su propio ciclo de vida — porque aquí sí hace
+ * `GBMap` internamente para su propio ciclo de vida — porque aquí sí hace
  * falta la API completa (paneles, `GeoJSON`, `TileLayer.WMS`...).
  */
 
@@ -151,7 +151,7 @@ function setLayerAttached(map: L.Map, layer: L.Layer, attached: boolean): void {
 /**
  * Reenvía el click sobre un feature de una capa GeoJSON/WFS vía
  * `hooks.onFeatureSelected`. Corta la propagación del click hacia el mapa
- * (`Leaflet.DomEvent.stopPropagation`) para que ASMap no emita también
+ * (`Leaflet.DomEvent.stopPropagation`) para que GBMap no emita también
  * `map-click` con las mismas coordenadas: ese evento es solo para clicks que
  * NO han encontrado ningún feature.
  */

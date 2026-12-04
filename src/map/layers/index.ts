@@ -23,7 +23,7 @@ type LayerRegistryMap<TEngine extends MapLibraryOption> = Record<
 
 /**
  * Devuelve el registro de renderers de capas correspondiente a un motor de
- * mapas. Se usa junto a la instancia real que expone `ASMap` (`mapInstanceRef`
+ * mapas. Se usa junto a la instancia real que expone `GBMap` (`mapInstanceRef`
  * o `getMapInstance()`) — normalmente a través de `useLayerManager`, no
  * directamente:
  *

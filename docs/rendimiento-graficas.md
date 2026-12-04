@@ -1,6 +1,6 @@
 # Rendimiento de las gráficas
 
-Prueba de cierre del bloque de gráficas: **5 series de 100 000 puntos** (500 000 en total; una por minuto durante ~69 días) en una `ASChart` de 1200 × 400 px, con cada motor.
+Prueba de cierre del bloque de gráficas: **5 series de 100 000 puntos** (500 000 en total; una por minuto durante ~69 días) en una `GBChart` de 1200 × 400 px, con cada motor.
 
 ## Cómo se mide
 

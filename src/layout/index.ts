@@ -4,17 +4,17 @@
  * sección y de detalle), con diseño de escritorio y móvil.
  */
 
-export { default as ASAppShell } from './components/ASAppShell.vue'
-export { default as ASAppTopBar } from './components/ASAppTopBar.vue'
-export { default as ASAppRail } from './components/ASAppRail.vue'
-export { default as ASAppPanelHeader } from './components/ASAppPanelHeader.vue'
-export { default as ASAppDrawer } from './components/ASAppDrawer.vue'
-export { default as ASAppDetailPanel } from './components/ASAppDetailPanel.vue'
-export { default as ASAppBottomSheet } from './components/ASAppBottomSheet.vue'
-export { default as ASAppMobileMenu } from './components/ASAppMobileMenu.vue'
-export { default as ASAppBrand } from './components/ASAppBrand.vue'
-export { default as ASAppSearch } from './components/ASAppSearch.vue'
-export { default as ASAppUserMenu } from './components/ASAppUserMenu.vue'
+export { default as GBAppShell } from './components/GBAppShell.vue'
+export { default as GBAppTopBar } from './components/GBAppTopBar.vue'
+export { default as GBAppRail } from './components/GBAppRail.vue'
+export { default as GBAppPanelHeader } from './components/GBAppPanelHeader.vue'
+export { default as GBAppDrawer } from './components/GBAppDrawer.vue'
+export { default as GBAppDetailPanel } from './components/GBAppDetailPanel.vue'
+export { default as GBAppBottomSheet } from './components/GBAppBottomSheet.vue'
+export { default as GBAppMobileMenu } from './components/GBAppMobileMenu.vue'
+export { default as GBAppBrand } from './components/GBAppBrand.vue'
+export { default as GBAppSearch } from './components/GBAppSearch.vue'
+export { default as GBAppUserMenu } from './components/GBAppUserMenu.vue'
 
 export { useAppShellContext, type AppShellContext } from './composables/useAppShellContext'
 

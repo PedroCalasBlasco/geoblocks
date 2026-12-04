@@ -18,7 +18,7 @@ function patternContrast(color: string, opacity: number, backdrop: string): numb
 
 describe('patterns: contraste de la trama con su relleno (tokens reales)', () => {
   describe.each(MODES)('modo %s', (mode) => {
-    it.each(CATEGORICAL)('en barras (opacas), la trama sobre --as-%s llega a 3:1', (name) => {
+    it.each(CATEGORICAL)('en barras (opacas), la trama sobre --gb-%s llega a 3:1', (name) => {
       expect(patternContrast(token(name, mode), 1, surface(mode))).toBeGreaterThanOrEqual(3)
     })
 
@@ -26,7 +26,7 @@ describe('patterns: contraste de la trama con su relleno (tokens reales)', () =>
     // translúcido. Con la opacidad por defecto de las bandas (la más baja,
     // reforzada en oscuro como hace resolveSpec), sigue llegando a 2:1: la
     // trama se ve, aunque no es la única pista (la leyenda nombra la serie).
-    it.each(CATEGORICAL)('en bandas (translúcidas), la trama sobre --as-%s llega a 2:1', (name) => {
+    it.each(CATEGORICAL)('en bandas (translúcidas), la trama sobre --gb-%s llega a 2:1', (name) => {
       const opacity = mode === 'dark' ? 0.2 * 1.6 : 0.2
       expect(patternContrast(token(name, mode), opacity, surface(mode))).toBeGreaterThanOrEqual(2)
     })

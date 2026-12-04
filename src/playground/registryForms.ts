@@ -1,22 +1,22 @@
-import ASButton from '@/forms/components/ASButton.vue'
-import ASIconButton from '@/forms/components/ASIconButton.vue'
-import ASInput from '@/forms/components/ASInput.vue'
-import ASSelect from '@/forms/components/ASSelect.vue'
-import ASCheckbox from '@/forms/components/ASCheckbox.vue'
-import ASSwitch from '@/forms/components/ASSwitch.vue'
-import ASRadioGroup from '@/forms/components/ASRadioGroup.vue'
-import ASDatePicker from '@/forms/components/ASDatePicker.vue'
-import ASDateRangePicker from '@/forms/components/ASDateRangePicker.vue'
-import ASSearchInput from '@/forms/components/ASSearchInput.vue'
-import ASMenu from '@/forms/components/ASMenu.vue'
+import GBButton from '@/forms/components/GBButton.vue'
+import GBIconButton from '@/forms/components/GBIconButton.vue'
+import GBInput from '@/forms/components/GBInput.vue'
+import GBSelect from '@/forms/components/GBSelect.vue'
+import GBCheckbox from '@/forms/components/GBCheckbox.vue'
+import GBSwitch from '@/forms/components/GBSwitch.vue'
+import GBRadioGroup from '@/forms/components/GBRadioGroup.vue'
+import GBDatePicker from '@/forms/components/GBDatePicker.vue'
+import GBDateRangePicker from '@/forms/components/GBDateRangePicker.vue'
+import GBSearchInput from '@/forms/components/GBSearchInput.vue'
+import GBMenu from '@/forms/components/GBMenu.vue'
 import type { MenuEntry, MenuItem } from '@/forms/types/MenuProps'
 import type { DateRangePreset, DateRangePresetId } from '@/forms/types/DateRangePickerProps'
 import FormFieldDemo from './components/FormFieldDemo.vue'
 import FormsDemo from './components/FormsDemo.vue'
 import CollapsibleDemo from './components/CollapsibleDemo.vue'
 import LayersPanelDemo from './components/LayersPanelDemo.vue'
-import ASSlider from '@/forms/components/ASSlider.vue'
-import ASTreeList from '@/forms/components/ASTreeList.vue'
+import GBSlider from '@/forms/components/GBSlider.vue'
+import GBTreeList from '@/forms/components/GBTreeList.vue'
 import {
   ICON_VALUE_DOC,
   TREE_NODE_ACTION_DOC,
@@ -58,7 +58,7 @@ const SIZE_FIELD: PropField = {
   type: 'select',
   options: ['sm', 'md', 'lg'],
   default: 'md',
-  description: 'Alto de 28, 36 o 44 px (--as-control-height-*).',
+  description: 'Alto de 28, 36 o 44 px (--gb-control-height-*).',
 }
 
 const VARIANT_OPTIONS = ['primary', 'secondary', 'ghost', 'danger']
@@ -376,7 +376,7 @@ const SEARCH_SCHEMA: PropField[] = [
   },
 ]
 
-/** Opciones de ejemplo de ASMenu: casillas (previsiones), radios (lluvia) y una acción. */
+/** Opciones de ejemplo de GBMenu: casillas (previsiones), radios (lluvia) y una acción. */
 function demoMenuItems(): MenuEntry[] {
   return [
     { id: 'wrf', label: 'WRF', type: 'checkbox', checked: true },
@@ -422,7 +422,7 @@ const MENU_SCHEMA: PropField[] = [
   THEME_FIELD,
 ]
 
-/** Formatos de ejemplo del valor de `ASSlider` (`format` es una función: no cabe en el editor). */
+/** Formatos de ejemplo del valor de `GBSlider` (`format` es una función: no cabe en el editor). */
 const SLIDER_FORMATS: Record<string, (value: number) => string> = {
   porcentaje: (value) => `${value} %`,
   caudal: (value) => `${value} m³/s`,
@@ -517,7 +517,7 @@ const TREE_SCHEMA: PropField[] = [
 
 export const formsEntries: RegistryEntry[] = [
   {
-    id: 'as-forms-demo',
+    id: 'gb-forms-demo',
     name: 'Formulario de ejemplo',
     category: 'forms',
     description:
@@ -535,13 +535,13 @@ export const formsEntries: RegistryEntry[] = [
     toSnippet: () =>
       [
         '<form @submit.prevent="aplicar">',
-        '  <ASSelect v-model="filtro.cuenca" label="Cuenca" :options="cuencas" searchable required :error="errores.cuenca" />',
-        '  <ASSelect v-model="filtro.estaciones" label="Estaciones" :options="estaciones" multiple searchable clearable />',
-        '  <ASInput v-model="filtro.umbral" type="number" label="Umbral de caudal" unit="m³/s" :min="0" :step="10" />',
-        '  <ASRadioGroup v-model="filtro.fuente" label="Fuente de datos" :options="fuentes" />',
-        '  <ASCheckbox v-model="filtro.soloAvisos" label="Solo estaciones con aviso activo" />',
-        '  <ASSwitch v-model="autoRefresh" label="Actualizar cada 5 minutos" />',
-        '  <ASButton type="submit" variant="primary" :icon="mdiFilter">Aplicar filtro</ASButton>',
+        '  <GBSelect v-model="filtro.cuenca" label="Cuenca" :options="cuencas" searchable required :error="errores.cuenca" />',
+        '  <GBSelect v-model="filtro.estaciones" label="Estaciones" :options="estaciones" multiple searchable clearable />',
+        '  <GBInput v-model="filtro.umbral" type="number" label="Umbral de caudal" unit="m³/s" :min="0" :step="10" />',
+        '  <GBRadioGroup v-model="filtro.fuente" label="Fuente de datos" :options="fuentes" />',
+        '  <GBCheckbox v-model="filtro.soloAvisos" label="Solo estaciones con aviso activo" />',
+        '  <GBSwitch v-model="autoRefresh" label="Actualizar cada 5 minutos" />',
+        '  <GBButton type="submit" variant="primary" :icon="mdiFilter">Aplicar filtro</GBButton>',
         '</form>',
       ].join('\n'),
     notes:
@@ -553,8 +553,8 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-button',
-    name: 'ASButton',
+    id: 'gb-button',
+    name: 'GBButton',
     category: 'forms',
     description:
       'Botón con variantes primary / secondary / ghost / danger, tres tamaños, icono y estado de carga. Colores desde los tokens.',
@@ -568,19 +568,19 @@ export const formsEntries: RegistryEntry[] = [
     ],
     slotDefault: 'Guardar',
     toProps: formsToProps(['icon'], false),
-    toSnippet: formsToSnippet('ASButton', BUTTON_SCHEMA, {
+    toSnippet: formsToSnippet('GBButton', BUTTON_SCHEMA, {
       iconKeys: ['icon'],
       extra: ['@click="guardar"'],
       slot: () => 'Guardar',
     }),
     notes:
-      'Una sola acción primary por vista. Mientras carga mantiene el foco y el ancho. Sin texto y con icono se vuelve cuadrado, pero para eso usa ASIconButton, que exige el nombre accesible.',
-    component: ASButton,
+      'Una sola acción primary por vista. Mientras carga mantiene el foco y el ancho. Sin texto y con icono se vuelve cuadrado, pero para eso usa GBIconButton, que exige el nombre accesible.',
+    component: GBButton,
     bindings: (_values, log) => ({ onClick: () => log('click') }),
   },
   {
-    id: 'as-icon-button',
-    name: 'ASIconButton',
+    id: 'gb-icon-button',
+    name: 'GBIconButton',
     category: 'forms',
     description:
       'Botón cuadrado solo con icono. Su label es obligatorio (nombre accesible y tooltip). Con pressed actúa de interruptor.',
@@ -600,7 +600,7 @@ export const formsEntries: RegistryEntry[] = [
     },
     toSnippet: (values) =>
       formsToSnippet(
-        'ASIconButton',
+        'GBIconButton',
         ICON_BUTTON_SCHEMA.filter((field) => field.key !== 'pressed'),
         {
           iconKeys: ['icon'],
@@ -608,7 +608,7 @@ export const formsEntries: RegistryEntry[] = [
             values.pressed === '' ? ['@click="filtrar"'] : ['v-model:pressed="filtrosVisibles"'],
         },
       )(values),
-    component: ASIconButton,
+    component: GBIconButton,
     bindings: (values, log) => ({
       onClick: () => log('click'),
       'onUpdate:pressed': (pressed) => {
@@ -618,8 +618,8 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-input',
-    name: 'ASInput',
+    id: 'gb-input',
+    name: 'GBInput',
     category: 'forms',
     description:
       'Campo de texto con etiqueta, ayuda, error, iconos, unidad y botón de borrar. Con type="number" emite números y admite coma decimal.',
@@ -631,13 +631,13 @@ export const formsEntries: RegistryEntry[] = [
       { name: 'clear', description: 'Se vació con el botón de borrar.' },
     ],
     toProps: formsToProps(['prefixIcon', 'suffixIcon']),
-    toSnippet: formsToSnippet('ASInput', INPUT_SCHEMA, {
+    toSnippet: formsToSnippet('GBInput', INPUT_SCHEMA, {
       iconKeys: ['prefixIcon', 'suffixIcon'],
       extra: ['v-model="valor"'],
     }),
     notes:
       'Pon type="number" y unit="m³/s", y escribe "12,5": se emite 12.5. Con ↑/↓ suma o resta el paso. Los atributos que no son props (name, maxlength...) van al <input>.',
-    component: ASInput,
+    component: GBInput,
     bindings: (values, log) => ({
       ...modelBindings()(values, log),
       onFocus: () => log('focus'),
@@ -646,8 +646,8 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-select',
-    name: 'ASSelect',
+    id: 'gb-select',
+    name: 'GBSelect',
     category: 'forms',
     description:
       'Desplegable con búsqueda, selección múltiple con chips, opciones agrupadas y teclado completo (patrón combobox de WAI-ARIA).',
@@ -670,13 +670,13 @@ export const formsEntries: RegistryEntry[] = [
     },
     toSnippet: (values) =>
       formsToSnippet(
-        'ASSelect',
+        'GBSelect',
         SELECT_SCHEMA.filter((field) => field.key !== 'maxChips' || values.maxChips),
         { extra: ['v-model="estacion"', ':options="estaciones"'] },
       )(values),
     notes:
       'Teclado: ↓/↑ abren y recorren (saltan Trillo, deshabilitada), Inicio/Fin, RePág/AvPág, Intro elige, Escape cierra, Retroceso quita el último chip. Sin búsqueda, escribe "to" para saltar a Toledo. La lista se abre hacia arriba si no cabe debajo.',
-    component: ASSelect,
+    component: GBSelect,
     bindings: (values, log) => ({
       ...modelBindings()(values, log),
       onSearch: (query) => log('search', query),
@@ -685,36 +685,36 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-checkbox',
-    name: 'ASCheckbox',
+    id: 'gb-checkbox',
+    name: 'GBCheckbox',
     category: 'forms',
     description:
       'Casilla de verificación: booleana o parte de un grupo (v-model con array y value), con estado indeterminado.',
     propsSchema: CHECKBOX_SCHEMA,
     events: [MODEL_EVENT('boolean | SelectValue[]')],
     toProps: formsToProps([], false),
-    toSnippet: formsToSnippet('ASCheckbox', CHECKBOX_SCHEMA, { extra: ['v-model="soloAvisos"'] }),
+    toSnippet: formsToSnippet('GBCheckbox', CHECKBOX_SCHEMA, { extra: ['v-model="soloAvisos"'] }),
     notes:
-      'En grupo: <ASCheckbox v-model="tipos" value="aforo" label="Aforos" /> por cada opción, todas con el mismo array.',
-    component: ASCheckbox,
+      'En grupo: <GBCheckbox v-model="tipos" value="aforo" label="Aforos" /> por cada opción, todas con el mismo array.',
+    component: GBCheckbox,
     bindings: modelBindings(),
   },
   {
-    id: 'as-switch',
-    name: 'ASSwitch',
+    id: 'gb-switch',
+    name: 'GBSwitch',
     category: 'forms',
     description:
-      'Interruptor con efecto inmediato (role="switch"). Para opciones que se confirman al enviar un formulario, mejor ASCheckbox.',
+      'Interruptor con efecto inmediato (role="switch"). Para opciones que se confirman al enviar un formulario, mejor GBCheckbox.',
     propsSchema: SWITCH_SCHEMA,
     events: [MODEL_EVENT('boolean')],
     toProps: formsToProps([], false),
-    toSnippet: formsToSnippet('ASSwitch', SWITCH_SCHEMA, { extra: ['v-model="autoRefresh"'] }),
-    component: ASSwitch,
+    toSnippet: formsToSnippet('GBSwitch', SWITCH_SCHEMA, { extra: ['v-model="autoRefresh"'] }),
+    component: GBSwitch,
     bindings: modelBindings(),
   },
   {
-    id: 'as-radio-group',
-    name: 'ASRadioGroup',
+    id: 'gb-radio-group',
+    name: 'GBRadioGroup',
     category: 'forms',
     description:
       'Opciones de selección única: radios nativos en un fieldset. Un solo punto de tabulación; las flechas cambian la opción.',
@@ -722,15 +722,15 @@ export const formsEntries: RegistryEntry[] = [
     events: [MODEL_EVENT('SelectValue')],
     staticProps: { options: DEMO_SOURCES },
     toProps: (values) => ({ ...formsToProps()(values), modelValue: values.modelValue || null }),
-    toSnippet: formsToSnippet('ASRadioGroup', RADIO_SCHEMA, {
+    toSnippet: formsToSnippet('GBRadioGroup', RADIO_SCHEMA, {
       extra: ['v-model="fuente"', ':options="fuentes"'],
     }),
-    component: ASRadioGroup,
+    component: GBRadioGroup,
     bindings: modelBindings(),
   },
   {
-    id: 'as-menu',
-    name: 'ASMenu',
+    id: 'gb-menu',
+    name: 'GBMenu',
     category: 'forms',
     description:
       'Botón que despliega un menú de acciones, casillas (el menú sigue abierto) y radios (cierra el menú). Patrón "menu button" de WAI-ARIA.',
@@ -753,13 +753,13 @@ export const formsEntries: RegistryEntry[] = [
       }
       return props
     },
-    toSnippet: formsToSnippet('ASMenu', MENU_SCHEMA, {
+    toSnippet: formsToSnippet('GBMenu', MENU_SCHEMA, {
       iconKeys: ['icon'],
       extra: [':items="opciones"', '@select="elegir"'],
     }),
     notes:
       'Las casillas y los radios son controlados: el ejemplo actualiza su checked al recibir select. Teclado: ↓/↑ abren y recorren (saltan LISFLOOD, deshabilitada), Inicio/Fin, una letra salta a la opción, Intro o Espacio eligen, Escape cierra.',
-    component: ASMenu,
+    component: GBMenu,
     bindings: (values, log) => ({
       onSelect: (selected) => {
         const item = selected as MenuItem
@@ -782,16 +782,16 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-form-field',
-    name: 'ASFormField',
+    id: 'gb-form-field',
+    name: 'GBFormField',
     category: 'forms',
     description:
-      'Etiqueta, ayuda y error enlazados a un control propio del proyecto (aquí, un <input type="range"> nativo). Es la base de ASInput y ASSelect.',
+      'Etiqueta, ayuda y error enlazados a un control propio del proyecto (aquí, un <input type="range"> nativo). Es la base de GBInput y GBSelect.',
     propsSchema: FORM_FIELD_SCHEMA,
     events: [],
     toProps: formsToProps(),
     toSnippet: (values) =>
-      `${formsToSnippet('ASFormField', FORM_FIELD_SCHEMA, {
+      `${formsToSnippet('GBFormField', FORM_FIELD_SCHEMA, {
         extra: ['v-slot="{ id, describedBy, invalid }"'],
         slot: () =>
           '\n  <MiControl :id="id" :aria-describedby="describedBy" :aria-invalid="invalid" />\n',
@@ -799,8 +799,8 @@ export const formsEntries: RegistryEntry[] = [
     component: FormFieldDemo,
   },
   {
-    id: 'as-date-picker',
-    name: 'ASDatePicker',
+    id: 'gb-date-picker',
+    name: 'GBDatePicker',
     category: 'forms',
     description:
       'Fecha (y hora opcional) que se escribe con el formato corto del idioma o se elige en un calendario accesible, con min/max.',
@@ -813,17 +813,17 @@ export const formsEntries: RegistryEntry[] = [
       const { limit: _limit, ...props } = formsToProps([], true, 400)(values)
       return { ...props, ...limitProps(values.limit) }
     },
-    toSnippet: formsToSnippet('ASDatePicker', DATE_PICKER_SCHEMA, {
+    toSnippet: formsToSnippet('GBDatePicker', DATE_PICKER_SCHEMA, {
       extra: ['v-model="fecha"'],
     }),
     notes:
       'Escribe "5/10/2026" e Intro, o abre el calendario (Alt+↓ desde el campo). En la rejilla: flechas, Inicio/Fin, RePág/AvPág (con Mayús, año), Intro elige y Escape cierra. Cambia el idioma a EN para ver el formato y la semana de en-GB.',
-    component: ASDatePicker,
+    component: GBDatePicker,
     bindings: modelBindings(),
   },
   {
-    id: 'as-date-range-picker',
-    name: 'ASDateRangePicker',
+    id: 'gb-date-range-picker',
+    name: 'GBDateRangePicker',
     category: 'forms',
     description:
       'Periodo con atajos ("Últimas 24 h", "Últimos 7 días", "Año hidrológico actual"...) y calendario para marcar inicio y fin.',
@@ -845,7 +845,7 @@ export const formsEntries: RegistryEntry[] = [
       return props
     },
     toSnippet: (values) =>
-      formsToSnippet('ASDateRangePicker', DATE_RANGE_SCHEMA, {
+      formsToSnippet('GBDateRangePicker', DATE_RANGE_SCHEMA, {
         extra: [
           'v-model="periodo"',
           ...(values.presetSet === 'por defecto'
@@ -855,15 +855,15 @@ export const formsEntries: RegistryEntry[] = [
       })(values),
     notes:
       'Un periodo predefinido se aplica al pulsarlo. En el calendario, el primer clic marca el inicio y el segundo el fin (en cualquier orden); "Aplicar" lo confirma. El año hidrológico empieza el 1 de octubre.',
-    component: ASDateRangePicker,
+    component: GBDateRangePicker,
     bindings: (values, log) => ({
       ...modelBindings()(values, log),
       onPresetSelected: (id) => log('preset-selected', id),
     }),
   },
   {
-    id: 'as-search-input',
-    name: 'ASSearchInput',
+    id: 'gb-search-input',
+    name: 'GBSearchInput',
     category: 'forms',
     description:
       'Buscador con sugerencias asíncronas de una función fetchSuggestions que aporta el proyecto: debounce, cancelación, grupos y resaltado.',
@@ -883,7 +883,7 @@ export const formsEntries: RegistryEntry[] = [
       delete props.fail
       return props
     },
-    toSnippet: formsToSnippet('ASSearchInput', SEARCH_SCHEMA, {
+    toSnippet: formsToSnippet('GBSearchInput', SEARCH_SCHEMA, {
       extra: [
         'v-model="texto"',
         ':fetch-suggestions="(q, signal) => api.buscar(q, { signal })"',
@@ -892,7 +892,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
     notes:
       'Escribe "ara" o "tal": el ejemplo busca en estaciones y municipios con una latencia simulada. Si escribes rápido, la búsqueda anterior se cancela. ↓/↑ recorren, Intro elige (o emite submit sin sugerencia activa), Escape cierra y después vacía.',
-    component: ASSearchInput,
+    component: GBSearchInput,
     bindings: (values, log) => ({
       ...modelBindings()(values, log),
       onSelect: (suggestion) => log('select', suggestion),
@@ -901,8 +901,8 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-slider',
-    name: 'ASSlider',
+    id: 'gb-slider',
+    name: 'GBSlider',
     category: 'forms',
     description:
       'Slider: un <input type="range"> nativo con estilo propio. Anuncia el valor formateado (aria-valuetext) y responde a flechas, Re Pág/Av Pág e Inicio/Fin.',
@@ -916,14 +916,14 @@ export const formsEntries: RegistryEntry[] = [
       return { ...rest, format: SLIDER_FORMATS[formatKind as string] }
     },
     toSnippet: (values) =>
-      formsToSnippet('ASSlider', SLIDER_SCHEMA, {
+      formsToSnippet('GBSlider', SLIDER_SCHEMA, {
         extra: [
           'v-model="opacidad"',
           ...(values.formatKind === 'porcentaje' ? [':format="(v) => `${v} %`"'] : []),
           ...(values.formatKind === 'caudal' ? [':format="(v) => formatUnit(v, \'m³/s\')"'] : []),
         ],
       })(values),
-    component: ASSlider,
+    component: GBSlider,
     bindings: (values, log) => ({
       'onUpdate:modelValue': (value) => {
         values.modelValue = value
@@ -933,8 +933,8 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-collapsible',
-    name: 'ASCollapsible',
+    id: 'gb-collapsible',
+    name: 'GBCollapsible',
     category: 'forms',
     description:
       'Sección plegable (patrón disclosure): cabecera con título, contador y acciones, y un contenido que se pliega con transición. Cerrada, sigue montada pero inerte.',
@@ -950,9 +950,9 @@ export const formsEntries: RegistryEntry[] = [
       const props = formsToProps([], false)(values)
       return { ...props, headingLevel: Number(props.headingLevel) }
     },
-    toSnippet: formsToSnippet('ASCollapsible', COLLAPSIBLE_SCHEMA, {
+    toSnippet: formsToSnippet('GBCollapsible', COLLAPSIBLE_SCHEMA, {
       slot: () =>
-        '\n  <template #actions><ASButton variant="ghost" size="sm">Ver todo</ASButton></template>\n  <ASTreeList v-model="aforos" :items="estaciones" label="Aforos" />\n',
+        '\n  <template #actions><GBButton variant="ghost" size="sm">Ver todo</GBButton></template>\n  <GBTreeList v-model="aforos" :items="estaciones" label="Aforos" />\n',
     }),
     notes:
       'Slots: default (contenido) y #actions (botones en la cabecera, fuera del botón que pliega). Sin v-model:open guarda su estado, que empieza en defaultOpen.',
@@ -966,8 +966,8 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-tree-list',
-    name: 'ASTreeList',
+    id: 'gb-tree-list',
+    name: 'GBTreeList',
     category: 'forms',
     description:
       'Árbol con selección para capas, estaciones o escenarios: grupos que se despliegan, casillas con estado intermedio, selección única o ninguna, contador, muestra de color, acciones por fila y slider de opacidad.',
@@ -1004,7 +1004,7 @@ export const formsEntries: RegistryEntry[] = [
     examples: [layersPanelExample],
     toProps: (values) => ({ ...formsToProps([], false)(values), style: 'max-width: 380px' }),
     toSnippet: formsToSnippet(
-      'ASTreeList',
+      'GBTreeList',
       TREE_SCHEMA.filter((field) => !['modelValue', 'opacities'].includes(field.key)),
       {
         extra: ['v-model="seleccion"', 'v-model:opacities="opacidades"', '@node-action="onAccion"'],
@@ -1012,7 +1012,7 @@ export const formsEntries: RegistryEntry[] = [
     ),
     notes:
       'Teclado: ↑/↓ entre filas, → despliega o entra, ← pliega o sube, Inicio/Fin, Espacio selecciona e Intro despliega un grupo. Tab pasa al slider y a los botones de la fila enfocada. También exporta las funciones puras leafIds, checkState, toggleNode, findNode e isGroup.',
-    component: ASTreeList,
+    component: GBTreeList,
     bindings: (values, log) => ({
       'onUpdate:modelValue': (ids) => {
         values.modelValue = ids
@@ -1033,7 +1033,7 @@ export const formsEntries: RegistryEntry[] = [
     name: 'Panel de capas (ejemplo)',
     category: 'layout',
     description:
-      'ASCollapsible + ASTreeList en un panel lateral, como el de una sección de ASAppShell: zonas excluyentes (selección única), estaciones con opacidad y escenarios que se cargan al desplegarlos y se pueden borrar. Las capas del mapa siguen al árbol.',
+      'GBCollapsible + GBTreeList en un panel lateral, como el de una sección de GBAppShell: zonas excluyentes (selección única), estaciones con opacidad y escenarios que se cargan al desplegarlos y se pueden borrar. Las capas del mapa siguen al árbol.',
     propsSchema: [
       { key: 'dense', label: 'Filas compactas', type: 'boolean', default: false },
       THEME_FIELD,

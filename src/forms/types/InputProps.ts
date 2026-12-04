@@ -1,15 +1,15 @@
 import type { FieldProps } from './common'
 import type { IconValue } from '@/core/types/icon'
 
-/** Tipo de `ASInput`. */
+/** Tipo de `GBInput`. */
 export type InputType = 'text' | 'number' | 'email' | 'password' | 'tel' | 'url' | 'search'
 
 /**
- * Props de `ASInput`.
+ * Props de `GBInput`.
  *
  * @example
  * ```vue
- * <ASInput v-model="umbral" type="number" label="Umbral" unit="m³/s" :min="0" clearable />
+ * <GBInput v-model="umbral" type="number" label="Umbral" unit="m³/s" :min="0" clearable />
  * ```
  */
 export interface InputProps extends FieldProps {
@@ -51,7 +51,7 @@ export interface InputProps extends FieldProps {
   autocomplete?: string
 }
 
-/** Eventos de `ASInput`. */
+/** Eventos de `GBInput`. */
 export interface InputEmits {
   /** Nuevo valor al escribir (para `v-model`): `string`, o `number | null` con `type="number"`. */
   'update:modelValue': [value: string | number | null]

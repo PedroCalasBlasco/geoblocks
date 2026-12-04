@@ -26,7 +26,7 @@ export interface ThemeContext {
   setMode: (mode: ThemeMode) => void
 }
 
-const THEME_INJECTION_KEY: InjectionKey<ThemeContext> = Symbol('as-theme')
+const THEME_INJECTION_KEY: InjectionKey<ThemeContext> = Symbol('gb-theme')
 
 function resolveSystemPreference(): 'light' | 'dark' {
   if (typeof window === 'undefined' || !window.matchMedia) return 'light'
@@ -114,7 +114,7 @@ export function useResolvedTheme(
  * entienden variables CSS (gráficas, canvas...).
  *
  * `target` es el elemento cuyo tema se lee (por defecto, el documento). Si el
- * tema cambia por otra vía (p. ej. una clase `.as-dark` puesta a mano), llama
+ * tema cambia por otra vía (p. ej. una clase `.gb-dark` puesta a mano), llama
  * a `refresh()`.
  *
  * @example
@@ -137,7 +137,7 @@ export function useTokens(target?: MaybeRefOrGetter<Element | null | undefined>)
   }
 
   onMounted(refresh)
-  // nextTick: la clase de tema (`.as-dark`...) se aplica en el render que
+  // nextTick: la clase de tema (`.gb-dark`...) se aplica en el render que
   // sigue al cambio de modo; leer antes devolvería los colores anteriores.
   if (context) watch(context.resolvedMode, () => nextTick(refresh))
 

@@ -1,7 +1,7 @@
 import type { IconValue } from '@/core/types/icon'
 
 /**
- * Un nodo de `ASTreeList`: una hoja (lo que se selecciona: una capa, una
+ * Un nodo de `GBTreeList`: una hoja (lo que se selecciona: una capa, una
  * estación, un escenario) o un grupo, si tiene `children`.
  *
  * @example
@@ -65,7 +65,7 @@ export interface TreeNode {
   actions?: TreeNodeAction[]
 }
 
-/** Botón de una fila de `ASTreeList`. */
+/** Botón de una fila de `GBTreeList`. */
 export interface TreeNodeAction {
   /** Id de la acción, que llega en `node-action`. */
   id: string
@@ -78,7 +78,7 @@ export interface TreeNodeAction {
 }
 
 /**
- * Cómo se selecciona en `ASTreeList`:
+ * Cómo se selecciona en `GBTreeList`:
  * - `'multiple'`: casillas; la de un grupo marca o desmarca todas sus hojas y
  *   queda a medias (`mixed`) si solo hay algunas.
  * - `'single'`: una hoja a la vez (radios); los grupos solo se despliegan.
@@ -90,11 +90,11 @@ export type TreeSelection = 'multiple' | 'single' | 'none'
 export type TreeCheckState = 'checked' | 'unchecked' | 'mixed'
 
 /**
- * Props de `ASTreeList`.
+ * Props de `GBTreeList`.
  *
  * @example
  * ```vue
- * <ASTreeList
+ * <GBTreeList
  *   v-model="capasActivas"
  *   v-model:opacities="opacidades"
  *   :items="capas"
@@ -151,7 +151,7 @@ export interface TreeListProps {
   theme?: 'light' | 'dark'
 }
 
-/** Eventos de `ASTreeList`. */
+/** Eventos de `GBTreeList`. */
 export interface TreeListEmits {
   /** Nueva selección: ids de hojas (para `v-model`). */
   'update:modelValue': [ids: string[]]
@@ -167,7 +167,7 @@ export interface TreeListEmits {
   'node-action': [event: { node: TreeNode; action: string }]
 }
 
-/** Props del slot `#node` de `ASTreeList` (el contenido de una fila). */
+/** Props del slot `#node` de `GBTreeList` (el contenido de una fila). */
 export interface TreeNodeSlotProps {
   node: TreeNode
   /** Profundidad: 1 en el primer nivel. */

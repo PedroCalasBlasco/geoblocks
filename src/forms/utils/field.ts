@@ -3,7 +3,7 @@ import { contrastRatio } from '@/core/utils/contrast'
 /**
  * `aria-describedby` de un control: la ayuda y el error que pinta
  * `FieldMessages`, más los ids extra que aporte el control (p. ej. la unidad
- * de `ASInput`). `undefined` si no hay ninguno, para no dejar el atributo vacío.
+ * de `GBInput`). `undefined` si no hay ninguno, para no dejar el atributo vacío.
  */
 export function describedByOf(
   id: string,

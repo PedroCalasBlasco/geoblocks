@@ -51,7 +51,7 @@ export function iconField(key: string, label: string, initial = ''): PropField {
   }
 }
 
-/** Opciones de ejemplo de `ASSelect`: estaciones SAIH agrupadas por río. */
+/** Opciones de ejemplo de `GBSelect`: estaciones SAIH agrupadas por río. */
 export const DEMO_STATIONS: (SelectOption | SelectGroup)[] = [
   {
     label: 'Tajo',
@@ -78,7 +78,7 @@ export const DEMO_STATIONS: (SelectOption | SelectGroup)[] = [
   },
 ]
 
-/** Opciones de ejemplo de `ASRadioGroup`. */
+/** Opciones de ejemplo de `GBRadioGroup`. */
 export const DEMO_SOURCES: SelectOption[] = [
   { value: 'observado', label: 'Observado', description: 'Red SAIH en tiempo real' },
   { value: 'harmonie', label: 'Harmonie', description: 'Previsión determinista AEMET' },
@@ -151,7 +151,7 @@ function kebab(value: string): string {
   return value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
-/** Índice de ejemplo de `ASSearchInput`: estaciones (de `DEMO_STATIONS`) y municipios. */
+/** Índice de ejemplo de `GBSearchInput`: estaciones (de `DEMO_STATIONS`) y municipios. */
 const SEARCH_INDEX: SearchSuggestion[] = [
   ...DEMO_STATIONS.flatMap((item) => ('options' in item ? item.options : [item])).map((option) => ({
     id: option.value,
@@ -199,7 +199,7 @@ export function demoFetchSuggestions(latency: number, fail: boolean) {
     })
 }
 
-/** Periodo propio de ejemplo para `ASDateRangePicker`. */
+/** Periodo propio de ejemplo para `GBDateRangePicker`. */
 export const DEMO_CUSTOM_PRESET: DateRangePreset = {
   id: 'avenida2025',
   label: 'Avenida de marzo de 2025',

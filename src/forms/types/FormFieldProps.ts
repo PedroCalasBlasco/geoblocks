@@ -1,15 +1,15 @@
 import type { FieldProps } from './common'
 
 /**
- * Props de `ASFormField`: etiqueta, ayuda y error de un control, enlazados
+ * Props de `GBFormField`: etiqueta, ayuda y error de un control, enlazados
  * con él por `for` y `aria-describedby`. Lo usan todos los campos de la
  * librería, y sirve para que un proyecto envuelva sus propios controles.
  *
  * @example
  * ```vue
- * <ASFormField label="Cuenca" hint="Código de 3 cifras" v-slot="{ id, describedBy, invalid }">
+ * <GBFormField label="Cuenca" hint="Código de 3 cifras" v-slot="{ id, describedBy, invalid }">
  *   <MiControl :id="id" :aria-describedby="describedBy" :aria-invalid="invalid" />
- * </ASFormField>
+ * </GBFormField>
  * ```
  */
 export interface FormFieldProps extends FieldProps {
@@ -23,7 +23,7 @@ export interface FormFieldProps extends FieldProps {
   hideLabel?: boolean
 }
 
-/** Props del slot por defecto de `ASFormField`, para enlazar el control. */
+/** Props del slot por defecto de `GBFormField`, para enlazar el control. */
 export interface FormFieldSlotProps {
   /** Id que debe llevar el control (el `for` de la etiqueta). */
   id: string

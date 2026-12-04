@@ -5,11 +5,11 @@ import type { TimeControlsTheme } from './TimelineProps'
 export type LegendPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
 /**
- * Props de `ASMapLegend`.
+ * Props de `GBMapLegend`.
  *
  * Componente **controlado** y agnóstico del motor de mapas: no inspecciona
  * el mapa ni sus capas ya renderizadas, recibe `layers` como prop — el mismo
- * array que ya tienes en la prop `layers` de `ASMap` — y genera la leyenda
+ * array que ya tienes en la prop `layers` de `GBMap` — y genera la leyenda
  * de cada una con su adapter correspondiente (`generateLegend`, ver
  * `src/map/legend/`). Las capas sin leyenda generable (p. ej. Tiles/WMTS, o un
  * COG sin `colorScale`) simplemente no aparecen: no se rellenan con un

@@ -1,14 +1,14 @@
 import type { TimeControlsPosition, TimeControlsTheme } from './TimelineProps'
 
 /**
- * Props de `ASMapTimeRangeControls`.
+ * Props de `GBMapTimeRangeControls`.
  *
- * Hermano de {@link TimelineProps} (usado por `ASMapTimeControls`): en vez de
+ * Hermano de {@link TimelineProps} (usado por `GBMapTimeControls`): en vez de
  * seleccionar un único instante, selecciona un **rango** `[inicio, fin]`
  * dentro de la misma `timeline`. Comparte la misma filosofía — componente
  * controlado y agnóstico de cualquier fuente de datos o store — y el mismo
  * conjunto de props de apariencia (`position`, `theme`, `accentColor`, `width`).
- * A diferencia de `ASMapTimeControls`, no tiene reproducción automática.
+ * A diferencia de `GBMapTimeControls`, no tiene reproducción automática.
  */
 export interface TimeRangeProps {
   /** Instantes de tiempo disponibles, ordenados cronológicamente. */
@@ -24,7 +24,7 @@ export interface TimeRangeProps {
   theme?: TimeControlsTheme
   /**
    * Color de acento para el rango actual (CSS válido: hex, rgb, hsl...).
-   * Igual que en `ASMapTimeControls`: pensado para recibir el resultado de
+   * Igual que en `GBMapTimeControls`: pensado para recibir el resultado de
    * una escala de color propia del proyecto consumidor. Si se omite, usa el
    * color primario del tema.
    */
@@ -38,7 +38,7 @@ export interface TimeRangeProps {
 }
 
 /**
- * Contrato de eventos de `ASMapTimeRangeControls`, útil para tipar listeners
+ * Contrato de eventos de `GBMapTimeRangeControls`, útil para tipar listeners
  * externos sin duplicar las firmas declaradas en el propio componente.
  */
 export interface TimeRangeEmits {

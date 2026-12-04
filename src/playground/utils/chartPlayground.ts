@@ -31,7 +31,7 @@ import {
 
 type Values = Record<string, unknown>
 
-/** Ejes disponibles en el ejemplo de `ASChart`: con N ejes se usan los N primeros. */
+/** Ejes disponibles en el ejemplo de `GBChart`: con N ejes se usan los N primeros. */
 const AXES: ChartYAxis[] = [
   { id: 'y1', label: 'Caudal', unit: 'm³/s' },
   { id: 'y2', label: 'Nivel', unit: 'm' },
@@ -72,7 +72,7 @@ const DEMO_SERIES = [
   },
 ]
 
-/** Campos del formulario para `ASChart`: número de ejes y, por serie, nombre, color y eje. */
+/** Campos del formulario para `GBChart`: número de ejes y, por serie, nombre, color y eje. */
 export const CHART_SERIES_FIELDS: PropField[] = [
   {
     key: 'axisCount',
@@ -188,7 +188,7 @@ export function chartToSnippet(values: Values): string {
     return `{ id: '${axis.id}', label: '${axis.label}'${unit}${extra} },`
   })
   return [
-    '<ASChart',
+    '<GBChart',
     ...indent(commonAttributes(values), 2),
     '  :series="[',
     ...indent(seriesLines, 4),
@@ -324,7 +324,7 @@ export const HYDROGRAPH_SERIES_FIELDS: PropField[] = [
     type: 'boolean',
     default: false,
     playgroundOnly: true,
-    description: 'Añade un intervalo en X con `annotations`, igual que en ASChart.',
+    description: 'Añade un intervalo en X con `annotations`, igual que en GBChart.',
   },
 ]
 
@@ -475,7 +475,7 @@ export const HYDROGRAPH_DOC_FIELDS: PropField[] = (
       'annotations',
       'ChartAnnotations',
       '',
-      'Anotaciones extra como en ASChart; las de Y van al eje principal.',
+      'Anotaciones extra como en GBChart; las de Y van al eje principal.',
     ],
     ['extraSeries', 'ChartSeries[]', '', 'Series adicionales (por defecto en el eje principal).'],
     [
@@ -500,7 +500,7 @@ export const HYDROGRAPH_DOC_FIELDS: PropField[] = (
       'currentTime',
       'Date | null',
       '',
-      'Instante seleccionado (v-model:current-time), como en ASChart.',
+      'Instante seleccionado (v-model:current-time), como en GBChart.',
     ],
     ['syncGroup', 'string', '', 'Sincroniza cursor y zoom con otras gráficas del mismo grupo.'],
     ['loading', 'boolean', 'false', 'Muestra el estado de carga.'],
@@ -623,7 +623,7 @@ export function hydrographToSnippet(values: Values): string {
   if (values.precipitationInverted === false) attributes.push(':precipitation-inverted="false"')
   const reservoir = values.reservoirThresholds && (values.showVolume || values.showLevel)
   return [
-    '<ASHydrographChart',
+    '<GBHydrographChart',
     ...indent(attributes, 2),
     ...(values.showDischarge
       ? variable(

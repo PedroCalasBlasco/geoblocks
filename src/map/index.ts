@@ -1,19 +1,19 @@
 /**
- * Dominio `map` (`@pedrocalasblasco/geoblocks/map`): `ASMap`, los widgets `ASMap*`,
+ * Dominio `map` (`@pedrocalasblasco/geoblocks/map`): `GBMap`, los widgets `GBMap*`,
  * el sistema de capas y de leyendas. Leaflet, MapLibre y el resto de
  * dependencias de mapas son opcionales (`optionalPeerDependencies`), cargadas con
- * `import()` dinámico: solo se descargan al montar un `ASMap`.
+ * `import()` dinámico: solo se descargan al montar un `GBMap`.
  */
 
-export { default as ASMap } from './components/ASMap.vue'
-export type { ASMapProps, BasemapOption } from './components/ASMap.vue'
-export { default as ASMapTimeControls } from './components/ASMapTimeControls.vue'
-export { default as ASMapTimeRangeControls } from './components/ASMapTimeRangeControls.vue'
-export { default as ASMapDayIntervalControls } from './components/ASMapDayIntervalControls.vue'
-export { default as ASMapBasemapsSelector } from './components/ASMapBasemapsSelector.vue'
-export { default as ASMapScale } from './components/ASMapScale.vue'
-export { default as ASMapLegend } from './components/ASMapLegend.vue'
-export { default as ASMapButtonToggle } from './components/ASMapButtonToggle.vue'
+export { default as GBMap } from './components/GBMap.vue'
+export type { GBMapProps, BasemapOption } from './components/GBMap.vue'
+export { default as GBMapTimeControls } from './components/GBMapTimeControls.vue'
+export { default as GBMapTimeRangeControls } from './components/GBMapTimeRangeControls.vue'
+export { default as GBMapDayIntervalControls } from './components/GBMapDayIntervalControls.vue'
+export { default as GBMapBasemapsSelector } from './components/GBMapBasemapsSelector.vue'
+export { default as GBMapScale } from './components/GBMapScale.vue'
+export { default as GBMapLegend } from './components/GBMapLegend.vue'
+export { default as GBMapButtonToggle } from './components/GBMapButtonToggle.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export { useLayerManager, type LayerManagerEvents } from './composables/useLayerManager'

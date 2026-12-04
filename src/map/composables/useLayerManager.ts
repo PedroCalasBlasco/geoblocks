@@ -40,7 +40,7 @@ type BooleanCapabilityKey = Exclude<keyof LayerCapabilities, 'timeRange'>
 
 /**
  * Gestiona el ciclo de vida de capas dinámicas (GeoJSON, TopoJSON, KML, WMS,
- * WFS, Tiles, WMTS, COG, MVT) sobre un mapa de `ASMap`: carga, descarga, visibilidad y
+ * WFS, Tiles, WMTS, COG, MVT) sobre un mapa de `GBMap`: carga, descarga, visibilidad y
  * detección de capacidades — apoyándose en `src/map/layers/` (`getLayerRegistry`)
  * para el renderizado real por motor.
  *
@@ -48,13 +48,13 @@ type BooleanCapabilityKey = Exclude<keyof LayerCapabilities, 'timeRange'>
  * un pequeño pub/sub tipado (`on`/`off`) para que quien lo use decida qué
  * hacer con cada evento (p. ej. reenviarlo como `emit` de su propio componente).
  *
- * @param mapInstance - Normalmente `asMapRef.value?.mapInstanceRef` (ver `ASMap.vue`).
- * @param mapLibrary - El mismo motor con el que se creó ese mapa (`ASMap`'s `mapLibrary`).
+ * @param mapInstance - Normalmente `gbMapRef.value?.mapInstanceRef` (ver `GBMap.vue`).
+ * @param mapLibrary - El mismo motor con el que se creó ese mapa (`GBMap`'s `mapLibrary`).
  *
  * @example
  * ```vue
  * <script setup lang="ts">
- * const mapRef = ref<InstanceType<typeof ASMap>>()
+ * const mapRef = ref<InstanceType<typeof GBMap>>()
  * const manager = useLayerManager(
  *   computed(() => mapRef.value?.mapInstanceRef.value ?? null),
  *   'leaflet',
@@ -163,7 +163,7 @@ export function useLayerManager(
   /**
    * Limpia el estado interno del manager (capas, cargas en curso, errores)
    * **sin** invocar `remove()` de cada capa. Pensado únicamente para cuando
-   * el propio mapa va a destruirse de todas formas (p. ej. `ASMap` recreando
+   * el propio mapa va a destruirse de todas formas (p. ej. `GBMap` recreando
    * el mapa al cambiar `mapLibrary`, o al desmontarse): `map.remove()` ya
    * desmonta paneles/capas/renderers de forma atómica, y desmontar cada capa
    * a mano justo antes deja renderers SVG/Canvas de Leaflet en un estado

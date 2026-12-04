@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { mdiAlert, mdiFileDocument, mdiLayers, mdiMap, mdiTune } from '@mdi/js'
 import { FileText, Layers, Map as MapIcon, SlidersHorizontal, TriangleAlert } from 'lucide-vue-next'
-import ASIcon from '@/core/components/ASIcon.vue'
+import GBIcon from '@/core/components/GBIcon.vue'
 import type { IconValue } from '@/core/types/icon'
-import ASAppRail from '@/layout/components/ASAppRail.vue'
+import GBAppRail from '@/layout/components/GBAppRail.vue'
 import type { AppSection } from '@/layout/types/AppShellProps'
 
 /**
  * Demo de iconos: el icono editable arriba y, debajo, la misma barra de
- * secciones con cada origen de iconos (todos pasan por `ASIcon`). Los
+ * secciones con cada origen de iconos (todos pasan por `GBIcon`). Los
  * nombres los traduce el `provideIcons` del playground (`utils/icons.ts`).
  */
 const props = withDefaults(defineProps<{ icon?: string; size?: number; label?: string }>(), {
@@ -62,12 +62,12 @@ const SOURCES: { title: string; code: string; sections: AppSection[] }[] = [
 <template>
   <div class="pg-icons-demo">
     <div class="pg-icons-demo__live">
-      <ASIcon :icon="props.icon" :size="props.size" :label="props.label" />
+      <GBIcon :icon="props.icon" :size="props.size" :label="props.label" />
       <code>{{ props.icon }}</code>
     </div>
     <div class="pg-icons-demo__sources">
       <figure v-for="source in SOURCES" :key="source.title" class="pg-icons-demo__source">
-        <ASAppRail :sections="source.sections" active-section="0" />
+        <GBAppRail :sections="source.sections" active-section="0" />
         <figcaption>
           <strong>{{ source.title }}</strong>
           <code>{{ source.code }}</code>

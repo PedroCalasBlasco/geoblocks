@@ -4,7 +4,7 @@ import { at, mockCanvas, sampleSpec, spyHandlers } from './engines.fixtures'
 
 /**
  * Chart.js necesita canvas: se simula la clase `Chart` para comprobar cómo
- * el motor traduce sus eventos y acciones a los de ASChart.
+ * el motor traduce sus eventos y acciones a los de GBChart.
  */
 const fake = vi.hoisted(() => {
   const charts: FakeChart[] = []
@@ -64,7 +64,7 @@ async function mount(extra = {}) {
   const element = document.createElement('div')
   const handlers = spyHandlers()
   const instance = await chartjsEngine.mount(element, sampleSpec(extra), handlers, (c) => c)
-  const tooltip = () => element.querySelector<HTMLElement>('[data-as-tooltip]')!
+  const tooltip = () => element.querySelector<HTMLElement>('[data-gb-tooltip]')!
   return { element, handlers, instance, chart: fake.charts[0]!, tooltip }
 }
 
@@ -72,7 +72,7 @@ describe('chartjsEngine.mount', () => {
   it('un Chart por panel con la cruceta común; native es el gráfico (o la lista)', async () => {
     const { instance, chart } = await mount()
     expect(fake.charts).toHaveLength(1)
-    expect(chart.config.plugins.map((p: { id: string }) => p.id)).toEqual(['asCrosshair'])
+    expect(chart.config.plugins.map((p: { id: string }) => p.id)).toEqual(['gbCrosshair'])
     expect(instance.native).toBe(chart)
   })
 
@@ -107,7 +107,7 @@ describe('chartjsEngine.mount', () => {
 
   it('un clic en un punto da el punto y el instante; en el área, solo el instante', async () => {
     const { handlers, chart } = await mount()
-    const datasetIndex = chart.data.datasets.findIndex((d: { asId: string }) => d.asId === 'q')
+    const datasetIndex = chart.data.datasets.findIndex((d: { gbId: string }) => d.gbId === 'q')
     chart.config.options.onClick({ x: 3, y: 50 }, [{ datasetIndex, index: 1 }], chart)
     expect(handlers.onPointClick).toHaveBeenCalledWith({ seriesId: 'q', x: at(1), y: 20 })
     expect(handlers.onXClick).toHaveBeenLastCalledWith(new Date(3000))
@@ -133,13 +133,13 @@ describe('chartjsEngine.mount', () => {
 
   it('la leyenda oculta los datasets con ese nombre (también la banda inferior)', async () => {
     const { element, chart } = await mount()
-    const band = [...element.querySelectorAll('[data-as-legend] button')].find((b) =>
+    const band = [...element.querySelectorAll('[data-gb-legend] button')].find((b) =>
       b.textContent?.includes('Banda'),
     ) as HTMLButtonElement
     band.click()
     const hiddenIndexes = chart.setDatasetVisibility.mock.calls
       .filter(([, visible]) => visible === false)
-      .map(([index]) => chart.data.datasets[index].asId)
+      .map(([index]) => chart.data.datasets[index].gbId)
     expect(hiddenIndexes).toEqual(['b__low', 'b'])
   })
 

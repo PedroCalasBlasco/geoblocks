@@ -1,11 +1,11 @@
 /**
- * Props de `ASCard`: tarjeta de un panel de detalle.
+ * Props de `GBCard`: tarjeta de un panel de detalle.
  *
  * @example
  * ```vue
- * <ASCard title="Resumen de datos observados" :loading="cargando" :empty="!datos.length">
+ * <GBCard title="Resumen de datos observados" :loading="cargando" :empty="!datos.length">
  *   <MiResumen :datos="datos" />
- * </ASCard>
+ * </GBCard>
  * ```
  */
 export interface CardProps {

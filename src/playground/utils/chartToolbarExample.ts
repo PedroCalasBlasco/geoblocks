@@ -10,7 +10,7 @@ import { computed, ref } from 'vue'
 import { mdiCalendarClock, mdiCloudOutline } from '@mdi/js'
 import { useLocale } from '@pedrocalasblasco/geoblocks'
 import {
-  ASHydrographChart,
+  GBHydrographChart,
   type ChartToolbarActionEvent,
   type ChartToolbarChangeEvent,
   type ChartToolbarItem,
@@ -58,7 +58,7 @@ function onChange({ id, value }: ChartToolbarChangeEvent) {
 </script>
 
 <template>
-  <ASHydrographChart
+  <GBHydrographChart
     :discharge="caudal"
     :precipitation="lluviaDe(lluvia)"
     :thresholds="umbrales"

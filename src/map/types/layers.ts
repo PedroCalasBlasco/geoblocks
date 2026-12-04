@@ -1,7 +1,7 @@
 import type { LatLng } from './map'
 
 /**
- * Tipos de capa soportados por el sistema de capas dinámicas de `ASMap`.
+ * Tipos de capa soportados por el sistema de capas dinámicas de `GBMap`.
  *
  * GeoServer no es un protocolo distinto (siempre sirve WMS o WFS), así que
  * no tiene su propio `LayerType`: usa el helper `geoServerLayer()` (ver
@@ -315,7 +315,7 @@ export type LayerTypeOptions =
   | MVTOptions
 
 /**
- * Configuración de una capa dinámica de `ASMap`. `options` no está acoplado
+ * Configuración de una capa dinámica de `GBMap`. `options` no está acoplado
  * a `type` a nivel de tipos (es la unión completa `LayerTypeOptions`); quien
  * consuma `LayerConfig` debe usar `type` para discriminar qué forma de
  * `options` corresponde.
@@ -323,7 +323,7 @@ export type LayerTypeOptions =
 export interface LayerConfig {
   /** Identificador único y estable de la capa. */
   id: string
-  /** Nombre visible (p. ej. en un `ASMapDayIntervalControls`-like selector de capas). */
+  /** Nombre visible (p. ej. en un `GBMapDayIntervalControls`-like selector de capas). */
   name: string
   type: LayerType
   /** @default true */

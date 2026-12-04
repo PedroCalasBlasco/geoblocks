@@ -1,12 +1,12 @@
 import type { Component } from 'vue'
-import ASMap from '@/map/components/ASMap.vue'
-import ASMapTimeControls from '@/map/components/ASMapTimeControls.vue'
-import ASMapTimeRangeControls from '@/map/components/ASMapTimeRangeControls.vue'
-import ASMapDayIntervalControls from '@/map/components/ASMapDayIntervalControls.vue'
-import ASMapBasemapsSelector from '@/map/components/ASMapBasemapsSelector.vue'
-import ASMapScale from '@/map/components/ASMapScale.vue'
-import ASMapLegend from '@/map/components/ASMapLegend.vue'
-import ASMapButtonToggle from '@/map/components/ASMapButtonToggle.vue'
+import GBMap from '@/map/components/GBMap.vue'
+import GBMapTimeControls from '@/map/components/GBMapTimeControls.vue'
+import GBMapTimeRangeControls from '@/map/components/GBMapTimeRangeControls.vue'
+import GBMapDayIntervalControls from '@/map/components/GBMapDayIntervalControls.vue'
+import GBMapBasemapsSelector from '@/map/components/GBMapBasemapsSelector.vue'
+import GBMapScale from '@/map/components/GBMapScale.vue'
+import GBMapLegend from '@/map/components/GBMapLegend.vue'
+import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
 import { buildSnippet } from './propTypes'
 import type { ComponentDoc, EventDoc, LayerOptionField, PropField } from './propTypes'
 import type { DayIntervalAlert } from '@/map/types/DayIntervalProps'
@@ -17,13 +17,13 @@ import type {
   LayerKind,
   LayerLoadedEvent,
 } from '@/map/types/layers'
-import type { LayerCapabilityName } from '@/map/components/ASMap.vue'
+import type { LayerCapabilityName } from '@/map/components/GBMap.vue'
 import { detectCapabilities, LAYER_KIND } from '@/map/layers'
 import { getLayerExample, layerExamples } from './utils/layerExamples'
 import { basemapExamples } from './utils/basemapExamples'
-import ASChart from '@/charts/components/ASChart.vue'
-import ASHydrographChart from '@/charts/components/ASHydrographChart.vue'
-import ASPrecipitationChart from '@/charts/components/ASPrecipitationChart.vue'
+import GBChart from '@/charts/components/GBChart.vue'
+import GBHydrographChart from '@/charts/components/GBHydrographChart.vue'
+import GBPrecipitationChart from '@/charts/components/GBPrecipitationChart.vue'
 import { EXAMPLE_NOW } from './utils/chartExamples'
 import AppShellDemo from './components/AppShellDemo.vue'
 import HydrographToolbarDemo from './components/HydrographToolbarDemo.vue'
@@ -91,7 +91,7 @@ export interface RegistryEntry extends ComponentDoc {
    * Código a mostrar en el panel "Código" en vez del snippet Vue generado
    * automáticamente a partir de `propsSchema`. Lo usan las entradas de
    * categoría `'layers'`: lo relevante ahí es el objeto `LayerConfig` en sí,
-   * no las props de `ASMap` (que solo lo recibe tal cual en su prop `layers`).
+   * no las props de `GBMap` (que solo lo recibe tal cual en su prop `layers`).
    */
   codeOverride?: string
   /** Documentación de `options` para entradas de categoría `'layers'` (ver `src/map/types/layers.ts`). */
@@ -153,10 +153,10 @@ const THEME_FIELD: PropField = {
 }
 
 /**
- * Construye una entrada de documentación de categoría `'layers'`: usa `ASMap`
+ * Construye una entrada de documentación de categoría `'layers'`: usa `GBMap`
  * como vista previa en vivo con un único ejemplo de `layerExamples.ts`
  * cargado, y muestra el propio `LayerConfig` (no un snippet de props de
- * `ASMap`) en el panel de código.
+ * `GBMap`) en el panel de código.
  */
 function buildLayerEntry(params: {
   id: string
@@ -193,7 +193,7 @@ function buildLayerEntry(params: {
     layerKind: LAYER_KIND[example.config.type],
     staticProps: { center: params.center, zoom: params.zoom, layers: [example.config] },
     notes: params.notes,
-    component: ASMap,
+    component: GBMap,
     codeOverride: JSON.stringify(example.config, null, 2),
     bindings: (_values, log) =>
       ({
@@ -233,7 +233,7 @@ function buildDemoAlerts(): DayIntervalAlert[] {
 }
 
 /**
- * Cuatro capas de ejemplo (`layerExamples.ts`) elegidas para que `ASMapLegend`
+ * Cuatro capas de ejemplo (`layerExamples.ts`) elegidas para que `GBMapLegend`
  * muestre sus tres tipos de leyenda a la vez: imagen (WMS), degradado (COG)
  * y símbolo genérico (GeoJSON) — más una capa Tiles que a propósito no
  * genera leyenda, para mostrar también ese caso.
@@ -298,7 +298,7 @@ const CHART_INTERACTION_FIELDS: PropField[] = [
     type: 'boolean',
     default: true,
     description:
-      'Iconos para restablecer zoom (con zoom) y pantalla completa, y un menú "Descargar" con PNG, SVG y CSV. Admite elementos propios (toolbar.items): ver "ASHydrographChart: barra a medida". Sin ella, solo aparece "Restablecer zoom" si hay zoom. También desde fuera: exportImage(), exportData() y toggleFullscreen().',
+      'Iconos para restablecer zoom (con zoom) y pantalla completa, y un menú "Descargar" con PNG, SVG y CSV. Admite elementos propios (toolbar.items): ver "GBHydrographChart: barra a medida". Sin ella, solo aparece "Restablecer zoom" si hay zoom. También desde fuera: exportImage(), exportData() y toggleFullscreen().',
   },
   {
     key: 'fileName',
@@ -349,7 +349,7 @@ const CHART_EVENTS: EventDoc[] = [
     name: 'x-click',
     payload: '{ x }',
     description:
-      'Click sobre el área de la gráfica: el instante bajo el cursor (p. ej. para enlazar con ASMapTimeControls).',
+      'Click sobre el área de la gráfica: el instante bajo el cursor (p. ej. para enlazar con GBMapTimeControls).',
   },
   {
     name: 'time-select',
@@ -364,7 +364,7 @@ const CHART_EVENTS: EventDoc[] = [
   },
   { name: 'ready', payload: '{ library, instance }', description: 'El motor terminó de dibujar.' },
 ]
-/** Los de ASChart más los propios del hidrograma (sus acciones de la barra y sus v-model). */
+/** Los de GBChart más los propios del hidrograma (sus acciones de la barra y sus v-model). */
 const HYDROGRAPH_EVENTS: EventDoc[] = [
   ...CHART_EVENTS,
   {
@@ -390,10 +390,10 @@ const HYDROGRAPH_EVENTS: EventDoc[] = [
   {
     name: 'toolbar-action / toolbar-change',
     payload: '{ id, value? }',
-    description: 'Elementos propios del proyecto en la barra (toolbar.items), como en ASChart.',
+    description: 'Elementos propios del proyecto en la barra (toolbar.items), como en GBChart.',
   },
 ]
-/** Props de ASPrecipitationChart que no se editan en el formulario: solo se documentan. */
+/** Props de GBPrecipitationChart que no se editan en el formulario: solo se documentan. */
 const PRECIPITATION_DOC_FIELDS: PropField[] = (
   [
     [
@@ -533,7 +533,7 @@ const chartBindings = (
     onReady: (event: unknown) => log('ready', { library: (event as { library: string }).library }),
   }) as LiveBindings
 
-/** Props editables de ASMap en el playground. */
+/** Props editables de GBMap en el playground. */
 const MAP_SCHEMA: PropField[] = [
   {
     key: 'mapLibrary',
@@ -617,13 +617,13 @@ const MAP_SCHEMA: PropField[] = [
     options: basemapExamples.map((basemap) => basemap.id),
     default: 'osm',
     description:
-      'Id de uno de los `basemaps` (los de este ejemplo). Sin él, el primero. Para un selector visual, ASMapBasemapsSelector en el "Compositor sobre mapa".',
+      'Id de uno de los `basemaps` (los de este ejemplo). Sin él, el primero. Para un selector visual, GBMapBasemapsSelector en el "Compositor sobre mapa".',
   },
 ]
 
 const MAP_SCHEMA_FOR_SNIPPET = MAP_SCHEMA.filter((field) => field.key !== 'center')
 
-/** Centro por defecto de los ejemplos de ASMap: Madrid. */
+/** Centro por defecto de los ejemplos de GBMap: Madrid. */
 const DEFAULT_CENTER: [number, number] = [40.4168, -3.7038]
 
 /** "lat, lng" del editor → `[lat, lng]`. Un texto mal escrito vuelve al centro por defecto. */
@@ -644,8 +644,8 @@ function formatCenter([lat, lng]: [number, number]): string {
 
 export const registry: RegistryEntry[] = [
   {
-    id: 'as-map',
-    name: 'ASMap',
+    id: 'gb-map',
+    name: 'GBMap',
     category: 'mapping',
     description:
       'Contenedor de mapa agnóstico del motor subyacente (Leaflet o MapLibre GL JS), con un basemap de OpenStreetMap por defecto (prop `basemaps`). Su slot por defecto aloja los widgets posicionados sobre el mapa; su prop `layers` carga capas dinámicas (GeoJSON, TopoJSON, KML, WMS, WFS, Tiles, WMTS, COG, MVT — ver la categoría "Layers" para el detalle de cada una, incluido el helper `geoServerLayer()` para servidores GeoServer).',
@@ -717,13 +717,13 @@ export const registry: RegistryEntry[] = [
     examples: mapCodeExamples,
     toProps: (values) => ({ ...values, center: parseCenter(values.center) }),
     toSnippet: (values) =>
-      buildSnippet('ASMap', MAP_SCHEMA_FOR_SNIPPET, { ...values, center: undefined }).replace(
-        '<ASMap',
-        `<ASMap\n  :center="[${formatCenter(parseCenter(values.center))}]"`,
+      buildSnippet('GBMap', MAP_SCHEMA_FOR_SNIPPET, { ...values, center: undefined }).replace(
+        '<GBMap',
+        `<GBMap\n  :center="[${formatCenter(parseCenter(values.center))}]"`,
       ),
     notes:
-      'Si la librería de mapas elegida no está instalada en el proyecto, ASMap muestra un mensaje de error en su lugar en vez de fallar en silencio. Aquí se precarga el ejemplo de capa GeoJSON (sin red); para probar WMS/WFS/Tiles usa el modo "Compositor sobre mapa", o mira la categoría "Layers" para la documentación completa de cada tipo. `basemaps` (lista de `{id, name, tileLayer?, style?, attribution?}`) se fija aquí como prop estática con los 5 basemaps reales de `basemapExamples` (no editable por no ser un tipo primitivo); elige uno en "Basemap activo" para alternar entre ellos, o usa el widget `ASMapBasemapsSelector` para un selector visual real (ver el modo "Compositor sobre mapa"). `maxBounds`/`bounds` (bboxes `[[latSur,lngOeste],[latNorte,lngEste]]`) tampoco son editables aquí, pero se pueden probar aparte. Haz pan/zoom en la vista previa para ver `update:center`/`update:zoom`, o click en el mapa: sobre la capa GeoJSON precargada verás `feature-selected`, en cualquier otro punto verás `map-click`.',
-    component: ASMap,
+      'Si la librería de mapas elegida no está instalada en el proyecto, GBMap muestra un mensaje de error en su lugar en vez de fallar en silencio. Aquí se precarga el ejemplo de capa GeoJSON (sin red); para probar WMS/WFS/Tiles usa el modo "Compositor sobre mapa", o mira la categoría "Layers" para la documentación completa de cada tipo. `basemaps` (lista de `{id, name, tileLayer?, style?, attribution?}`) se fija aquí como prop estática con los 5 basemaps reales de `basemapExamples` (no editable por no ser un tipo primitivo); elige uno en "Basemap activo" para alternar entre ellos, o usa el widget `GBMapBasemapsSelector` para un selector visual real (ver el modo "Compositor sobre mapa"). `maxBounds`/`bounds` (bboxes `[[latSur,lngOeste],[latNorte,lngEste]]`) tampoco son editables aquí, pero se pueden probar aparte. Haz pan/zoom en la vista previa para ver `update:center`/`update:zoom`, o click en el mapa: sobre la capa GeoJSON precargada verás `feature-selected`, en cualquier otro punto verás `map-click`.',
+    component: GBMap,
     bindings: (values, log) =>
       ({
         'onUpdate:center': (center) => {
@@ -762,11 +762,11 @@ export const registry: RegistryEntry[] = [
       }) as LiveBindings,
   },
   {
-    id: 'as-map-terrain',
-    name: 'ASMap: terreno 3D',
+    id: 'gb-map-terrain',
+    name: 'GBMap: terreno 3D',
     category: 'mapping',
     description:
-      'Terreno 3D (relieve real, vía `map.setTerrain`) a partir de un DEM, con la prop `terrain` de `ASMap`. Solo tiene efecto con `mapLibrary="maplibre"` (Leaflet es 2D y la ignora); combínalo con `pitch` para verlo en perspectiva.',
+      'Terreno 3D (relieve real, vía `map.setTerrain`) a partir de un DEM, con la prop `terrain` de `GBMap`. Solo tiene efecto con `mapLibrary="maplibre"` (Leaflet es 2D y la ignora); combínalo con `pitch` para verlo en perspectiva.',
     propsSchema: [
       {
         key: 'mapLibrary',
@@ -823,8 +823,8 @@ export const registry: RegistryEntry[] = [
       },
     },
     notes:
-      "DEM público (el mismo que usa la documentación oficial de `@geomatico/maplibre-cog-protocol` para su ejemplo de hillshading/terreno): un GeoTIFF de 333 MB, pero Cloud Optimized de verdad — el navegador solo pide, vía HTTP Range, las teselas que hacen falta para la vista actual, nunca el archivo completo. `url` no es una plantilla de teselas ({z}/{x}/{y}), así que ASMap la resuelve como GeoTIFF vía `cog://...#dem` (mismo protocolo que las capas de tipo `'cog'`). Centrado en el Pirineo (frontera España-Andorra-Francia) para que el relieve se note.",
-    component: ASMap,
+      "DEM público (el mismo que usa la documentación oficial de `@geomatico/maplibre-cog-protocol` para su ejemplo de hillshading/terreno): un GeoTIFF de 333 MB, pero Cloud Optimized de verdad — el navegador solo pide, vía HTTP Range, las teselas que hacen falta para la vista actual, nunca el archivo completo. `url` no es una plantilla de teselas ({z}/{x}/{y}), así que GBMap la resuelve como GeoTIFF vía `cog://...#dem` (mismo protocolo que las capas de tipo `'cog'`). Centrado en el Pirineo (frontera España-Andorra-Francia) para que el relieve se note.",
+    component: GBMap,
     bindings: (values, log) =>
       ({
         'onUpdate:pitch': (pitch) => {
@@ -839,7 +839,7 @@ export const registry: RegistryEntry[] = [
   },
   {
     id: 'time-controls',
-    name: 'ASMapTimeControls',
+    name: 'GBMapTimeControls',
     category: 'controls',
     description:
       'Control de reproducción de una línea de tiempo: play/pause, paso a paso y slider. Componente controlado y agnóstico de cualquier store: currentTimeIndex/isPlaying son v-model.',
@@ -885,8 +885,8 @@ export const registry: RegistryEntry[] = [
       },
     ],
     staticProps: { timeline: buildDemoTimeline() },
-    composer: { label: 'Controles de tiempo (ASMapTimeControls)' },
-    component: ASMapTimeControls,
+    composer: { label: 'Controles de tiempo (GBMapTimeControls)' },
+    component: GBMapTimeControls,
     bindings: (values, log) => ({
       'onUpdate:currentTimeIndex': (value) => {
         values.currentTimeIndex = value
@@ -901,7 +901,7 @@ export const registry: RegistryEntry[] = [
   },
   {
     id: 'time-range-controls',
-    name: 'ASMapTimeRangeControls',
+    name: 'GBMapTimeRangeControls',
     category: 'controls',
     description:
       'Selección de un rango de tiempo dentro de una línea temporal: dos manejadores sobre un slider doble y botones de ajuste fino ±1 para cada extremo. Sin reproducción automática.',
@@ -923,8 +923,8 @@ export const registry: RegistryEntry[] = [
       },
     ],
     staticProps: { timeline: buildDemoTimeline(), currentRange: [2, 9] },
-    composer: { label: 'Controles de rango de tiempo (ASMapTimeRangeControls)' },
-    component: ASMapTimeRangeControls,
+    composer: { label: 'Controles de rango de tiempo (GBMapTimeRangeControls)' },
+    component: GBMapTimeRangeControls,
     bindings: (values, log) => ({
       'onUpdate:currentRange': (value) => {
         values.currentRange = value
@@ -935,7 +935,7 @@ export const registry: RegistryEntry[] = [
   },
   {
     id: 'day-interval-controls',
-    name: 'ASMapDayIntervalControls',
+    name: 'GBMapDayIntervalControls',
     category: 'controls',
     description:
       'Selector de intervalos horarios agrupados por día (por defecto: 3 días × bloques de 6h), coloreados según el nivel de severidad más alto entre los avisos que solapen con cada intervalo.',
@@ -961,8 +961,8 @@ export const registry: RegistryEntry[] = [
     ],
     staticProps: { alerts: buildDemoAlerts(), selectedIntervalStart: null },
     notes: 'La prop "alerts" no es editable en este playground; se usa un set de ejemplo fijo.',
-    composer: { label: 'Intervalos por día (ASMapDayIntervalControls)' },
-    component: ASMapDayIntervalControls,
+    composer: { label: 'Intervalos por día (GBMapDayIntervalControls)' },
+    component: GBMapDayIntervalControls,
     bindings: (values, log) => ({
       'onUpdate:selectedIntervalStart': (value) => {
         values.selectedIntervalStart = value
@@ -973,10 +973,10 @@ export const registry: RegistryEntry[] = [
   },
   {
     id: 'basemaps-selector',
-    name: 'ASMapBasemapsSelector',
+    name: 'GBMapBasemapsSelector',
     category: 'controls',
     description:
-      'Selector de basemap: un recuadro con la miniatura del basemap activo que, al hacer click, despliega un menú con un recuadro por cada uno de los demás `basemaps`. Elegir uno cambia el basemap y cierra el menú. Pensado para usarse junto a las props `basemaps`/`basemap` de ASMap (mismo formato).',
+      'Selector de basemap: un recuadro con la miniatura del basemap activo que, al hacer click, despliega un menú con un recuadro por cada uno de los demás `basemaps`. Elegir uno cambia el basemap y cierra el menú. Pensado para usarse junto a las props `basemaps`/`basemap` de GBMap (mismo formato).',
     propsSchema: [
       {
         key: 'basemap',
@@ -1014,11 +1014,11 @@ export const registry: RegistryEntry[] = [
     notes:
       'La prop "basemaps" no es editable en este playground (no es un tipo primitivo); se usan los 5 basemaps reales de `basemapExamples` (OpenStreetMap, OpenTopoMap, CARTO Positron/Dark Matter y Esri World Imagery), con su miniatura real. Haz click en el recuadro para ver el menú con los otros cuatro. Para ver que además cambia el mapa base de verdad, usa el modo "Compositor sobre mapa".',
     composer: {
-      label: 'Selector de basemap (ASMapBasemapsSelector)',
+      label: 'Selector de basemap (GBMapBasemapsSelector)',
       // `position` sí se edita: en este widget es la esquina hacia la que abre el menú.
       omitProps: ['offset'],
     },
-    component: ASMapBasemapsSelector,
+    component: GBMapBasemapsSelector,
     bindings: (values, log) => ({
       'onUpdate:basemap': (id) => {
         values.basemap = id
@@ -1028,10 +1028,10 @@ export const registry: RegistryEntry[] = [
   },
   {
     id: 'scale',
-    name: 'ASMapScale',
+    name: 'GBMapScale',
     category: 'controls',
     description:
-      'Indicador de escala del mapa: una regla graduada (segmentos alternos con una marca cada 25%) o una razón numérica tipo "1 : 50 000". Componente controlado (recibe `center`/`zoom`, los mismos valores que `v-model:center`/`v-model:zoom` de ASMap) y agnóstico del motor de mapas: el cálculo es el mismo para Leaflet y MapLibre.',
+      'Indicador de escala del mapa: una regla graduada (segmentos alternos con una marca cada 25%) o una razón numérica tipo "1 : 50 000". Componente controlado (recibe `center`/`zoom`, los mismos valores que `v-model:center`/`v-model:zoom` de GBMap) y agnóstico del motor de mapas: el cálculo es el mismo para Leaflet y MapLibre.',
     propsSchema: [
       { key: 'zoom', label: 'Zoom', type: 'number', default: 6, min: 0, max: 18, step: 1 },
       {
@@ -1080,18 +1080,18 @@ export const registry: RegistryEntry[] = [
     notes:
       'No emite eventos: es un simple indicador de lectura. Sube/baja el zoom para ver cómo cambia la regla/razón — se recalcula automáticamente porque `bar`/`ratioLabel` son `computed()` sobre `zoom`/`center`. El ancho real de la regla puede ser algo menor que `width`, para que la distancia total mostrada sea un número redondo.',
     composer: {
-      label: 'Escala (ASMapScale)',
+      label: 'Escala (GBMapScale)',
       omitProps: ['zoom', 'position', 'offset'],
       // Solo el valor inicial: MapCanvas.vue sustituye center/zoom por los
-      // reales del ASMap del compositor (liveCenter/liveZoom), así que la
+      // reales del GBMap del compositor (liveCenter/liveZoom), así que la
       // regla/razón sí cambia de verdad al hacer scroll/zoom en el mapa.
       staticProps: () => ({ center: [40.4168, -3.7038], zoom: 6 }),
     },
-    component: ASMapScale,
+    component: GBMapScale,
   },
   {
     id: 'legend',
-    name: 'ASMapLegend',
+    name: 'GBMapLegend',
     category: 'controls',
     description:
       'Leyenda de las capas dinámicas del mapa: genera la leyenda de cada capa de `layers` con su adapter correspondiente (`src/map/legend/`) y la muestra como símbolos, una imagen del servidor (WMS `GetLegendGraphic`) o un degradado continuo (p. ej. un COG con `colorScale`). Componente controlado y agnóstico del motor de mapas: no lee el mapa ni sus capas ya renderizadas.',
@@ -1121,17 +1121,17 @@ export const registry: RegistryEntry[] = [
     notes:
       'Se precargan 4 capas de ejemplo para ver los tres tipos de leyenda a la vez: imagen (WMS, vía `GetLegendGraphic`), degradado (COG con `colorScale`) y símbolo genérico (GeoJSON) — más una capa Tiles que a propósito NO aparece en la leyenda (su `canGenerateLegend` es `false`: no hay nada fiable que mostrar, así que no se rellena con un símbolo inventado). No emite eventos: es un simple indicador de lectura.',
     composer: {
-      label: 'Leyenda (ASMapLegend)',
+      label: 'Leyenda (GBMapLegend)',
       // Solo el valor inicial: MapCanvas.vue sustituye `layers` por las capas
       // reales activas en el compositor, así que la leyenda muestra de verdad
       // lo que hay activado en "Capas de ejemplo".
       staticProps: () => ({ layers: [] }),
     },
-    component: ASMapLegend,
+    component: GBMapLegend,
   },
   {
     id: 'button-toggle',
-    name: 'ASMapButtonToggle',
+    name: 'GBMapButtonToggle',
     category: 'controls',
     description:
       'Grupo de botones de selección única, genérico (tú decides `options`) — el equivalente de esta librería a un `v-btn-toggle` de Vuetify, pero sin depender de Vuetify (ningún widget de esta librería exige un framework de UI en el proyecto consumidor). Componente controlado: `modelValue` con `v-model`, selección obligatoria (siempre hay un botón activo).',
@@ -1178,8 +1178,8 @@ export const registry: RegistryEntry[] = [
     },
     notes:
       'La prop "options" no es editable aquí (no es un tipo primitivo): son fijas, tres fuentes de datos meteorológicos de ejemplo. Haz click en un botón para ver `update:modelValue` en el log, y cómo se refleja en "Valor activo".',
-    composer: { label: 'Grupo de botones (ASMapButtonToggle)' },
-    component: ASMapButtonToggle,
+    composer: { label: 'Grupo de botones (GBMapButtonToggle)' },
+    component: GBMapButtonToggle,
     bindings: (values, log) => ({
       'onUpdate:modelValue': (value) => {
         values.modelValue = value
@@ -1188,8 +1188,8 @@ export const registry: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-chart',
-    name: 'ASChart',
+    id: 'gb-chart',
+    name: 'GBChart',
     category: 'charts',
     description:
       'Gráfica cartesiana genérica con el mismo API para ECharts, Chart.js y ApexCharts: de 1 a 4 ejes Y, paneles apilados con el eje X compartido, umbrales e intervalos como anotaciones, línea "ahora", tooltip, leyenda y zoom. Colores, textos y formatos salen de los tokens y del idioma activo.',
@@ -1214,12 +1214,12 @@ export const registry: RegistryEntry[] = [
     toSnippet: chartToSnippet,
     notes:
       'Cambia el número de ejes Y (1–4) y el nombre, el color y el eje de cada serie: el código de ejemplo se actualiza con los `series` e `yAxes` resultantes. El intervalo sombreado y el umbral son `annotations`.',
-    component: ASChart,
+    component: GBChart,
     bindings: chartBindings,
   },
   {
-    id: 'as-hydrograph-chart',
-    name: 'ASHydrographChart',
+    id: 'gb-hydrograph-chart',
+    name: 'GBHydrographChart',
     category: 'charts',
     description:
       'Hidrograma: precipitación arriba (barras, eje invertido) y caudal abajo, con el eje temporal compartido. En el panel del caudal admite caudal de entrada y de salida (mismo eje), volumen (hm³) y nivel (m o msnm), cada uno con su eje. Observado sólido, previsto discontinuo con una línea "ahora", varias fuentes de previsión (Harmonie, EPS) con bandas de percentiles, y umbrales de aviso por variable.',
@@ -1288,7 +1288,7 @@ export const registry: RegistryEntry[] = [
     toSnippet: hydrographToSnippet,
     notes:
       'Datos sintéticos de un episodio de crecida: 48 h observadas y 72 h de previsión (Harmonie determinista; EPS con mediana y percentiles). Desde el formulario se cambian el nombre y el estilo (color, grosor y trazo) de cada serie: `name`/`style` de cada observado y `name`/`style`/`bandStyle` de cada previsión. Cualquier otra serie o eje se retoca con `seriesOverrides` y `yAxisOverrides`.',
-    component: ASHydrographChart,
+    component: GBHydrographChart,
     bindings: (values, log) => ({
       ...chartBindings(values, log),
       'onUpdate:visibleForecasts': (ids: unknown) => log('update:visibleForecasts', ids),
@@ -1297,8 +1297,8 @@ export const registry: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-precipitation-chart',
-    name: 'ASPrecipitationChart',
+    id: 'gb-precipitation-chart',
+    name: 'GBPrecipitationChart',
     category: 'charts',
     description:
       'Precipitación observada y prevista en intensidad (mm/h) o mm por intervalo, con el acumulado de cada serie que lo pida en el eje derecho. Cada serie dice cómo llegan sus valores (input) y la gráfica los convierte; el acumulado de la previsión continúa el observado. Tooltip con solo la fecha y valores en la leyenda, con los acumulados en su propia línea.',
@@ -1345,7 +1345,7 @@ export const registry: RegistryEntry[] = [
     toSnippet: precipitationSnippet,
     notes:
       'Datos sintéticos: dos observados (P. TR en mm/h cada 10 min y P. Areal en mm por hora) y dos previsiones a la vez (WRF horaria a 3 días y ECMWF cada 3 h a 7 días), en columnas. Elige las previsiones desde la barra, pasa el eje a mm por intervalo (rate) y activa o quita acumulados: cada previsión continúa el acumulado observado.',
-    component: ASPrecipitationChart,
+    component: GBPrecipitationChart,
     bindings: (values, log) => ({
       ...chartBindings(values, log),
       'onUpdate:showCumulative': (show: unknown) => {
@@ -1858,8 +1858,8 @@ export const registry: RegistryEntry[] = [
       'Servidor GeoServer público de demostración (ahocevar.com): polígonos reales de los estados de EE. UU. (`topp:states`), limitado a 50 features. Este ejemplo concreto no pasa `editable: true`, así que no emite `feature-selected` (pruébalo en el "Compositor sobre mapa" añadiendo `editable: true` a la config si quieres verlo). Depende de un servidor de terceros — si está caído, verás `layer-error`. Si el servidor es GeoServer (como en este ejemplo), en vez de construir `url`/`typeName` a mano puedes usar el helper `geoServerLayer({ url, workspace, layer, mode: \'wfs\' })` — es justo como se construyó el ejemplo "GeoServer: topp:states" de las capas de ejemplo del compositor.',
   }),
   {
-    id: 'as-hydrograph-toolbar',
-    name: 'ASHydrographChart: barra a medida',
+    id: 'gb-hydrograph-toolbar',
+    name: 'GBHydrographChart: barra a medida',
     category: 'charts',
     description:
       'El hidrograma con la barra de un visor de embalses: simulación elegida, datos de la avenida, fuente de la lluvia, y sus acciones propias (previsiones, percentiles y enfocar umbral) más las descargas.',
@@ -1913,8 +1913,8 @@ export const registry: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-app-shell',
-    name: 'ASAppShell',
+    id: 'gb-app-shell',
+    name: 'GBAppShell',
     category: 'layout',
     description:
       'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa) y panel de detalle que entra por la derecha. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo. Usa los presets Móvil/Tableta/Escritorio para verlo.',

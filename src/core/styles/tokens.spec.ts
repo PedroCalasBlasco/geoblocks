@@ -5,16 +5,16 @@ import { composite, MODES, surface, token } from './tokens.fixtures'
 
 const ALERTS = ['normal', 'amarillo', 'naranja', 'rojo']
 
-describe('tokens.css: contraste WCAG 2.1 AA contra --as-color-surface', () => {
+describe('tokens.css: contraste WCAG 2.1 AA contra --gb-color-surface', () => {
   describe.each(MODES)('modo %s', (mode) => {
     it.each(['color-text', 'color-text-muted', 'color-primary', 'color-danger'])(
-      'el texto --as-%s llega a 4.5:1',
+      'el texto --gb-%s llega a 4.5:1',
       (name) => {
         expect(contrastRatio(token(name, mode), surface(mode))).toBeGreaterThanOrEqual(4.5)
       },
     )
 
-    it('el texto llega a 4.5:1 sobre --as-color-surface-muted (botones al pasar el ratón)', () => {
+    it('el texto llega a 4.5:1 sobre --gb-color-surface-muted (botones al pasar el ratón)', () => {
       expect(
         contrastRatio(token('color-text', mode), token('color-surface-muted', mode)),
       ).toBeGreaterThanOrEqual(4.5)
@@ -23,19 +23,19 @@ describe('tokens.css: contraste WCAG 2.1 AA contra --as-color-surface', () => {
     it.each([
       ['color-primary-contrast', 'color-primary'],
       ['color-danger-contrast', 'color-danger'],
-    ])('el texto --as-%s llega a 4.5:1 sobre --as-%s (botones primary y danger)', (text, fill) => {
+    ])('el texto --gb-%s llega a 4.5:1 sobre --gb-%s (botones primary y danger)', (text, fill) => {
       expect(contrastRatio(token(text, mode), token(fill, mode))).toBeGreaterThanOrEqual(4.5)
     })
 
     it.each(Array.from({ length: 8 }, (_, i) => `data-cat-${i + 1}`))(
-      'la marca categórica --as-%s llega a 3:1',
+      'la marca categórica --gb-%s llega a 3:1',
       (name) => {
         expect(contrastRatio(token(name, mode), surface(mode))).toBeGreaterThanOrEqual(3)
       },
     )
 
     it.each(['data-seq-700', 'data-div-cool-3', 'data-div-warm-3'])(
-      'el extremo --as-%s llega a 3:1',
+      'el extremo --gb-%s llega a 3:1',
       (name) => {
         expect(contrastRatio(token(name, mode), surface(mode))).toBeGreaterThanOrEqual(3)
       },
@@ -54,7 +54,7 @@ describe('tokens.css: contraste WCAG 2.1 AA contra --as-color-surface', () => {
     })
 
     it.each(['overlay-text', 'overlay-text-muted'])(
-      'el texto --as-%s llega a 4.5:1 sobre el overlay, con el mapa más oscuro o más claro debajo',
+      'el texto --gb-%s llega a 4.5:1 sobre el overlay, con el mapa más oscuro o más claro debajo',
       (name) => {
         for (const backdrop of ['#000000', '#ffffff']) {
           const background = composite(token('overlay-bg', mode), backdrop)
@@ -81,7 +81,7 @@ describe('tokens.css: contraste WCAG 2.1 AA contra --as-color-surface', () => {
     })
 
     it.each(['app-panel-bg', 'app-panel-surface'])(
-      'layout: el texto de los paneles llega a 4.5:1 sobre --as-%s',
+      'layout: el texto de los paneles llega a 4.5:1 sobre --gb-%s',
       (background) => {
         expect(
           contrastRatio(token('app-panel-text', mode), token(background, mode)),

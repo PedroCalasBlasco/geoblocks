@@ -3,7 +3,7 @@ import type { GeoJsonFeatureCollection, LayerConfig } from '@/map/types/layers'
 import type { CodeExample } from '../registry'
 
 /*
- * Datos de ejemplo de `ASTreeList` y las capas sintéticas del ejemplo
+ * Datos de ejemplo de `GBTreeList` y las capas sintéticas del ejemplo
  * "Panel de capas", que se encienden y apagan desde el árbol. Todo local:
  * sin servicios externos.
  */
@@ -11,7 +11,7 @@ import type { CodeExample } from '../registry'
 /** Colores de la paleta categórica (claro): las capas del mapa no leen variables CSS. */
 const CAT = ['#2a78d6', '#eb6834', '#05a873', '#c68609', '#dc709a', '#008300', '#6250d6', '#e34948']
 
-/** Árbol de la entrada de `ASTreeList`: JSON puro para editarlo en el playground. */
+/** Árbol de la entrada de `GBTreeList`: JSON puro para editarlo en el playground. */
 export const DEMO_TREE: TreeNode[] = [
   {
     id: 'saih',
@@ -174,7 +174,7 @@ export const PANEL_STATION_TREE: TreeNode[] = [
   },
 ]
 
-/** Capas de `ASMap` según lo elegido en los árboles: visibles y con su opacidad. */
+/** Capas de `GBMap` según lo elegido en los árboles: visibles y con su opacidad. */
 export function panelLayers(
   visible: readonly string[],
   opacities: Record<string, number>,
@@ -192,15 +192,15 @@ export function panelLayers(
   }))
 }
 
-/** Cómo se conecta el árbol con `ASMap` (y con un store) en un proyecto. */
+/** Cómo se conecta el árbol con `GBMap` (y con un store) en un proyecto. */
 export const layersPanelExample: CodeExample = {
-  title: 'Panel de capas con ASMap',
+  title: 'Panel de capas con GBMap',
   description:
     'El árbol no sabe nada del mapa: v-model son los ids de las capas visibles y v-model:opacities sus opacidades. Las LayerConfig se derivan de ahí. Con un store (Pinia), el v-model va en el get/set de un computed, y ahí va también la lógica propia (p. ej. que zonas y avisos se excluyan entre sí).',
   code: `<script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ASCollapsible, ASTreeList, leafIds, type TreeNode } from '@pedrocalasblasco/geoblocks/forms'
-import { ASMap, type LayerConfig } from '@pedrocalasblasco/geoblocks/map'
+import { GBCollapsible, GBTreeList, leafIds, type TreeNode } from '@pedrocalasblasco/geoblocks/forms'
+import { GBMap, type LayerConfig } from '@pedrocalasblasco/geoblocks/map'
 
 const estaciones: TreeNode[] = [
   {
@@ -233,14 +233,14 @@ const capas = computed<LayerConfig[]>(() =>
 </script>
 
 <template>
-  <ASCollapsible title="Estaciones" :badge="visibles.length">
-    <ASTreeList
+  <GBCollapsible title="Estaciones" :badge="visibles.length">
+    <GBTreeList
       v-model="visibles"
       v-model:opacities="opacidades"
       :items="estaciones"
       label="Capas de estaciones"
     />
-  </ASCollapsible>
-  <ASMap :layers="capas" />
+  </GBCollapsible>
+  <GBMap :layers="capas" />
 </template>`,
 }

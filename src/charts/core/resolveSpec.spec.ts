@@ -26,8 +26,8 @@ describe('resolveSpec', () => {
       expect(spec.series.map((s) => s.color)).toEqual([CATEGORICAL[0], '#fixed', CATEGORICAL[1]])
     })
 
-    it('resuelve var(--as-data-cat-N) al color del tema', () => {
-      expect(resolveColor('var(--as-data-cat-3)', fakeTokens())).toBe(CATEGORICAL[2])
+    it('resuelve var(--gb-data-cat-N) al color del tema', () => {
+      expect(resolveColor('var(--gb-data-cat-3)', fakeTokens())).toBe(CATEGORICAL[2])
       expect(resolveColor('#123456', fakeTokens())).toBe('#123456')
     })
 

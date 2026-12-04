@@ -1,7 +1,7 @@
 /**
  * Índice del instante de `timeline` más cercano a `time`. Une los
  * componentes que trabajan con un índice (p. ej. `currentTimeIndex` de
- * `ASMapTimeControls`) con los que trabajan con fechas (p. ej.
+ * `GBMapTimeControls`) con los que trabajan con fechas (p. ej.
  * `currentTime` / `time-select` de las gráficas). `-1` si `timeline` está vacío.
  *
  * @example

@@ -1,6 +1,6 @@
 import { createApp, h, nextTick, ref, shallowRef, type Ref } from 'vue'
 import '@/core/styles/tokens.css'
-import ASChart from '@/charts/components/ASChart.vue'
+import GBChart from '@/charts/components/GBChart.vue'
 import { resolveSpec, type SpecLocale } from '@/charts/core/resolveSpec'
 import { chartToCsv } from '@/charts/core/data'
 import { readTokens } from '@/core/utils/readTokens'
@@ -90,7 +90,7 @@ async function run(): Promise<PerfResult> {
   const heapBefore = heapMB()
 
   const series = (await measure(timings, 'generar datos', () => makeSeries(1))) as ChartSeries[]
-  // El mismo idioma que usa ASChart por defecto (español), con los formateadores puros.
+  // El mismo idioma que usa GBChart por defecto (español), con los formateadores puros.
   const locale: SpecLocale = {
     t: (key, values) =>
       es[key].replace(/\{(\w+)\}/g, (m, name: string) => String(values?.[name] ?? m)),
@@ -114,7 +114,7 @@ async function run(): Promise<PerfResult> {
   await measure(timings, 'montar y primer dibujo', async () => {
     createApp({
       render: () =>
-        h(ASChart, {
+        h(GBChart, {
           ref: chart,
           chartLibrary: engine,
           series: data.value,

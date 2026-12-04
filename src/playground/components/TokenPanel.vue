@@ -5,8 +5,8 @@ import { contrastRatio, parseColor } from '@/core/utils/contrast'
 import type { AlertLevel, ThemeTokens } from '@/core/types/theme'
 
 /**
- * Muestra los tokens de color de un tema concreto (forzado con `.as-light` /
- * `.as-dark` en su raíz), leídos con `readTokens()` sobre su propio
+ * Muestra los tokens de color de un tema concreto (forzado con `.gb-light` /
+ * `.gb-dark` en su raíz), leídos con `readTokens()` sobre su propio
  * elemento: así la página es también una prueba en vivo de `readTokens`.
  */
 const props = defineProps<{ scheme: 'light' | 'dark' }>()
@@ -54,7 +54,7 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
   <section
     ref="root"
     class="tk-panel"
-    :class="props.scheme === 'dark' ? 'as-dark' : 'as-light'"
+    :class="props.scheme === 'dark' ? 'gb-dark' : 'gb-light'"
     :aria-label="`Tokens en tema ${props.scheme === 'dark' ? 'oscuro' : 'claro'}`"
   >
     <h2 class="tk-panel__title">
@@ -68,7 +68,7 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
       <ul class="tk-list">
         <li v-for="color in interfaceColors" :key="color.name" class="tk-row">
           <span class="tk-swatch" :style="{ background: color.value }" />
-          <code class="tk-row__name">--as-{{ color.name }}</code>
+          <code class="tk-row__name">--gb-{{ color.name }}</code>
           <code class="tk-row__hex">{{ toHex(color.value) }}</code>
           <span
             v-if="color.min"
@@ -103,7 +103,7 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
           :key="i"
           class="tk-ramp__step"
           :style="{ background: color }"
-          :title="`--as-data-seq-${sequentialLabels[i]} ${toHex(color)}`"
+          :title="`--gb-data-seq-${sequentialLabels[i]} ${toHex(color)}`"
         />
       </div>
       <div class="tk-ramp__labels">
@@ -182,11 +182,11 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
 <style scoped>
 .tk-panel {
   padding: 20px;
-  border-radius: var(--as-radius-lg);
-  background: var(--as-color-surface);
-  color: var(--as-color-text);
-  font-family: var(--as-font-family);
-  border: 1px solid var(--as-color-border);
+  border-radius: var(--gb-radius-lg);
+  background: var(--gb-color-surface);
+  color: var(--gb-color-text);
+  font-family: var(--gb-font-family);
+  border: 1px solid var(--gb-color-border);
 }
 
 .tk-panel__title {
@@ -194,20 +194,20 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
   align-items: baseline;
   justify-content: space-between;
   margin: 0 0 4px;
-  font-size: var(--as-font-size-xl);
-  color: var(--as-color-text);
+  font-size: var(--gb-font-size-xl);
+  color: var(--gb-color-text);
 }
 
 .tk-panel__surface,
 .tk-panel__note {
-  color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  color: var(--gb-color-text-muted);
+  font-size: var(--gb-font-size-xs);
 }
 
 .tk-panel__heading {
   margin: 20px 0 2px;
-  font-size: var(--as-font-size-sm);
-  color: var(--as-color-text);
+  font-size: var(--gb-font-size-sm);
+  color: var(--gb-color-text);
 }
 
 .tk-panel__note {
@@ -226,7 +226,7 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--as-font-size-xs);
+  font-size: var(--gb-font-size-xs);
 }
 
 .tk-row__name {
@@ -234,28 +234,28 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
 }
 
 .tk-row__hex {
-  color: var(--as-color-text-muted);
+  color: var(--gb-color-text-muted);
 }
 
 .tk-swatch {
   width: 22px;
   height: 22px;
-  border-radius: var(--as-radius-sm);
-  border: 1px solid var(--as-color-border);
+  border-radius: var(--gb-radius-sm);
+  border: 1px solid var(--gb-color-border);
 }
 
 .tk-badge {
-  font-size: var(--as-font-size-xs);
+  font-size: var(--gb-font-size-xs);
   font-variant-numeric: tabular-nums;
   padding: 1px 6px;
-  border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-muted);
-  color: var(--as-color-text);
+  border-radius: var(--gb-radius-full);
+  background: var(--gb-color-surface-muted);
+  color: var(--gb-color-text);
 }
 
 .tk-badge--fail {
-  background: var(--as-color-danger);
-  color: var(--as-color-surface);
+  background: var(--gb-color-danger);
+  color: var(--gb-color-surface);
 }
 
 .tk-categorical {
@@ -271,23 +271,23 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
   display: grid;
   justify-items: start;
   gap: 3px;
-  font-size: var(--as-font-size-xs);
+  font-size: var(--gb-font-size-xs);
 }
 
 .tk-categorical__swatch {
   justify-self: stretch;
   height: 36px;
-  border-radius: var(--as-radius-sm);
+  border-radius: var(--gb-radius-sm);
   display: grid;
   place-items: center;
   color: #ffffff;
-  font-weight: var(--as-font-weight-bold);
+  font-weight: var(--gb-font-weight-bold);
 }
 
 .tk-ramp {
   display: flex;
   height: 28px;
-  border-radius: var(--as-radius-sm);
+  border-radius: var(--gb-radius-sm);
   overflow: hidden;
 }
 
@@ -298,8 +298,8 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
 .tk-ramp__labels {
   display: flex;
   justify-content: space-between;
-  font-size: var(--as-font-size-xs);
-  color: var(--as-color-text-muted);
+  font-size: var(--gb-font-size-xs);
+  color: var(--gb-color-text-muted);
   margin-top: 2px;
 }
 
@@ -307,8 +307,8 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
   min-width: 84px;
   text-align: center;
   padding: 3px 10px;
-  border-radius: var(--as-radius-full);
-  font-weight: var(--as-font-weight-semibold);
+  border-radius: var(--gb-radius-full);
+  font-weight: var(--gb-font-weight-semibold);
   text-transform: capitalize;
 }
 
@@ -337,9 +337,9 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
   height: 48px;
   display: grid;
   place-items: center;
-  border-radius: var(--as-radius-md);
-  background: var(--as-color-surface);
-  font-size: var(--as-font-size-xs);
-  color: var(--as-color-text-muted);
+  border-radius: var(--gb-radius-md);
+  background: var(--gb-color-surface);
+  font-size: var(--gb-font-size-xs);
+  color: var(--gb-color-text-muted);
 }
 </style>

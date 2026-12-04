@@ -101,7 +101,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('[ASChart] No se pudo componer la imagen exportada.'))
+    image.onerror = () => reject(new Error('[GBChart] No se pudo componer la imagen exportada.'))
     image.src = src
   })
 }
@@ -192,7 +192,7 @@ function composeSvg(parts: ExportPart[], spec: ResolvedChartSpec, hidden: Set<st
     } else {
       const tile = series.pattern ? patternDataUrl(series.pattern.kind, series.pattern) : null
       if (tile) {
-        const id = `as-legend-pattern-${index}`
+        const id = `gb-legend-pattern-${index}`
         defs.push(
           `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${PATTERN_SIZE}" height="${PATTERN_SIZE}"><image href="${tile}" width="${PATTERN_SIZE}" height="${PATTERN_SIZE}"/></pattern>`,
         )

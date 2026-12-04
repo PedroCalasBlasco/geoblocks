@@ -41,7 +41,7 @@ const observedSeriesId = (key: string, entry: HydroObserved) => `${key}-observed
  * (lejos de las fuentes de previsión, que empiezan por el 2.º).
  */
 const observedColorAt = (index: number, base: string) =>
-  index === 0 ? base : `var(--as-data-cat-${8 - ((index - 1) % 4)})`
+  index === 0 ? base : `var(--gb-data-cat-${8 - ((index - 1) % 4)})`
 
 /** Máximo del eje de precipitación superpuesta: las barras ocupan ~el 40 % del alto. */
 function overlayMax(precipitation: HydroVariable): number | undefined {
@@ -86,10 +86,10 @@ const LEVEL_AXIS = 'level'
  * la paleta desde el 2.º color, así que estas van desde el 4.º.
  */
 const VARIABLE_COLORS: Record<Exclude<LineVariableKey, 'discharge'>, string> = {
-  inflow: 'var(--as-data-cat-4)',
-  outflow: 'var(--as-data-cat-5)',
-  volume: 'var(--as-data-cat-6)',
-  level: 'var(--as-data-cat-7)',
+  inflow: 'var(--gb-data-cat-4)',
+  outflow: 'var(--gb-data-cat-5)',
+  volume: 'var(--gb-data-cat-6)',
+  level: 'var(--gb-data-cat-7)',
 }
 
 /** Si la variable trae algo que dibujar (observado, previsión o percentiles). */
@@ -103,7 +103,7 @@ function hasData(variable: HydroVariable | undefined): variable is HydroVariable
 }
 
 /**
- * Construye los props de `ASChart` para un hidrograma. Función pura: todo el
+ * Construye los props de `GBChart` para un hidrograma. Función pura: todo el
  * hidrograma es configuración de la gráfica genérica, así que se dibuja
  * igual con cualquier motor.
  *
@@ -130,8 +130,8 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
     ),
   ]
   const colorOf = (forecast: HydroForecast) =>
-    forecast.style?.color ?? `var(--as-data-cat-${(sourceIds.indexOf(forecast.id) % 7) + 2})`
-  const observedColor = 'var(--as-data-cat-1)'
+    forecast.style?.color ?? `var(--gb-data-cat-${(sourceIds.indexOf(forecast.id) % 7) + 2})`
+  const observedColor = 'var(--gb-data-cat-1)'
   // La lluvia va en su propia línea de la leyenda, con su título; y sus series
   // se llaman "Precipitación · <nombre>" en el tooltip, la tabla y el CSV, para
   // no confundirse con las del caudal (y ocultarse por separado).

@@ -100,7 +100,7 @@ export const exampleThresholds: HydroThreshold[] = [
   { value: 180, level: 'rojo' },
 ]
 
-/** Anotaciones del ejemplo de `ASChart`: un umbral y un intervalo sombreado. */
+/** Anotaciones del ejemplo de `GBChart`: un umbral y un intervalo sombreado. */
 export const exampleChartAnnotations: ChartAnnotations = {
   y: [{ yAxis: 'y1', value: 90, level: 'amarillo', label: 'Umbral amarillo' }],
   x: [{ type: 'range', from: at(-26), to: at(-14), label: 'Episodio' }],

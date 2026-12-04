@@ -16,12 +16,12 @@ interface HydroCardBase {
 }
 
 /**
- * Props de `ASAlertStatus`: nivel de aviso de una estación.
+ * Props de `GBAlertStatus`: nivel de aviso de una estación.
  *
  * @example
  * ```vue
- * <ASAlertStatus :series="[observado]" :thresholds="umbrales" />
- * <ASAlertStatus :series="[harmonie, eps]" :thresholds="umbrales" mode="max" />
+ * <GBAlertStatus :series="[observado]" :thresholds="umbrales" />
+ * <GBAlertStatus :series="[harmonie, eps]" :thresholds="umbrales" mode="max" />
  * ```
  */
 export interface AlertStatusProps extends HydroCardBase {
@@ -44,11 +44,11 @@ export interface AlertStatusProps extends HydroCardBase {
 }
 
 /**
- * Props de `ASObservedSummary`: último valor y máximo de una serie.
+ * Props de `GBObservedSummary`: último valor y máximo de una serie.
  *
  * @example
  * ```vue
- * <ASObservedSummary :series="[entrada, salida, volumen]" v-model:active="vista" :thresholds="umbrales" />
+ * <GBObservedSummary :series="[entrada, salida, volumen]" v-model:active="vista" :thresholds="umbrales" />
  * ```
  */
 export interface ObservedSummaryProps extends HydroCardBase {
@@ -60,18 +60,18 @@ export interface ObservedSummaryProps extends HydroCardBase {
   thresholds?: AlertThresholds
 }
 
-/** Eventos de `ASObservedSummary`. */
+/** Eventos de `GBObservedSummary`. */
 export interface ObservedSummaryEmits {
   /** Se eligió otra serie en el selector (para `v-model:active`). */
   'update:active': [id: string]
 }
 
 /**
- * Props de `ASThresholdSummary`: superaciones de umbral por serie y nivel.
+ * Props de `GBThresholdSummary`: superaciones de umbral por serie y nivel.
  *
  * @example
  * ```vue
- * <ASThresholdSummary :series="[harmonie, eps]" :thresholds="umbrales" mode="forecast" />
+ * <GBThresholdSummary :series="[harmonie, eps]" :thresholds="umbrales" mode="forecast" />
  * ```
  */
 export interface ThresholdSummaryProps extends HydroCardBase {
@@ -86,11 +86,11 @@ export interface ThresholdSummaryProps extends HydroCardBase {
 }
 
 /**
- * Props de `ASValueMatrix`: tabla de valores por intervalo y serie.
+ * Props de `GBValueMatrix`: tabla de valores por intervalo y serie.
  *
  * @example
  * ```vue
- * <ASValueMatrix :series="[observado, harmonie, eps]" :thresholds="umbrales" v-model:aggregate="agregado" />
+ * <GBValueMatrix :series="[observado, harmonie, eps]" :thresholds="umbrales" v-model:aggregate="agregado" />
  * ```
  */
 export interface ValueMatrixProps extends HydroCardBase {
@@ -116,18 +116,18 @@ export interface ValueMatrixProps extends HydroCardBase {
   aggregate?: AggregateKind
 }
 
-/** Eventos de `ASValueMatrix`. */
+/** Eventos de `GBValueMatrix`. */
 export interface ValueMatrixEmits {
   /** Se eligió otro agregado en el selector (para `v-model:aggregate`). */
   'update:aggregate': [kind: AggregateKind]
 }
 
 /**
- * Props de `ASThresholdLegend`: umbrales de aviso de una magnitud.
+ * Props de `GBThresholdLegend`: umbrales de aviso de una magnitud.
  *
  * @example
  * ```vue
- * <ASThresholdLegend :thresholds="umbrales" unit="m³/s" v-model:selected="umbralResaltado" />
+ * <GBThresholdLegend :thresholds="umbrales" unit="m³/s" v-model:selected="umbralResaltado" />
  * ```
  */
 export interface ThresholdLegendProps extends HydroCardBase {
@@ -141,7 +141,7 @@ export interface ThresholdLegendProps extends HydroCardBase {
   selected?: ExceededLevel | null
 }
 
-/** Eventos de `ASThresholdLegend`. */
+/** Eventos de `GBThresholdLegend`. */
 export interface ThresholdLegendEmits {
   /** Se pulsó un umbral: su nivel, o `null` si ya estaba resaltado (para `v-model:selected`). */
   'update:selected': [level: ExceededLevel | null]

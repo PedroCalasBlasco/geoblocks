@@ -1,4 +1,4 @@
-/** Logo de `ASAppBrand`. */
+/** Logo de `GBAppBrand`. */
 export interface AppLogo {
   /** URL de la imagen. */
   src: string
@@ -18,11 +18,11 @@ export interface AppLogo {
 }
 
 /**
- * Props de `ASAppBrand`: marca de la aplicación en la barra.
+ * Props de `GBAppBrand`: marca de la aplicación en la barra.
  *
  * @example
  * ```vue
- * <ASAppBrand
+ * <GBAppBrand
  *   :logos="[
  *     { src: '/logo-organismo.svg', alt: 'Organismo de cuenca', href: '/' },
  *     { src: '/logo-largo.svg', alt: 'Nombre largo del organismo', hideOnMobile: true },
@@ -39,7 +39,7 @@ export interface AppBrandProps {
   subtitle?: string
   /**
    * Diseño reducido (logos más bajos, sin los `hideOnMobile` ni el
-   * subtítulo). Sin prop, el del `ASAppShell` que lo contiene.
+   * subtítulo). Sin prop, el del `GBAppShell` que lo contiene.
    */
   compact?: boolean
 }

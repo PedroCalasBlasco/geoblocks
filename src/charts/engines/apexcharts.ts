@@ -221,13 +221,13 @@ export function toApexOptions(
         foreColor: theme.textMuted,
         fontFamily: theme.fontFamily,
         animations: { enabled: spec.animation },
-        // Sin toolbar nativo (la barra es común a los tres motores, en ASChart); el
+        // Sin toolbar nativo (la barra es común a los tres motores, en GBChart); el
         // zoom por arrastre sigue activo con la herramienta "zoom" preseleccionada.
         toolbar: { show: false, autoSelected: 'zoom' },
         zoom: { enabled: Boolean(spec.zoom), type: 'x' },
         parentHeightOffset: 0,
         locales: [apexLocale(spec.intlLocale)],
-        defaultLocale: 'as',
+        defaultLocale: 'gb',
       },
       theme: { mode: isDark(theme.surface) ? 'dark' : 'light' },
       series,
@@ -373,7 +373,7 @@ function apexLocale(intl: string): Options {
   // 4/1/2026 fue domingo: Apex empieza la semana en domingo.
   const day = (i: number) => new Date(2026, 0, 4 + i)
   return {
-    name: 'as',
+    name: 'gb',
     options: {
       months: names(12, month, { month: 'long' }),
       shortMonths: names(12, month, { month: 'short' }).map((m) => m.replace('.', '')),
@@ -392,7 +392,7 @@ export const apexchartsEngine: ChartEngine = {
 
     let spec = initialSpec
     let charts: ApexInstance[] = []
-    const group = `as-chart-${++groupCounter}`
+    const group = `gb-chart-${++groupCounter}`
     /** Nombres de serie ocultos desde la leyenda (se conservan al redibujar). */
     const hidden = new Set<string>()
     const frame = createFrame(element)
@@ -442,7 +442,7 @@ export const apexchartsEngine: ChartEngine = {
       // Cruceta HTML sobre todos los paneles: Apex no la dibuja sin su tooltip
       // (valores en la leyenda) ni puede abrir su tooltip por código (cursor
       // que llega de otra gráfica del grupo de sincronización).
-      frame.host.querySelectorAll('[data-as-crosshair]').forEach((node) => node.remove())
+      frame.host.querySelectorAll('[data-gb-crosshair]').forEach((node) => node.remove())
       setCrosshair = createCrosshair(frame.host, spec)
       const optionsList = toApexOptions(spec, heights, group)
       charts = optionsList.map((options, index) => {

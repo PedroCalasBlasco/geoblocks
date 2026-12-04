@@ -30,7 +30,7 @@ type Config = Record<string, unknown> & {
   data: { datasets: Dataset[] }
   options: Record<string, unknown>
 }
-type Dataset = Record<string, unknown> & { asId: string; label: string }
+type Dataset = Record<string, unknown> & { gbId: string; label: string }
 
 const X_LABELS_SPACE = 28
 const BAND_LOW = '__low'
@@ -69,14 +69,14 @@ function fill(series: ResolvedSeries): string | CanvasPattern | ReturnType<typeo
 }
 
 function datasetsFor(series: ResolvedSeries): Dataset[] {
-  const common = { asId: series.id, label: series.name, yAxisID: series.yAxis }
+  const common = { gbId: series.id, label: series.name, yAxisID: series.yAxis }
   const toXY = (points: [number | string, number | null][]) => points.map(([x, y]) => ({ x, y }))
   if (series.type === 'range') {
     const valid = (low: number | null, high: number | null) => low !== null && high !== null
     return [
       {
         ...common,
-        asId: `${series.id}${BAND_LOW}`,
+        gbId: `${series.id}${BAND_LOW}`,
         label: `${series.name}${BAND_LOW}`,
         type: 'line',
         data: series.ranges.map(([x, low, high]) => ({ x, y: valid(low, high) ? low : null })),
@@ -371,7 +371,7 @@ export const chartjsEngine: ChartEngine = {
 
     /** Cruceta vertical en todos los paneles a la vez, en el X bajo el cursor. */
     const crosshair = {
-      id: 'asCrosshair',
+      id: 'gbCrosshair',
       afterDatasetsDraw(chart: ChartInstance) {
         // Se dibuja si el cursor local la pide (tooltip o valores) o si llega de un grupo de sincronización.
         if (hover.x === null) return
@@ -468,7 +468,7 @@ export const chartjsEngine: ChartEngine = {
             false,
           )[0]
           const datasetId = nearest
-            ? (chart.data.datasets[nearest.datasetIndex] as unknown as Dataset).asId
+            ? (chart.data.datasets[nearest.datasetIndex] as unknown as Dataset).gbId
             : undefined
           tooltip.innerHTML = tooltipHtml(
             spec,
@@ -495,7 +495,7 @@ export const chartjsEngine: ChartEngine = {
           const hit = elements[0]
           if (hit) {
             const dataset = chart.data.datasets[hit.datasetIndex] as unknown as Dataset
-            const seriesId = dataset.asId.replace(BAND_LOW, '')
+            const seriesId = dataset.gbId.replace(BAND_LOW, '')
             const source = spec.series.find((s) => s.id === seriesId)
             // En columnas, el clic cae en la geometría de dibujo: se devuelve el punto real.
             const real = source?.drawPoints
