@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), distribuida en GitHub Packages. Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. Todo el código, JSDoc, README y commits van **en español**.
+**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), distribuida en GitHub Packages. Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. **Idiomas del repo**: nombres de código (variables, funciones, tipos, componentes) en **inglés**; JSDoc, comentarios, README y documentación en **español**; commits y nombres de test en **inglés**.
 
 ## Arquitectura
 
@@ -52,7 +52,7 @@ Cada dominio (`core`, `map`, `charts` y los futuros `table`, `forms`, `detail`, 
 1. **Tipos** en `src/<dominio>/types/<Nombre>Props.ts`: `interface <Nombre>Props` + `interface <Nombre>Emits` (sintaxis de tuplas: `'update:modelValue': [value: string]`) y los tipos auxiliares (`<Nombre>Position`, `<Nombre>Option`...).
    - JSDoc en español en la interfaz y en **cada** prop/evento. Usa `@default` en toda prop opcional con valor por defecto.
    - Cada prop tiene que ser coherente con `withDefaults`.
-2. **Componente** en `src/<dominio>/components/<Nombre>.vue` con `<script setup lang="ts">`:
+2. **Componente** en `src/<dominio>/components/<Nombre>.vue`, con los bloques en el orden `<template>` → `<script setup lang="ts">` → `<style scoped lang="scss">` y el `<script setup>` ordenado como dice [Normas de código](#normas-de-código):
    - `withDefaults(defineProps<XProps>(), {...})` y `defineEmits<XEmits>()`.
    - Un bloque JSDoc tras los imports que explique qué hace, que es controlado y un `@example` con el uso en plantilla.
    - Clases CSS con prefijo `as-` en estilo BEM (`as-button-toggle--top-left`).
@@ -79,6 +79,7 @@ Los widgets flotantes sobre el mapa comparten las props `position`, `offset` (nu
   - Grupos: color de interfaz, tipografía, espaciado (`--as-space-N`), radios, sombras, z-index (`--as-z-*`), datos (`--as-data-*`) y avisos (`--as-alert-*`).
   - Su import es opcional: **todo `var()` lleva fallback inline**, p. ej. `var(--as-radius, 10px)`, para que el componente funcione sin `tokens.css`.
 - **Usa los tokens, no valores sueltos**: espaciados, tamaños de letra, radios y z-index salen de la escala. Los controles flotantes sobre el mapa usan `var(--as-z-map-control, 1000)`.
+- **SCSS solo para anidar y para mixins**, nunca para colores ni tamaños: una variable SCSS se fija al compilar y rompería el theming en tiempo de ejecución. Los valores siempre salen de `var(--as-*)`.
 - **Colores de datos** (para gráficas, leyendas, mapas temáticos):
   - `--as-data-cat-1..8` para identidad de series, en orden y sin ciclar; una 9.ª serie va a "Otros".
   - `--as-data-seq-100..700` para magnitud.
@@ -168,22 +169,89 @@ Los `*.spec.ts` se excluyen del build (`tsconfig.build.json` y `dts` en `vite.co
 **Convenciones**:
 
 - `describe` por componente o función, con subgrupos por comportamiento.
-- Nombres de test en español que describen el comportamiento ("emite update:modelValue con el value del botón pulsado").
+- Nombres de test en inglés que describen el comportamiento (`it('emits update:modelValue with the clicked button value')`). Los tests que ya existen en español se traducen cuando se toquen.
+- Mocks con `vi.fn()` / `vi.mock()`; nada de llamadas reales a la red.
 - Importa `describe`/`it`/`expect` de `'vitest'` (sin globals).
 - Prueba la API pública (props, eventos, DOM, ARIA), no detalles internos.
 - Comprueba que el test falla si rompes el código que cubre.
 
-## Estilo de código
+## Normas de código
+
+El código existente se está adaptando a estas normas por fases; cada una pasa a ser una regla de ESLint cuando su migración termina. El código nuevo las cumple desde ya.
+
+### Formato
 
 - Prettier: sin `;`, comillas simples, `printWidth` 100, trailing commas. ESLint `--max-warnings 0`.
 - Variables sin usar con prefijo `_`.
 - Comentarios y JSDoc en español, explicando el **porqué** y no lo obvio.
 
+### TypeScript
+
+- `strict: true`. Nada de `any`: usa `unknown` y acota el tipo.
+- Nada de `!` (non-null assertion): comprueba el valor antes (`if (!map.value) return`) o usa optional chaining.
+- `interface` para objetos y `type` para uniones.
+- Nada de números ni strings mágicos: constantes con nombre.
+
+### Funciones
+
+- **Siempre `function nombre() {}`, nunca `const nombre = () => {}`**. Excepción: callbacks inline cortos (`computed`, `watch`, `map`, `filter`…).
+- Tipo de retorno explícito en todas (`function reset(): void`).
+- Early returns en vez de `if` anidados.
+- Si una función pasa de unas 30 líneas, divídela.
+- Asíncrono siempre con `async/await` y `try/catch`, nunca con `.then()` encadenados. Excepción: los `import()` dinámicos dentro de una expresión.
+- Nada de `console.log` en el código final (los avisos de la librería usan `console.warn`).
+- JSDoc en composables y utils públicos: qué hacen, qué reciben y qué devuelven.
+
+### Componentes Vue
+
+- Composition API con `<script setup lang="ts">`; nada de Options API.
+- Orden de bloques: `<template>` → `<script setup lang="ts">` → `<style scoped lang="scss">`. Nunca CSS plano.
+- Nombres en PascalCase y de dos o más palabras (`ASMap` cuenta como dos: prefijo + nombre).
+- Si un componente pasa de unas 200 líneas, propón dividirlo antes de seguir haciéndolo crecer.
+- `v-for` siempre con `:key` estable (un id, nunca el índice), y nunca `v-if` y `v-for` en el mismo elemento.
+- `computed` en vez de métodos para datos derivados, y nada de lógica compleja en el template.
+- Nada de `style="..."` estático. `:style` solo para valores calculados en ejecución (posiciones, colores de serie, `offset`) que no pueden ir en una clase.
+- SCSS: anidar como máximo 3 niveles; los valores, desde tokens (ver [Theming](#theming)).
+
+**Orden dentro de `<script setup>`**, con las funciones al final (el hoisting de `function` permite usarlas antes en `watch`, hooks o `defineExpose`):
+
+1. Imports: vue → librerías → componentes → composables → tipos → utils
+2. Tipos locales
+3. `withDefaults(defineProps())`, `defineEmits`, `defineModel`
+4. Composables
+5. Estado (`ref`, `reactive`, `shallowRef`)
+6. `computed`
+7. `watch` / `watchEffect`
+8. Lifecycle hooks (`onMounted`, `onBeforeUnmount`…)
+9. `defineExpose`
+10. Funciones
+
+### Nombres
+
+- Handlers con prefijo `handle` (`handleClick`, `handleLayerToggle`).
+- Booleanos con prefijo `is` / `has` / `can` (`isLoading`, `hasError`). Las props públicas que ya existen (`disabled`, `open`...) no se renombran: sería un cambio incompatible.
+- Composables con prefijo `use`, en `src/<dominio>/composables/`, y devuelven un objeto con refs.
+
+### Mapas
+
+- Las instancias de mapa nunca son reactivas profundas: `shallowRef` o `markRaw`.
+- Limpia el mapa, las capas y los listeners en `onBeforeUnmount`.
+- Coordenadas en EPSG:4326 en la API y los datos; reproyectar solo al pintar.
+- GeoJSON tipado con `@types/geojson` (`Feature<Point>`, `FeatureCollection`…).
+
+### Flujo de trabajo
+
+- Pide permiso antes de añadir una dependencia nueva.
+- Antes de un refactor grande, explica el plan y espera confirmación.
+- Commits pequeños, una cosa por commit.
+- Explicaciones en el chat, en español.
+
 ## Commits y ramas
 
-- Mensajes en **español, en imperativo, con la primera letra en mayúscula y sin punto final**. El paréntesis aclara qué es el componente: `Añadir widget ASMapScale (escala del mapa: regla graduada o razón numérica)`, `Corregir crash de Leaflet al destruir el mapa`, `Quitar baseUrl obsoleto de la config de TypeScript`.
-- Un commit por unidad lógica; si incluye un arreglo colateral, se añade con "y": `Añadir tipo de capa WMTS y arreglar pane inexistente en WMS/Tiles de Leaflet`.
-- Ramas `feature/*`, `chore/*`, `refactor/*`, `docs/*`. PR contra `main`. El CI (`.github/workflows/ci.yml`) corre en push/PR a `main` y `develop`.
+- Mensajes en **inglés** con [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `refactor:`, `test:`, `chore:`, `docs:`, con ámbito opcional y en imperativo: `feat(map): add ASMapScale widget`, `fix(map): prevent Leaflet crash on map destroy`, `chore: remove obsolete baseUrl from tsconfig`.
+- Un commit por unidad lógica.
+- Sin líneas de atribución a herramientas (`Co-Authored-By`, "Generated with...").
+- Ramas `feature/*`, `chore/*`, `refactor/*`, `docs/*`. `main` está protegida: todo entra por PR. El CI (`.github/workflows/ci.yml`) corre en push/PR a `main` y `develop`.
 
 ## Versionado
 
