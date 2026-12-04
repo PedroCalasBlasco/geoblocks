@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import Sidebar from './components/Sidebar.vue'
+import PlaygroundSidebar from './components/PlaygroundSidebar.vue'
 import PropsEditor from './components/PropsEditor.vue'
 import CodePreview from './components/CodePreview.vue'
 import DocsPanel from './components/DocsPanel.vue'
@@ -187,7 +187,7 @@ const code = computed(
 
     <div class="pg-app__body">
       <template v-if="viewMode === 'gallery'">
-        <Sidebar :active-id="activeId" @select="activeId = $event" />
+        <PlaygroundSidebar :active-id="activeId" @select="activeId = $event" />
 
         <main class="pg-main">
           <header class="pg-main__header">
