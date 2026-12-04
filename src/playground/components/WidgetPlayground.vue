@@ -58,6 +58,7 @@ function onChartTimeSelect(time: Date): void {
 const placements = ref<WidgetPlacement[]>([])
 const selectedId = ref<string | null>(null)
 const eventLog = ref<LogEntry[]>([])
+let nextLogId = 0
 
 /** Basemap activo real del mapa (coloca un `GBMapBasemapsSelector` para cambiarlo). */
 const activeBasemap = ref<string>(basemapExamples[0]!.id)
@@ -162,7 +163,12 @@ function updateProp(instanceId: string, key: string, value: unknown): void {
 
 function onLogEvent(widgetLabel: string, name: string, payload: unknown): void {
   eventLog.value = [
-    { name: `${widgetLabel} → ${name}`, payload, time: new Date().toLocaleTimeString('es-ES') },
+    {
+      id: nextLogId++,
+      name: `${widgetLabel} → ${name}`,
+      payload,
+      time: new Date().toLocaleTimeString('es-ES'),
+    },
     ...eventLog.value,
   ].slice(0, 20)
 }

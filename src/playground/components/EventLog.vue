@@ -1,5 +1,7 @@
 <script setup lang="ts">
 export interface LogEntry {
+  /** Identificador único y creciente: sirve de `:key` estable aunque se repitan nombre y hora. */
+  id: number
   name: string
   payload?: unknown
   time: string
@@ -28,7 +30,7 @@ function safeStringify(value: unknown): string {
       Interactúa con el componente para ver aquí los eventos emitidos.
     </p>
     <ul v-else class="pg-event-log__list">
-      <li v-for="(entry, index) in props.entries" :key="index" class="pg-event-log__item">
+      <li v-for="entry in props.entries" :key="entry.id" class="pg-event-log__item">
         <span class="pg-event-log__time">{{ entry.time }}</span>
         <code class="pg-event-log__name">{{ entry.name }}</code>
         <span v-if="entry.payload !== undefined" class="pg-event-log__payload">

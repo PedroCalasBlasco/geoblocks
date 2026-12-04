@@ -208,7 +208,7 @@ El código existente se está adaptando a estas normas por fases; cada una pasa 
 - Orden de bloques: `<template>` → `<script setup lang="ts">` → `<style scoped lang="scss">`. Nunca CSS plano.
 - Nombres en PascalCase y de dos o más palabras (`GBMap` cuenta como dos: prefijo + nombre).
 - Si un componente pasa de unas 200 líneas, propón dividirlo antes de seguir haciéndolo crecer.
-- `v-for` siempre con `:key` estable (un id, nunca el índice), y nunca `v-if` y `v-for` en el mismo elemento.
+- `v-for` siempre con `:key` estable (un id, nunca el índice), y nunca `v-if` y `v-for` en el mismo elemento. Única excepción: listas posicionales fijas, donde la posición es la identidad (las celdas de una fila, los colores de la paleta, los trozos de un texto resaltado).
 - `computed` en vez de métodos para datos derivados, y nada de lógica compleja en el template.
 - Nada de `style="..."` estático. `:style` solo para valores calculados en ejecución (posiciones, colores de serie, `offset`) que no pueden ir en una clase.
 - SCSS: anidar como máximo 3 niveles; los valores, desde tokens (ver [Theming](#theming)).

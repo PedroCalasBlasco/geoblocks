@@ -52,6 +52,7 @@ const category = computed(() => getCategory(entry.value.category))
 const propValues = reactive<Record<string, unknown>>({})
 const slotContent = ref('')
 const logEntries = ref<LogEntry[]>([])
+let nextLogId = 0
 
 function resetState(): void {
   for (const key of Object.keys(propValues)) delete propValues[key]
@@ -73,7 +74,7 @@ function updateField(key: string, value: unknown): void {
 
 function logEvent(name: string, payload?: unknown): void {
   logEntries.value = [
-    { name, payload, time: new Date().toLocaleTimeString('es-ES') },
+    { id: nextLogId++, name, payload, time: new Date().toLocaleTimeString('es-ES') },
     ...logEntries.value,
   ].slice(0, 20)
 }
