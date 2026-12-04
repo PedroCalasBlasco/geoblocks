@@ -1,0 +1,27 @@
+{
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "forceConsistentCasingInFileNames": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": [
+    "src/index.ts",
+    "src/vite-env.d.ts",
+    "src/core/**/*",
+    "src/map/**/*",
+    "src/charts/**/*",
+    "src/layout/**/*",
+    "src/forms/**/*",
+    "src/detail/**/*"
+  ],
+  "exclude": ["src/playground/**/*", "src/**/*.spec.ts", "src/**/*.fixtures.ts"]
+}

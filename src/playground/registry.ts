@@ -1,0 +1,2073 @@
+import type { Component } from 'vue'
+import ASMap from '@/map/components/ASMap.vue'
+import ASMapTimeControls from '@/map/components/ASMapTimeControls.vue'
+import ASMapTimeRangeControls from '@/map/components/ASMapTimeRangeControls.vue'
+import ASMapDayIntervalControls from '@/map/components/ASMapDayIntervalControls.vue'
+import ASMapBasemapsSelector from '@/map/components/ASMapBasemapsSelector.vue'
+import ASMapScale from '@/map/components/ASMapScale.vue'
+import ASMapLegend from '@/map/components/ASMapLegend.vue'
+import ASMapButtonToggle from '@/map/components/ASMapButtonToggle.vue'
+import { buildSnippet } from './propTypes'
+import type { ComponentDoc, EventDoc, LayerOptionField, PropField } from './propTypes'
+import type { DayIntervalAlert } from '@/map/types/DayIntervalProps'
+import type {
+  FeatureSelectedEvent,
+  LayerCapabilities,
+  LayerConfig,
+  LayerKind,
+  LayerLoadedEvent,
+} from '@/map/types/layers'
+import type { LayerCapabilityName } from '@/map/components/ASMap.vue'
+import { detectCapabilities, LAYER_KIND } from '@/map/layers'
+import { getLayerExample, layerExamples } from './utils/layerExamples'
+import { basemapExamples } from './utils/basemapExamples'
+import ASChart from '@/charts/components/ASChart.vue'
+import ASHydrographChart from '@/charts/components/ASHydrographChart.vue'
+import ASPrecipitationChart from '@/charts/components/ASPrecipitationChart.vue'
+import { EXAMPLE_NOW } from './utils/chartExamples'
+import AppShellDemo from './components/AppShellDemo.vue'
+import HydrographToolbarDemo from './components/HydrographToolbarDemo.vue'
+import { hydrographToolbarExample } from './utils/chartToolbarExample'
+import {
+  appShellToProps,
+  appShellToSnippet,
+  sectionOptions,
+  SECTIONS_FIELD,
+} from './utils/appShellExample'
+import {
+  APP_SECTION_DOC,
+  CHART_GRADIENT_DOC,
+  HYDRO_BAND_STYLE_DOC,
+  PRECIPITATION_CUMULATIVE_DOC,
+  PRECIPITATION_SERIES_DOC,
+  PRECIPITATION_THRESHOLD_DOC,
+  PRECIPITATION_TOOLBAR_DOC,
+  HYDRO_FORECAST_DOC,
+  HYDRO_LINE_STYLE_DOC,
+  HYDRO_OBSERVED_DOC,
+  HYDRO_THRESHOLD_DOC,
+  HYDRO_VARIABLE_DOC,
+  HYDROGRAPH_TOOLBAR_DOC,
+  ICON_VALUE_DOC,
+} from './typeDocs'
+import { formsEntries } from './registryForms'
+import { mapCodeExamples } from './utils/mapCodeExamples'
+import { detailEntries } from './registryDetail'
+import { layoutEntries } from './registryLayout'
+import { manualLayoutExample, sectionsExample } from './utils/layoutExample'
+import {
+  CHART_SERIES_FIELDS,
+  HYDROGRAPH_DOC_FIELDS,
+  HYDROGRAPH_SERIES_FIELDS,
+  HYDROGRAPH_VARIABLE_FIELDS,
+  chartToProps,
+  chartToSnippet,
+  hydrographToProps,
+  hydrographToSnippet,
+} from './utils/chartPlayground'
+import {
+  DEMO_PRECIPITATION_THRESHOLDS,
+  applyForecastSelection,
+  PRECIPITATION_FIELDS,
+  precipitationExamples,
+  precipitationSeries,
+  precipitationSnippet,
+  providerToolbar,
+} from './utils/precipitationExample'
+
+/** Handlers de eventos que sincronizan el estado del preview y registran el evento en el log. */
+export type LiveBindings = Record<string, (...args: unknown[]) => void>
+
+export interface RegistryEntry extends ComponentDoc {
+  component: Component
+  /** Props estáticas no editables desde el formulario (p. ej. arrays complejos). */
+  staticProps?: Record<string, unknown>
+  /** Genera los listeners a aplicar en la preview en vivo, con acceso a los valores editables y al logger de eventos. */
+  bindings?: (
+    values: Record<string, unknown>,
+    log: (name: string, payload?: unknown) => void,
+  ) => LiveBindings
+  /**
+   * Código a mostrar en el panel "Código" en vez del snippet Vue generado
+   * automáticamente a partir de `propsSchema`. Lo usan las entradas de
+   * categoría `'layers'`: lo relevante ahí es el objeto `LayerConfig` en sí,
+   * no las props de `ASMap` (que solo lo recibe tal cual en su prop `layers`).
+   */
+  codeOverride?: string
+  /** Documentación de `options` para entradas de categoría `'layers'` (ver `src/map/types/layers.ts`). */
+  layerOptionsSchema?: LayerOptionField[]
+  /** Capacidades detectadas para el ejemplo de esta capa (ver `detectCapabilities`), solo categoría `'layers'`. */
+  layerCapabilities?: LayerCapabilities
+  /** Si el cliente ve datos vectoriales o solo una imagen ya renderizada (ver `LAYER_KIND`), solo categoría `'layers'`. */
+  layerKind?: LayerKind
+  /**
+   * Convierte los valores del formulario en los props reales del
+   * componente, cuando estos no son primitivos (p. ej. un control "número
+   * de ejes" que genera el array `yAxes`). Sin él, los valores se pasan tal cual.
+   */
+  toProps?: (values: Record<string, unknown>) => Record<string, unknown>
+  /**
+   * Ejemplos de uso completos, bajo el snippet de las props (que no enseña
+   * cómo pasar datos complejos ni cómo combinar el componente con otros).
+   */
+  examples?: CodeExample[]
+  /** Código de ejemplo para los valores actuales, cuando `toProps` hace que el snippet automático no valga. */
+  toSnippet?: (values: Record<string, unknown>) => string
+  /**
+   * Si se define, el widget también se puede colocar en el compositor sobre
+   * mapa (`utils/widgetRegistry.ts` deriva su lista de aquí).
+   */
+  composer?: ComposerConfig
+}
+
+/** Ejemplo de uso de un componente, con su explicación. */
+export interface CodeExample {
+  title: string
+  /** Qué enseña y lo que hay que saber para adaptarlo. */
+  description?: string
+  code: string
+}
+
+/** Cómo aparece una entrada de la galería en el compositor sobre mapa. */
+export interface ComposerConfig {
+  /** Texto del selector de widgets del compositor. */
+  label: string
+  /**
+   * Claves de `propsSchema` que no se editan en el compositor, porque ya las
+   * decide él (la esquina la fija la colocación del widget).
+   * @default ['position', 'offset']
+   */
+  omitProps?: string[]
+  /** Datos de ejemplo de cada instancia colocada. Si se omite, se copia `staticProps`. */
+  staticProps?: () => Record<string, unknown>
+}
+
+/** Campo `theme` común: vacío = sin prop, el widget hereda el tema global del playground. */
+const THEME_FIELD: PropField = {
+  key: 'theme',
+  label: 'Tema',
+  type: 'select',
+  options: ['', 'dark', 'light'],
+  default: '',
+  description: 'Vacío: hereda el tema global (provideTheme). Si no hay ninguno, "dark".',
+}
+
+/**
+ * Construye una entrada de documentación de categoría `'layers'`: usa `ASMap`
+ * como vista previa en vivo con un único ejemplo de `layerExamples.ts`
+ * cargado, y muestra el propio `LayerConfig` (no un snippet de props de
+ * `ASMap`) en el panel de código.
+ */
+function buildLayerEntry(params: {
+  id: string
+  name: string
+  description: string
+  layerOptionsSchema: LayerOptionField[]
+  events: EventDoc[]
+  center: [number, number]
+  zoom: number
+  exampleId: string
+  notes: string
+}): RegistryEntry {
+  const example = getLayerExample(params.exampleId)
+  if (!example) throw new Error(`No existe el ejemplo de capa "${params.exampleId}"`)
+
+  return {
+    id: params.id,
+    name: params.name,
+    category: 'layers',
+    description: params.description,
+    propsSchema: [
+      {
+        key: 'mapLibrary',
+        label: 'Motor de mapas',
+        type: 'select',
+        options: ['leaflet', 'maplibre'],
+        default: 'leaflet',
+        description: 'El sistema de capas es el mismo para los dos motores.',
+      },
+    ],
+    events: params.events,
+    layerOptionsSchema: params.layerOptionsSchema,
+    layerCapabilities: detectCapabilities(example.config),
+    layerKind: LAYER_KIND[example.config.type],
+    staticProps: { center: params.center, zoom: params.zoom, layers: [example.config] },
+    notes: params.notes,
+    component: ASMap,
+    codeOverride: JSON.stringify(example.config, null, 2),
+    bindings: (_values, log) =>
+      ({
+        onLayerLoaded: (event: LayerLoadedEvent) =>
+          log('layer-loaded', {
+            layerId: event.layerId,
+            type: event.type,
+            capabilities: event.capabilities,
+            error: event.error?.message,
+          }),
+        onLayerError: (event: { layerId: string; error: Error }) =>
+          log('layer-error', { layerId: event.layerId, error: event.error.message }),
+        onCapabilityDetected: (event: { layerId: string; capability: LayerCapabilityName }) =>
+          log('capability-detected', event),
+        onFeatureSelected: (event: FeatureSelectedEvent) => log('feature-selected', event),
+      }) as LiveBindings,
+  }
+}
+
+function buildDemoTimeline(hours = 12): Date[] {
+  const start = new Date()
+  start.setMinutes(0, 0, 0)
+  return Array.from({ length: hours }, (_, index) => new Date(start.getTime() + index * 3600_000))
+}
+
+function buildDemoAlerts(): DayIntervalAlert[] {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const at = (dayOffset: number, hour: number) =>
+    new Date(today.getTime() + dayOffset * 86_400_000 + hour * 3_600_000)
+
+  return [
+    { start: at(0, 6), end: at(0, 18), level: 'amarillo' },
+    { start: at(1, 12), end: at(1, 24), level: 'naranja' },
+    { start: at(2, 0), end: at(2, 12), level: 'rojo' },
+  ]
+}
+
+/**
+ * Cuatro capas de ejemplo (`layerExamples.ts`) elegidas para que `ASMapLegend`
+ * muestre sus tres tipos de leyenda a la vez: imagen (WMS), degradado (COG)
+ * y símbolo genérico (GeoJSON) — más una capa Tiles que a propósito no
+ * genera leyenda, para mostrar también ese caso.
+ */
+function buildLegendDemoLayers(): LayerConfig[] {
+  return ['demo-wms-osm', 'demo-cog-kriging', 'demo-geojson-madrid', 'demo-tiles-opentopo']
+    .map((id) => getLayerExample(id)?.config)
+    .filter((config): config is LayerConfig => Boolean(config))
+}
+
+/** Campos comunes a las gráficas: motor, tema y opciones de interacción. */
+const CHART_LIBRARY_FIELD: PropField = {
+  key: 'chartLibrary',
+  label: 'Motor de gráficas',
+  type: 'select',
+  options: ['echarts', 'chartjs', 'apexcharts'],
+  default: 'echarts',
+  description:
+    'Mismos props con cualquier motor. ApexCharts requiere licencia comercial para organizaciones de más de 2 M$.',
+}
+const CHART_THEME_FIELD: PropField = {
+  ...THEME_FIELD,
+  description: 'Vacío: hereda el tema global (provideTheme) o el de la página.',
+}
+const CHART_INTERACTION_FIELDS: PropField[] = [
+  {
+    key: 'tooltip',
+    label: 'Tooltip',
+    type: 'select',
+    options: ['true', 'time', 'false'],
+    default: 'true',
+    docType: "boolean | 'time' | ChartTooltipConfig",
+    description:
+      "true: fecha y valores; 'time': solo la fecha (p. ej. con los valores en la leyenda); false: sin tooltip.",
+  },
+  {
+    key: 'legend',
+    label: 'Posición de la leyenda',
+    type: 'select',
+    options: ['top', 'bottom', 'left', 'right'],
+    default: 'top',
+    description: 'Para ocultarla, :legend="false".',
+  },
+  {
+    key: 'legendValues',
+    label: 'Valores en la leyenda',
+    type: 'boolean',
+    default: false,
+    description:
+      'Muestra en la leyenda el valor de cada serie bajo el cursor. Desactiva el tooltip para verlos solo ahí.',
+  },
+  {
+    key: 'zoom',
+    label: 'Zoom',
+    type: 'boolean',
+    default: false,
+    description: 'Rueda/pellizco para acercar; barra de zoom en ECharts.',
+  },
+  {
+    key: 'toolbar',
+    label: 'Barra de herramientas',
+    type: 'boolean',
+    default: true,
+    description:
+      'Iconos para restablecer zoom (con zoom) y pantalla completa, y un menú "Descargar" con PNG, SVG y CSV. Admite elementos propios (toolbar.items): ver "ASHydrographChart: barra a medida". Sin ella, solo aparece "Restablecer zoom" si hay zoom. También desde fuera: exportImage(), exportData() y toggleFullscreen().',
+  },
+  {
+    key: 'fileName',
+    label: 'Nombre de los archivos',
+    type: 'string',
+    default: '',
+    description: 'Sin extensión. Vacío: "grafica".',
+  },
+  {
+    key: 'patterns',
+    label: 'Tramas (daltonismo)',
+    type: 'boolean',
+    default: false,
+    description:
+      'Una trama distinta en cada relleno (barras, áreas, bandas), además del color, también en la leyenda y en las imágenes exportadas.',
+  },
+  {
+    key: 'dataTable',
+    label: 'Tabla para lectores de pantalla',
+    type: 'boolean',
+    default: true,
+    description:
+      'Tabla oculta con todos los datos. Con el foco en la gráfica, las flechas recorren los valores (prueba con Tab y →).',
+  },
+  {
+    key: 'ariaLabel',
+    label: 'Nombre accesible',
+    type: 'string',
+    default: '',
+    description: 'Vacío: se genera ("Gráfica de líneas y barras: Caudal, Nivel, Lluvia").',
+  },
+  {
+    key: 'description',
+    label: 'Descripción accesible',
+    type: 'string',
+    default: '',
+    description: 'Vacío: se genera con el rango del eje X, mínimos y máximos y umbrales.',
+  },
+  { key: 'animation', label: 'Animación', type: 'boolean', default: true },
+]
+const CHART_EVENTS: EventDoc[] = [
+  {
+    name: 'point-click',
+    payload: '{ seriesId, x, y }',
+    description: 'Click sobre un punto, barra o banda.',
+  },
+  {
+    name: 'x-click',
+    payload: '{ x }',
+    description:
+      'Click sobre el área de la gráfica: el instante bajo el cursor (p. ej. para enlazar con ASMapTimeControls).',
+  },
+  {
+    name: 'time-select',
+    payload: '{ time }',
+    description:
+      'Click en un eje temporal: el instante elegido. También emite update:currentTime (v-model:current-time); aquí mueve la línea del instante actual.',
+  },
+  {
+    name: 'range-change',
+    payload: '{ start, end }',
+    description: 'El rango visible cambió por zoom.',
+  },
+  { name: 'ready', payload: '{ library, instance }', description: 'El motor terminó de dibujar.' },
+]
+/** Los de ASChart más los propios del hidrograma (sus acciones de la barra y sus v-model). */
+const HYDROGRAPH_EVENTS: EventDoc[] = [
+  ...CHART_EVENTS,
+  {
+    name: 'update:currentTime',
+    payload: 'Date',
+    description: 'Instante elegido en el eje de tiempo (v-model:current-time).',
+  },
+  {
+    name: 'update:visibleForecasts',
+    payload: 'string[]',
+    description: 'El selector de previsiones cambió las visibles (v-model:visible-forecasts).',
+  },
+  {
+    name: 'update:bands',
+    payload: 'HydroBand[]',
+    description: 'El botón de percentiles los mostró u ocultó (v-model:bands).',
+  },
+  {
+    name: 'threshold-focus',
+    payload: 'HydroThreshold | null',
+    description: '"Enfocar umbral": el umbral enfocado, o null al volver a todos.',
+  },
+  {
+    name: 'toolbar-action / toolbar-change',
+    payload: '{ id, value? }',
+    description: 'Elementos propios del proyecto en la barra (toolbar.items), como en ASChart.',
+  },
+]
+/** Props de ASPrecipitationChart que no se editan en el formulario: solo se documentan. */
+const PRECIPITATION_DOC_FIELDS: PropField[] = (
+  [
+    [
+      'series',
+      'PrecipitationSeries[]',
+      '',
+      'Series observadas y previstas, cada una con su input, estilo y acumulado.',
+    ],
+    ['thresholds', 'PrecipitationThreshold[]', '', 'Umbrales de intensidad o de acumulado.'],
+    ['now', 'Date | boolean', 'true', 'Línea "ahora" entre lo observado y lo previsto.'],
+    ['xAxis', "Omit<ChartXAxisConfig, 'type'>", '', 'Eje de tiempo: título, formato y límites.'],
+    [
+      'annotations',
+      'ChartAnnotations',
+      '',
+      'Anotaciones extra (las de Y, en el eje de intensidad).',
+    ],
+    [
+      'seriesOverrides',
+      'Record<string, Partial<ChartSeries>>',
+      '',
+      "Retoques por id: 'precipitation-<id>' y 'cumulative-<id>'.",
+    ],
+    [
+      'yAxisOverrides',
+      'Record<string, Partial<ChartYAxis>>',
+      '',
+      "Retoques de los ejes 'rate' y 'cumulative'.",
+    ],
+    ['currentTime', 'Date | null', '', 'Instante seleccionado (v-model:current-time).'],
+    [
+      'syncGroup',
+      'string',
+      '',
+      'Sincroniza cursor y zoom con otras gráficas (p. ej. el hidrograma).',
+    ],
+    ['fileName', 'string', '', 'Nombre de las descargas.'],
+    ['patterns', 'boolean', 'false', 'Tramas en los rellenos (con ellas, sin degradado).'],
+    ['dataTable', 'boolean', 'true', 'Tabla de datos accesible.'],
+    ['ariaLabel / description', 'string', '', 'Nombre y descripción accesibles.'],
+    ['animation', 'boolean', 'true', 'Animación al dibujar.'],
+    ['loading', 'boolean', 'false', 'Estado de carga.'],
+    ['emptyText / error', 'string', '', 'Texto sin datos y mensaje de error.'],
+    [
+      'nativeOptions',
+      '(options, library) => unknown',
+      '',
+      'Vía de escape: opciones nativas del motor.',
+    ],
+  ] as const
+).map(([key, docType, defaultText, description]) => ({
+  key,
+  label: key,
+  type: 'string' as const,
+  default: defaultText,
+  docType,
+  description,
+  docOnly: true,
+}))
+
+const PRECIPITATION_SCHEMA: PropField[] = [
+  CHART_LIBRARY_FIELD,
+  {
+    key: 'rate',
+    label: 'Eje izquierdo (rate)',
+    type: 'select',
+    options: ['intensity', 'depth'],
+    default: 'intensity',
+    description: 'Intensidad en mm/h o mm por intervalo: cada serie se convierte desde su input.',
+  },
+  {
+    key: 'interval',
+    label: 'Intervalo común (interval, min)',
+    type: 'select',
+    options: ['', '10', '60', '180', '1440'],
+    default: '',
+    docType: 'number',
+    description:
+      'Δt del hietograma: las series más finas suman sus mm a él y todas sus columnas miden igual. Vacío: cada serie con su intervalo.',
+  },
+  {
+    key: 'showCumulative',
+    label: 'Acumulados (v-model:show-cumulative)',
+    type: 'boolean',
+    default: true,
+    description: 'También desde el botón de la barra.',
+  },
+  {
+    key: 'tooltip',
+    label: 'Tooltip',
+    type: 'select',
+    options: ['time', 'true', 'false'],
+    default: 'time',
+    docType: "boolean | 'time' | ChartTooltipConfig",
+    description: 'Por defecto solo la fecha: los valores van en la leyenda.',
+  },
+  {
+    key: 'legend',
+    label: 'Leyenda',
+    type: 'select',
+    options: ['bottom', 'top', 'left', 'right'],
+    default: 'bottom',
+    docType: 'boolean | ChartLegendPosition | ChartLegendConfig',
+  },
+  { key: 'legendValues', label: 'Valores en la leyenda', type: 'boolean', default: true },
+  { key: 'zoom', label: 'Zoom', type: 'boolean', default: false },
+  {
+    key: 'toolbar',
+    label: 'Barra de herramientas',
+    type: 'boolean',
+    default: true,
+    docType: 'boolean | PrecipitationToolbarConfig',
+    description:
+      'Descargas, pantalla completa, botón de acumulados y, en el ejemplo, el selector de modelo.',
+  },
+  { key: 'height', label: 'Alto (px)', type: 'number', default: 440, min: 260, max: 800, step: 20 },
+  CHART_THEME_FIELD,
+  ...PRECIPITATION_FIELDS,
+  ...PRECIPITATION_DOC_FIELDS,
+]
+
+const chartBindings = (
+  values: Record<string, unknown>,
+  log: (name: string, payload?: unknown) => void,
+) =>
+  ({
+    onPointClick: (event: unknown) => log('point-click', event),
+    onXClick: (event: unknown) => log('x-click', event),
+    onTimeSelect: (event: unknown) => log('time-select', event),
+    // v-model:current-time: el clic mueve la línea del instante actual.
+    'onUpdate:currentTime': (time: unknown) => {
+      values.currentTime = time
+      log('update:currentTime', time)
+    },
+    onRangeChange: (event: unknown) => log('range-change', event),
+    // La instancia nativa del motor es enorme y circular: solo se registra el motor.
+    onReady: (event: unknown) => log('ready', { library: (event as { library: string }).library }),
+  }) as LiveBindings
+
+/** Props editables de ASMap en el playground. */
+const MAP_SCHEMA: PropField[] = [
+  {
+    key: 'mapLibrary',
+    label: 'Motor de mapas',
+    type: 'select',
+    options: ['leaflet', 'maplibre'],
+    default: 'leaflet',
+    description: 'Leaflet y MapLibre GL JS son opcionales: el proyecto instala solo el que use.',
+  },
+  {
+    key: 'center',
+    label: 'Centro (lat, lng)',
+    type: 'string',
+    default: '40.4168, -3.7038',
+    docType: '[number, number]',
+    description:
+      'Obligatoria. Centro inicial en [latitud, longitud] (WGS84). Con v-model:center se actualiza al hacer pan. Aquí se escribe "lat, lng".',
+  },
+  {
+    key: 'zoom',
+    label: 'Zoom',
+    type: 'number',
+    default: 6,
+    min: 0,
+    max: 18,
+    step: 1,
+    description: 'Obligatoria. Nivel de zoom inicial; con v-model:zoom se actualiza.',
+  },
+  {
+    key: 'minZoom',
+    label: 'Zoom mínimo',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 18,
+    step: 1,
+  },
+  {
+    key: 'maxZoom',
+    label: 'Zoom máximo',
+    type: 'number',
+    default: 19,
+    min: 1,
+    max: 22,
+    step: 1,
+  },
+  {
+    key: 'interactive',
+    label: 'Interactivo',
+    type: 'boolean',
+    default: true,
+    description:
+      'Si se desactiva, el usuario no puede hacer pan/zoom/click (mapa de solo lectura).',
+  },
+  { key: 'zoomControl', label: 'Control de zoom', type: 'boolean', default: true },
+  { key: 'attributionControl', label: 'Control de atribución', type: 'boolean', default: true },
+  {
+    key: 'pitch',
+    label: 'Inclinación 3D (pitch)',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 60,
+    step: 5,
+    description: 'Solo con motor MapLibre; Leaflet es 2D y la ignora.',
+  },
+  {
+    key: 'bearing',
+    label: 'Rotación (bearing)',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 360,
+    step: 15,
+    description: 'Solo con motor MapLibre.',
+  },
+  {
+    key: 'basemap',
+    label: 'Basemap activo (v-model)',
+    type: 'select',
+    options: basemapExamples.map((basemap) => basemap.id),
+    default: 'osm',
+    description:
+      'Id de uno de los `basemaps` (los de este ejemplo). Sin él, el primero. Para un selector visual, ASMapBasemapsSelector en el "Compositor sobre mapa".',
+  },
+]
+
+const MAP_SCHEMA_FOR_SNIPPET = MAP_SCHEMA.filter((field) => field.key !== 'center')
+
+/** Centro por defecto de los ejemplos de ASMap: Madrid. */
+const DEFAULT_CENTER: [number, number] = [40.4168, -3.7038]
+
+/** "lat, lng" del editor → `[lat, lng]`. Un texto mal escrito vuelve al centro por defecto. */
+function parseCenter(value: unknown): [number, number] {
+  if (Array.isArray(value)) return value as [number, number]
+  const [lat, lng] = String(value)
+    .split(',')
+    .map((part) => Number(part.trim()))
+  const valid = (n: number | undefined, limit: number) =>
+    n !== undefined && Number.isFinite(n) && Math.abs(n) <= limit
+  return valid(lat, 90) && valid(lng, 180) ? [lat!, lng!] : DEFAULT_CENTER
+}
+
+/** `[lat, lng]` → "lat, lng" con 4 decimales (~10 m), para el editor y el snippet. */
+function formatCenter([lat, lng]: [number, number]): string {
+  return `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+}
+
+export const registry: RegistryEntry[] = [
+  {
+    id: 'as-map',
+    name: 'ASMap',
+    category: 'mapping',
+    description:
+      'Contenedor de mapa agnóstico del motor subyacente (Leaflet o MapLibre GL JS), con un basemap de OpenStreetMap por defecto (prop `basemaps`). Su slot por defecto aloja los widgets posicionados sobre el mapa; su prop `layers` carga capas dinámicas (GeoJSON, TopoJSON, KML, WMS, WFS, Tiles, WMTS, COG, MVT — ver la categoría "Layers" para el detalle de cada una, incluido el helper `geoServerLayer()` para servidores GeoServer).',
+    propsSchema: MAP_SCHEMA,
+    events: [
+      {
+        name: 'map-ready',
+        payload: 'L.Map | MapLibreMap',
+        description: 'El mapa terminó de inicializarse.',
+      },
+      {
+        name: 'update:center',
+        payload: '[number, number]',
+        description: 'El usuario hizo pan. Úsalo con v-model:center.',
+      },
+      {
+        name: 'update:zoom',
+        payload: 'number',
+        description: 'El usuario cambió el zoom. Úsalo con v-model:zoom.',
+      },
+      {
+        name: 'update:pitch',
+        payload: 'number',
+        description:
+          'El usuario cambió la inclinación 3D (solo MapLibre). Úsalo con v-model:pitch.',
+      },
+      {
+        name: 'update:bearing',
+        payload: 'number',
+        description: 'El usuario rotó el mapa (solo MapLibre). Úsalo con v-model:bearing.',
+      },
+      {
+        name: 'update:basemap',
+        payload: 'string',
+        description: 'El basemap activo cambió. Úsalo con v-model:basemap.',
+      },
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'Una capa de `layers` terminó de cargar (con éxito o con error).',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar una capa de `layers`.',
+      },
+      {
+        name: 'capability-detected',
+        payload: "{ layerId, capability: 'temporal' | 'editable' | 'filterable' | 'searchable' }",
+        description:
+          'Una capa cargada tiene una capacidad relevante para mostrar un widget específico.',
+      },
+      {
+        name: 'feature-selected',
+        payload: 'FeatureSelectedEvent',
+        description: 'El usuario hizo click en un feature de una capa.',
+      },
+      {
+        name: 'map-click',
+        payload: '{ coordinates: [number, number] }',
+        description:
+          'Click en el mapa que no encontró ningún feature (si lo encuentra, se emite feature-selected en su lugar).',
+      },
+    ],
+    staticProps: {
+      layers: [layerExamples[0]!.config],
+      basemaps: basemapExamples,
+    },
+    examples: mapCodeExamples,
+    toProps: (values) => ({ ...values, center: parseCenter(values.center) }),
+    toSnippet: (values) =>
+      buildSnippet('ASMap', MAP_SCHEMA_FOR_SNIPPET, { ...values, center: undefined }).replace(
+        '<ASMap',
+        `<ASMap\n  :center="[${formatCenter(parseCenter(values.center))}]"`,
+      ),
+    notes:
+      'Si la librería de mapas elegida no está instalada en el proyecto, ASMap muestra un mensaje de error en su lugar en vez de fallar en silencio. Aquí se precarga el ejemplo de capa GeoJSON (sin red); para probar WMS/WFS/Tiles usa el modo "Compositor sobre mapa", o mira la categoría "Layers" para la documentación completa de cada tipo. `basemaps` (lista de `{id, name, tileLayer?, style?, attribution?}`) se fija aquí como prop estática con los 5 basemaps reales de `basemapExamples` (no editable por no ser un tipo primitivo); elige uno en "Basemap activo" para alternar entre ellos, o usa el widget `ASMapBasemapsSelector` para un selector visual real (ver el modo "Compositor sobre mapa"). `maxBounds`/`bounds` (bboxes `[[latSur,lngOeste],[latNorte,lngEste]]`) tampoco son editables aquí, pero se pueden probar aparte. Haz pan/zoom en la vista previa para ver `update:center`/`update:zoom`, o click en el mapa: sobre la capa GeoJSON precargada verás `feature-selected`, en cualquier otro punto verás `map-click`.',
+    component: ASMap,
+    bindings: (values, log) =>
+      ({
+        'onUpdate:center': (center) => {
+          values.center = formatCenter(center as [number, number])
+          log('update:center', center)
+        },
+        'onUpdate:zoom': (zoom) => {
+          values.zoom = zoom
+          log('update:zoom', zoom)
+        },
+        'onUpdate:pitch': (pitch) => {
+          values.pitch = pitch
+          log('update:pitch', pitch)
+        },
+        'onUpdate:bearing': (bearing) => {
+          values.bearing = bearing
+          log('update:bearing', bearing)
+        },
+        'onUpdate:basemap': (id) => {
+          values.basemap = id
+          log('update:basemap', id)
+        },
+        onFeatureSelected: (event: FeatureSelectedEvent) => log('feature-selected', event),
+        onMapClick: (event: { coordinates: [number, number] }) => log('map-click', event),
+        onLayerLoaded: (event: LayerLoadedEvent) =>
+          log('layer-loaded', {
+            layerId: event.layerId,
+            type: event.type,
+            capabilities: event.capabilities,
+            error: event.error?.message,
+          }),
+        onLayerError: (event: { layerId: string; error: Error }) =>
+          log('layer-error', { layerId: event.layerId, error: event.error.message }),
+        onCapabilityDetected: (event: { layerId: string; capability: LayerCapabilityName }) =>
+          log('capability-detected', event),
+      }) as LiveBindings,
+  },
+  {
+    id: 'as-map-terrain',
+    name: 'ASMap: terreno 3D',
+    category: 'mapping',
+    description:
+      'Terreno 3D (relieve real, vía `map.setTerrain`) a partir de un DEM, con la prop `terrain` de `ASMap`. Solo tiene efecto con `mapLibrary="maplibre"` (Leaflet es 2D y la ignora); combínalo con `pitch` para verlo en perspectiva.',
+    propsSchema: [
+      {
+        key: 'mapLibrary',
+        label: 'Motor de mapas',
+        type: 'select',
+        options: ['leaflet', 'maplibre'],
+        default: 'maplibre',
+        description:
+          'Con "leaflet" no se ve ningún relieve: `terrain` no tiene efecto en ese motor.',
+      },
+      { key: 'zoom', label: 'Zoom', type: 'number', default: 11, min: 8, max: 14, step: 1 },
+      {
+        key: 'pitch',
+        label: 'Inclinación 3D (pitch)',
+        type: 'number',
+        default: 60,
+        min: 0,
+        max: 60,
+        step: 5,
+        description: 'Con pitch=0 el relieve 3D no se aprecia: es solo una vista cenital.',
+      },
+      {
+        key: 'bearing',
+        label: 'Rotación (bearing)',
+        type: 'number',
+        default: 30,
+        min: 0,
+        max: 360,
+        step: 15,
+      },
+    ],
+    events: [
+      {
+        name: 'map-ready',
+        payload: 'L.Map | MapLibreMap',
+        description: 'El mapa terminó de inicializarse.',
+      },
+      {
+        name: 'update:pitch',
+        payload: 'number',
+        description: 'El usuario cambió la inclinación 3D. Úsalo con v-model:pitch.',
+      },
+      {
+        name: 'update:bearing',
+        payload: 'number',
+        description: 'El usuario rotó el mapa. Úsalo con v-model:bearing.',
+      },
+    ],
+    staticProps: {
+      center: [42.500454, 0.999756],
+      terrain: {
+        url: 'https://cdn.geomatico.es/pirineo_dem_cog_256.tif',
+        exaggeration: 1.5,
+      },
+    },
+    notes:
+      "DEM público (el mismo que usa la documentación oficial de `@geomatico/maplibre-cog-protocol` para su ejemplo de hillshading/terreno): un GeoTIFF de 333 MB, pero Cloud Optimized de verdad — el navegador solo pide, vía HTTP Range, las teselas que hacen falta para la vista actual, nunca el archivo completo. `url` no es una plantilla de teselas ({z}/{x}/{y}), así que ASMap la resuelve como GeoTIFF vía `cog://...#dem` (mismo protocolo que las capas de tipo `'cog'`). Centrado en el Pirineo (frontera España-Andorra-Francia) para que el relieve se note.",
+    component: ASMap,
+    bindings: (values, log) =>
+      ({
+        'onUpdate:pitch': (pitch) => {
+          values.pitch = pitch
+          log('update:pitch', pitch)
+        },
+        'onUpdate:bearing': (bearing) => {
+          values.bearing = bearing
+          log('update:bearing', bearing)
+        },
+      }) as LiveBindings,
+  },
+  {
+    id: 'time-controls',
+    name: 'ASMapTimeControls',
+    category: 'controls',
+    description:
+      'Control de reproducción de una línea de tiempo: play/pause, paso a paso y slider. Componente controlado y agnóstico de cualquier store: currentTimeIndex/isPlaying son v-model.',
+    propsSchema: [
+      {
+        key: 'currentTimeIndex',
+        label: 'Índice actual',
+        type: 'number',
+        default: 0,
+        min: 0,
+        max: 11,
+        step: 1,
+      },
+      { key: 'isPlaying', label: 'Reproduciendo', type: 'boolean', default: false },
+      {
+        key: 'stepMs',
+        label: 'Intervalo (ms)',
+        type: 'number',
+        default: 2000,
+        min: 250,
+        max: 10000,
+        step: 250,
+      },
+      THEME_FIELD,
+      { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#22c55e' },
+      { key: 'width', label: 'Ancho (CSS, ej. 720px / 90%)', type: 'string', default: '' },
+    ],
+    events: [
+      {
+        name: 'update:currentTimeIndex',
+        payload: 'number',
+        description: 'Nuevo índice propuesto (slider, paso manual o avance automático).',
+      },
+      {
+        name: 'update:isPlaying',
+        payload: 'boolean',
+        description: 'Nuevo estado de reproducción.',
+      },
+      {
+        name: 'time-changed',
+        payload: 'Date',
+        description: 'El instante resuelto (timeline[currentTimeIndex]) cambió.',
+      },
+    ],
+    staticProps: { timeline: buildDemoTimeline() },
+    composer: { label: 'Controles de tiempo (ASMapTimeControls)' },
+    component: ASMapTimeControls,
+    bindings: (values, log) => ({
+      'onUpdate:currentTimeIndex': (value) => {
+        values.currentTimeIndex = value
+        log('update:currentTimeIndex', value)
+      },
+      'onUpdate:isPlaying': (value) => {
+        values.isPlaying = value
+        log('update:isPlaying', value)
+      },
+      onTimeChanged: (date) => log('time-changed', date),
+    }),
+  },
+  {
+    id: 'time-range-controls',
+    name: 'ASMapTimeRangeControls',
+    category: 'controls',
+    description:
+      'Selección de un rango de tiempo dentro de una línea temporal: dos manejadores sobre un slider doble y botones de ajuste fino ±1 para cada extremo. Sin reproducción automática.',
+    propsSchema: [
+      THEME_FIELD,
+      { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#f97316' },
+      { key: 'width', label: 'Ancho (CSS, ej. 760px / 90%)', type: 'string', default: '' },
+    ],
+    events: [
+      {
+        name: 'update:currentRange',
+        payload: '[number, number]',
+        description: 'Nuevo rango [inicio, fin] propuesto.',
+      },
+      {
+        name: 'range-changed',
+        payload: '{ start: Date, end: Date }',
+        description: 'El par de instantes resuelto cambió.',
+      },
+    ],
+    staticProps: { timeline: buildDemoTimeline(), currentRange: [2, 9] },
+    composer: { label: 'Controles de rango de tiempo (ASMapTimeRangeControls)' },
+    component: ASMapTimeRangeControls,
+    bindings: (values, log) => ({
+      'onUpdate:currentRange': (value) => {
+        values.currentRange = value
+        log('update:currentRange', value)
+      },
+      onRangeChanged: (range) => log('range-changed', range),
+    }),
+  },
+  {
+    id: 'day-interval-controls',
+    name: 'ASMapDayIntervalControls',
+    category: 'controls',
+    description:
+      'Selector de intervalos horarios agrupados por día (por defecto: 3 días × bloques de 6h), coloreados según el nivel de severidad más alto entre los avisos que solapen con cada intervalo.',
+    propsSchema: [
+      { key: 'title', label: 'Título', type: 'string', default: 'Avisos AEMET' },
+      { key: 'subtitle', label: 'Subtítulo', type: 'string', default: 'Viento y lluvia' },
+      { key: 'days', label: 'Días', type: 'number', default: 3, min: 1, max: 5, step: 1 },
+      THEME_FIELD,
+      { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#2563eb' },
+      { key: 'width', label: 'Ancho (CSS, ej. 760px / 90%)', type: 'string', default: '' },
+    ],
+    events: [
+      {
+        name: 'update:selectedIntervalStart',
+        payload: 'Date',
+        description: 'Nuevo inicio de intervalo seleccionado.',
+      },
+      {
+        name: 'interval-changed',
+        payload: '{ start: Date, end: Date, level: string | null }',
+        description: 'Se emite junto a update:selectedIntervalStart, con el intervalo resuelto.',
+      },
+    ],
+    staticProps: { alerts: buildDemoAlerts(), selectedIntervalStart: null },
+    notes: 'La prop "alerts" no es editable en este playground; se usa un set de ejemplo fijo.',
+    composer: { label: 'Intervalos por día (ASMapDayIntervalControls)' },
+    component: ASMapDayIntervalControls,
+    bindings: (values, log) => ({
+      'onUpdate:selectedIntervalStart': (value) => {
+        values.selectedIntervalStart = value
+        log('update:selectedIntervalStart', value)
+      },
+      onIntervalChanged: (interval) => log('interval-changed', interval),
+    }),
+  },
+  {
+    id: 'basemaps-selector',
+    name: 'ASMapBasemapsSelector',
+    category: 'controls',
+    description:
+      'Selector de basemap: un recuadro con la miniatura del basemap activo que, al hacer click, despliega un menú con un recuadro por cada uno de los demás `basemaps`. Elegir uno cambia el basemap y cierra el menú. Pensado para usarse junto a las props `basemaps`/`basemap` de ASMap (mismo formato).',
+    propsSchema: [
+      {
+        key: 'basemap',
+        label: 'Basemap activo (id)',
+        type: 'string',
+        default: 'osm',
+        description: 'Id de `basemaps`: "osm", "topo", "positron", "dark-matter" o "satellite".',
+      },
+      {
+        key: 'position',
+        label: 'Posición',
+        type: 'select',
+        options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+        default: 'bottom-right',
+      },
+      {
+        key: 'offset',
+        label: 'Offset (px)',
+        type: 'number',
+        default: 20,
+        min: 0,
+        max: 80,
+        step: 4,
+      },
+      THEME_FIELD,
+    ],
+    events: [
+      {
+        name: 'update:basemap',
+        payload: 'string',
+        description: 'El usuario eligió un basemap del menú. Úsalo con v-model:basemap.',
+      },
+    ],
+    staticProps: { basemaps: basemapExamples },
+    notes:
+      'La prop "basemaps" no es editable en este playground (no es un tipo primitivo); se usan los 5 basemaps reales de `basemapExamples` (OpenStreetMap, OpenTopoMap, CARTO Positron/Dark Matter y Esri World Imagery), con su miniatura real. Haz click en el recuadro para ver el menú con los otros cuatro. Para ver que además cambia el mapa base de verdad, usa el modo "Compositor sobre mapa".',
+    composer: {
+      label: 'Selector de basemap (ASMapBasemapsSelector)',
+      // `position` sí se edita: en este widget es la esquina hacia la que abre el menú.
+      omitProps: ['offset'],
+    },
+    component: ASMapBasemapsSelector,
+    bindings: (values, log) => ({
+      'onUpdate:basemap': (id) => {
+        values.basemap = id
+        log('update:basemap', id)
+      },
+    }),
+  },
+  {
+    id: 'scale',
+    name: 'ASMapScale',
+    category: 'controls',
+    description:
+      'Indicador de escala del mapa: una regla graduada (segmentos alternos con una marca cada 25%) o una razón numérica tipo "1 : 50 000". Componente controlado (recibe `center`/`zoom`, los mismos valores que `v-model:center`/`v-model:zoom` de ASMap) y agnóstico del motor de mapas: el cálculo es el mismo para Leaflet y MapLibre.',
+    propsSchema: [
+      { key: 'zoom', label: 'Zoom', type: 'number', default: 6, min: 0, max: 18, step: 1 },
+      {
+        key: 'mode',
+        label: 'Modo',
+        type: 'select',
+        options: ['bar', 'numeric'],
+        default: 'bar',
+      },
+      {
+        key: 'units',
+        label: 'Unidades (solo modo "bar")',
+        type: 'select',
+        options: ['metric', 'imperial'],
+        default: 'metric',
+      },
+      {
+        key: 'width',
+        label: 'Ancho (px, solo modo "bar")',
+        type: 'number',
+        default: 100,
+        min: 40,
+        max: 200,
+        step: 10,
+      },
+      {
+        key: 'position',
+        label: 'Posición',
+        type: 'select',
+        options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+        default: 'bottom-left',
+      },
+      {
+        key: 'offset',
+        label: 'Offset (px)',
+        type: 'number',
+        default: 20,
+        min: 0,
+        max: 80,
+        step: 4,
+      },
+      THEME_FIELD,
+    ],
+    events: [],
+    staticProps: { center: [40.4168, -3.7038] },
+    notes:
+      'No emite eventos: es un simple indicador de lectura. Sube/baja el zoom para ver cómo cambia la regla/razón — se recalcula automáticamente porque `bar`/`ratioLabel` son `computed()` sobre `zoom`/`center`. El ancho real de la regla puede ser algo menor que `width`, para que la distancia total mostrada sea un número redondo.',
+    composer: {
+      label: 'Escala (ASMapScale)',
+      omitProps: ['zoom', 'position', 'offset'],
+      // Solo el valor inicial: MapCanvas.vue sustituye center/zoom por los
+      // reales del ASMap del compositor (liveCenter/liveZoom), así que la
+      // regla/razón sí cambia de verdad al hacer scroll/zoom en el mapa.
+      staticProps: () => ({ center: [40.4168, -3.7038], zoom: 6 }),
+    },
+    component: ASMapScale,
+  },
+  {
+    id: 'legend',
+    name: 'ASMapLegend',
+    category: 'controls',
+    description:
+      'Leyenda de las capas dinámicas del mapa: genera la leyenda de cada capa de `layers` con su adapter correspondiente (`src/map/legend/`) y la muestra como símbolos, una imagen del servidor (WMS `GetLegendGraphic`) o un degradado continuo (p. ej. un COG con `colorScale`). Componente controlado y agnóstico del motor de mapas: no lee el mapa ni sus capas ya renderizadas.',
+    propsSchema: [
+      { key: 'title', label: 'Título', type: 'string', default: 'Leyenda' },
+      { key: 'collapsible', label: 'Colapsable', type: 'boolean', default: true },
+      {
+        key: 'position',
+        label: 'Posición',
+        type: 'select',
+        options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+        default: 'bottom-right',
+      },
+      {
+        key: 'offset',
+        label: 'Offset (px)',
+        type: 'number',
+        default: 20,
+        min: 0,
+        max: 80,
+        step: 4,
+      },
+      THEME_FIELD,
+    ],
+    events: [],
+    staticProps: { layers: buildLegendDemoLayers() },
+    notes:
+      'Se precargan 4 capas de ejemplo para ver los tres tipos de leyenda a la vez: imagen (WMS, vía `GetLegendGraphic`), degradado (COG con `colorScale`) y símbolo genérico (GeoJSON) — más una capa Tiles que a propósito NO aparece en la leyenda (su `canGenerateLegend` es `false`: no hay nada fiable que mostrar, así que no se rellena con un símbolo inventado). No emite eventos: es un simple indicador de lectura.',
+    composer: {
+      label: 'Leyenda (ASMapLegend)',
+      // Solo el valor inicial: MapCanvas.vue sustituye `layers` por las capas
+      // reales activas en el compositor, así que la leyenda muestra de verdad
+      // lo que hay activado en "Capas de ejemplo".
+      staticProps: () => ({ layers: [] }),
+    },
+    component: ASMapLegend,
+  },
+  {
+    id: 'button-toggle',
+    name: 'ASMapButtonToggle',
+    category: 'controls',
+    description:
+      'Grupo de botones de selección única, genérico (tú decides `options`) — el equivalente de esta librería a un `v-btn-toggle` de Vuetify, pero sin depender de Vuetify (ningún widget de esta librería exige un framework de UI en el proyecto consumidor). Componente controlado: `modelValue` con `v-model`, selección obligatoria (siempre hay un botón activo).',
+    propsSchema: [
+      {
+        key: 'modelValue',
+        label: 'Valor activo',
+        type: 'string',
+        default: 'observado',
+        description: 'Si no coincide con ningún `value` de `options`, se activa el primero.',
+      },
+      { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#2563eb' },
+      {
+        key: 'position',
+        label: 'Posición',
+        type: 'select',
+        options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+        default: 'top-left',
+      },
+      {
+        key: 'offset',
+        label: 'Offset (px)',
+        type: 'number',
+        default: 20,
+        min: 0,
+        max: 80,
+        step: 4,
+      },
+      THEME_FIELD,
+    ],
+    events: [
+      {
+        name: 'update:modelValue',
+        payload: 'string',
+        description: 'El usuario eligió otro botón. Úsalo con v-model.',
+      },
+    ],
+    staticProps: {
+      options: [
+        { value: 'observado', label: 'Observado' },
+        { value: 'harmonie', label: 'Harmonie' },
+        { value: 'epsmedio', label: 'EPS Medio' },
+      ],
+    },
+    notes:
+      'La prop "options" no es editable aquí (no es un tipo primitivo): son fijas, tres fuentes de datos meteorológicos de ejemplo. Haz click en un botón para ver `update:modelValue` en el log, y cómo se refleja en "Valor activo".',
+    composer: { label: 'Grupo de botones (ASMapButtonToggle)' },
+    component: ASMapButtonToggle,
+    bindings: (values, log) => ({
+      'onUpdate:modelValue': (value) => {
+        values.modelValue = value
+        log('update:modelValue', value)
+      },
+    }),
+  },
+  {
+    id: 'as-chart',
+    name: 'ASChart',
+    category: 'charts',
+    description:
+      'Gráfica cartesiana genérica con el mismo API para ECharts, Chart.js y ApexCharts: de 1 a 4 ejes Y, paneles apilados con el eje X compartido, umbrales e intervalos como anotaciones, línea "ahora", tooltip, leyenda y zoom. Colores, textos y formatos salen de los tokens y del idioma activo.',
+    propsSchema: [
+      CHART_LIBRARY_FIELD,
+      { key: 'now', label: 'Línea "ahora"', type: 'boolean', default: true },
+      ...CHART_INTERACTION_FIELDS,
+      {
+        key: 'height',
+        label: 'Alto (px)',
+        type: 'number',
+        default: 360,
+        min: 200,
+        max: 700,
+        step: 20,
+      },
+      CHART_THEME_FIELD,
+      ...CHART_SERIES_FIELDS,
+    ],
+    events: CHART_EVENTS,
+    toProps: chartToProps,
+    toSnippet: chartToSnippet,
+    notes:
+      'Cambia el número de ejes Y (1–4) y el nombre, el color y el eje de cada serie: el código de ejemplo se actualiza con los `series` e `yAxes` resultantes. El intervalo sombreado y el umbral son `annotations`.',
+    component: ASChart,
+    bindings: chartBindings,
+  },
+  {
+    id: 'as-hydrograph-chart',
+    name: 'ASHydrographChart',
+    category: 'charts',
+    description:
+      'Hidrograma: precipitación arriba (barras, eje invertido) y caudal abajo, con el eje temporal compartido. En el panel del caudal admite caudal de entrada y de salida (mismo eje), volumen (hm³) y nivel (m o msnm), cada uno con su eje. Observado sólido, previsto discontinuo con una línea "ahora", varias fuentes de previsión (Harmonie, EPS) con bandas de percentiles, y umbrales de aviso por variable.',
+    propsSchema: [
+      CHART_LIBRARY_FIELD,
+      {
+        key: 'magnitude',
+        label: 'Magnitud',
+        type: 'select',
+        options: ['flow', 'level'],
+        default: 'flow',
+        description: 'Unidad y título por defecto: caudal (m³/s) o nivel (m).',
+      },
+      {
+        key: 'precipitationLayout',
+        label: 'Precipitación',
+        type: 'select',
+        options: ['panel', 'overlay'],
+        default: 'panel',
+        description:
+          '"panel": en su propio panel encima del caudal (alineados); "overlay": superpuesta al caudal, con su eje a la derecha.',
+      },
+      {
+        key: 'precipitationInverted',
+        label: 'Lluvia colgando desde arriba',
+        type: 'boolean',
+        default: true,
+        description:
+          'Eje de precipitación invertido. Desactívalo para que las barras crezcan desde abajo.',
+      },
+      {
+        key: 'precipitationWeight',
+        label: 'Alto del panel de lluvia',
+        type: 'number',
+        default: 0.35,
+        min: 0.1,
+        max: 0.9,
+        step: 0.05,
+      },
+      ...CHART_INTERACTION_FIELDS,
+      {
+        key: 'height',
+        label: 'Alto (px)',
+        type: 'number',
+        default: 440,
+        min: 260,
+        max: 800,
+        step: 20,
+      },
+      CHART_THEME_FIELD,
+      ...HYDROGRAPH_VARIABLE_FIELDS,
+      ...HYDROGRAPH_SERIES_FIELDS,
+      ...HYDROGRAPH_DOC_FIELDS,
+    ],
+    events: HYDROGRAPH_EVENTS,
+    types: [
+      HYDRO_VARIABLE_DOC,
+      HYDRO_OBSERVED_DOC,
+      HYDRO_FORECAST_DOC,
+      HYDRO_LINE_STYLE_DOC,
+      HYDRO_BAND_STYLE_DOC,
+      HYDRO_THRESHOLD_DOC,
+      HYDROGRAPH_TOOLBAR_DOC,
+    ],
+    toProps: hydrographToProps,
+    toSnippet: hydrographToSnippet,
+    notes:
+      'Datos sintéticos de un episodio de crecida: 48 h observadas y 72 h de previsión (Harmonie determinista; EPS con mediana y percentiles). Desde el formulario se cambian el nombre y el estilo (color, grosor y trazo) de cada serie: `name`/`style` de cada observado y `name`/`style`/`bandStyle` de cada previsión. Cualquier otra serie o eje se retoca con `seriesOverrides` y `yAxisOverrides`.',
+    component: ASHydrographChart,
+    bindings: (values, log) => ({
+      ...chartBindings(values, log),
+      'onUpdate:visibleForecasts': (ids: unknown) => log('update:visibleForecasts', ids),
+      'onUpdate:bands': (bands: unknown) => log('update:bands', bands),
+      onThresholdFocus: (threshold: unknown) => log('threshold-focus', threshold),
+    }),
+  },
+  {
+    id: 'as-precipitation-chart',
+    name: 'ASPrecipitationChart',
+    category: 'charts',
+    description:
+      'Precipitación observada y prevista en intensidad (mm/h) o mm por intervalo, con el acumulado de cada serie que lo pida en el eje derecho. Cada serie dice cómo llegan sus valores (input) y la gráfica los convierte; el acumulado de la previsión continúa el observado. Tooltip con solo la fecha y valores en la leyenda, con los acumulados en su propia línea.',
+    propsSchema: PRECIPITATION_SCHEMA,
+    events: [
+      ...CHART_EVENTS,
+      {
+        name: 'update:showCumulative',
+        payload: 'boolean',
+        description:
+          'El botón de la barra mostró u ocultó los acumulados (v-model:show-cumulative).',
+      },
+      {
+        name: 'toolbar-change / toolbar-action',
+        payload: '{ id, value? }',
+        description: 'Elementos propios de la barra (aquí, el selector de modelo).',
+      },
+    ],
+    types: [
+      PRECIPITATION_SERIES_DOC,
+      PRECIPITATION_CUMULATIVE_DOC,
+      HYDRO_LINE_STYLE_DOC,
+      CHART_GRADIENT_DOC,
+      PRECIPITATION_THRESHOLD_DOC,
+      PRECIPITATION_TOOLBAR_DOC,
+    ],
+    examples: precipitationExamples,
+    toProps: (values) => ({
+      chartLibrary: values.chartLibrary,
+      rate: values.rate,
+      interval: values.interval ? Number(values.interval) : undefined,
+      showCumulative: values.showCumulative,
+      tooltip: values.tooltip === 'time' ? 'time' : values.tooltip !== 'false',
+      legend: values.legend,
+      legendValues: values.legendValues,
+      zoom: values.zoom,
+      height: values.height,
+      theme: values.theme || undefined,
+      series: precipitationSeries(values),
+      toolbar: providerToolbar(values),
+      thresholds: values.withThresholds ? DEMO_PRECIPITATION_THRESHOLDS : undefined,
+      now: EXAMPLE_NOW,
+    }),
+    toSnippet: precipitationSnippet,
+    notes:
+      'Datos sintéticos: dos observados (P. TR en mm/h cada 10 min y P. Areal en mm por hora) y dos previsiones a la vez (WRF horaria a 3 días y ECMWF cada 3 h a 7 días), en columnas. Elige las previsiones desde la barra, pasa el eje a mm por intervalo (rate) y activa o quita acumulados: cada previsión continúa el acumulado observado.',
+    component: ASPrecipitationChart,
+    bindings: (values, log) => ({
+      ...chartBindings(values, log),
+      'onUpdate:showCumulative': (show: unknown) => {
+        values.showCumulative = show
+        log('update:showCumulative', show)
+      },
+      onToolbarChange: (event: unknown) => {
+        const { id, value } = event as { id: string; value: unknown }
+        if (id === 'forecasts') applyForecastSelection(values, value as string[])
+        log('toolbar-change', event)
+      },
+    }),
+  },
+  buildLayerEntry({
+    id: 'layer-geojson',
+    name: 'Capa GeoJSON',
+    description:
+      'Carga una colección de features GeoJSON ya resuelta (o una URL desde la que descargarla) como capa vectorial: puntos, líneas y polígonos con estilo por feature. Es la única capa cuyos datos pueden ser 100% locales (sin red).',
+    layerOptionsSchema: [
+      {
+        key: 'data',
+        type: 'GeoJsonFeatureCollection | string',
+        required: true,
+        description: 'Colección de features ya resuelta, o una URL desde la que cargarla.',
+      },
+      {
+        key: 'style',
+        type: '(feature) => Record<string, unknown>',
+        description:
+          'Estilo por feature. El tipo de retorno depende del motor de mapas subyacente (Leaflet `PathOptions`, o propiedades de `paint` para MapLibre).',
+      },
+      {
+        key: 'pointToLayer',
+        type: '(feature, latlng) => unknown',
+        description: 'Fábrica de la capa a usar para features de tipo punto (solo Leaflet).',
+      },
+      {
+        key: 'onEachFeature',
+        type: '(feature, layer) => void',
+        description: 'Hook por feature (p. ej. para enlazar popups o listeners), solo Leaflet.',
+      },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar la capa.',
+      },
+      {
+        name: 'capability-detected',
+        payload: '{ layerId, capability }',
+        description:
+          'GeoJSON nunca detecta capacidades especiales (siempre `isTemporal/isEditable/hasFilters/hasSearch: false`).',
+      },
+      {
+        name: 'feature-selected',
+        payload: 'FeatureSelectedEvent',
+        description: 'El usuario hizo click en un feature. Siempre activo en capas GeoJSON.',
+      },
+    ],
+    center: [40.4168, -3.7038],
+    zoom: 13,
+    exampleId: 'demo-geojson-madrid',
+    notes:
+      'Datos 100% locales (un punto, una línea y un polígono cerca de Madrid): funciona sin red, ideal para pruebas. Haz click en cualquiera de los tres features para ver `feature-selected`.',
+  }),
+  buildLayerEntry({
+    id: 'layer-topojson',
+    name: 'Capa TopoJSON',
+    description:
+      'Como GeoJSON, pero con la topología (arcos de frontera compartidos entre features vecinos) codificada de forma más compacta. Se convierte a GeoJSON en el cliente con la dependencia opcional `topojson-client` antes de renderizarse — por eso reutiliza exactamente el mismo pipeline que una capa GeoJSON normal.',
+    layerOptionsSchema: [
+      {
+        key: 'data',
+        type: 'TopoJSONTopology | string',
+        required: true,
+        description: 'Topología ya resuelta, o una URL desde la que cargarla.',
+      },
+      {
+        key: 'object',
+        type: 'string | string[]',
+        description:
+          "Qué objeto(s) de `topology.objects` convertir a features (p. ej. 'land'). Si se omite, se convierten todos.",
+      },
+      {
+        key: 'style',
+        type: '(feature) => Record<string, unknown>',
+        description: 'Estilo por feature (igual que en GeoJSON).',
+      },
+      {
+        key: 'pointToLayer',
+        type: '(feature, latlng) => unknown',
+        description: 'Fábrica de la capa para features de tipo punto (solo Leaflet).',
+      },
+      {
+        key: 'onEachFeature',
+        type: '(feature, layer) => void',
+        description: 'Hook por feature, solo Leaflet.',
+      },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar (incluye la conversión a GeoJSON).',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar la topología, o al convertirla (p. ej. `object` no existe).',
+      },
+      {
+        name: 'capability-detected',
+        payload: '{ layerId, capability }',
+        description: 'TopoJSON nunca detecta capacidades especiales (mismo motivo que GeoJSON).',
+      },
+      {
+        name: 'feature-selected',
+        payload: 'FeatureSelectedEvent',
+        description: 'El usuario hizo click en un feature. Siempre activo, igual que en GeoJSON.',
+      },
+    ],
+    center: [20, 0],
+    zoom: 1,
+    exampleId: 'demo-topojson-land',
+    notes:
+      'Topología pública de `world-atlas` (vía CDN de jsdelivr): las masas de tierra del mundo (`object: "land"`), sin fronteras entre países. Depende de un CDN de terceros — si está caído, verás `layer-error`. Requiere las dependencias opcionales `topojson-client` (y, si tu proyecto usa esta librería como paquete, `@types/topojson-specification` solo si quieres tipar `TopoJSONTopology` con la especificación real).',
+  }),
+  buildLayerEntry({
+    id: 'layer-kml',
+    name: 'Capa KML',
+    description:
+      'Keyhole Markup Language (formato de Google Earth/Maps): igual que GeoJSON, pero en XML. Se convierte a GeoJSON en el cliente con la dependencia opcional `@tmcw/togeojson` (y `fflate` si es un `.kmz`, un `.kml` comprimido en zip) antes de renderizarse.',
+    layerOptionsSchema: [
+      {
+        key: 'data',
+        type: 'string',
+        required: true,
+        description: 'URL de un `.kml`/`.kmz`, o contenido KML/XML ya cargado como texto.',
+      },
+      {
+        key: 'style',
+        type: '(feature) => Record<string, unknown>',
+        description: 'Estilo por feature (igual que en GeoJSON).',
+      },
+      {
+        key: 'pointToLayer',
+        type: '(feature, latlng) => unknown',
+        description: 'Fábrica de la capa para features de tipo punto (solo Leaflet).',
+      },
+      {
+        key: 'onEachFeature',
+        type: '(feature, layer) => void',
+        description: 'Hook por feature, solo Leaflet.',
+      },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar (incluye el parseo del XML y la conversión).',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar/descomprimir/parsear el KML.',
+      },
+      {
+        name: 'capability-detected',
+        payload: '{ layerId, capability }',
+        description: 'KML nunca detecta capacidades especiales (mismo motivo que GeoJSON).',
+      },
+      {
+        name: 'feature-selected',
+        payload: 'FeatureSelectedEvent',
+        description: 'El usuario hizo click en un feature. Siempre activo, igual que en GeoJSON.',
+      },
+    ],
+    center: [40.4168, -3.7038],
+    zoom: 13,
+    exampleId: 'demo-kml-madrid',
+    notes:
+      'Datos 100% locales (contenido KML como texto, sin fetch): mismo punto y polígono que el ejemplo GeoJSON, para comparar. Para un `.kmz` (zip) se necesita además la dependencia opcional `fflate`.',
+  }),
+  buildLayerEntry({
+    id: 'layer-mvt',
+    name: 'Capa MVT',
+    description:
+      'Mapbox Vector Tiles: geometría vectorial real (clicable, como GeoJSON/WFS) pero servida por teselas protobuf según el viewport/zoom, en vez de todo de golpe — pensado para datasets grandes. En Leaflet se apoya en la dependencia opcional `leaflet.vectorgrid`; en MapLibre usa su soporte nativo de fuentes `vector` (es, literalmente, el formato para el que se diseñó MapLibre).',
+    layerOptionsSchema: [
+      {
+        key: 'url',
+        type: 'string',
+        required: true,
+        description: "Plantilla de URL de teselas, p. ej. 'https://.../{z}/{x}/{y}.pbf'.",
+      },
+      {
+        key: 'sourceLayer',
+        type: 'string',
+        required: true,
+        description:
+          'Nombre de la sub-capa dentro de la tesela a renderizar (una tesela MVT suele empaquetar varias, p. ej. "water", "roads"...).',
+      },
+      { key: 'attribution', type: 'string', description: 'Atribución de este proveedor.' },
+      {
+        key: 'minZoom',
+        type: 'number',
+        description: 'Zoom mínimo al que el proveedor sirve teselas.',
+      },
+      {
+        key: 'maxZoom',
+        type: 'number',
+        description: 'Zoom máximo al que el proveedor sirve teselas.',
+      },
+      {
+        key: 'style',
+        type: '(properties, zoom) => Record<string, unknown>',
+        description:
+          'Estilo por feature (solo Leaflet, vía `leaflet.vectorgrid`); MapLibre usa un `paint` fijo, igual que en GeoJSON/WFS.',
+      },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar la capa.',
+      },
+      {
+        name: 'capability-detected',
+        payload: '{ layerId, capability }',
+        description: 'MVT nunca detecta capacidades especiales (mismo motivo que GeoJSON).',
+      },
+      {
+        name: 'feature-selected',
+        payload: 'FeatureSelectedEvent',
+        description:
+          'El usuario hizo click en un feature. En Leaflet solo trae `properties` (sin geometría): `leaflet.vectorgrid` no la expone en el evento de click.',
+      },
+    ],
+    center: [20, 0],
+    zoom: 1,
+    exampleId: 'demo-mvt-countries',
+    notes:
+      'El propio dataset de demostración de MapLibre GL JS (países del mundo), servido como MVT en vez de como un único GeoJSON: mismo tipo de datos que el ejemplo TopoJSON, pero pedido por teselas. `sourceLayer: "countries"` es una de las tres sub-capas que trae ese dataset (las otras son "geolines" y "centroids"). Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.',
+  }),
+  buildLayerEntry({
+    id: 'layer-tiles',
+    name: 'Capa de teselas (Tiles)',
+    description:
+      'Superpone una capa ráster de teselas (XYZ) adicional sobre el basemap, con su propia opacidad — p. ej. una capa de relieve o de un servidor propio, distinta del basemap. Es la capa más simple: no tiene features individuales, solo imágenes.',
+    layerOptionsSchema: [
+      {
+        key: 'url',
+        type: 'string',
+        required: true,
+        description: "Plantilla de URL, p. ej. 'https://tile.opentopomap.org/{z}/{x}/{y}.png'.",
+      },
+      {
+        key: 'attribution',
+        type: 'string',
+        description: 'Atribución de este proveedor de teselas.',
+      },
+      {
+        key: 'maxZoom',
+        type: 'number',
+        description: 'Zoom máximo al que el proveedor sirve teselas.',
+      },
+      {
+        key: 'minZoom',
+        type: 'number',
+        description: 'Zoom mínimo al que el proveedor sirve teselas.',
+      },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar la capa.',
+      },
+      {
+        name: 'capability-detected',
+        payload: '{ layerId, capability }',
+        description: 'Tiles nunca detecta capacidades especiales.',
+      },
+    ],
+    center: [42.6, 1.0],
+    zoom: 8,
+    exampleId: 'demo-tiles-opentopo',
+    notes:
+      'OpenTopoMap (relieve/topográfico) superpuesto con opacidad 0.85 sobre el basemap de OpenStreetMap, centrado en los Pirineos para que se note el relieve. No admite click en features (es una imagen, no datos vectoriales): no emite `feature-selected`.',
+  }),
+  buildLayerEntry({
+    id: 'layer-wmts',
+    name: 'Capa WMTS',
+    description:
+      'Web Map Tile Service: como WMS, el servidor devuelve la capa ya renderizada (sin datos vectoriales), pero como teselas pre-generadas y fijas en vez de una imagen a medida por petición — más barato de servir para el proveedor. Admite tanto endpoints RESTful (una plantilla de teselas) como KVP (`layer`/`tileMatrixSet`/`format`, con los que se construye la petición `GetTile`); `buildWmtsTileUrl` detecta cuál es cuál a partir de `url`.',
+    layerOptionsSchema: [
+      {
+        key: 'url',
+        type: 'string',
+        required: true,
+        description:
+          'Endpoint base del servicio WMTS (estilo KVP), o una plantilla de teselas ya resuelta (estilo RESTful, con {z}/{x}/{y} o {TileMatrix}/{TileRow}/{TileCol}).',
+      },
+      {
+        key: 'layer',
+        type: 'string',
+        description: 'Nombre de la capa en el servidor. Solo aplica al estilo KVP.',
+      },
+      { key: 'style', type: 'string', description: "Nombre del estilo. @default 'default'" },
+      {
+        key: 'tileMatrixSet',
+        type: 'string',
+        description: "Identificador del TileMatrixSet. @default 'EPSG:3857'",
+      },
+      { key: 'format', type: 'string', description: "@default 'image/png'" },
+      {
+        key: 'version',
+        type: 'string',
+        description: "Versión del protocolo WMTS. @default '1.0.0'",
+      },
+      { key: 'attribution', type: 'string', description: 'Atribución de este proveedor.' },
+      {
+        key: 'maxZoom',
+        type: 'number',
+        description: 'Zoom máximo al que el proveedor sirve teselas.',
+      },
+      {
+        key: 'minZoom',
+        type: 'number',
+        description: 'Zoom mínimo al que el proveedor sirve teselas.',
+      },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar la capa.',
+      },
+      {
+        name: 'capability-detected',
+        payload: '{ layerId, capability }',
+        description: 'WMTS nunca detecta capacidades especiales (comparte detección con Tiles).',
+      },
+    ],
+    center: [40.2, -3.7],
+    zoom: 6,
+    exampleId: 'demo-wmts-ign-mtn',
+    notes:
+      'WMTS público del IGN español (Mapa Topográfico Nacional), estilo KVP: `url` es solo el endpoint base, y `buildWmtsTileUrl` construye la petición `GetTile` con `layer: "MTN"`, `tileMatrixSet: "GoogleMapsCompatible"` y `format: "image/jpeg"`. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.',
+  }),
+  buildLayerEntry({
+    id: 'layer-cog',
+    name: 'Capa COG',
+    description:
+      'Cloud Optimized GeoTIFF: un GeoTIFF teselado internamente (con overviews) para que el cliente pida solo los bytes que necesita por HTTP Range, sin servidor de teselas intermedio — solo un fichero en un storage cualquiera (S3, GCS, un servidor estático...). En Leaflet se apoya en `georaster` + `georaster-layer-for-leaflet`; en MapLibre, en el protocolo `cog://` de `@geomatico/maplibre-cog-protocol` (que exige que el COG esté en EPSG:3857: no reproyecta).',
+    layerOptionsSchema: [
+      {
+        key: 'url',
+        type: 'string',
+        required: true,
+        description: 'URL del GeoTIFF (idealmente Cloud Optimized, en EPSG:3857).',
+      },
+      {
+        key: 'colorScale',
+        type: 'string',
+        description:
+          'Para GeoTIFFs de una sola banda: `{ min, max, colors? }`, rampa de color a aplicar en vez de la escala de grises por defecto (ver `interpolateColorScale` en `src/map/layers/cog.ts`).',
+      },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar la capa (p. ej. si el COG no está en EPSG:3857 en MapLibre).',
+      },
+      {
+        name: 'capability-detected',
+        payload: '{ layerId, capability }',
+        description: 'COG nunca detecta capacidades especiales (comparte detección con Tiles).',
+      },
+    ],
+    center: [41.656278, 0.501394],
+    zoom: 15,
+    exampleId: 'demo-cog-kriging',
+    notes:
+      'El mismo COG de una sola banda (interpolación kriging) que usa la documentación oficial de `@geomatico/maplibre-cog-protocol` para su ejemplo de rampa de color, con `colorScale: { min: 1.7, max: 1.8 }` — los mismos límites que ese ejemplo. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.',
+  }),
+  buildLayerEntry({
+    id: 'layer-wms',
+    name: 'Capa WMS',
+    description:
+      'Web Map Service: el servidor devuelve la capa ya renderizada como imagen (el cliente no ve los datos vectoriales, solo píxeles). Útil para servir cartografía compleja sin que el navegador tenga que procesar los datos.',
+    layerOptionsSchema: [
+      { key: 'url', type: 'string', required: true, description: 'URL del servidor WMS.' },
+      {
+        key: 'layers',
+        type: 'string',
+        required: true,
+        description: 'Nombre(s) de capa del servidor, separados por coma.',
+      },
+      { key: 'format', type: 'string', description: "@default 'image/png'" },
+      { key: 'transparent', type: 'boolean', description: 'Fondo transparente en vez de opaco.' },
+      {
+        key: 'version',
+        type: 'string',
+        description: "Versión del protocolo WMS. @default '1.3.0'",
+      },
+      {
+        key: 'time',
+        type: 'string',
+        description: "Instante para WMS temporales (p. ej. '2024-01-01' o un rango ISO).",
+      },
+      { key: 'style', type: 'string', description: 'Nombre del estilo SLD a aplicar.' },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar la capa.',
+      },
+      {
+        name: 'capability-detected',
+        payload: "{ layerId, capability: 'temporal' }",
+        description:
+          "Se detecta 'temporal' si se indica `time`, o si `layers` contiene la palabra 'time'.",
+      },
+    ],
+    center: [40.4168, -3.7038],
+    zoom: 6,
+    exampleId: 'demo-wms-osm',
+    notes:
+      "Servidor WMS público de demostración (terrestris.de) sirviendo el propio OpenStreetMap como imagen: visualmente parecido al basemap, pero servido como una capa WMS real independiente. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground. ¿Servidor GeoServer? En vez de construir la URL/`layers` a mano, usa el helper `geoServerLayer({ url, workspace, layer, mode: 'wms' })` (ver categoría \"Capa WFS\" para el ejemplo con `mode: 'wfs'`).",
+  }),
+  buildLayerEntry({
+    id: 'layer-wfs',
+    name: 'Capa WFS',
+    description:
+      'Web Feature Service: al contrario que WMS, el servidor devuelve los datos vectoriales en bruto (GeoJSON), no una imagen — por eso admite edición, filtros y (si `editable`) selección de features, cosas que una imagen WMS no puede ofrecer.',
+    layerOptionsSchema: [
+      { key: 'url', type: 'string', required: true, description: 'URL del servidor WFS.' },
+      { key: 'typeName', type: 'string', required: true, description: "'workspace:featuretype'." },
+      { key: 'outputFormat', type: 'string', description: "@default 'application/json'" },
+      { key: 'maxFeatures', type: 'number', description: 'Límite de features a pedir.' },
+      {
+        key: 'editable',
+        type: 'boolean',
+        description:
+          'Si es `true`, la capa admite añadir/editar features (WFS-T) y activa el click en features (`feature-selected`).',
+      },
+      { key: 'cql_filter', type: 'string', description: 'Filtro CQL opcional.' },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description: 'Fallo al cargar la capa.',
+      },
+      {
+        name: 'capability-detected',
+        payload: "{ layerId, capability: 'editable' | 'filterable' | 'searchable' }",
+        description:
+          "'editable' si `options.editable`, 'filterable' si hay `cql_filter`, 'searchable' siempre (WFS admite búsqueda de features).",
+      },
+      {
+        name: 'feature-selected',
+        payload: 'FeatureSelectedEvent',
+        description: 'Solo si `options.editable` es `true` (no es el caso de este ejemplo).',
+      },
+    ],
+    center: [39.5, -98.35],
+    zoom: 4,
+    exampleId: 'demo-wfs-states',
+    notes:
+      'Servidor GeoServer público de demostración (ahocevar.com): polígonos reales de los estados de EE. UU. (`topp:states`), limitado a 50 features. Este ejemplo concreto no pasa `editable: true`, así que no emite `feature-selected` (pruébalo en el "Compositor sobre mapa" añadiendo `editable: true` a la config si quieres verlo). Depende de un servidor de terceros — si está caído, verás `layer-error`. Si el servidor es GeoServer (como en este ejemplo), en vez de construir `url`/`typeName` a mano puedes usar el helper `geoServerLayer({ url, workspace, layer, mode: \'wfs\' })` — es justo como se construyó el ejemplo "GeoServer: topp:states" de las capas de ejemplo del compositor.',
+  }),
+  {
+    id: 'as-hydrograph-toolbar',
+    name: 'ASHydrographChart: barra a medida',
+    category: 'charts',
+    description:
+      'El hidrograma con la barra de un visor de embalses: simulación elegida, datos de la avenida, fuente de la lluvia, y sus acciones propias (previsiones, percentiles y enfocar umbral) más las descargas.',
+    propsSchema: [
+      {
+        key: 'chartLibrary',
+        label: 'Motor',
+        type: 'select',
+        options: ['echarts', 'chartjs', 'apexcharts'],
+        default: 'echarts',
+        description: 'La barra es la misma con los tres motores: es HTML de la librería.',
+      },
+      THEME_FIELD,
+    ],
+    events: [
+      {
+        name: 'toolbar-action',
+        payload: '{ id, itemId? }',
+        description: 'Botón propio pulsado u opción de un menú propio.',
+      },
+      {
+        name: 'toolbar-change',
+        payload: '{ id, value }',
+        description: 'Valor nuevo de un selector propio (aquí, la lluvia).',
+      },
+      {
+        name: 'update:visibleForecasts',
+        payload: 'string[]',
+        description: 'Selector de previsiones del hidrograma.',
+      },
+      { name: 'update:bands', payload: 'HydroBand[]', description: 'Botón de percentiles.' },
+      {
+        name: 'threshold-focus',
+        payload: 'HydroThreshold | null',
+        description: 'Enfocar umbral: el enfocado, o null al volver a todos.',
+      },
+    ],
+    toProps: (values) =>
+      Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '')),
+    toSnippet: () => hydrographToolbarExample.code,
+    examples: [hydrographToolbarExample],
+    notes:
+      'Prueba: cambia de simulación (el chip), elige la lluvia (los datos de la avenida se recalculan), oculta una previsión (las demás no cambian de color), oculta los percentiles y pulsa "Enfocar umbral" varias veces. Todo se maneja con el teclado: Tab hasta un botón, ↓ abre los menús.',
+    component: HydrographToolbarDemo,
+    bindings: (_values, log) => ({
+      onToolbarAction: (event) => log('toolbar-action', event),
+      onToolbarChange: (event) => log('toolbar-change', event),
+      'onUpdate:visibleForecasts': (ids) => log('update:visibleForecasts', ids),
+      'onUpdate:bands': (bands) => log('update:bands', bands),
+      onThresholdFocus: (threshold) => log('threshold-focus', threshold),
+    }),
+  },
+  {
+    id: 'as-app-shell',
+    name: 'ASAppShell',
+    category: 'layout',
+    description:
+      'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa) y panel de detalle que entra por la derecha. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo. Usa los presets Móvil/Tableta/Escritorio para verlo.',
+    propsSchema: [
+      SECTIONS_FIELD,
+      {
+        key: 'activeSection',
+        label: 'Sección abierta (v-model)',
+        type: 'select',
+        options: [''],
+        optionsFrom: sectionOptions,
+        docType: 'string | null',
+        default: '',
+        description:
+          'Vacío: panel cerrado. Pulsar otra sección cierra el panel y lo reabre con ella.',
+      },
+      {
+        key: 'detailOpen',
+        label: 'Detalle abierto (v-model)',
+        type: 'boolean',
+        default: false,
+        description: 'También se abre al hacer clic en el mapa del ejemplo.',
+      },
+      {
+        key: 'breakpoint',
+        label: 'Ancho para móvil (px)',
+        type: 'number',
+        default: 960,
+        min: 320,
+        max: 1600,
+        step: 20,
+        description: 'Se mide sobre el propio layout, no sobre la ventana.',
+      },
+      {
+        key: 'railWidth',
+        label: 'Ancho de la barra de iconos',
+        type: 'number',
+        default: 56,
+        min: 40,
+        max: 120,
+        step: 4,
+      },
+      {
+        key: 'drawerWidth',
+        label: 'Ancho del panel lateral',
+        type: 'number',
+        default: 320,
+        min: 240,
+        max: 480,
+        step: 20,
+      },
+      {
+        key: 'drawerMode',
+        label: 'Panel lateral',
+        type: 'select',
+        options: ['push', 'overlay'],
+        docType: "'push' | 'overlay'",
+        default: 'push',
+        description:
+          'push: empuja el mapa (se estrecha). overlay: entra encima y el mapa no se mueve.',
+      },
+      {
+        key: 'switchDelay',
+        label: 'Reapertura al cambiar de sección (ms)',
+        type: 'number',
+        default: 280,
+        min: 0,
+        max: 1000,
+        step: 20,
+      },
+      {
+        key: 'detailCloseButton',
+        label: 'Botón de cerrar el detalle',
+        type: 'boolean',
+        default: true,
+      },
+      {
+        key: 'detailWidth',
+        label: 'Ancho del detalle (v-model)',
+        type: 'number',
+        default: 0,
+        min: 0,
+        max: 1200,
+        step: 20,
+        docType: 'number | undefined',
+        description:
+          '0 = sin prop: ocupa todo desde los menús. Con ancho, el mapa se ve a su izquierda.',
+      },
+      {
+        key: 'detailResizable',
+        label: 'Detalle redimensionable',
+        type: 'boolean',
+        default: false,
+        description:
+          'Asa en su borde izquierdo: arrastrar o flechas; doble clic o Inicio lo ocupa todo.',
+      },
+      {
+        key: 'detailMinWidth',
+        label: 'Ancho mínimo del detalle',
+        type: 'number',
+        default: 320,
+        min: 200,
+        max: 600,
+        step: 20,
+      },
+      { key: 'height', label: 'Alto (CSS)', type: 'string', default: '640px' },
+      THEME_FIELD,
+    ],
+    events: [
+      {
+        name: 'update:activeSection',
+        payload: 'string | null',
+        description: 'Se pulsó una sección (o se cerró el panel): para v-model:active-section.',
+      },
+      {
+        name: 'update:detailOpen',
+        payload: 'boolean',
+        description: 'Se cerró el detalle (botón o Escape): para v-model:detail-open.',
+      },
+      {
+        name: 'update:detailWidth',
+        payload: 'number | undefined',
+        description:
+          'Se arrastró el asa del detalle (o undefined al ocuparlo todo): para v-model:detail-width.',
+      },
+    ],
+    types: [APP_SECTION_DOC, ICON_VALUE_DOC],
+    examples: [sectionsExample, manualLayoutExample],
+    toProps: appShellToProps,
+    toSnippet: appShellToSnippet,
+    notes:
+      'Las secciones, el buscador, el usuario y los paneles son contenidos de ejemplo (slots). Prueba: abrir una sección, pulsar otra (se cierra y se reabre), hacer clic en el mapa con el panel abierto, y cambiar al preset Móvil. Escape cierra lo que esté encima.',
+    component: AppShellDemo,
+    bindings: (values, log) => ({
+      'onUpdate:activeSection': (section) => {
+        values.activeSection = section ?? ''
+        log('update:activeSection', section)
+      },
+      'onUpdate:detailOpen': (open) => {
+        values.detailOpen = open
+        log('update:detailOpen', open)
+      },
+      'onUpdate:detailWidth': (width) => {
+        values.detailWidth = width ?? 0
+        log('update:detailWidth', width)
+      },
+    }),
+  },
+  ...layoutEntries,
+  ...formsEntries,
+  ...detailEntries,
+]
+
+export function getEntry(id: string): RegistryEntry | undefined {
+  return registry.find((entry) => entry.id === id)
+}
