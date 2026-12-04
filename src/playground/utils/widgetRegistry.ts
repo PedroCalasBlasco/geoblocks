@@ -1,10 +1,12 @@
 import type { WidgetRegistryEntry } from '@/playground/types'
+import { defined } from '@/core/utils/defined'
 import { registry, type RegistryEntry } from '../registry'
 
 const DEFAULT_OMITTED_PROPS = ['position', 'offset']
 
 function toWidgetEntry(entry: RegistryEntry): WidgetRegistryEntry {
-  const composer = entry.composer!
+  // Solo se llama con las entradas que tienen `composer` (ver el filtro de abajo).
+  const composer = defined(entry.composer)
   const omitted = composer.omitProps ?? DEFAULT_OMITTED_PROPS
   return {
     id: entry.id,

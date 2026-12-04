@@ -1,6 +1,7 @@
 import type { ThemeTokens } from '@/core/types/theme'
 import type { LocaleContext } from '@/core/composables/useLocale'
 import { parseColor } from '@/core/utils/contrast'
+import { defined } from '@/core/utils/defined'
 import { withAlpha } from './color'
 import { extent } from './extent'
 import { PATTERN_KINDS, patternColors, type ChartPatternKind } from './patterns'
@@ -218,14 +219,16 @@ export function columnGeometry(
 ): [number, number | null][] | undefined {
   if (points.some(([x]) => typeof x !== 'number')) return undefined
   const xs = points.map(([x]) => x as number)
-  const diffs = xs.slice(1).map((x, index) => x - xs[index]!)
+  const diffs = xs.slice(1).map((x, index) => x - defined(xs[index]))
   const positive = diffs.filter((diff) => diff > 0).sort((a, b) => a - b)
-  const typical = positive.length ? positive[Math.floor((positive.length - 1) / 2)]! : 3_600_000
+  // Sin diferencias positivas el índice es -1 y cae en el valor por defecto.
+  const typical = positive[Math.floor((positive.length - 1) / 2)] ?? 3_600_000
   const free = Math.min(Math.max(gap, 0), 0.9)
-  return points.flatMap(([, value], index): [number, number | null][] => {
-    const x = xs[index]!
+  return points.flatMap(([rawX, value], index): [number, number | null][] => {
+    const x = rawX as number
+    const previous = index > 0 ? diffs[index - 1] : undefined
     const width =
-      fixed && fixed > 0 ? fixed : index > 0 && diffs[index - 1]! > 0 ? diffs[index - 1]! : typical
+      fixed && fixed > 0 ? fixed : previous !== undefined && previous > 0 ? previous : typical
     const inset = (width * free) / 2
     const start = x - width + inset
     const end = x - inset
@@ -303,7 +306,7 @@ export function resolveSpec(
     return {
       id: axis.id,
       index,
-      panel: panels[panelIndex]!.id,
+      panel: defined(panels[panelIndex], 'panel del eje').id,
       panelIndex,
       position,
       slot,
@@ -353,7 +356,7 @@ export function resolveSpec(
   let patternIndex = 0
   const series: ResolvedSeries[] = props.series.map((input) => {
     const yAxisIndex = axisIndexOf(input.yAxis)
-    const axis = yAxes[yAxisIndex]!
+    const axis = defined(yAxes[yAxisIndex], 'eje Y de la serie')
     const color = input.color
       ? resolveColor(input.color, tokens)
       : (tokens.data.categorical[paletteIndex++ % tokens.data.categorical.length] ??
@@ -364,7 +367,7 @@ export function resolveSpec(
     const pattern =
       props.patterns && filled
         ? {
-            kind: PATTERN_KINDS[patternIndex++ % PATTERN_KINDS.length]!,
+            kind: defined(PATTERN_KINDS[patternIndex++ % PATTERN_KINDS.length]),
             ...patternColors(color, opacity, tokens.colorSurface),
           }
         : undefined
@@ -416,7 +419,7 @@ export function resolveSpec(
 
   // ── Columnas (hietograma): geometría solo de dibujo ──
   series.forEach((resolved, index) => {
-    const columns = props.series[index]!.columns
+    const columns = defined(props.series[index]).columns
     if (!columns || resolved.type !== 'area') return
     resolved.drawPoints = columnGeometry(resolved.points, columns === true ? {} : columns)
   })
@@ -466,12 +469,13 @@ export function resolveSpec(
   const alertTokens = tokens.alert as Record<string, ThemeTokens['alert']['rojo'] | undefined>
   const yAnnotations: ResolvedYAnnotation[] = (props.annotations?.y ?? []).map((annotation) => {
     const yAxisIndex = axisIndexOf(annotation.yAxis)
+    const axis = defined(yAxes[yAxisIndex], 'eje Y de la anotación')
     const alert = annotation.level ? alertTokens[annotation.level] : undefined
     const color = annotation.color ?? alert?.strong ?? tokens.colorTextMuted
     const base = {
-      yAxis: yAxes[yAxisIndex]!.id,
+      yAxis: axis.id,
       yAxisIndex,
-      panelIndex: yAxes[yAxisIndex]!.panelIndex,
+      panelIndex: axis.panelIndex,
       label: annotation.label,
       color,
       fill: withAlpha(alert?.fill ?? color, 0.18),
@@ -482,10 +486,11 @@ export function resolveSpec(
       : { ...base, kind: 'line' as const, value: annotation.value }
   })
 
-  for (const annotation of yAnnotations) {
+  // Sobre la entrada (unión discriminada), donde `from`/`to`/`value` ya son obligatorios.
+  for (const annotation of props.annotations?.y ?? []) {
     const values =
-      annotation.kind === 'range' ? [annotation.from!, annotation.to!] : [annotation.value!]
-    yAxes[annotation.yAxisIndex]!.include.push(...values)
+      annotation.type === 'range' ? [annotation.from, annotation.to] : [annotation.value]
+    defined(yAxes[axisIndexOf(annotation.yAxis)], 'eje Y de la anotación').include.push(...values)
   }
 
   // Rango X común a todos los paneles: si cada panel calculara el suyo, un

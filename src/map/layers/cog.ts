@@ -1,4 +1,5 @@
 import type { COGColorScale } from '@/map/types/layers'
+import { defined } from '@/core/utils/defined'
 
 function hexToRgb(hex: string): [number, number, number] {
   const value = hex.replace('#', '')
@@ -28,8 +29,8 @@ export function interpolateColorScale(
   const segment = t * (stops.length - 1)
   const index = Math.min(stops.length - 2, Math.floor(segment))
   const localT = segment - index
-  const [r1, g1, b1] = stops[index]!
-  const [r2, g2, b2] = stops[index + 1]!
+  const [r1, g1, b1] = defined(stops[index], 'color de la escala')
+  const [r2, g2, b2] = defined(stops[index + 1], 'color de la escala')
 
   return [
     Math.round(r1 + (r2 - r1) * localT),

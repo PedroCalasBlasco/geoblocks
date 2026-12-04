@@ -1,4 +1,5 @@
 import type { HydroPoint } from '@/charts/types/HydrographProps'
+import { defined } from '@/core/utils/defined'
 import type {
   PrecipitationSeries,
   PrecipitationThreshold,
@@ -206,7 +207,7 @@ export function precipitationSeries(values: Values): PrecipitationSeries[] {
         id: forecast.id.toLowerCase(),
         name: forecast.id,
         kind: 'forecast',
-        values: DEMO_FORECASTS[forecast.id]!,
+        values: defined(DEMO_FORECASTS[forecast.id]),
         display: values.forecastDisplay as PrecipitationSeries['display'],
         gradient: Boolean(values.forecastGradient),
         style: { color: forecast.color },

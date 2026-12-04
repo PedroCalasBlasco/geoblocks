@@ -3,6 +3,7 @@ import { PATTERN_SIZE, patternDataUrl } from '@/charts/core/patterns'
 import { extent as valueExtent } from '@/charts/core/extent'
 import { tooltipHtml } from '@/charts/core/tooltip'
 import { parseColor } from '@/core/utils/contrast'
+import { defined } from '@/core/utils/defined'
 import type { ChartX } from '@/charts/types/chart'
 import {
   fittedAxisTitle,
@@ -98,7 +99,10 @@ export function toApexOptions(
     // Escala de cada eje, explícita y "bonita": la comparten todas las series del
     // eje (ver más abajo), así que tiene que ser la misma en todas sus entradas.
     const extent = (axisId: string): { min?: number; max?: number } => {
-      const axis = axes.find((a) => a.id === axisId)!
+      const axis = defined(
+        axes.find((a) => a.id === axisId),
+        'eje Y',
+      )
       const range = valueExtent(
         (function* () {
           for (const s of panelSeries.filter((s) => s.yAxis === axisId)) {
@@ -128,7 +132,10 @@ export function toApexOptions(
       if (!firstSeriesOfAxis.has(s.yAxis)) firstSeriesOfAxis.set(s.yAxis, index)
     })
     const yaxis = panelSeries.map((s, index) => {
-      const axis = axes.find((a) => a.id === s.yAxis)!
+      const axis = defined(
+        axes.find((a) => a.id === s.yAxis),
+        'eje Y de la serie',
+      )
       const visible = firstSeriesOfAxis.get(s.yAxis) === index
       const scale = extent(axis.id)
       const panelHeight = heights[panel.index] ?? 200
@@ -250,7 +257,7 @@ export function toApexOptions(
       // Con `patterns`, los rellenos son la tesela del patrón (con la opacidad ya en ella).
       fill: {
         type: patterns.map((tile, i) =>
-          tile ? 'image' : panelSeries[i]!.gradient ? 'gradient' : 'solid',
+          tile ? 'image' : panelSeries[i]?.gradient ? 'gradient' : 'solid',
         ),
         opacity: panelSeries.map((s, i) => (patterns[i] ? 1 : s.opacity)),
         // Degradado vertical de cada área (de `from` junto a la línea a `to` en la base).
@@ -450,7 +457,7 @@ export const apexchartsEngine: ChartEngine = {
       setCrosshair = createCrosshair(frame.host, spec)
       const optionsList = toApexOptions(spec, heights, group)
       charts = optionsList.map((options, index) => {
-        const container = containers[index]!
+        const container = defined(containers[index], 'contenedor del panel')
         container.replaceChildren()
         const host = document.createElement('div')
         container.appendChild(host)

@@ -31,15 +31,18 @@ export const cogLegendAdapter: LegendAdapter = {
     if (!colorScale) return Promise.resolve([])
 
     const { min, max } = colorScale
-    const steps: LegendItem[] = Array.from({ length: RAMP_STEPS }, (_, index) => {
+    const stops = Array.from({ length: RAMP_STEPS }, (_, index) => {
       const value = min + ((max - min) * index) / (RAMP_STEPS - 1)
       const [r, g, b] = interpolateColorScale(value, colorScale)
+      return { value, color: rgbToHex(r, g, b) }
+    })
+    const steps: LegendItem[] = stops.map(({ value, color }, index) => {
       return {
         id: `step-${index}`,
         label: `${Math.round(value * 100) / 100}`,
         type: 'ramp',
         value,
-        color: rgbToHex(r, g, b),
+        color,
       }
     })
 
@@ -47,7 +50,7 @@ export const cogLegendAdapter: LegendAdapter = {
       type: 'ramp',
       min,
       max,
-      colormap: Object.fromEntries(steps.map((step) => [String(step.value), step.color!])),
+      colormap: Object.fromEntries(stops.map(({ value, color }) => [String(value), color])),
       steps,
     }
     return Promise.resolve(ramp)

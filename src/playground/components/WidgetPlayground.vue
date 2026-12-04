@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { defined } from '@/core/utils/defined'
 import MapCanvas from './MapCanvas.vue'
 import FeatureSeriesPanel from './FeatureSeriesPanel.vue'
 import { nearestTimeIndex } from '@/core/utils/time'
@@ -61,7 +62,7 @@ const eventLog = ref<LogEntry[]>([])
 let nextLogId = 0
 
 /** Basemap activo real del mapa (coloca un `GBMapBasemapsSelector` para cambiarlo). */
-const activeBasemap = ref<string>(basemapExamples[0]!.id)
+const activeBasemap = ref<string>(defined(basemapExamples[0]).id)
 
 function onBasemapChanged(id: string): void {
   activeBasemap.value = id
@@ -116,7 +117,7 @@ function onCapabilityDetected(event: { layerId: string; capability: LayerCapabil
   onLogEvent('GBMap', 'capability-detected', event)
 }
 
-const widgetTypeToAdd = ref<string>(widgetRegistry[0]!.id)
+const widgetTypeToAdd = ref<string>(defined(widgetRegistry[0]).id)
 const positionToAdd = ref<WidgetPosition>('top-left')
 
 const positions: WidgetPosition[] = [

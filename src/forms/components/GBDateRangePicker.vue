@@ -151,8 +151,10 @@ const canApply = computed(() =>
 )
 
 function apply(): void {
-  if (!canApply.value) return
-  emit('update:modelValue', { start: draftStart.value!, end: draftEnd.value! })
+  const start = draftStart.value
+  const end = draftEnd.value
+  if (!canApply.value || !start || !end) return
+  emit('update:modelValue', { start, end })
   close()
 }
 

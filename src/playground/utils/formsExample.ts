@@ -1,4 +1,5 @@
 import type { PropField } from '../propTypes'
+import { defined } from '@/core/utils/defined'
 import type { SelectGroup, SelectOption } from '@/forms/types/common'
 import type { DateRangePreset } from '@/forms/types/DateRangePickerProps'
 import type { SearchSuggestion } from '@/forms/types/SearchInputProps'
@@ -130,7 +131,7 @@ export function formsToSnippet(
       }
       const name = kebab(field.key)
       if (iconKeys.includes(field.key)) {
-        attributes.push(`:${name}="${DEMO_ICONS[value as string]!.mdi}"`)
+        attributes.push(`:${name}="${defined(DEMO_ICONS[value as string]).mdi}"`)
       } else if (field.type === 'boolean') {
         if (value) attributes.push(name)
       } else if (field.type === 'number') {
@@ -158,7 +159,7 @@ const SEARCH_INDEX: SearchSuggestion[] = [
     label: option.label,
     description: option.description,
     group: 'Estaciones',
-    icon: DEMO_ICONS.estacion!.path,
+    icon: defined(DEMO_ICONS.estacion).path,
   })),
   ...[
     'Aranjuez',

@@ -1,6 +1,7 @@
 import type { ChartImageFormat } from '@/charts/types/chart'
 import type { ResolvedChartSpec, ResolvedSeries } from '@/charts/core/resolveSpec'
 import { PATTERN_SIZE, patternDataUrl, patternTile } from '@/charts/core/patterns'
+import { defined } from '@/core/utils/defined'
 import { legendGroups, legendSample } from './types'
 
 /**
@@ -64,19 +65,20 @@ function layoutLegend(
   if (!groups.length) return { placed: [], height: 0 }
   const rows: { item: LegendCell; width: number }[][] = []
   for (const group of groups) {
-    rows.push([])
+    let row: { item: LegendCell; width: number }[] = []
+    rows.push(row)
     let rowWidth = 0
     for (const item of group) {
       const itemWidth = item.label
         ? measure(item.label)
-        : SWATCH + 6 + measure(item.series!.legendLabel)
-      const row = rows[rows.length - 1]!
+        : SWATCH + 6 + measure(defined(item.series, 'serie de la leyenda').legendLabel)
       if (row.length && rowWidth + GAP + itemWidth > width - PAD * 2) {
-        rows.push([])
+        row = []
+        rows.push(row)
         rowWidth = 0
       }
-      rowWidth += (rows[rows.length - 1]!.length ? GAP : 0) + itemWidth
-      rows[rows.length - 1]!.push({ item, width: itemWidth })
+      rowWidth += (row.length ? GAP : 0) + itemWidth
+      row.push({ item, width: itemWidth })
     }
   }
   const placed: PlacedItem[] = []
@@ -123,7 +125,7 @@ async function composePng(
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(width * SCALE)
   canvas.height = Math.round(height * SCALE)
-  const ctx = canvas.getContext('2d')!
+  const ctx = defined(canvas.getContext('2d'), 'contexto 2D del canvas')
   ctx.scale(SCALE, SCALE)
   ctx.fillStyle = spec.theme.surface
   ctx.fillRect(0, 0, width, height)

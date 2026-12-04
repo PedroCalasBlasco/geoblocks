@@ -1,4 +1,5 @@
 import type { HydroForecast, HydroThreshold } from '@/charts/types/HydrographProps'
+import { defined } from '@/core/utils/defined'
 import type { AlertThresholds, MeasureSeries, TimePoint } from '@/detail/types/hydro'
 import type { DetailTag } from '@/detail/types/DetailHeaderProps'
 import { exampleDischarge, exampleFlowPoints, exampleThresholds } from './chartExamples'
@@ -18,7 +19,10 @@ export function toAlertThresholds(thresholds: HydroThreshold[]): AlertThresholds
 export const DEMO_THRESHOLDS = toAlertThresholds(exampleThresholds)
 
 const forecast = (id: string): HydroForecast =>
-  exampleDischarge.forecasts!.find((f) => f.id === id)!
+  defined(
+    exampleDischarge.forecasts?.find((f) => f.id === id),
+    'previsión de ejemplo',
+  )
 
 export const DEMO_OBSERVED: MeasureSeries = {
   id: 'observado',
@@ -28,8 +32,8 @@ export const DEMO_OBSERVED: MeasureSeries = {
 }
 
 export const DEMO_FORECASTS: MeasureSeries[] = [
-  { id: 'harmonie', label: 'Harmonie', unit: 'm³/s', data: forecast('harmonie').values! },
-  { id: 'eps', label: 'EPS medio', unit: 'm³/s', data: forecast('eps').values! },
+  { id: 'harmonie', label: 'Harmonie', unit: 'm³/s', data: defined(forecast('harmonie').values) },
+  { id: 'eps', label: 'EPS medio', unit: 'm³/s', data: defined(forecast('eps').values) },
 ]
 
 export const DEMO_PERCENTILES: MeasureSeries[] = (['p10', 'p25', 'p75', 'p90'] as const).map(
@@ -37,7 +41,7 @@ export const DEMO_PERCENTILES: MeasureSeries[] = (['p10', 'p25', 'p75', 'p90'] a
     id: p,
     label: `EPS ${p.toUpperCase()}`,
     unit: 'm³/s',
-    data: forecast('eps').percentiles![p]!,
+    data: defined(forecast('eps').percentiles?.[p]),
   }),
 )
 

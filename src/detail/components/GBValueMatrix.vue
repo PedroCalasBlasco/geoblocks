@@ -104,13 +104,18 @@ const legend = computed(() =>
   hasThresholds(props.thresholds)
     ? EXCEEDED_LEVELS.slice()
         .reverse()
-        .filter((level) => props.thresholds?.[level] != null)
-        .map((level) => ({
-          level,
-          text: format.t('detail.thresholdFrom', {
-            value: format.value(props.thresholds![level], props.series[0]?.unit),
-          }),
-        }))
+        .flatMap((level) => {
+          const value = props.thresholds?.[level]
+          if (value == null) return []
+          return [
+            {
+              level,
+              text: format.t('detail.thresholdFrom', {
+                value: format.value(value, props.series[0]?.unit),
+              }),
+            },
+          ]
+        })
     : [],
 )
 </script>

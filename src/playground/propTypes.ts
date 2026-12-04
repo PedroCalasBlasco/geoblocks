@@ -1,3 +1,5 @@
+import { defined } from '@/core/utils/defined'
+
 /** Tipo de control de formulario a renderizar en el editor de props en vivo. */
 export type PropFieldType = 'string' | 'number' | 'boolean' | 'select' | 'color' | 'json'
 
@@ -122,7 +124,7 @@ export const COMPONENT_CATEGORIES: CategoryInfo[] = [
 ]
 
 export function getCategory(key: ComponentCategory): CategoryInfo {
-  return COMPONENT_CATEGORIES.find((category) => category.key === key)!
+  return defined(COMPONENT_CATEGORIES.find((category) => category.key === key))
 }
 
 export interface ComponentDoc {

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
+import { defined } from '@/core/utils/defined'
 import type { ScaleProps } from '@/map/types/ScaleProps'
 import {
   computeImperialScaleBar,
@@ -75,10 +76,10 @@ const ticks = computed<string[]>(() => {
 const visibleTicks = computed(() => {
   const indices = pickScaleLabels(ticks.value, bar.value.widthPx)
   return {
-    single: indices.length === 1 ? ticks.value[indices[0]!] : undefined,
+    single: indices.length === 1 ? ticks.value[defined(indices[0])] : undefined,
     items: indices.map((index) => ({
       index,
-      text: ticks.value[index]!,
+      text: defined(ticks.value[index], 'marca de la escala'),
       align: index === 0 ? 'start' : index === SEGMENT_COUNT ? 'end' : 'center',
       left: `${(index / SEGMENT_COUNT) * 100}%`,
     })),

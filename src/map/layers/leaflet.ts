@@ -425,12 +425,13 @@ async function renderCOG(
     const georaster = await parseGeoraster(options.url)
     ensurePane(map, layer.id)
 
+    const colorScale = options.colorScale
     const cogLayer = new GeoRasterLayer({
       georaster,
       opacity: layer.opacity ?? 1,
       pane: layer.id,
       resolution: 256,
-      ...(options.colorScale
+      ...(colorScale
         ? {
             pixelValuesToColorFn: (values: number[]) => {
               const value = values[0]
@@ -441,7 +442,7 @@ async function renderCOG(
               ) {
                 return null
               }
-              const [r, g, b, a] = interpolateColorScale(value, options.colorScale!)
+              const [r, g, b, a] = interpolateColorScale(value, colorScale)
               return `rgba(${r}, ${g}, ${b}, ${a})`
             },
           }

@@ -1,4 +1,5 @@
 import { extent } from './extent'
+import { defined } from '@/core/utils/defined'
 import type { LocaleContext } from '@/core/composables/useLocale'
 import type {
   ChartPanel,
@@ -151,7 +152,8 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
   const mainAxis = hasDischargeAxis ? DISCHARGE_AXIS : hasLevel ? LEVEL_AXIS : VOLUME_AXIS
 
   const lineVariables: LineVariable[] = flowKeys.map((key) => {
-    const variable = props[key]!
+    // `flowKeys` solo tiene las variables con datos.
+    const variable = defined(props[key])
     return {
       key,
       variable,
@@ -167,7 +169,7 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
     ['level', LEVEL_AXIS, hasLevel],
   ] as const) {
     if (!has) continue
-    const variable = props[key]!
+    const variable = defined(props[key])
     lineVariables.push({
       key,
       variable,
@@ -224,7 +226,7 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
   }
 
   const defaultYAxes: ChartYAxis[] = [
-    ...(hasPrecipitation
+    ...(hasPrecipitation && precipitation
       ? [
           {
             id: PRECIPITATION_AXIS,
@@ -232,11 +234,11 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
             panel: overlay ? DISCHARGE_AXIS : PRECIPITATION_AXIS,
             position: overlay ? ('right' as const) : ('left' as const),
             label: precipitationLabel,
-            unit: precipitation!.unit ?? 'mm',
+            unit: precipitation.unit ?? 'mm',
             inverse: inverted,
             // Superpuesta, se estira el eje para que las barras ocupen solo
             // ~el 40 % del alto y no tapen el caudal.
-            max: overlay ? overlayMax(precipitation!) : undefined,
+            max: overlay ? overlayMax(precipitation) : undefined,
             grid: overlay ? false : undefined,
           },
         ]
@@ -251,7 +253,7 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
 
   const series: ChartSeries[] = []
 
-  if (hasPrecipitation) {
+  if (hasPrecipitation && precipitation) {
     observedList(precipitation).forEach((entry, index) => {
       series.push({
         id: observedSeriesId('precipitation', entry),
@@ -264,7 +266,7 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
         color: entry.style?.color ?? observedColorAt(index, observedColor),
       })
     })
-    for (const forecast of precipitation!.forecasts ?? []) {
+    for (const forecast of precipitation.forecasts ?? []) {
       if (!forecast.values?.length) continue
       series.push({
         id: `precipitation-${forecast.id}`,

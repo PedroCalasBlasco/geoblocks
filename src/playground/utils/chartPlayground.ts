@@ -1,4 +1,5 @@
 import type { ChartSeries, ChartYAxis } from '@/charts/types/chart'
+import { defined } from '@/core/utils/defined'
 import type {
   HydroBand,
   HydroBandStyle,
@@ -182,7 +183,7 @@ export function chartToSnippet(values: Values): string {
   const { series, yAxes } = chartModel(values)
   const seriesLines = series.map((s, index) => {
     const extra = s.lineStyle ? `, lineStyle: '${s.lineStyle}'` : ''
-    return `{ id: '${s.id}', name: '${s.name}', type: '${s.type}', data: ${DEMO_SERIES[index]!.dataName}, color: '${s.color}', yAxis: '${s.yAxis}'${extra} },`
+    return `{ id: '${s.id}', name: '${s.name}', type: '${s.type}', data: ${defined(DEMO_SERIES[index]).dataName}, color: '${s.color}', yAxis: '${s.yAxis}'${extra} },`
   })
   const axisLines = yAxes.map((axis) => {
     const extra = axis.inverse ? ', inverse: true' : ''
@@ -549,7 +550,7 @@ function customizeVariable(
     ...variable,
     observed: [
       {
-        ...first!,
+        ...defined(first, 'serie observada'),
         name: String(values.observedName || 'Observado'),
         style: styleOf(values, 'observed'),
       },

@@ -1,4 +1,5 @@
 import { format as formatWithPattern, type Locale as DateFnsLocale } from 'date-fns'
+import { defined } from '@/core/utils/defined'
 
 /**
  * Formateadores de números, fechas, duraciones y magnitudes con unidad,
@@ -182,7 +183,7 @@ export function formatDuration(
     0,
     DURATION_UNITS.findIndex(([unit]) => unit === smallestUnit) + 1,
   )
-  const smallestMs = units.at(-1)![1]
+  const smallestMs = defined(units.at(-1), 'unidad de duración')[1]
   let remaining = Math.round(Math.abs(milliseconds) / smallestMs) * smallestMs
 
   const parts: [DurationUnit, number][] = []
@@ -194,11 +195,14 @@ export function formatDuration(
   // Quedarse con las `maxUnits` mayores (desde la primera no nula), redondeando la última.
   let shown = parts.slice(0, maxUnits)
   if (parts.length > maxUnits) {
-    const [lastUnit, lastAmount] = shown.at(-1)!
-    const lastMs = units.find(([unit]) => unit === lastUnit)![1]
-    const rest = parts
-      .slice(maxUnits)
-      .reduce((sum, [unit, amount]) => sum + amount * units.find(([u]) => u === unit)![1], 0)
+    const msOf = (unit: DurationUnit): number =>
+      defined(
+        units.find(([u]) => u === unit),
+        'unidad de duración',
+      )[1]
+    const [lastUnit, lastAmount] = defined(shown.at(-1), 'unidad de duración')
+    const lastMs = msOf(lastUnit)
+    const rest = parts.slice(maxUnits).reduce((sum, [unit, amount]) => sum + amount * msOf(unit), 0)
     shown[shown.length - 1] = [lastUnit, lastAmount + Math.round(rest / lastMs)]
   }
   shown = shown.filter(([, amount]) => amount > 0)

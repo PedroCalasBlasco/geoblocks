@@ -531,14 +531,15 @@ async function renderCOG(
     const sourceId = layer.id
     const rasterLayerId = `${sourceId}-raster`
 
-    if (options.colorScale) {
+    const colorScale = options.colorScale
+    if (colorScale) {
       cogProtocolModule.setColorFunction(options.url, (pixel, color, metadata) => {
         const value = pixel[0] ?? NaN
         if (value === metadata.noData || !Number.isFinite(value)) {
           color.set([0, 0, 0, 0])
           return
         }
-        color.set(interpolateColorScale(value, options.colorScale!))
+        color.set(interpolateColorScale(value, colorScale))
       })
     }
 

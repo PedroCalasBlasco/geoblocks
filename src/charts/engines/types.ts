@@ -139,7 +139,7 @@ export function ticksForHeight(height: number): number {
  * unidad sigue en el tooltip y en la leyenda.
  */
 export function axisTitleFits(title: string | undefined, height: number): boolean {
-  return Boolean(title) && title!.length * 6.5 + 12 <= height
+  return title ? title.length * 6.5 + 12 <= height : false
 }
 
 /**
@@ -156,8 +156,9 @@ export function legendGroups<
   for (const entry of series) {
     if (!entry.legend || seen.has(entry.name)) continue
     seen.add(entry.name)
-    if (!groups.has(entry.legendGroup)) groups.set(entry.legendGroup, [])
-    groups.get(entry.legendGroup)!.push(entry)
+    const group = groups.get(entry.legendGroup)
+    if (group) group.push(entry)
+    else groups.set(entry.legendGroup, [entry])
   }
   return [...groups]
     .filter(([, entries]) => entries.length)

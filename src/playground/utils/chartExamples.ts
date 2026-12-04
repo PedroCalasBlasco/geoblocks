@@ -1,4 +1,5 @@
 import type { ChartAnnotations } from '@/charts/types/chart'
+import { defined } from '@/core/utils/defined'
 import type { HydroPoint, HydroThreshold, HydroVariable } from '@/charts/types/HydrographProps'
 
 /**
@@ -133,7 +134,7 @@ function volumeSeries(
 const levelOf = (volume: number): number => Math.round((649 + (volume - 812) * 0.04) * 100) / 100
 
 const observedVolume = volumeSeries(PAST, inflowAt, 812)
-const lastVolume = observedVolume.at(-1)![1]!
+const lastVolume = defined(observedVolume.at(-1)?.[1], 'último volumen observado')
 const volumeAt = (factor = 1): HydroPoint[] =>
   volumeSeries(FUTURE, (h) => inflowMedian(h) * factor, lastVolume)
 const toLevel = (points: HydroPoint[]): HydroPoint[] =>

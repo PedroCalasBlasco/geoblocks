@@ -20,9 +20,9 @@ async function fetchKmzText(url: string): Promise<string> {
   const buffer = await (await fetch(url)).arrayBuffer()
   const fflate = resolveNamespace<FflateNamespace>(await import('fflate'))
   const files = fflate.unzipSync(new Uint8Array(buffer))
-  const kmlEntryName = Object.keys(files).find((name) => name.toLowerCase().endsWith('.kml'))
-  if (!kmlEntryName) throw new Error('El .kmz no contiene ningún fichero .kml.')
-  return new TextDecoder('utf-8').decode(files[kmlEntryName]!)
+  const kmlEntry = Object.entries(files).find(([name]) => name.toLowerCase().endsWith('.kml'))
+  if (!kmlEntry) throw new Error('El .kmz no contiene ningún fichero .kml.')
+  return new TextDecoder('utf-8').decode(kmlEntry[1])
 }
 
 async function resolveKmlText(data: string): Promise<string> {

@@ -108,7 +108,8 @@ export function patternTile(
   scale = 1,
 ): HTMLCanvasElement | null {
   const key = `${kind}|${colors.background}|${colors.stroke}|${scale}`
-  if (tiles.has(key)) return tiles.get(key)!
+  // La caché también guarda `null` (sin canvas): por eso `has` y no comprobar el valor.
+  if (tiles.has(key)) return tiles.get(key) ?? null
   let tile: HTMLCanvasElement | null = null
   try {
     const canvas = document.createElement('canvas')

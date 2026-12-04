@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import { defined } from '@/core/utils/defined'
 import GBMap from '@/map/components/GBMap.vue'
 import GBMapTimeControls from '@/map/components/GBMapTimeControls.vue'
 import GBMapTimeRangeControls from '@/map/components/GBMapTimeRangeControls.vue'
@@ -632,9 +633,9 @@ function parseCenter(value: unknown): [number, number] {
   const [lat, lng] = String(value)
     .split(',')
     .map((part) => Number(part.trim()))
-  const valid = (n: number | undefined, limit: number): boolean =>
+  const valid = (n: number | undefined, limit: number): n is number =>
     n !== undefined && Number.isFinite(n) && Math.abs(n) <= limit
-  return valid(lat, 90) && valid(lng, 180) ? [lat!, lng!] : DEFAULT_CENTER
+  return valid(lat, 90) && valid(lng, 180) ? [lat, lng] : DEFAULT_CENTER
 }
 
 /** `[lat, lng]` → "lat, lng" con 4 decimales (~10 m), para el editor y el snippet. */
@@ -711,7 +712,7 @@ export const registry: RegistryEntry[] = [
       },
     ],
     staticProps: {
-      layers: [layerExamples[0]!.config],
+      layers: [defined(layerExamples[0]).config],
       basemaps: basemapExamples,
     },
     examples: mapCodeExamples,

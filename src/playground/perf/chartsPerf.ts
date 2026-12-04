@@ -1,4 +1,5 @@
 import { createApp, h, nextTick, ref, shallowRef, type Ref } from 'vue'
+import { defined } from '@/core/utils/defined'
 import '@/core/styles/tokens.css'
 import GBChart from '@/charts/components/GBChart.vue'
 import { resolveSpec, type SpecLocale } from '@/charts/core/resolveSpec'
@@ -87,7 +88,7 @@ async function run(): Promise<PerfResult> {
   // Progreso parcial: si una fase no termina, se ve hasta dónde llegó.
   ;(window as unknown as { __perfProgress: object }).__perfProgress = timings
   const result: PerfResult = { engine, series: seriesCount, points: pointCount, timings }
-  const host = document.getElementById('chart')!
+  const host = defined(document.getElementById('chart'), 'elemento #chart')
   const heapBefore = heapMB()
 
   const series = (await measure(timings, 'generar datos', () => makeSeries(1))) as ChartSeries[]
@@ -138,7 +139,10 @@ async function run(): Promise<PerfResult> {
   })
 
   // Cursor con el teclado: lo mismo que hace el ratón o un grupo de sincronización.
-  const area = host.querySelector<HTMLElement>('[role="application"]')!
+  const area = defined(
+    host.querySelector<HTMLElement>('[role="application"]'),
+    'área de la gráfica',
+  )
   area.focus()
   const steps = 20
   await measure(timings, `mover el cursor (${steps} pasos, total)`, async () => {
@@ -148,17 +152,17 @@ async function run(): Promise<PerfResult> {
     }
   })
 
-  const csv = await measure(timings, 'exportar CSV', () => chart.value!.exportData())
+  const csv = await measure(timings, 'exportar CSV', () => defined(chart.value).exportData())
   if (typeof csv === 'string') timings['tamaño CSV (MB)'] = Math.round(csv.length / 1_048_576)
-  await measure(timings, 'exportar PNG', () => chart.value!.exportImage('png'))
-  await measure(timings, 'CSV sin motor (chartToCsv)', () => chartToCsv(spec!, locale.t))
+  await measure(timings, 'exportar PNG', () => defined(chart.value).exportImage('png'))
+  await measure(timings, 'CSV sin motor (chartToCsv)', () => chartToCsv(defined(spec), locale.t))
 
   const heapAfter = heapMB()
   if (heapBefore !== undefined && heapAfter !== undefined) result.heapMB = heapAfter - heapBefore
   return result
 }
 
-const output = document.getElementById('result')!
+const output = defined(document.getElementById('result'), 'elemento #result')
 output.textContent = `Midiendo ${engine} con ${seriesCount} × ${pointCount} puntos…`
 async function report(): Promise<PerfResult> {
   const result = await run()

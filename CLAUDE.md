@@ -188,14 +188,15 @@ El código existente se está adaptando a estas normas por fases; cada una pasa 
 ### TypeScript
 
 - `strict: true`. Nada de `any`: usa `unknown` y acota el tipo.
-- Nada de `!` (non-null assertion): comprueba el valor antes (`if (!map.value) return`) o usa optional chaining.
+- Nada de `!` (non-null assertion): comprueba el valor antes (`if (!map.value) return`) o usa optional chaining. Si el valor está garantizado por la lógica pero TypeScript no lo sabe (un índice dentro del array, que `noUncheckedIndexedAccess` tipa como posible `undefined`), usa `defined(valor, 'qué es')` de `@/core/utils/defined`, que lanza un error claro si falta.
 - `interface` para objetos y `type` para uniones.
 - Nada de números ni strings mágicos: constantes con nombre.
 
 ### Funciones
 
 - **Siempre `function nombre() {}`, nunca `const nombre = () => {}`**. Excepción: callbacks inline cortos (`computed`, `watch`, `map`, `filter`…).
-- Tipo de retorno explícito en todas (`function reset(): void`).
+- Tipo de retorno explícito en todas (`function reset(): void`), salvo los callbacks en línea. Los composables que devuelven un objeto declaran su interfaz (p. ej. `LayerManager`, `ChartController`).
+- Las reglas de `!` y de tipo de retorno no se aplican a los tests (`*.spec.ts`, `*.fixtures.ts`): ahí `querySelector()!` es idiomático y un fallo ya lo señala el propio test.
 - Early returns en vez de `if` anidados.
 - Si una función pasa de unas 30 líneas, divídela.
 - Asíncrono siempre con `async/await` y `try/catch`, nunca con `.then()` encadenados. Excepción: los `import()` dinámicos dentro de una expresión.

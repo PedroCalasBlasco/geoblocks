@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { defined } from '@/core/utils/defined'
 import PlaygroundSidebar from './components/PlaygroundSidebar.vue'
 import PropsEditor from './components/PropsEditor.vue'
 import CodePreview from './components/CodePreview.vue'
@@ -35,12 +36,12 @@ const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'tokens']
 const [hashView, hashEntry] = window.location.hash.slice(1).split('/')
 const viewMode = ref<ViewMode>(VIEW_MODES.find((view) => view === hashView) ?? 'gallery')
 const activeId = ref<string>(
-  registry.find((entry) => entry.id === hashEntry)?.id ?? registry[0]!.id,
+  registry.find((entry) => entry.id === hashEntry)?.id ?? defined(registry[0]).id,
 )
 watch([viewMode, activeId], ([view, id]) =>
   history.replaceState(null, '', view === 'gallery' ? `#gallery/${id}` : `#${view}`),
 )
-const entry = computed(() => getEntry(activeId.value) ?? registry[0]!)
+const entry = computed(() => getEntry(activeId.value) ?? defined(registry[0]))
 const category = computed(() => getCategory(entry.value.category))
 
 /**

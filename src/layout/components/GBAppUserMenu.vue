@@ -63,7 +63,7 @@ const initials = computed(() => {
   const words = source.split(/[\s@._-]+/).filter(Boolean)
   return words
     .slice(0, 2)
-    .map((word) => word[0]!.toUpperCase())
+    .map((word) => word.charAt(0).toUpperCase())
     .join('')
 })
 

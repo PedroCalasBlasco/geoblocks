@@ -82,6 +82,8 @@ export default [
     files: ['src/**/*.{ts,vue}'],
     ignores: ['**/*.spec.ts', '**/*.fixtures.ts'],
     rules: {
+      // Donde el valor está garantizado pero TypeScript no lo sabe, `defined()` de core/utils.
+      '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/explicit-function-return-type': [
         'error',
         {

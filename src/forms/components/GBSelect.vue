@@ -194,7 +194,8 @@ function clear(): void {
 // ── Apertura y opción activa ────────────────────────────────────────────
 function firstEnabled(from: number, step: 1 | -1): number {
   for (let i = from; i >= 0 && i < visible.value.length; i += step) {
-    if (!visible.value[i]!.disabled) return i
+    const option = visible.value[i]
+    if (option && !option.disabled) return i
   }
   return -1
 }
@@ -266,8 +267,8 @@ function jumpTo(char: string): void {
   const prefix = normalizeText(typeahead)
   for (let i = 0; i < count; i++) {
     const index = (start + i) % count
-    const option = visible.value[index]!
-    if (!option.disabled && normalizeText(option.label).startsWith(prefix)) {
+    const option = visible.value[index]
+    if (option && !option.disabled && normalizeText(option.label).startsWith(prefix)) {
       if (isOpen.value) setActive(index)
       else if (props.multiple) {
         open()
@@ -323,12 +324,14 @@ function onKeydown(event: KeyboardEvent): void {
     case 'Tab':
       close()
       return
-    case 'Backspace':
-      if (props.multiple && !query.value && selectedValues.value.length) {
+    case 'Backspace': {
+      const lastValue = selectedValues.value.at(-1)
+      if (props.multiple && !query.value && lastValue !== undefined) {
         event.preventDefault()
-        remove(selectedValues.value[selectedValues.value.length - 1]!)
+        remove(lastValue)
       }
       return
+    }
   }
   if (props.searchable) return
   if (event.key === ' ' && !typeahead) {

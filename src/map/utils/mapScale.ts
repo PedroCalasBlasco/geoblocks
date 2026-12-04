@@ -1,3 +1,5 @@
+import { defined } from '@/core/utils/defined'
+
 /**
  * Circunferencia de la Tierra en el ecuador, en metros, dividida entre el
  * tamaño de tesela estándar (256px). Leaflet y MapLibre usan ambos la misma
@@ -90,7 +92,7 @@ export function pickScaleLabels(labels: string[], trackPx: number): number[] {
   if (last < 1) return labels.length ? [0] : []
 
   const span = (index: number): [number, number] => {
-    const width = labels[index]!.length * LABEL_CHAR_PX
+    const width = defined(labels[index], 'etiqueta de la escala').length * LABEL_CHAR_PX
     if (index === 0) return [0, width]
     if (index === last) return [trackPx - width, trackPx]
     const center = (trackPx * index) / last
@@ -99,7 +101,7 @@ export function pickScaleLabels(labels: string[], trackPx: number): number[] {
   const fits = (indices: number[]): boolean =>
     indices.every((index, i) => {
       if (i === 0) return true
-      return span(indices[i - 1]!)[1] + LABEL_GAP_PX <= span(index)[0]
+      return span(defined(indices[i - 1]))[1] + LABEL_GAP_PX <= span(index)[0]
     })
 
   const all = labels.map((_, index) => index)
