@@ -74,11 +74,11 @@ function toggle(): void {
 
 <style scoped>
 .gb-switch {
-  --as-switch-width: 36px;
-  --as-switch-height: 20px;
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  font-size: var(--as-font-size-sm, 0.875rem);
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+  --gb-switch-width: 36px;
+  --gb-switch-height: 20px;
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
 .gb-switch--dark {
@@ -90,22 +90,22 @@ function toggle(): void {
 }
 
 .gb-switch--sm {
-  --as-switch-width: 28px;
-  --as-switch-height: 16px;
-  font-size: var(--as-font-size-xs, 0.75rem);
+  --gb-switch-width: 28px;
+  --gb-switch-height: 16px;
+  font-size: var(--gb-font-size-xs, 0.75rem);
 }
 
 .gb-switch--lg {
-  --as-switch-width: 44px;
-  --as-switch-height: 24px;
-  font-size: var(--as-font-size-md, 1rem);
+  --gb-switch-width: 44px;
+  --gb-switch-height: 24px;
+  font-size: var(--gb-font-size-md, 1rem);
 }
 
 .gb-switch__row {
   display: flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
-  line-height: var(--as-line-height-tight, 1.25);
+  line-height: var(--gb-line-height-tight, 1.25);
 }
 
 /* Etiqueta a la izquierda y el interruptor al final, como en una lista de ajustes. */
@@ -122,19 +122,19 @@ function toggle(): void {
   position: relative;
   flex: none;
   box-sizing: border-box;
-  width: var(--as-switch-width);
-  height: var(--as-switch-height);
+  width: var(--gb-switch-width);
+  height: var(--gb-switch-height);
   padding: 0;
   border: none;
-  border-radius: var(--as-radius-full, 9999px);
+  border-radius: var(--gb-radius-full, 9999px);
   /* Apagado: gris con contraste ≥ 3:1 sobre la superficie (no el del borde, que no llega). */
-  background-color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  background-color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   cursor: pointer;
   transition: background-color 0.15s;
 }
 
 .gb-switch--on .gb-switch__track {
-  background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-switch__track:disabled {
@@ -144,24 +144,24 @@ function toggle(): void {
 .gb-switch__track:focus-visible {
   outline: 2px solid transparent;
   box-shadow:
-    0 0 0 2px var(--as-color-surface, light-dark(#ffffff, #1e293b)),
-    0 0 0 4px var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+    0 0 0 2px var(--gb-color-surface, light-dark(#ffffff, #1e293b)),
+    0 0 0 4px var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-switch__thumb {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: calc(var(--as-switch-height) - 4px);
-  height: calc(var(--as-switch-height) - 4px);
+  width: calc(var(--gb-switch-height) - 4px);
+  height: calc(var(--gb-switch-height) - 4px);
   border-radius: 50%;
-  background-color: var(--as-color-surface, light-dark(#ffffff, #1e293b));
-  box-shadow: var(--as-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.16));
+  background-color: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+  box-shadow: var(--gb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.16));
   transition: transform 0.15s;
 }
 
 .gb-switch--on .gb-switch__thumb {
-  transform: translateX(calc(var(--as-switch-width) - var(--as-switch-height)));
+  transform: translateX(calc(var(--gb-switch-width) - var(--gb-switch-height)));
 }
 
 @media (prefers-reduced-motion: reduce) {

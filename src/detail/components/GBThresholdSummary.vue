@@ -110,7 +110,7 @@ const items = computed(() => {
 .gb-threshold-summary {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -119,7 +119,7 @@ const items = computed(() => {
 .gb-threshold-summary__item,
 .gb-threshold-summary__none {
   display: flex;
-  gap: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
   align-items: flex-start;
   margin: 0;
   line-height: 1.35;
@@ -135,18 +135,18 @@ const items = computed(() => {
 
 /* Variante -strong: los puntos son marcas sobre la superficie (≥ 3:1). */
 .gb-threshold-summary__dot--normal {
-  background-color: var(--as-alert-normal-strong, #43a047);
+  background-color: var(--gb-alert-normal-strong, #43a047);
 }
 
 .gb-threshold-summary__dot--amarillo {
-  background-color: var(--as-alert-amarillo-strong, light-dark(#b28f09, #ffd54f));
+  background-color: var(--gb-alert-amarillo-strong, light-dark(#b28f09, #ffd54f));
 }
 
 .gb-threshold-summary__dot--naranja {
-  background-color: var(--as-alert-naranja-strong, light-dark(#dc7b09, #fb8c00));
+  background-color: var(--gb-alert-naranja-strong, light-dark(#dc7b09, #fb8c00));
 }
 
 .gb-threshold-summary__dot--rojo {
-  background-color: var(--as-alert-rojo-strong, light-dark(#d32f2f, #e53935));
+  background-color: var(--gb-alert-rojo-strong, light-dark(#d32f2f, #e53935));
 }
 </style>

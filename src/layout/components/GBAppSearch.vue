@@ -71,6 +71,6 @@ const inputProps = computed(() => ({ ...props, label: props.label ?? t('layout.s
 .gb-app-search :deep(.gb-control-box) {
   height: 40px;
   border-color: transparent;
-  border-radius: var(--as-radius-full, 9999px);
+  border-radius: var(--gb-radius-full, 9999px);
 }
 </style>

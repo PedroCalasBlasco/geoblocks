@@ -437,7 +437,7 @@ export const HYDRO_LINE_STYLE_DOC: TypeDoc = {
       key: 'color',
       type: 'string',
       description:
-        "Color CSS, o 'var(--as-data-cat-N)' para un color del tema que respete claro y oscuro.",
+        "Color CSS, o 'var(--gb-data-cat-N)' para un color del tema que respete claro y oscuro.",
     },
     {
       key: 'width',

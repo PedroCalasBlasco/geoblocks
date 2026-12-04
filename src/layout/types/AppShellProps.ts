@@ -107,7 +107,7 @@ export interface AppShellProps {
   height?: string
   /**
    * Tema. Si se omite, hereda el de `provideTheme` y, si no hay ninguno, el
-   * de la página. Los colores corporativos de la barra (`--as-app-chrome*`)
+   * de la página. Los colores corporativos de la barra (`--gb-app-chrome*`)
    * son los mismos en los dos temas.
    */
   theme?: 'light' | 'dark'

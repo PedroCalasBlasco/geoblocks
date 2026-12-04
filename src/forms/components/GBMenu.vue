@@ -294,21 +294,21 @@ defineExpose({
 }
 
 .gb-menu__trigger--active {
-  --as-button-bg: color-mix(
+  --gb-button-bg: color-mix(
     in srgb,
-    var(--as-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
+    var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
     transparent
   );
-  --as-button-fg: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  --gb-button-fg: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-menu__badge {
   min-width: 1.4em;
   padding: 0 4px;
-  border-radius: var(--as-radius-full, 9999px);
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
-  font-size: var(--as-font-size-xs, 0.75rem);
+  border-radius: var(--gb-radius-full, 9999px);
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+  font-size: var(--gb-font-size-xs, 0.75rem);
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
   text-align: center;
@@ -316,20 +316,20 @@ defineExpose({
 
 .gb-menu__list {
   position: absolute;
-  z-index: var(--as-z-dropdown, 1100);
+  z-index: var(--gb-z-dropdown, 1100);
   box-sizing: border-box;
   min-width: 180px;
   max-height: 320px;
   margin: 0;
-  padding: var(--as-space-1, 4px);
+  padding: var(--gb-space-1, 4px);
   overflow-y: auto;
-  border: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
-  border-radius: var(--as-radius, 8px);
-  background-color: var(--as-color-surface, light-dark(#ffffff, #1e293b));
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
-  box-shadow: var(--as-shadow-lg, 0 8px 24px rgba(15, 23, 42, 0.16));
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  font-size: var(--as-font-size-sm, 0.875rem);
+  border: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
+  border-radius: var(--gb-radius, 8px);
+  background-color: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+  box-shadow: var(--gb-shadow-lg, 0 8px 24px rgba(15, 23, 42, 0.16));
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  font-size: var(--gb-font-size-sm, 0.875rem);
   list-style: none;
 }
 
@@ -351,10 +351,10 @@ defineExpose({
 
 .gb-menu__item {
   display: flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
-  padding: var(--as-space-2, 8px);
-  border-radius: var(--as-radius-sm, 4px);
+  padding: var(--gb-space-2, 8px);
+  border-radius: var(--gb-radius-sm, 4px);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -362,8 +362,8 @@ defineExpose({
 /* El foco es real (patrón menú): se marca con fondo y una barra, no solo color. */
 .gb-menu__item:focus {
   outline: none;
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
-  box-shadow: inset 3px 0 0 var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+  box-shadow: inset 3px 0 0 var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-menu__item--disabled {
@@ -372,13 +372,13 @@ defineExpose({
 }
 
 .gb-menu__header {
-  margin: calc(var(--as-space-1, 4px) * -1) calc(var(--as-space-1, 4px) * -1) var(--as-space-1, 4px);
+  margin: calc(var(--gb-space-1, 4px) * -1) calc(var(--gb-space-1, 4px) * -1) var(--gb-space-1, 4px);
 }
 
 .gb-menu__separator {
   height: 1px;
-  margin: var(--as-space-1, 4px) 0;
-  background-color: var(--as-color-border, light-dark(#cbd5e1, #475569));
+  margin: var(--gb-space-1, 4px) 0;
+  background-color: var(--gb-color-border, light-dark(#cbd5e1, #475569));
 }
 
 .gb-menu__mark {
@@ -388,17 +388,17 @@ defineExpose({
   width: 16px;
   height: 16px;
   padding: 1px;
-  border: 2px solid var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
-  color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
+  border: 2px solid var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
 .gb-menu__mark--checkbox {
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
 }
 
 .gb-menu__mark--checkbox.gb-menu__mark--checked {
-  border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
-  background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  border-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-menu__mark--radio {
@@ -407,11 +407,11 @@ defineExpose({
 
 .gb-menu__mark--radio.gb-menu__mark--checked {
   border-width: 5px;
-  border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  border-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-menu__icon {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .gb-menu__text {
@@ -421,7 +421,7 @@ defineExpose({
 }
 
 .gb-menu__description {
-  font-size: var(--as-font-size-xs, 0.75rem);
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 </style>

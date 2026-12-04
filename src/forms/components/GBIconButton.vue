@@ -57,11 +57,11 @@ function onClick(event: MouseEvent): void {
 <style scoped>
 /* Doble clase: gana a la variante de GBButton sea cual sea el orden de las hojas. */
 .gb-icon-button.gb-icon-button--pressed {
-  --as-button-bg: color-mix(
+  --gb-button-bg: color-mix(
     in srgb,
-    var(--as-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
+    var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
     transparent
   );
-  --as-button-fg: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  --gb-button-fg: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 </style>

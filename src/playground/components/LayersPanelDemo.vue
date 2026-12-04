@@ -127,8 +127,8 @@ function onAction({ node, action }: { node: TreeNode; action: string }): void {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+  background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
 .layers-demo__groups {

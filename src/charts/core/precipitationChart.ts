@@ -57,7 +57,7 @@ function displayPoints(
 }
 
 /** Color por defecto de la serie número `index`: la paleta categórica en orden (sin ciclar más de 8). */
-const paletteColor = (index: number) => `var(--as-data-cat-${(index % 8) + 1})`
+const paletteColor = (index: number) => `var(--gb-data-cat-${(index % 8) + 1})`
 
 /** Último punto de una serie anterior a `until` (sin incluirlo). */
 function lastPointBefore(points: readonly HydroPoint[], until: Date): HydroPoint | undefined {

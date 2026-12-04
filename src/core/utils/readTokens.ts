@@ -24,7 +24,7 @@ const Z_LAYERS: Record<ZIndexLayer, string> = {
 }
 
 /**
- * Lee los tokens de diseño (`--as-*`) **resueltos** para un elemento: los
+ * Lee los tokens de diseño (`--gb-*`) **resueltos** para un elemento: los
  * colores como `rgb()`/`rgba()` según su tema (`.gb-dark`, `.gb-light`,
  * `.gb-theme-auto` o el del documento), los espaciados en píxeles y el
  * resto tal cual. Pensado para librerías que no entienden `var(--x)` ni
@@ -50,11 +50,11 @@ export function readTokens(element: Element = document.documentElement): ThemeTo
   probe.style.display = 'none'
   element.appendChild(probe)
 
-  const has = (name: string) => root.getPropertyValue(`--as-${name}`).trim() !== ''
-  const raw = (name: string) => root.getPropertyValue(`--as-${name}`).trim()
+  const has = (name: string) => root.getPropertyValue(`--gb-${name}`).trim() !== ''
+  const raw = (name: string) => root.getPropertyValue(`--gb-${name}`).trim()
   const viaProbe = (property: 'color' | 'boxShadow' | 'paddingLeft') => (name: string) => {
     if (!has(name)) return ''
-    probe.style[property] = `var(--as-${name})`
+    probe.style[property] = `var(--gb-${name})`
     return getComputedStyle(probe)[property]
   }
   const color = viaProbe('color')

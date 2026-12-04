@@ -10,7 +10,7 @@ import type { AlertLevel } from '@/core/types/theme'
  * ```
  */
 export interface StatusBadgeProps {
-  /** Nivel de aviso: decide el color (`--as-alert-<nivel>`). */
+  /** Nivel de aviso: decide el color (`--gb-alert-<nivel>`). */
   level: AlertLevel
   /**
    * Texto. Por defecto, el nombre del nivel ("Normal", "Amarillo"...). Si

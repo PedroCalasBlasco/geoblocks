@@ -93,24 +93,24 @@ const offsetStyle = computed(() => {
 
 <style scoped>
 .gb-button-toggle {
-  /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
+  /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
-  --as-color-text: var(--as-overlay-text, light-dark(#0f172a, #ffffff));
-  --as-color-border: var(--as-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
-  --as-button-toggle-bg: var(
-    --as-overlay-bg,
+  --gb-color-text: var(--gb-overlay-text, light-dark(#0f172a, #ffffff));
+  --gb-color-border: var(--gb-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
+  --gb-button-toggle-bg: var(
+    --gb-overlay-bg,
     light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.85))
   );
   position: absolute;
-  z-index: var(--as-z-map-control, 1000);
+  z-index: var(--gb-z-map-control, 1000);
   display: inline-flex;
-  font-family: var(--as-font-family, system-ui, sans-serif);
+  font-family: var(--gb-font-family, system-ui, sans-serif);
   font-size: 0.78rem;
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius, 10px);
+  border: 1px solid var(--gb-color-border);
+  border-radius: var(--gb-radius, 10px);
   overflow: hidden;
-  box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
+  box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
 .gb-button-toggle--dark {
@@ -124,9 +124,9 @@ const offsetStyle = computed(() => {
 .gb-button-toggle__btn {
   padding: 6px 14px;
   border: none;
-  border-left: 1px solid var(--as-color-border);
-  background-color: var(--as-button-toggle-bg);
-  color: var(--as-color-text);
+  border-left: 1px solid var(--gb-color-border);
+  background-color: var(--gb-button-toggle-bg);
+  color: var(--gb-color-text);
   font: inherit;
   font-weight: 500;
   white-space: nowrap;
@@ -145,7 +145,7 @@ const offsetStyle = computed(() => {
 
 .gb-button-toggle__btn:focus-visible {
   outline: none;
-  box-shadow: inset var(--as-focus-ring, 0 0 0 2px #2563eb);
+  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px #2563eb);
 }
 
 .gb-button-toggle__btn--active {

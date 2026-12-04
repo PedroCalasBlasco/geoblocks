@@ -111,8 +111,8 @@ onBeforeUnmount(() => observer?.disconnect())
   min-height: 240px;
   padding: 16px;
   /* El lienzo usa la superficie de los tokens: refleja el tema elegido. */
-  background: var(--as-color-surface, #ffffff);
-  color: var(--as-color-text, #0f172a);
+  background: var(--gb-color-surface, #ffffff);
+  color: var(--gb-color-text, #0f172a);
   border: 1px dashed var(--pg-border);
   border-radius: 6px;
   /* `resize` necesita un overflow distinto de visible. */

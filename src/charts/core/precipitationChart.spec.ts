@@ -76,7 +76,7 @@ describe('buildPrecipitation', () => {
       expect(byId(chart, 'precipitation-tr')).toMatchObject({
         type: 'area',
         columns: true,
-        color: 'var(--as-data-cat-1)',
+        color: 'var(--gb-data-cat-1)',
         opacity: 0.85,
         lineStyle: 'solid',
         gradient: undefined,
@@ -84,7 +84,7 @@ describe('buildPrecipitation', () => {
       expect(byId(chart, 'precipitation-wrf')).toMatchObject({
         type: 'area',
         columns: true,
-        color: 'var(--as-data-cat-2)',
+        color: 'var(--gb-data-cat-2)',
         opacity: 0.5,
       })
     })
@@ -192,7 +192,7 @@ describe('buildPrecipitation', () => {
         legendLabel: 'P. TR',
         legendGroup: 'Acumulado',
         yAxis: 'cumulative',
-        color: 'var(--as-data-cat-1)',
+        color: 'var(--gb-data-cat-1)',
         lineWidth: 3,
         lineStyle: 'solid',
       })

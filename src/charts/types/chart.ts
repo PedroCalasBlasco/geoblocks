@@ -88,7 +88,7 @@ export interface ChartSeries {
   /** Id del eje Y. Por defecto, el primero. */
   yAxis?: string
   /**
-   * Color CSS, o `'var(--as-data-cat-N)'` para fijar un color de la paleta
+   * Color CSS, o `'var(--gb-data-cat-N)'` para fijar un color de la paleta
    * del tema (se resuelve al color real en claro u oscuro). Por defecto, la
    * paleta categórica en orden.
    */
@@ -160,7 +160,7 @@ export type ChartYAnnotation =
       /** Eje Y. Por defecto, el primero. */
       yAxis?: string
       value: number
-      /** Nivel de aviso: colorea la anotación con los tokens `--as-alert-<nivel>`. */
+      /** Nivel de aviso: colorea la anotación con los tokens `--gb-alert-<nivel>`. */
       level?: AlertLevel | (string & {})
     })
   | (AnnotationStyle & {

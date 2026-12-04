@@ -96,8 +96,8 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 const style = computed(() => ({
-  '--as-app-detail-offset': `${props.offset}px`,
-  '--as-app-detail-width': currentWidth.value === undefined ? undefined : `${currentWidth.value}px`,
+  '--gb-app-detail-offset': `${props.offset}px`,
+  '--gb-app-detail-width': currentWidth.value === undefined ? undefined : `${currentWidth.value}px`,
 }))
 </script>
 
@@ -149,37 +149,37 @@ const style = computed(() => ({
 
 <style scoped>
 .gb-app-detail-panel {
-  --as-app-detail-transition: var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
+  --gb-app-detail-transition: var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  left: var(--as-app-detail-offset, 0px);
+  left: var(--gb-app-detail-offset, 0px);
   z-index: 2;
   display: flex;
-  background: var(--as-app-panel-bg, light-dark(#e7e7e7, #212121));
-  color: var(--as-app-panel-text, light-dark(#0f172a, #f1f5f9));
-  box-shadow: var(--as-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
+  background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
+  color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
+  box-shadow: var(--gb-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
   transform: translateX(100%);
   visibility: hidden;
   /* Cerrado: se oculta al acabar de salir, no antes. */
   transition:
-    transform var(--as-app-detail-transition),
-    left var(--as-app-detail-transition),
+    transform var(--gb-app-detail-transition),
+    left var(--gb-app-detail-transition),
     visibility 0s linear 0.2s;
 }
 
 /* Con ancho: pegado a la derecha, sin pasar nunca del borde de los menús. */
 .gb-app-detail-panel--sized {
-  left: max(var(--as-app-detail-offset, 0px), calc(100% - var(--as-app-detail-width)));
+  left: max(var(--gb-app-detail-offset, 0px), calc(100% - var(--gb-app-detail-width)));
 }
 
 .gb-app-detail-panel--open {
   transform: none;
   visibility: visible;
   transition:
-    transform var(--as-app-detail-transition),
-    left var(--as-app-detail-transition);
+    transform var(--gb-app-detail-transition),
+    left var(--gb-app-detail-transition);
 }
 
 /* Arrastrando, el borde sigue al puntero sin retraso y no se selecciona texto. */
@@ -215,12 +215,12 @@ const style = computed(() => ({
   left: 3px;
   width: 2px;
   background: transparent;
-  transition: background-color var(--as-app-detail-transition);
+  transition: background-color var(--gb-app-detail-transition);
 }
 
 .gb-app-detail-panel__resizer:hover::after,
 .gb-app-detail-panel--resizing .gb-app-detail-panel__resizer::after {
-  background: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-app-detail-panel__resizer:focus-visible {
@@ -230,35 +230,35 @@ const style = computed(() => ({
 .gb-app-detail-panel__resizer:focus-visible::after {
   left: 2px;
   width: 4px;
-  background: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-app-detail-panel__close {
   position: sticky;
-  top: var(--as-space-2, 8px);
+  top: var(--gb-space-2, 8px);
   z-index: 1;
   display: grid;
   float: right;
   place-items: center;
   width: 40px;
   height: 40px;
-  margin: var(--as-space-2, 8px);
+  margin: var(--gb-space-2, 8px);
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--as-app-chrome, #1d283a);
-  color: var(--as-app-chrome-text, #ffffff);
+  background: var(--gb-app-chrome, #1d283a);
+  color: var(--gb-app-chrome-text, #ffffff);
   cursor: pointer;
 }
 
 .gb-app-detail-panel__close:focus-visible {
   outline: none;
-  box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .gb-app-detail-panel {
-    --as-app-detail-transition: 0s;
+    --gb-app-detail-transition: 0s;
   }
 }
 </style>

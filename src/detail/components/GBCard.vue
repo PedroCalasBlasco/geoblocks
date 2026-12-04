@@ -81,13 +81,13 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
-  border-radius: var(--as-radius, 8px);
-  background-color: var(--as-color-surface, light-dark(#ffffff, #1e293b));
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
-  box-shadow: var(--as-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.16));
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  font-size: var(--as-font-size-sm, 0.875rem);
+  border: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
+  border-radius: var(--gb-radius, 8px);
+  background-color: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+  box-shadow: var(--gb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.16));
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  font-size: var(--gb-font-size-sm, 0.875rem);
 }
 
 .gb-card--dark {
@@ -100,22 +100,22 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
 
 .gb-card__header {
   display: flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
   box-sizing: border-box;
-  padding: var(--as-space-2, 8px) var(--as-space-4, 16px);
-  border-bottom: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
+  padding: var(--gb-space-2, 8px) var(--gb-space-4, 16px);
+  border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
 }
 
 .gb-card__title {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--as-font-size-sm, 0.875rem);
-  font-weight: var(--as-font-weight-bold, 700);
-  line-height: var(--as-line-height-tight, 1.25);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  font-weight: var(--gb-font-weight-bold, 700);
+  line-height: var(--gb-line-height-tight, 1.25);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -123,39 +123,39 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
 .gb-card__actions {
   display: flex;
   flex: none;
-  gap: var(--as-space-1, 4px);
+  gap: var(--gb-space-1, 4px);
   align-items: center;
 }
 
 .gb-card__body {
   flex: 1;
   min-height: 0;
-  padding: var(--as-space-4, 16px);
+  padding: var(--gb-space-4, 16px);
 }
 
 .gb-card__empty {
   display: grid;
   place-items: center;
   min-height: 64px;
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   text-align: center;
 }
 
 .gb-card__skeleton {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
 }
 
 .gb-card__skeleton-line {
   height: 12px;
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
   background: linear-gradient(
     90deg,
-    var(--as-color-surface-muted, light-dark(#f1f5f9, #334155)) 25%,
-    color-mix(in srgb, var(--as-color-surface-muted, light-dark(#f1f5f9, #334155)) 50%, transparent)
+    var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155)) 25%,
+    color-mix(in srgb, var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155)) 50%, transparent)
       50%,
-    var(--as-color-surface-muted, light-dark(#f1f5f9, #334155)) 75%
+    var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155)) 75%
   );
   background-size: 200% 100%;
   animation: gb-card-shimmer 1.4s ease-in-out infinite;

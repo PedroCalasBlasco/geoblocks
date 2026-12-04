@@ -86,7 +86,7 @@ const visibleSections = computed(() => orderedSections(props.sections))
 }
 
 .gb-app-mobile-menu {
-  --as-app-menu-transition: var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
+  --gb-app-menu-transition: var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
   position: absolute;
   right: 0;
   bottom: 0;
@@ -94,48 +94,48 @@ const visibleSections = computed(() => orderedSections(props.sections))
   z-index: 4;
   max-height: 100%;
   overflow-y: auto;
-  background: var(--as-app-chrome, #1d283a);
-  color: var(--as-app-chrome-text, #ffffff);
-  box-shadow: var(--as-shadow-md, 0 4px 12px rgba(0, 0, 0, 0.2));
+  background: var(--gb-app-chrome, #1d283a);
+  color: var(--gb-app-chrome-text, #ffffff);
+  box-shadow: var(--gb-shadow-md, 0 4px 12px rgba(0, 0, 0, 0.2));
   transform: translateY(100%);
   visibility: hidden;
   transition:
-    transform var(--as-app-menu-transition),
+    transform var(--gb-app-menu-transition),
     visibility 0s linear 0.2s;
 }
 
 .gb-app-mobile-menu--open {
   transform: none;
   visibility: visible;
-  transition: transform var(--as-app-menu-transition);
+  transition: transform var(--gb-app-menu-transition);
 }
 
 .gb-app-mobile-menu__list {
   margin: 0;
-  padding: var(--as-space-2, 8px);
+  padding: var(--gb-space-2, 8px);
   list-style: none;
 }
 
 .gb-app-mobile-menu__item {
   display: flex;
-  gap: var(--as-space-4, 16px);
+  gap: var(--gb-space-4, 16px);
   align-items: center;
   width: 100%;
   min-height: 48px;
-  padding: 0 var(--as-space-3, 12px);
+  padding: 0 var(--gb-space-3, 12px);
   border: none;
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
   background: transparent;
   color: inherit;
   font: inherit;
-  font-weight: var(--as-font-weight-semibold, 600);
+  font-weight: var(--gb-font-weight-semibold, 600);
   text-align: left;
   cursor: pointer;
 }
 
 .gb-app-mobile-menu__item:not(.gb-app-mobile-menu__item--disabled):hover,
 .gb-app-mobile-menu__item--active {
-  background: var(--as-app-chrome-active, rgba(255, 255, 255, 0.16));
+  background: var(--gb-app-chrome-active, rgba(255, 255, 255, 0.16));
 }
 
 .gb-app-mobile-menu__item--disabled {
@@ -150,9 +150,9 @@ const visibleSections = computed(() => orderedSections(props.sections))
 }
 
 .gb-app-mobile-menu__reason {
-  font-size: var(--as-font-size-xs, 0.75rem);
-  font-weight: var(--as-font-weight-regular, 400);
-  color: var(--as-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  font-weight: var(--gb-font-weight-regular, 400);
+  color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
 }
 
 .gb-app-mobile-menu__badge {
@@ -160,23 +160,23 @@ const visibleSections = computed(() => orderedSections(props.sections))
   height: 20px;
   padding: 0 6px;
   box-sizing: border-box;
-  border-radius: var(--as-radius-full, 9999px);
-  background: var(--as-color-danger, light-dark(#dc2626, #f87171));
-  color: var(--as-color-danger-contrast, light-dark(#ffffff, #0f172a));
-  font-size: var(--as-font-size-xs, 0.75rem);
-  font-weight: var(--as-font-weight-bold, 700);
+  border-radius: var(--gb-radius-full, 9999px);
+  background: var(--gb-color-danger, light-dark(#dc2626, #f87171));
+  color: var(--gb-color-danger-contrast, light-dark(#ffffff, #0f172a));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  font-weight: var(--gb-font-weight-bold, 700);
   line-height: 20px;
   text-align: center;
 }
 
 .gb-app-mobile-menu__item:focus-visible {
-  outline: 2px solid var(--as-app-chrome-text, #ffffff);
+  outline: 2px solid var(--gb-app-chrome-text, #ffffff);
   outline-offset: -2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .gb-app-mobile-menu {
-    --as-app-menu-transition: 0s;
+    --gb-app-menu-transition: 0s;
   }
 }
 </style>

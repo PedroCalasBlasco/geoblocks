@@ -588,7 +588,7 @@ defineExpose({
 .gb-select__box--chips {
   flex-wrap: wrap;
   height: auto;
-  min-height: var(--as-control-height);
+  min-height: var(--gb-control-height);
   padding-block: 3px;
 }
 
@@ -617,7 +617,7 @@ defineExpose({
 }
 
 .gb-select__input::placeholder {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   opacity: 1;
 }
 
@@ -627,7 +627,7 @@ defineExpose({
 }
 
 .gb-select__chevron {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   transition: transform 0.15s;
 }
 
@@ -648,10 +648,10 @@ defineExpose({
   gap: 2px;
   align-items: center;
   max-width: 12em;
-  height: calc(var(--as-control-height) - 10px);
+  height: calc(var(--gb-control-height) - 10px);
   padding: 0 4px 0 8px;
-  border-radius: var(--as-radius-sm, 4px);
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+  border-radius: var(--gb-radius-sm, 4px);
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
   font-size: 0.9em;
   white-space: nowrap;
 }
@@ -672,18 +672,18 @@ defineExpose({
   height: 18px;
   padding: 0;
   border: none;
-  border-radius: var(--as-radius-full, 9999px);
+  border-radius: var(--gb-radius-full, 9999px);
   background: transparent;
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   cursor: pointer;
 }
 
 .gb-select__chip-remove:hover {
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
 .gb-select__tick {
-  color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-select__check {
@@ -693,14 +693,14 @@ defineExpose({
   width: 16px;
   height: 16px;
   padding: 1px;
-  border: 2px solid var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
-  border-radius: var(--as-radius-sm, 4px);
-  color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
+  border: 2px solid var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  border-radius: var(--gb-radius-sm, 4px);
+  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
 .gb-listbox__option--selected .gb-select__check {
-  border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
-  background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  border-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 @media (prefers-reduced-motion: reduce) {

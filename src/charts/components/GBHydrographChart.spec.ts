@@ -267,7 +267,7 @@ describe('GBHydrographChart · acciones propias de la barra', () => {
         (series) => series.id === id,
       )?.color
     const epsColor = colorOf('discharge-eps')
-    expect(epsColor).toBe('var(--as-data-cat-3)')
+    expect(epsColor).toBe('var(--gb-data-cat-3)')
     expect(colorOf('discharge-harmonie')).toBeDefined()
     await wrapper.find('button[aria-label="Previsiones"]').trigger('click')
     const options = wrapper.findAll('[role="menuitemcheckbox"]')

@@ -34,14 +34,14 @@ const props = withDefaults(defineProps<DayIntervalProps>(), {
   // Tokens de aviso de core (tokens.css), con su valor como fallback para
   // funcionar sin importar el CSS.
   levelColors: () => ({
-    amarillo: 'var(--as-alert-amarillo, #ffd54f)',
-    naranja: 'var(--as-alert-naranja, #fb8c00)',
-    rojo: 'var(--as-alert-rojo, #d32f2f)',
+    amarillo: 'var(--gb-alert-amarillo, #ffd54f)',
+    naranja: 'var(--gb-alert-naranja, #fb8c00)',
+    rojo: 'var(--gb-alert-rojo, #d32f2f)',
   }),
   levelTextColors: () => ({
-    amarillo: 'var(--as-alert-amarillo-text, #2f2f2f)',
-    naranja: 'var(--as-alert-naranja-text, #1a1a1a)',
-    rojo: 'var(--as-alert-rojo-text, #ffffff)',
+    amarillo: 'var(--gb-alert-amarillo-text, #2f2f2f)',
+    naranja: 'var(--gb-alert-naranja-text, #1a1a1a)',
+    rojo: 'var(--gb-alert-rojo-text, #ffffff)',
   }),
   days: 3,
   intervalHours: 6,
@@ -210,9 +210,9 @@ const selectedIntervalLabel = computed(() =>
     : '',
 )
 
-/** Override local de `--as-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
+/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
 const accentStyle = computed(() =>
-  props.accentColor ? { '--as-color-primary': props.accentColor } : undefined,
+  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
 )
 
 /** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
@@ -299,32 +299,32 @@ const rowStyle = computed(() => ({
 
 <style scoped>
 .gb-day-interval-controls {
-  /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
+  /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
-  --as-color-text: var(--as-overlay-text, light-dark(#0f172a, #ffffff));
-  --as-color-text-muted: var(
-    --as-overlay-text-muted,
+  --gb-color-text: var(--gb-overlay-text, light-dark(#0f172a, #ffffff));
+  --gb-color-text-muted: var(
+    --gb-overlay-text-muted,
     light-dark(#5a6a81, rgba(255, 255, 255, 0.8))
   );
-  --as-color-surface-muted: var(
-    --as-overlay-surface-muted,
+  --gb-color-surface-muted: var(
+    --gb-overlay-surface-muted,
     light-dark(#f1f5f9, rgba(255, 255, 255, 0.15))
   );
-  --as-color-border: var(--as-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
+  --gb-color-border: var(--gb-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
   background-color: var(
-    --as-overlay-bg,
+    --gb-overlay-bg,
     light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.85))
   );
-  color: var(--as-color-text);
+  color: var(--gb-color-text);
   position: absolute;
-  z-index: var(--as-z-map-control, 1000);
+  z-index: var(--gb-z-map-control, 1000);
   width: min(760px, calc(100% - 48px));
-  border-radius: var(--as-radius, 14px);
-  padding: calc(var(--as-spacing-unit, 4px) * 4);
+  border-radius: var(--gb-radius, 14px);
+  padding: calc(var(--gb-spacing-unit, 4px) * 4);
   backdrop-filter: blur(10px);
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
 .gb-day-interval-controls--bottom,
@@ -353,8 +353,8 @@ const rowStyle = computed(() => ({
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: calc(var(--as-spacing-unit, 4px) * 4);
-  margin-bottom: calc(var(--as-spacing-unit, 4px) * 3);
+  gap: calc(var(--gb-spacing-unit, 4px) * 4);
+  margin-bottom: calc(var(--gb-spacing-unit, 4px) * 3);
 }
 
 .gb-day-interval-controls__title {
@@ -365,18 +365,18 @@ const rowStyle = computed(() => ({
 .gb-day-interval-controls__subtitle,
 .gb-day-interval-controls__current {
   font-size: 0.8125rem;
-  color: var(--as-color-text-muted);
+  color: var(--gb-color-text-muted);
 }
 
 .gb-day-interval-controls__days {
   display: grid;
-  gap: calc(var(--as-spacing-unit, 4px) * 4);
+  gap: calc(var(--gb-spacing-unit, 4px) * 4);
 }
 
 .gb-day-interval-controls__day {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--as-spacing-unit, 4px) * 2);
+  gap: calc(var(--gb-spacing-unit, 4px) * 2);
   min-width: 0;
 }
 
@@ -387,19 +387,19 @@ const rowStyle = computed(() => ({
 
 .gb-day-interval-controls__row {
   display: grid;
-  gap: calc(var(--as-spacing-unit, 4px) * 2);
+  gap: calc(var(--gb-spacing-unit, 4px) * 2);
 }
 
 .gb-day-interval-controls__pill {
   box-sizing: border-box;
-  border: 2px solid var(--as-color-border);
+  border: 2px solid var(--gb-color-border);
   border-radius: 999px;
-  background-color: var(--as-color-surface-muted);
-  color: var(--as-color-text);
+  background-color: var(--gb-color-surface-muted);
+  color: var(--gb-color-text);
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 600;
-  padding: calc(var(--as-spacing-unit, 4px) * 2) calc(var(--as-spacing-unit, 4px) * 1);
+  padding: calc(var(--gb-spacing-unit, 4px) * 2) calc(var(--gb-spacing-unit, 4px) * 1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -415,20 +415,20 @@ const rowStyle = computed(() => ({
 }
 
 .gb-day-interval-controls__pill--current {
-  outline: 2px solid var(--as-color-primary, #2563eb);
+  outline: 2px solid var(--gb-color-primary, #2563eb);
   outline-offset: 1px;
 }
 
 .gb-day-interval-controls__pill--selected {
-  border-color: var(--as-color-text);
+  border-color: var(--gb-color-text);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
   transform: translateY(-1px);
 }
 
 .gb-day-interval-controls__pill--selected-neutral {
-  background-color: var(--as-color-surface, #fff);
-  border-color: var(--as-color-surface, #fff);
-  color: var(--as-color-primary, #2563eb);
+  background-color: var(--gb-color-surface, #fff);
+  border-color: var(--gb-color-surface, #fff);
+  color: var(--gb-color-primary, #2563eb);
 }
 
 @media (max-width: 640px) {

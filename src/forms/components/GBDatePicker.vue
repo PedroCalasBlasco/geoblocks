@@ -270,11 +270,11 @@ function clear(): void {
 }
 
 .gb-date-picker__input::placeholder {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   opacity: 1;
 }
 
 .gb-date-picker__toggle {
-  margin-right: calc(var(--as-space-1, 4px) * -1);
+  margin-right: calc(var(--gb-space-1, 4px) * -1);
 }
 </style>

@@ -102,9 +102,9 @@ const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
   position: relative;
   height: 320px;
   overflow: hidden;
-  border-radius: var(--as-radius-sm, 4px);
-  background: var(--as-app-panel-bg, light-dark(#e7e7e7, #212121));
-  color: var(--as-app-panel-text, light-dark(#0f172a, #f1f5f9));
+  border-radius: var(--gb-radius-sm, 4px);
+  background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
+  color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
 }
 
 .demo-piece--tall {
@@ -130,19 +130,19 @@ const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
 .demo-piece__main {
   flex: 1;
   margin: 0;
-  padding: var(--as-space-4, 16px);
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  padding: var(--gb-space-4, 16px);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .demo-piece__text {
   margin: 0;
-  padding: var(--as-space-4, 16px);
+  padding: var(--gb-space-4, 16px);
 }
 
 .demo-piece__slot {
   padding: 2px 8px;
   border: 1px dashed currentColor;
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
   opacity: 0.8;
 }
 </style>

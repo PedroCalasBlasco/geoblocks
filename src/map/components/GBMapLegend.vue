@@ -149,31 +149,31 @@ const offsetStyle = computed(() => {
 
 <style scoped>
 .gb-legend {
-  /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
+  /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
-  --as-color-text: var(--as-overlay-text, light-dark(#0f172a, #ffffff));
-  --as-color-text-muted: var(
-    --as-overlay-text-muted,
+  --gb-color-text: var(--gb-overlay-text, light-dark(#0f172a, #ffffff));
+  --gb-color-text-muted: var(
+    --gb-overlay-text-muted,
     light-dark(#5a6a81, rgba(255, 255, 255, 0.8))
   );
-  --as-color-border: var(--as-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
-  --as-legend-bg: var(
-    --as-overlay-bg,
+  --gb-color-border: var(--gb-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
+  --gb-legend-bg: var(
+    --gb-overlay-bg,
     light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.85))
   );
   position: absolute;
-  z-index: var(--as-z-map-control, 1000);
+  z-index: var(--gb-z-map-control, 1000);
   min-width: 180px;
   max-width: 260px;
-  font-family: var(--as-font-family, system-ui, sans-serif);
+  font-family: var(--gb-font-family, system-ui, sans-serif);
   font-size: 0.78rem;
-  color: var(--as-color-text);
-  background-color: var(--as-legend-bg);
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius, 10px);
+  color: var(--gb-color-text);
+  background-color: var(--gb-legend-bg);
+  border: 1px solid var(--gb-color-border);
+  border-radius: var(--gb-radius, 10px);
   backdrop-filter: blur(10px);
-  box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
+  box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
   overflow: hidden;
 }
 
@@ -191,7 +191,7 @@ const offsetStyle = computed(() => {
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--as-color-border);
+  border-bottom: 1px solid var(--gb-color-border);
 }
 
 .gb-legend__title {
@@ -210,7 +210,7 @@ const offsetStyle = computed(() => {
 
 .gb-legend__toggle:focus-visible {
   outline: none;
-  box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
 }
 
 .gb-legend__body {
@@ -224,14 +224,14 @@ const offsetStyle = computed(() => {
 
 .gb-legend__empty {
   margin: 0;
-  color: var(--as-color-text-muted);
+  color: var(--gb-color-text-muted);
 }
 
 .gb-legend__section-title {
   margin: 0 0 4px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--as-color-text-muted);
+  color: var(--gb-color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -256,7 +256,7 @@ const offsetStyle = computed(() => {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
-  border: 1px solid var(--as-color-border);
+  border: 1px solid var(--gb-color-border);
 }
 
 .gb-legend__item-swatch--circle {
@@ -290,7 +290,7 @@ const offsetStyle = computed(() => {
 
 .gb-legend__ramp-bar {
   height: 10px;
-  border: 1px solid var(--as-color-border);
+  border: 1px solid var(--gb-color-border);
   border-radius: 2px;
 }
 
@@ -299,6 +299,6 @@ const offsetStyle = computed(() => {
   justify-content: space-between;
   margin-top: 3px;
   font-size: 0.68rem;
-  color: var(--as-color-text-muted);
+  color: var(--gb-color-text-muted);
 }
 </style>

@@ -316,15 +316,15 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
 <style scoped>
 .gb-app-shell {
   /* Duración de todas las aperturas y cierres de las piezas (la de los visores SAIH). */
-  --as-app-transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --gb-app-transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   overflow: hidden;
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  background: var(--as-app-panel-bg, light-dark(#e7e7e7, #212121));
-  color: var(--as-app-panel-text, light-dark(#0f172a, #f1f5f9));
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
+  color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
 }
 
 /* En móvil la barra va abajo, al alcance del pulgar. */
@@ -364,15 +364,15 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
 .gb-app-shell__bar-button {
   flex: none;
   background: transparent;
-  color: var(--as-app-chrome-text, #ffffff);
+  color: var(--gb-app-chrome-text, #ffffff);
 }
 
 .gb-app-shell__bar-button:hover {
-  background: var(--as-app-chrome-active, rgba(255, 255, 255, 0.16));
+  background: var(--gb-app-chrome-active, rgba(255, 255, 255, 0.16));
 }
 
 .gb-app-shell__bar-button:focus-visible {
-  outline: 2px solid var(--as-app-chrome-text, #ffffff);
+  outline: 2px solid var(--gb-app-chrome-text, #ffffff);
   outline-offset: 2px;
 }
 
@@ -385,9 +385,9 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: var(--as-space-2, 8px);
-  padding: var(--as-space-2, 8px) var(--as-space-3, 12px);
-  background: var(--as-app-chrome, #1d283a);
+  gap: var(--gb-space-2, 8px);
+  padding: var(--gb-space-2, 8px) var(--gb-space-3, 12px);
+  background: var(--gb-app-chrome, #1d283a);
 }
 
 .gb-app-shell__mobile-search-field {
@@ -397,7 +397,7 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
 
 @media (prefers-reduced-motion: reduce) {
   .gb-app-shell {
-    --as-app-transition: 0s;
+    --gb-app-transition: 0s;
   }
 }
 </style>

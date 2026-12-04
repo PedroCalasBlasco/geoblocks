@@ -12,9 +12,9 @@ const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf-8')
 
 export type Mode = 'light' | 'dark'
 
-/** `--as-x: valor;` de tokens.css, sin comentarios. */
+/** `--gb-x: valor;` de tokens.css, sin comentarios. */
 const declarations = new Map(
-  [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/--as-([\w-]+):\s*([^;]+);/g)].map((m) => [
+  [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/--gb-([\w-]+):\s*([^;]+);/g)].map((m) => [
     m[1]!,
     m[2]!.trim(),
   ]),
@@ -23,7 +23,7 @@ const declarations = new Map(
 /** Valor de un token de color en un modo, resolviendo `light-dark(a, b)`. */
 export function token(name: string, mode: Mode): string {
   const value = declarations.get(name)
-  if (!value) throw new Error(`No existe --as-${name}`)
+  if (!value) throw new Error(`No existe --gb-${name}`)
   if (!value.startsWith('light-dark(')) return value
   // Separa por la coma de primer nivel: los valores pueden ser `rgba(a, b, c, d)`.
   const args = value.slice('light-dark('.length, -1)
@@ -35,7 +35,7 @@ export function token(name: string, mode: Mode): string {
       return (mode === 'light' ? args.slice(0, i) : args.slice(i + 1)).trim()
     }
   }
-  throw new Error(`light-dark() mal formado en --as-${name}`)
+  throw new Error(`light-dark() mal formado en --gb-${name}`)
 }
 
 /** Color resultante de pintar `color` (hex o rgba con alfa) encima de `backdrop` (opaco). */

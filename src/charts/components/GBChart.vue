@@ -427,13 +427,13 @@ defineExpose(exposed)
   flex-direction: column;
   width: 100%;
   box-sizing: border-box;
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
 .gb-chart--fullscreen {
-  padding: var(--as-space-4, 16px);
-  background: var(--as-color-surface, light-dark(#ffffff, #1e293b));
+  padding: var(--gb-space-4, 16px);
+  background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
 }
 
 /* Los elementos del proyecto a la izquierda y los de la librería a la derecha;
@@ -443,8 +443,8 @@ defineExpose(exposed)
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--as-space-2, 8px);
-  padding-bottom: var(--as-space-1, 4px);
+  gap: var(--gb-space-2, 8px);
+  padding-bottom: var(--gb-space-1, 4px);
 }
 
 .gb-chart__toolbar-start,
@@ -452,7 +452,7 @@ defineExpose(exposed)
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--as-space-1, 4px);
+  gap: var(--gb-space-1, 4px);
 }
 
 .gb-chart__toolbar-end {
@@ -461,14 +461,14 @@ defineExpose(exposed)
 
 .gb-chart__body:focus-visible {
   outline: none;
-  box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
 }
 
 .gb-chart__body {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
 }
 
 .gb-chart__canvas {
@@ -485,14 +485,14 @@ defineExpose(exposed)
   inset: 0;
   display: grid;
   place-items: center;
-  padding: var(--as-space-4, 16px);
+  padding: var(--gb-space-4, 16px);
   text-align: center;
-  font-size: var(--as-font-size-sm, 0.875rem);
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .gb-chart__message--error {
-  color: var(--as-color-danger, light-dark(#dc2626, #f87171));
+  color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
 }
 
 /* Oculto a la vista, pero no a los lectores de pantalla. */

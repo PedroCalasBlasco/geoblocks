@@ -219,14 +219,14 @@ function reset(): void {
 .demo-form {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-5, 20px);
+  gap: var(--gb-space-5, 20px);
   max-width: 760px;
-  padding: var(--as-space-4, 16px);
+  padding: var(--gb-space-4, 16px);
 }
 
 .demo-form__row {
   display: flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: flex-end;
 }
 
@@ -237,7 +237,7 @@ function reset(): void {
 .demo-form__grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--as-space-4, 16px);
+  gap: var(--gb-space-4, 16px);
   align-items: start;
 }
 
@@ -248,12 +248,12 @@ function reset(): void {
 .demo-form__toggles {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--as-space-3, 12px) var(--as-space-8, 32px);
+  gap: var(--gb-space-3, 12px) var(--gb-space-8, 32px);
 }
 
 .demo-form__actions {
   display: flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   justify-content: flex-end;
 }
 </style>

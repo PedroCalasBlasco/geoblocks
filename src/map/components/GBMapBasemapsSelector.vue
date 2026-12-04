@@ -143,26 +143,26 @@ const offsetStyle = computed(() => {
 
 <style scoped>
 .gb-basemaps-selector {
-  /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
+  /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
-  --as-color-text: var(--as-overlay-text, light-dark(#0f172a, #ffffff));
-  --as-color-text-muted: var(
-    --as-overlay-text-muted,
+  --gb-color-text: var(--gb-overlay-text, light-dark(#0f172a, #ffffff));
+  --gb-color-text-muted: var(
+    --gb-overlay-text-muted,
     light-dark(#5a6a81, rgba(255, 255, 255, 0.8))
   );
-  --as-color-surface-muted: var(
-    --as-overlay-surface-muted,
+  --gb-color-surface-muted: var(
+    --gb-overlay-surface-muted,
     light-dark(#f1f5f9, rgba(255, 255, 255, 0.15))
   );
-  --as-color-border: var(--as-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
-  --as-basemaps-selector-bg: var(
-    --as-overlay-bg,
+  --gb-color-border: var(--gb-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
+  --gb-basemaps-selector-bg: var(
+    --gb-overlay-bg,
     light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.85))
   );
   position: absolute;
-  z-index: var(--as-z-map-control, 1000);
-  font-family: var(--as-font-family, system-ui, sans-serif);
+  z-index: var(--gb-z-map-control, 1000);
+  font-family: var(--gb-font-family, system-ui, sans-serif);
 }
 
 .gb-basemaps-selector--dark {
@@ -176,17 +176,17 @@ const offsetStyle = computed(() => {
 .gb-basemaps-selector__trigger {
   display: flex;
   padding: 3px;
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius, 10px);
-  background-color: var(--as-basemaps-selector-bg);
+  border: 1px solid var(--gb-color-border);
+  border-radius: var(--gb-radius, 10px);
+  background-color: var(--gb-basemaps-selector-bg);
   backdrop-filter: blur(10px);
-  box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
+  box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
   cursor: pointer;
 }
 
 .gb-basemaps-selector__trigger:focus-visible {
   outline: none;
-  box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
 }
 
 .gb-basemaps-selector__trigger:disabled {
@@ -199,10 +199,10 @@ const offsetStyle = computed(() => {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: calc(var(--as-radius, 10px) - 3px);
+  border-radius: calc(var(--gb-radius, 10px) - 3px);
   overflow: hidden;
-  background-color: var(--as-color-surface-muted, #f1f5f9);
-  color: var(--as-color-text, #0f172a);
+  background-color: var(--gb-color-surface-muted, #f1f5f9);
+  color: var(--gb-color-text, #0f172a);
   flex-shrink: 0;
 }
 
@@ -226,11 +226,11 @@ const offsetStyle = computed(() => {
   max-height: 260px;
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius, 10px);
-  background-color: var(--as-basemaps-selector-bg);
+  border: 1px solid var(--gb-color-border);
+  border-radius: var(--gb-radius, 10px);
+  background-color: var(--gb-basemaps-selector-bg);
   backdrop-filter: blur(10px);
-  box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
+  box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
 .gb-basemaps-selector--bottom-left .gb-basemaps-selector__menu,
@@ -259,9 +259,9 @@ const offsetStyle = computed(() => {
   gap: 8px;
   padding: 4px;
   border: none;
-  border-radius: calc(var(--as-radius, 10px) - 4px);
+  border-radius: calc(var(--gb-radius, 10px) - 4px);
   background: transparent;
-  color: var(--as-color-text, #0f172a);
+  color: var(--gb-color-text, #0f172a);
   font: inherit;
   font-size: 0.8rem;
   text-align: left;
@@ -269,12 +269,12 @@ const offsetStyle = computed(() => {
 }
 
 .gb-basemaps-selector__option:hover {
-  background-color: var(--as-color-surface-muted, #f1f5f9);
+  background-color: var(--gb-color-surface-muted, #f1f5f9);
 }
 
 .gb-basemaps-selector__option:focus-visible {
   outline: none;
-  box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
 }
 
 .gb-basemaps-selector__option .gb-basemaps-selector__thumb {

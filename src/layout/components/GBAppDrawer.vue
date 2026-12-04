@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
   <div
     class="gb-app-drawer"
     :class="[`gb-app-drawer--${props.mode}`, { 'gb-app-drawer--open': props.open }]"
-    :style="{ '--as-app-drawer-width': `${props.width}px` }"
+    :style="{ '--gb-app-drawer-width': `${props.width}px` }"
   >
     <aside
       :id="props.id"
@@ -51,11 +51,11 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
   flex: none;
   width: 0;
   overflow: hidden;
-  transition: width var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
+  transition: width var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
 }
 
 .gb-app-drawer--open {
-  width: var(--as-app-drawer-width);
+  width: var(--gb-app-drawer-width);
 }
 
 /* El contenido mide siempre lo mismo y se descubre al ensancharse el marco. */
@@ -64,10 +64,10 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
   top: 0;
   right: 0;
   bottom: 0;
-  width: var(--as-app-drawer-width);
+  width: var(--gb-app-drawer-width);
   overflow-y: auto;
-  background: var(--as-app-panel-bg, light-dark(#e7e7e7, #212121));
-  color: var(--as-app-panel-text, light-dark(#0f172a, #f1f5f9));
+  background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
+  color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
 }
 
 /*
@@ -89,12 +89,12 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
 .gb-app-drawer--overlay .gb-app-drawer__panel {
   right: auto;
   left: 0;
-  box-shadow: var(--as-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
+  box-shadow: var(--gb-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
   transform: translateX(-100%);
   clip-path: inset(0 0 0 100%);
   transition:
-    transform var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1)),
-    clip-path var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
+    transform var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1)),
+    clip-path var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
 }
 
 .gb-app-drawer--overlay.gb-app-drawer--open .gb-app-drawer__panel {

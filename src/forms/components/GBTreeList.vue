@@ -271,7 +271,7 @@ const percent = (value: number): string => `${formatNumber(value)} %`
           :aria-posinset="row.position"
           :aria-setsize="row.size"
           :tabindex="row.key === activeKey ? 0 : -1"
-          :style="{ '--as-tree-level': row.level }"
+          :style="{ '--gb-tree-level': row.level }"
           @click="onRowClick(row)"
         >
           <span class="gb-tree-list__row">{{ row.node.emptyText }}</span>
@@ -297,7 +297,7 @@ const percent = (value: number): string => `${formatNumber(value)} %`
           :aria-describedby="describedBy(row)"
           :title="row.node.disabled ? row.node.disabledReason : undefined"
           :tabindex="row.key === activeKey ? 0 : -1"
-          :style="{ '--as-tree-level': row.level }"
+          :style="{ '--gb-tree-level': row.level }"
           @click="onRowClick(row)"
           @focus="focusKey = row.key"
         >
@@ -421,11 +421,11 @@ const percent = (value: number): string => `${formatNumber(value)} %`
 
 <style scoped>
 .gb-tree-list {
-  --as-tree-row: 40px;
-  --as-tree-indent: 20px;
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  font-size: var(--as-font-size-sm, 0.875rem);
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+  --gb-tree-row: 40px;
+  --gb-tree-indent: 20px;
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
 .gb-tree-list--dark {
@@ -437,13 +437,13 @@ const percent = (value: number): string => `${formatNumber(value)} %`
 }
 
 .gb-tree-list--dense {
-  --as-tree-row: 32px;
+  --gb-tree-row: 32px;
 }
 
 .gb-tree-list__status {
   margin: 0;
-  padding: var(--as-space-3, 12px) var(--as-space-2, 8px);
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  padding: var(--gb-space-3, 12px) var(--gb-space-2, 8px);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .gb-tree-list__tree {
@@ -453,32 +453,32 @@ const percent = (value: number): string => `${formatNumber(value)} %`
 }
 
 .gb-tree-list__item {
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
   outline: none;
   cursor: pointer;
 }
 
 .gb-tree-list__item:focus-visible {
-  box-shadow: inset var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
 .gb-tree-list__row {
   display: flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
-  min-height: var(--as-tree-row);
-  padding: 2px var(--as-space-1, 4px) 2px
-    calc((var(--as-tree-level, 1) - 1) * var(--as-tree-indent) + var(--as-space-1, 4px));
+  min-height: var(--gb-tree-row);
+  padding: 2px var(--gb-space-1, 4px) 2px
+    calc((var(--gb-tree-level, 1) - 1) * var(--gb-tree-indent) + var(--gb-space-1, 4px));
   box-sizing: border-box;
   border-radius: inherit;
 }
 
 .gb-tree-list__item:not(.gb-tree-list__item--empty) > .gb-tree-list__row:hover {
-  background: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+  background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
 .gb-tree-list__item--selected > .gb-tree-list__row {
-  font-weight: var(--as-font-weight-medium, 500);
+  font-weight: var(--gb-font-weight-medium, 500);
 }
 
 .gb-tree-list__item--disabled {
@@ -491,8 +491,8 @@ const percent = (value: number): string => `${formatNumber(value)} %`
 
 .gb-tree-list__item--empty {
   cursor: default;
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
-  font-size: var(--as-font-size-xs, 0.75rem);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  font-size: var(--gb-font-size-xs, 0.75rem);
   font-style: italic;
 }
 
@@ -500,7 +500,7 @@ const percent = (value: number): string => `${formatNumber(value)} %`
 .gb-tree-list__chevron-space {
   flex: none;
   width: 18px;
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   transition: transform 0.15s ease;
 }
 
@@ -521,33 +521,33 @@ const percent = (value: number): string => `${formatNumber(value)} %`
 .gb-tree-list__check {
   display: grid;
   padding: 1px;
-  border: 2px solid var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
-  border-radius: var(--as-radius-sm, 4px);
-  background: var(--as-color-surface, light-dark(#ffffff, #1e293b));
-  color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
+  border: 2px solid var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  border-radius: var(--gb-radius-sm, 4px);
+  background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
 .gb-tree-list__check--checked,
 .gb-tree-list__check--mixed {
-  border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
-  background: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  border-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-tree-list__radio {
-  border: 2px solid var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  border: 2px solid var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   border-radius: 50%;
-  background: var(--as-color-surface, light-dark(#ffffff, #1e293b));
+  background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
 }
 
 .gb-tree-list__radio--on {
-  border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
-  box-shadow: inset 0 0 0 3px var(--as-color-surface, light-dark(#ffffff, #1e293b));
-  background: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  border-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  box-shadow: inset 0 0 0 3px var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+  background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-tree-list__spinner {
-  border: 2px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
-  border-top-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  border: 2px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
+  border-top-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
   border-radius: 50%;
   animation: gb-tree-list-spin 0.8s linear infinite;
 }
@@ -569,7 +569,7 @@ const percent = (value: number): string => `${formatNumber(value)} %`
 
 .gb-tree-list__icon {
   flex: none;
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .gb-tree-list__text {
@@ -587,9 +587,9 @@ const percent = (value: number): string => `${formatNumber(value)} %`
 
 .gb-tree-list__description,
 .gb-tree-list__reason {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
-  font-size: var(--as-font-size-xs, 0.75rem);
-  font-weight: var(--as-font-weight-regular, 400);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  font-weight: var(--gb-font-weight-regular, 400);
 }
 
 .gb-tree-list__badge {
@@ -597,10 +597,10 @@ const percent = (value: number): string => `${formatNumber(value)} %`
   min-width: 20px;
   padding: 0 6px;
   box-sizing: border-box;
-  border-radius: var(--as-radius-full, 9999px);
-  background: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
-  font-size: var(--as-font-size-xs, 0.75rem);
-  font-weight: var(--as-font-weight-regular, 400);
+  border-radius: var(--gb-radius-full, 9999px);
+  background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  font-weight: var(--gb-font-weight-regular, 400);
   line-height: 20px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -613,13 +613,13 @@ const percent = (value: number): string => `${formatNumber(value)} %`
 }
 
 .gb-tree-list__action--danger {
-  color: var(--as-color-danger, light-dark(#dc2626, #f87171));
+  color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
 }
 
 .gb-tree-list__extra {
-  padding: 0 var(--as-space-3, 12px) var(--as-space-2, 8px)
+  padding: 0 var(--gb-space-3, 12px) var(--gb-space-2, 8px)
     calc(
-      (var(--as-tree-level, 1) - 1) * var(--as-tree-indent) + 18px + 18px + var(--as-space-4, 16px)
+      (var(--gb-tree-level, 1) - 1) * var(--gb-tree-indent) + 18px + 18px + var(--gb-space-4, 16px)
     );
   cursor: default;
 }

@@ -79,7 +79,7 @@ const title = computed(
 .gb-alert-status {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
   justify-content: center;
   min-height: 64px;
@@ -87,9 +87,9 @@ const title = computed(
 
 .gb-alert-status__value {
   margin: 0;
-  font-size: var(--as-font-size-xs, 0.75rem);
+  font-size: var(--gb-font-size-xs, 0.75rem);
   font-variant-numeric: tabular-nums;
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   text-align: center;
 }
 </style>

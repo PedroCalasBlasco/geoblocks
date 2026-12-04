@@ -25,20 +25,20 @@ defineProps<{
 <style scoped>
 .gb-field-messages__hint,
 .gb-field-messages__error {
-  margin: var(--as-space-1, 4px) 0 0;
-  font-size: var(--as-font-size-xs, 0.75rem);
-  line-height: var(--as-line-height-normal, 1.5);
+  margin: var(--gb-space-1, 4px) 0 0;
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  line-height: var(--gb-line-height-normal, 1.5);
 }
 
 .gb-field-messages__hint {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .gb-field-messages__error {
   display: flex;
-  gap: var(--as-space-1, 4px);
+  gap: var(--gb-space-1, 4px);
   align-items: flex-start;
-  color: var(--as-color-danger, light-dark(#dc2626, #f87171));
+  color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
 }
 
 .gb-field-messages__error :deep(.gb-icon) {

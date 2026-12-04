@@ -13,7 +13,7 @@ describe('GBAppDrawer', () => {
       slots: { default: '<p class="contenido">Capas</p>' },
     })
     expect(wrapper.classes()).toContain('gb-app-drawer--open')
-    expect(wrapper.attributes('style')).toContain('--as-app-drawer-width: 300px')
+    expect(wrapper.attributes('style')).toContain('--gb-app-drawer-width: 300px')
     const panel = wrapper.find('aside')
     expect(panel.attributes()).toMatchObject({ id: 'panel', 'aria-label': 'Capas' })
     expect(panel.attributes('inert')).toBeUndefined()
@@ -40,7 +40,7 @@ describe('GBAppDetailPanel', () => {
       props: { open: true, offset: 376 },
       slots: { default: '<p>Ficha</p>' },
     })
-    expect(wrapper.attributes('style')).toContain('--as-app-detail-offset: 376px')
+    expect(wrapper.attributes('style')).toContain('--gb-app-detail-offset: 376px')
     expect(wrapper.attributes('aria-label')).toBe('Detalle')
     const close = wrapper.find('button')
     expect(close.attributes('aria-label')).toBe('Cerrar detalle')
@@ -79,7 +79,7 @@ describe('GBAppDetailPanel', () => {
       expect(wrapper.find('[role="separator"]').exists()).toBe(false)
       await wrapper.setProps({ width: 480 })
       expect(wrapper.classes()).toContain('gb-app-detail-panel--sized')
-      expect(wrapper.attributes('style')).toContain('--as-app-detail-width: 480px')
+      expect(wrapper.attributes('style')).toContain('--gb-app-detail-width: 480px')
     })
 
     it('arrastrar el asa cambia el ancho, entre minWidth y lo disponible', async () => {
@@ -100,7 +100,7 @@ describe('GBAppDetailPanel', () => {
       expect(wrapper.emitted('update:width')).toEqual([[600], [320], [900]])
       expect(wrapper.classes()).not.toContain('gb-app-detail-panel--resizing')
       // Sin v-model también funciona: el ancho se queda en el panel.
-      expect(wrapper.attributes('style')).toContain('--as-app-detail-width: 900px')
+      expect(wrapper.attributes('style')).toContain('--gb-app-detail-width: 900px')
       await resizer.trigger('pointermove', { clientX: 500 })
       expect(wrapper.emitted('update:width')).toHaveLength(3)
     })
@@ -144,7 +144,7 @@ describe('GBAppBottomSheet', () => {
     const wrapper = mount(GBAppBottomSheet, {
       props: { open: true, expanded: true, height: '50%' },
     })
-    expect(wrapper.attributes('style')).toContain('--as-app-bottom-sheet-height: 50%')
+    expect(wrapper.attributes('style')).toContain('--gb-app-bottom-sheet-height: 50%')
     expect(wrapper.classes()).toContain('gb-app-bottom-sheet--expanded')
     await wrapper.setProps({ open: false })
     expect(wrapper.classes()).not.toContain('gb-app-bottom-sheet--expanded')

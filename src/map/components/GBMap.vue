@@ -674,7 +674,7 @@ defineExpose({
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: var(--as-color-surface-muted, #f1f5f9);
+  background-color: var(--gb-color-surface-muted, #f1f5f9);
 }
 
 .gb-map-container__surface {
@@ -700,10 +700,10 @@ defineExpose({
   justify-content: center;
   padding: 20px;
   text-align: center;
-  font-family: var(--as-font-family, system-ui, sans-serif);
+  font-family: var(--gb-font-family, system-ui, sans-serif);
   font-size: 0.85rem;
-  color: var(--as-color-text-muted, #64748b);
-  background-color: var(--as-color-surface, #fff);
+  color: var(--gb-color-text-muted, #64748b);
+  background-color: var(--gb-color-surface, #fff);
 }
 
 .gb-map-container__overlay {

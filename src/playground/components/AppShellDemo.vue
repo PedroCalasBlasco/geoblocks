@@ -94,12 +94,12 @@ const DEMO_ITEMS: Record<string, string[]> = {
   margin-bottom: 8px;
   padding: 12px 16px;
   border-radius: 4px;
-  background: var(--as-app-panel-surface, light-dark(#ffffff, #393939));
+  background: var(--gb-app-panel-surface, light-dark(#ffffff, #393939));
 }
 
 .demo-detail {
   margin: 0;
   padding: 24px 64px 24px 24px;
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 </style>

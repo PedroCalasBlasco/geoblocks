@@ -91,12 +91,12 @@ function toggle(): void {
 
 <style scoped>
 .gb-collapsible {
-  border: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
-  border-radius: var(--as-radius, 10px);
-  background: var(--as-color-surface, light-dark(#ffffff, #1e293b));
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  font-size: var(--as-font-size-sm, 0.875rem);
+  border: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
+  border-radius: var(--gb-radius, 10px);
+  background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  font-size: var(--gb-font-size-sm, 0.875rem);
 }
 
 .gb-collapsible--dark {
@@ -127,16 +127,16 @@ function toggle(): void {
 
 .gb-collapsible__trigger {
   display: flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
   width: 100%;
-  padding: var(--as-space-2, 8px) var(--as-space-3, 12px);
+  padding: var(--gb-space-2, 8px) var(--gb-space-3, 12px);
   border: none;
   border-radius: inherit;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-weight: var(--as-font-weight-semibold, 600);
+  font-weight: var(--gb-font-weight-semibold, 600);
   text-align: left;
   cursor: pointer;
 }
@@ -146,12 +146,12 @@ function toggle(): void {
 }
 
 .gb-collapsible__trigger:hover:not(:disabled) {
-  background: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+  background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
 .gb-collapsible__trigger:focus-visible {
   outline: none;
-  box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
 .gb-collapsible__trigger:disabled {
@@ -171,17 +171,17 @@ function toggle(): void {
   min-width: 20px;
   padding: 0 6px;
   box-sizing: border-box;
-  border-radius: var(--as-radius-full, 9999px);
-  background: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
-  font-size: var(--as-font-size-xs, 0.75rem);
+  border-radius: var(--gb-radius-full, 9999px);
+  background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+  font-size: var(--gb-font-size-xs, 0.75rem);
   line-height: 20px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .gb-collapsible__chevron {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   transition: transform 0.2s ease;
 }
 
@@ -191,8 +191,8 @@ function toggle(): void {
 
 .gb-collapsible__actions {
   display: flex;
-  gap: var(--as-space-1, 4px);
-  padding-right: var(--as-space-2, 8px);
+  gap: var(--gb-space-1, 4px);
+  padding-right: var(--gb-space-2, 8px);
 }
 
 .gb-collapsible__panel {
@@ -211,7 +211,7 @@ function toggle(): void {
 }
 
 .gb-collapsible--open .gb-collapsible__content {
-  padding: 0 var(--as-space-2, 8px) var(--as-space-2, 8px);
+  padding: 0 var(--gb-space-2, 8px) var(--gb-space-2, 8px);
 }
 
 .gb-collapsible--flat.gb-collapsible--open .gb-collapsible__content {

@@ -211,22 +211,22 @@ defineExpose({ focusActive })
 <style scoped>
 .gb-calendar {
   width: max-content;
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  font-size: var(--as-font-size-sm, 0.875rem);
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
 .gb-calendar__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--as-space-2, 8px);
+  margin-bottom: var(--gb-space-2, 8px);
 }
 
 .gb-calendar__title {
   margin: 0;
-  font-size: var(--as-font-size-sm, 0.875rem);
-  font-weight: var(--as-font-weight-semibold, 600);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  font-weight: var(--gb-font-weight-semibold, 600);
 }
 
 /* El nombre del mes lo da Intl en minúscula ("octubre de 2026"). */
@@ -241,19 +241,19 @@ defineExpose({ focusActive })
   height: 32px;
   padding: 0;
   border: none;
-  border-radius: var(--as-radius-full, 9999px);
+  border-radius: var(--gb-radius-full, 9999px);
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
 
 .gb-calendar__nav:hover {
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
 .gb-calendar__nav:focus-visible {
   outline: none;
-  box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
 .gb-calendar__grid {
@@ -264,9 +264,9 @@ defineExpose({ focusActive })
   width: 36px;
   height: 28px;
   padding: 0;
-  font-size: var(--as-font-size-xs, 0.75rem);
-  font-weight: var(--as-font-weight-medium, 500);
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  font-weight: var(--gb-font-weight-medium, 500);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   text-transform: uppercase;
 }
 
@@ -274,28 +274,28 @@ defineExpose({ focusActive })
   width: 36px;
   height: 36px;
   padding: 0;
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
   font-variant-numeric: tabular-nums;
   text-align: center;
   cursor: pointer;
 }
 
 .gb-calendar__day:not(.gb-calendar__day--selected, .gb-calendar__day--edge):hover {
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
 .gb-calendar__day:focus-visible {
   outline: none;
-  box-shadow: inset var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
 .gb-calendar__day--outside {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 /* Hoy: subrayado, no solo color. */
 .gb-calendar__day--today {
-  font-weight: var(--as-font-weight-bold, 700);
+  font-weight: var(--gb-font-weight-bold, 700);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -304,20 +304,20 @@ defineExpose({ focusActive })
   border-radius: 0;
   background-color: color-mix(
     in srgb,
-    var(--as-color-primary, light-dark(#2563eb, #60a5fa)) 16%,
+    var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) 16%,
     transparent
   );
 }
 
 .gb-calendar__day--selected:not(.gb-calendar__day--in-range),
 .gb-calendar__day--edge {
-  border-radius: var(--as-radius-sm, 4px);
-  background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
-  color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
+  border-radius: var(--gb-radius-sm, 4px);
+  background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
 .gb-calendar__day--disabled {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   text-decoration: line-through;
   opacity: 0.5;
   cursor: not-allowed;

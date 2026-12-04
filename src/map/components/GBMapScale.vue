@@ -131,17 +131,17 @@ const offsetStyle = computed(() => {
 
 <style scoped>
 .gb-scale {
-  /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
+  /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
   /* Más transparente y con bordes más marcados que el resto de overlays
      para no tapar el mapa bajo la regla: valores propios. */
-  --as-color-text: var(--as-overlay-text, light-dark(#0f172a, #ffffff));
-  --as-color-border: light-dark(rgba(15, 23, 42, 0.55), rgba(255, 255, 255, 0.7));
-  --as-scale-bg: light-dark(rgba(255, 255, 255, 0.85), rgba(24, 24, 27, 0.72));
+  --gb-color-text: var(--gb-overlay-text, light-dark(#0f172a, #ffffff));
+  --gb-color-border: light-dark(rgba(15, 23, 42, 0.55), rgba(255, 255, 255, 0.7));
+  --gb-scale-bg: light-dark(rgba(255, 255, 255, 0.85), rgba(24, 24, 27, 0.72));
   position: absolute;
-  z-index: var(--as-z-map-control, 1000);
-  font-family: var(--as-font-family, system-ui, sans-serif);
+  z-index: var(--gb-z-map-control, 1000);
+  font-family: var(--gb-font-family, system-ui, sans-serif);
   font-size: 0.7rem;
   line-height: 1.2;
 }
@@ -157,12 +157,12 @@ const offsetStyle = computed(() => {
 .gb-scale__ruler {
   box-sizing: border-box;
   padding: 4px 6px 5px;
-  color: var(--as-color-text);
-  background-color: var(--as-scale-bg);
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius, 10px);
+  color: var(--gb-color-text);
+  background-color: var(--gb-scale-bg);
+  border: 1px solid var(--gb-color-border);
+  border-radius: var(--gb-radius, 10px);
   backdrop-filter: blur(6px);
-  box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
+  box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
 .gb-scale__ruler-track {
@@ -170,7 +170,7 @@ const offsetStyle = computed(() => {
   display: flex;
   height: 6px;
   overflow: hidden;
-  border: 1px solid var(--as-color-border);
+  border: 1px solid var(--gb-color-border);
   border-radius: 1px;
 }
 
@@ -179,7 +179,7 @@ const offsetStyle = computed(() => {
 }
 
 .gb-scale__ruler-segment--alt {
-  background-color: var(--as-color-text);
+  background-color: var(--gb-color-text);
   opacity: 0.65;
 }
 
@@ -210,12 +210,12 @@ const offsetStyle = computed(() => {
 
 .gb-scale__ratio {
   padding: 3px 8px;
-  color: var(--as-color-text);
-  background-color: var(--as-scale-bg);
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius, 10px);
+  color: var(--gb-color-text);
+  background-color: var(--gb-scale-bg);
+  border: 1px solid var(--gb-color-border);
+  border-radius: var(--gb-radius, 10px);
   backdrop-filter: blur(6px);
-  box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
+  box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
   white-space: nowrap;
 }
 </style>

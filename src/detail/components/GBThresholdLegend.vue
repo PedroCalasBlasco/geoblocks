@@ -86,7 +86,7 @@ function toggle(level: ExceededLevel): void {
 .gb-threshold-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -94,12 +94,12 @@ function toggle(level: ExceededLevel): void {
 
 .gb-threshold-legend__item {
   display: inline-flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
-  padding: var(--as-space-1, 4px) var(--as-space-2, 8px) var(--as-space-1, 4px)
-    var(--as-space-1, 4px);
+  padding: var(--gb-space-1, 4px) var(--gb-space-2, 8px) var(--gb-space-1, 4px)
+    var(--gb-space-1, 4px);
   border: 1px solid transparent;
-  border-radius: var(--as-radius, 8px);
+  border-radius: var(--gb-radius, 8px);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -107,18 +107,18 @@ function toggle(level: ExceededLevel): void {
 }
 
 .gb-threshold-legend__item:hover:not(:disabled) {
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
 /* Resaltado: borde además del fondo, para que no dependa solo del color. */
 .gb-threshold-legend__item[aria-pressed='true'] {
-  border-color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+  border-color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
 .gb-threshold-legend__item:focus-visible {
   outline: none;
-  box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
 .gb-threshold-legend__item:disabled {
@@ -127,7 +127,7 @@ function toggle(level: ExceededLevel): void {
 }
 
 .gb-threshold-legend__value {
-  font-weight: var(--as-font-weight-semibold, 600);
+  font-weight: var(--gb-font-weight-semibold, 600);
   font-variant-numeric: tabular-nums;
 }
 </style>

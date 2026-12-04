@@ -24,7 +24,7 @@ export type HydroPoint = [Date, number | null]
  * ```
  */
 export interface HydroLineStyle {
-  /** Color CSS, o `'var(--as-data-cat-N)'` para un color del tema que respete claro/oscuro. */
+  /** Color CSS, o `'var(--gb-data-cat-N)'` para un color del tema que respete claro/oscuro. */
   color?: string
   /** Grosor de la línea en px. En la precipitación (barras) no se usa. @default 2 */
   width?: number
@@ -189,7 +189,7 @@ export type HydroThresholdVariable = 'discharge' | 'volume' | 'level'
 /** Umbral de aviso del punto de control. */
 export interface HydroThreshold {
   value: number
-  /** Nivel de aviso: da el color (tokens `--as-alert-<nivel>`). */
+  /** Nivel de aviso: da el color (tokens `--gb-alert-<nivel>`). */
   level: AlertLevel | (string & {})
   /** Etiqueta. Por defecto, "Umbral <nivel>". */
   label?: string

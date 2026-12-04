@@ -19,7 +19,7 @@ describe('GBSlider', () => {
     })
     expect(wrapper.find('label').attributes('for')).toBe(input.attributes('id'))
     expect(wrapper.find('output').text()).toBe('2,5')
-    expect(input.attributes('style')).toContain('--as-slider-fill: 25%')
+    expect(input.attributes('style')).toContain('--gb-slider-fill: 25%')
   })
 
   it('format cambia el texto a la vista y el que se anuncia', () => {

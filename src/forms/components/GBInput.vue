@@ -224,7 +224,7 @@ defineExpose({
 }
 
 .gb-input__control::placeholder {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
   opacity: 1;
 }
 

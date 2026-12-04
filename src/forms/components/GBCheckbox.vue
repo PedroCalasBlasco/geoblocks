@@ -116,10 +116,10 @@ function onChange(): void {
 
 <style scoped>
 .gb-checkbox {
-  --as-checkbox-box: 18px;
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  font-size: var(--as-font-size-sm, 0.875rem);
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+  --gb-checkbox-box: 18px;
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
 .gb-checkbox--dark {
@@ -131,21 +131,21 @@ function onChange(): void {
 }
 
 .gb-checkbox--sm {
-  --as-checkbox-box: 16px;
-  font-size: var(--as-font-size-xs, 0.75rem);
+  --gb-checkbox-box: 16px;
+  font-size: var(--gb-font-size-xs, 0.75rem);
 }
 
 .gb-checkbox--lg {
-  --as-checkbox-box: 20px;
-  font-size: var(--as-font-size-md, 1rem);
+  --gb-checkbox-box: 20px;
+  font-size: var(--gb-font-size-md, 1rem);
 }
 
 .gb-checkbox__row {
   position: relative;
   display: inline-flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: flex-start;
-  line-height: var(--as-line-height-tight, 1.25);
+  line-height: var(--gb-line-height-tight, 1.25);
   cursor: pointer;
 }
 
@@ -167,40 +167,40 @@ function onChange(): void {
   display: grid;
   flex: none;
   box-sizing: border-box;
-  width: var(--as-checkbox-box);
-  height: var(--as-checkbox-box);
+  width: var(--gb-checkbox-box);
+  height: var(--gb-checkbox-box);
   padding: 1px;
   /* Centra la casilla con la primera línea de texto. */
-  margin-top: calc((1.25em - var(--as-checkbox-box)) / 2);
-  border: 2px solid var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
-  border-radius: var(--as-radius-sm, 4px);
-  background-color: var(--as-color-surface, light-dark(#ffffff, #1e293b));
-  color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
+  margin-top: calc((1.25em - var(--gb-checkbox-box)) / 2);
+  border: 2px solid var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  border-radius: var(--gb-radius-sm, 4px);
+  background-color: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
   transition:
     background-color 0.15s,
     border-color 0.15s;
 }
 
 .gb-checkbox--checked .gb-checkbox__box {
-  border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
-  background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  border-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-checkbox--invalid .gb-checkbox__box {
-  border-color: var(--as-color-danger, light-dark(#dc2626, #f87171));
+  border-color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
 }
 
 .gb-checkbox__input:focus-visible + .gb-checkbox__box {
-  box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
 .gb-checkbox__required {
   margin-left: 2px;
-  color: var(--as-color-danger, light-dark(#dc2626, #f87171));
+  color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
 }
 
 /* La ayuda y el error, alineados con el texto y no con la casilla. */
 .gb-checkbox__messages {
-  padding-left: calc(var(--as-checkbox-box) + var(--as-space-2, 8px));
+  padding-left: calc(var(--gb-checkbox-box) + var(--gb-space-2, 8px));
 }
 </style>

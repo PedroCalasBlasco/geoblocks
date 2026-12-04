@@ -71,7 +71,7 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
       :id="id"
       class="gb-slider__input"
       type="range"
-      :style="{ '--as-slider-fill': fill }"
+      :style="{ '--gb-slider-fill': fill }"
       :value="props.modelValue"
       :min="props.min"
       :max="props.max"
@@ -89,13 +89,13 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
 
 <style scoped>
 .gb-slider {
-  --as-slider-thumb: 16px;
+  --gb-slider-thumb: 16px;
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-1, 4px);
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  font-size: var(--as-font-size-sm, 0.875rem);
-  color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
+  gap: var(--gb-space-1, 4px);
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
 .gb-slider--dark {
@@ -118,13 +118,13 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
 .gb-slider__header {
   display: flex;
   position: relative;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: baseline;
   justify-content: space-between;
 }
 
 .gb-slider__label {
-  font-weight: var(--as-font-weight-medium, 500);
+  font-weight: var(--gb-font-weight-medium, 500);
 }
 
 /* Oculta a la vista pero no a los lectores de pantalla. */
@@ -139,14 +139,14 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
 
 .gb-slider__value {
   margin-left: auto;
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
-  font-size: var(--as-font-size-xs, 0.75rem);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  font-size: var(--gb-font-size-xs, 0.75rem);
   font-variant-numeric: tabular-nums;
 }
 
 .gb-slider__input {
   width: 100%;
-  height: var(--as-slider-thumb);
+  height: var(--gb-slider-thumb);
   margin: 0;
   background: transparent;
   cursor: pointer;
@@ -160,43 +160,43 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
 /* El carril, con la parte recorrida en el color principal (Chromium/WebKit y Firefox). */
 .gb-slider__input::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: var(--as-radius-full, 9999px);
+  border-radius: var(--gb-radius-full, 9999px);
   background: linear-gradient(
     to right,
-    var(--as-color-primary, light-dark(#2563eb, #60a5fa)) var(--as-slider-fill),
-    var(--as-color-border, light-dark(#cbd5e1, #475569)) var(--as-slider-fill)
+    var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) var(--gb-slider-fill),
+    var(--gb-color-border, light-dark(#cbd5e1, #475569)) var(--gb-slider-fill)
   );
 }
 
 .gb-slider__input::-moz-range-track {
   height: 4px;
-  border-radius: var(--as-radius-full, 9999px);
-  background: var(--as-color-border, light-dark(#cbd5e1, #475569));
+  border-radius: var(--gb-radius-full, 9999px);
+  background: var(--gb-color-border, light-dark(#cbd5e1, #475569));
 }
 
 .gb-slider__input::-moz-range-progress {
   height: 4px;
-  border-radius: var(--as-radius-full, 9999px);
-  background: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  border-radius: var(--gb-radius-full, 9999px);
+  background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 .gb-slider__input::-webkit-slider-thumb {
-  width: var(--as-slider-thumb);
-  height: var(--as-slider-thumb);
-  margin-top: calc((4px - var(--as-slider-thumb)) / 2);
-  border: 2px solid var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  width: var(--gb-slider-thumb);
+  height: var(--gb-slider-thumb);
+  margin-top: calc((4px - var(--gb-slider-thumb)) / 2);
+  border: 2px solid var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
   border-radius: 50%;
-  background: var(--as-color-surface, light-dark(#ffffff, #1e293b));
+  background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
   appearance: none;
 }
 
 .gb-slider__input::-moz-range-thumb {
   box-sizing: border-box;
-  width: var(--as-slider-thumb);
-  height: var(--as-slider-thumb);
-  border: 2px solid var(--as-color-primary, light-dark(#2563eb, #60a5fa));
+  width: var(--gb-slider-thumb);
+  height: var(--gb-slider-thumb);
+  border: 2px solid var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
   border-radius: 50%;
-  background: var(--as-color-surface, light-dark(#ffffff, #1e293b));
+  background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
 }
 
 .gb-slider__input:focus-visible {
@@ -204,10 +204,10 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
 }
 
 .gb-slider__input:focus-visible::-webkit-slider-thumb {
-  box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
 .gb-slider__input:focus-visible::-moz-range-thumb {
-  box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 </style>

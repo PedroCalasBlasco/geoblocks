@@ -1,6 +1,6 @@
 import type { IconValue } from '@/core/types/icon'
 
-/** Tamaño de un control de formulario: alto `--as-control-height-<tamaño>` (28, 36 o 44 px). */
+/** Tamaño de un control de formulario: alto `--gb-control-height-<tamaño>` (28, 36 o 44 px). */
 export type ControlSize = 'sm' | 'md' | 'lg'
 
 /** Variante visual de un botón. */

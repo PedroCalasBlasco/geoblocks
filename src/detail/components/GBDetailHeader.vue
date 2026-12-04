@@ -9,7 +9,7 @@ import GBIconButton from '@/forms/components/GBIconButton.vue'
  * Cabecera de un panel de detalle (la ficha de una estación, un embalse...):
  * título y subtítulo a la izquierda, un hueco central (slot por defecto),
  * etiquetas y el botón de cerrar a la derecha. Usa el color corporativo
- * (`--as-app-chrome`), como la barra de `GBAppShell`, y se queda fija arriba
+ * (`--gb-app-chrome`), como la barra de `GBAppShell`, y se queda fija arriba
  * al desplazar el panel.
  *
  * @example
@@ -68,19 +68,19 @@ const { t } = useLocale()
 .gb-detail-header {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--as-space-2, 8px) var(--as-space-4, 16px);
+  gap: var(--gb-space-2, 8px) var(--gb-space-4, 16px);
   align-items: center;
-  padding: var(--as-space-4, 16px);
-  border-radius: var(--as-radius-sm, 4px) var(--as-radius-sm, 4px) 0 0;
-  background-color: var(--as-app-chrome, #1d283a);
-  color: var(--as-app-chrome-text, #ffffff);
-  font-family: var(--as-font-family, system-ui, sans-serif);
+  padding: var(--gb-space-4, 16px);
+  border-radius: var(--gb-radius-sm, 4px) var(--gb-radius-sm, 4px) 0 0;
+  background-color: var(--gb-app-chrome, #1d283a);
+  color: var(--gb-app-chrome-text, #ffffff);
+  font-family: var(--gb-font-family, system-ui, sans-serif);
 }
 
 .gb-detail-header--sticky {
   position: sticky;
   top: 0;
-  z-index: var(--as-z-sticky, 1200);
+  z-index: var(--gb-z-sticky, 1200);
 }
 
 .gb-detail-header__titles {
@@ -92,15 +92,15 @@ const { t } = useLocale()
   margin: 0;
   /* Explícito: los estilos de títulos de la página no deben pisar el color de la barra. */
   color: inherit;
-  font-size: var(--as-font-size-xl, 1.25rem);
-  font-weight: var(--as-font-weight-bold, 700);
-  line-height: var(--as-line-height-tight, 1.25);
+  font-size: var(--gb-font-size-xl, 1.25rem);
+  font-weight: var(--gb-font-weight-bold, 700);
+  line-height: var(--gb-line-height-tight, 1.25);
 }
 
 .gb-detail-header__subtitle {
   margin: 2px 0 0;
-  font-size: var(--as-font-size-xs, 0.75rem);
-  color: var(--as-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
 }
 
 .gb-detail-header__center {
@@ -113,7 +113,7 @@ const { t } = useLocale()
 .gb-detail-header__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   margin: 0 0 0 auto;
   padding: 0;
   list-style: none;
@@ -125,19 +125,19 @@ const { t } = useLocale()
 
 .gb-detail-header__tag {
   display: inline-flex;
-  gap: var(--as-space-1, 4px);
+  gap: var(--gb-space-1, 4px);
   align-items: center;
   height: 22px;
-  padding: 0 var(--as-space-2, 8px);
-  border-radius: var(--as-radius-full, 9999px);
-  background-color: var(--as-app-chrome-active, rgba(255, 255, 255, 0.16));
-  font-size: var(--as-font-size-xs, 0.75rem);
+  padding: 0 var(--gb-space-2, 8px);
+  border-radius: var(--gb-radius-full, 9999px);
+  background-color: var(--gb-app-chrome-active, rgba(255, 255, 255, 0.16));
+  font-size: var(--gb-font-size-xs, 0.75rem);
   white-space: nowrap;
 }
 
 .gb-detail-header__actions {
   display: flex;
-  gap: var(--as-space-1, 4px);
+  gap: var(--gb-space-1, 4px);
   align-items: center;
 }
 

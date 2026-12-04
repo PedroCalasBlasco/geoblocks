@@ -295,7 +295,7 @@ function clear(): void {
 .gb-date-range-picker__trigger {
   display: flex;
   flex: 1;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
   min-width: 0;
   height: 100%;
@@ -314,7 +314,7 @@ function clear(): void {
 }
 
 .gb-date-range-picker__icon {
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .gb-date-range-picker__value {
@@ -326,7 +326,7 @@ function clear(): void {
 
 .gb-date-range-picker__panel {
   display: flex;
-  gap: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
 }
 
 .gb-date-range-picker__presets {
@@ -335,16 +335,16 @@ function clear(): void {
   gap: 2px;
   min-width: 11em;
   margin: 0;
-  padding: 0 var(--as-space-3, 12px) 0 0;
-  border-right: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
+  padding: 0 var(--gb-space-3, 12px) 0 0;
+  border-right: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
   list-style: none;
 }
 
 .gb-date-range-picker__preset {
   width: 100%;
-  padding: var(--as-space-2, 8px);
+  padding: var(--gb-space-2, 8px);
   border: none;
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -353,25 +353,25 @@ function clear(): void {
 }
 
 .gb-date-range-picker__preset:hover {
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
 .gb-date-range-picker__preset:focus-visible {
   outline: none;
-  box-shadow: inset var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
 /* Activo: marca a la izquierda además del color (alto contraste, daltonismo). */
 .gb-date-range-picker__preset[aria-pressed='true'] {
-  background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
-  box-shadow: inset 3px 0 0 var(--as-color-primary, light-dark(#2563eb, #60a5fa));
-  font-weight: var(--as-font-weight-semibold, 600);
+  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+  box-shadow: inset 3px 0 0 var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  font-weight: var(--gb-font-weight-semibold, 600);
 }
 
 .gb-date-range-picker__status {
   margin: 0;
-  font-size: var(--as-font-size-xs, 0.75rem);
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 /* En pantallas estrechas, los periodos van encima del calendario. */
@@ -382,9 +382,9 @@ function clear(): void {
 
   .gb-date-range-picker__presets {
     flex-flow: row wrap;
-    padding: 0 0 var(--as-space-3, 12px);
+    padding: 0 0 var(--gb-space-3, 12px);
     border-right: none;
-    border-bottom: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
+    border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
   }
 
   .gb-date-range-picker__presets li {

@@ -159,8 +159,8 @@ function onSelect(item: MenuItem): void {
   width: auto;
   height: auto;
   padding: 2px;
-  border-radius: var(--as-radius-full, 9999px);
-  color: var(--as-app-chrome-text, #ffffff);
+  border-radius: var(--gb-radius-full, 9999px);
+  color: var(--gb-app-chrome-text, #ffffff);
 }
 
 .gb-app-user-menu__avatar {
@@ -172,9 +172,9 @@ function onSelect(item: MenuItem): void {
   overflow: hidden;
   border-radius: 50%;
   background: #ffffff;
-  color: var(--as-app-chrome, #1d283a);
-  font-size: var(--as-font-size-sm, 0.875rem);
-  font-weight: var(--as-font-weight-bold, 700);
+  color: var(--gb-app-chrome, #1d283a);
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  font-weight: var(--gb-font-weight-bold, 700);
   letter-spacing: 0.02em;
 }
 
@@ -187,19 +187,19 @@ function onSelect(item: MenuItem): void {
 .gb-app-user-menu__avatar--large {
   width: 48px;
   height: 48px;
-  font-size: var(--as-font-size-lg, 1.125rem);
+  font-size: var(--gb-font-size-lg, 1.125rem);
 }
 
 /* Cabecera con el color corporativo, como en el UserMenu de los visores SAIH. */
 .gb-app-user-menu__header {
   display: flex;
-  gap: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
   align-items: center;
   min-width: 260px;
-  padding: var(--as-space-4, 16px);
-  border-radius: var(--as-radius, 8px) var(--as-radius, 8px) 0 0;
-  background: var(--as-app-chrome, #1d283a);
-  color: var(--as-app-chrome-text, #ffffff);
+  padding: var(--gb-space-4, 16px);
+  border-radius: var(--gb-radius, 8px) var(--gb-radius, 8px) 0 0;
+  background: var(--gb-app-chrome, #1d283a);
+  color: var(--gb-app-chrome-text, #ffffff);
 }
 
 .gb-app-user-menu__identity {
@@ -211,8 +211,8 @@ function onSelect(item: MenuItem): void {
 
 .gb-app-user-menu__email {
   overflow: hidden;
-  font-size: var(--as-font-size-sm, 0.875rem);
-  color: var(--as-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
   text-overflow: ellipsis;
 }
 </style>

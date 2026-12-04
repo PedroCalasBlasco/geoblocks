@@ -130,7 +130,7 @@ describe('GBAppShell · escritorio', () => {
     )
     // El detalle sigue empezando tras el panel, para no quedar debajo de él.
     expect(overlay.find('.gb-app-detail-panel').attributes('style')).toContain(
-      '--as-app-detail-offset: 376px',
+      '--gb-app-detail-offset: 376px',
     )
   })
 
@@ -142,7 +142,7 @@ describe('GBAppShell · escritorio', () => {
       props: { sections, detailOpen: true, detailWidth: 480, detailResizable: true },
     })
     expect(sized.find('.gb-app-detail-panel').attributes('style')).toContain(
-      '--as-app-detail-width: 480px',
+      '--gb-app-detail-width: 480px',
     )
     await sized.find('[role="separator"]').trigger('keydown', { key: 'Home' })
     expect(sized.emitted('update:detailWidth')).toEqual([[undefined]])
@@ -158,9 +158,9 @@ describe('GBAppShell · escritorio', () => {
     const { wrapper } = mountShell({ detailOpen: true })
     const detail = () => wrapper.find('.gb-app-detail-panel')
     expect(detail().classes()).toContain('gb-app-detail-panel--open')
-    expect(detail().attributes('style')).toContain('--as-app-detail-offset: 56px')
+    expect(detail().attributes('style')).toContain('--gb-app-detail-offset: 56px')
     await wrapper.findAll('.gb-app-rail__item')[0]!.trigger('click')
-    expect(detail().attributes('style')).toContain('--as-app-detail-offset: 376px')
+    expect(detail().attributes('style')).toContain('--gb-app-detail-offset: 376px')
     // Abrir el panel no cierra el detalle.
     expect(detail().classes()).toContain('gb-app-detail-panel--open')
   })
@@ -247,7 +247,7 @@ describe('GBAppShell · móvil', () => {
     const { wrapper } = mountShell({ detailOpen: true })
     await nextTick()
     expect(wrapper.find('.gb-app-detail-panel').attributes('style')).toContain(
-      '--as-app-detail-offset: 0px',
+      '--gb-app-detail-offset: 0px',
     )
     expect(wrapper.find('.gb-app-detail-panel__close').exists()).toBe(true)
   })

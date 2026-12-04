@@ -33,13 +33,13 @@ const value = ref(40)
 <style scoped>
 .demo-range {
   display: flex;
-  gap: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
   align-items: center;
 }
 
 .demo-range input {
   flex: 1;
-  accent-color: var(--as-color-primary, #2563eb);
+  accent-color: var(--gb-color-primary, #2563eb);
 }
 
 .demo-range output {

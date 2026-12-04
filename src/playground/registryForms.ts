@@ -58,7 +58,7 @@ const SIZE_FIELD: PropField = {
   type: 'select',
   options: ['sm', 'md', 'lg'],
   default: 'md',
-  description: 'Alto de 28, 36 o 44 px (--as-control-height-*).',
+  description: 'Alto de 28, 36 o 44 px (--gb-control-height-*).',
 }
 
 const VARIANT_OPTIONS = ['primary', 'secondary', 'ghost', 'danger']

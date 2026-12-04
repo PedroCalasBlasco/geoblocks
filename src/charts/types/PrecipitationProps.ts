@@ -111,7 +111,7 @@ export interface PrecipitationSeries {
 /** Umbral de precipitación: de intensidad (eje izquierdo) o de acumulado (derecho). */
 export interface PrecipitationThreshold {
   value: number
-  /** Nivel de aviso: da el color (tokens `--as-alert-<nivel>`). */
+  /** Nivel de aviso: da el color (tokens `--gb-alert-<nivel>`). */
   level: AlertLevel | (string & {})
   /** Etiqueta. Por defecto, "Umbral <nivel>". */
   label?: string

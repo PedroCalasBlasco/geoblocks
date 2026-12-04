@@ -70,23 +70,23 @@ const logos = computed(() =>
 <style scoped>
 .gb-app-brand {
   display: flex;
-  gap: var(--as-space-4, 16px);
+  gap: var(--gb-space-4, 16px);
   align-items: center;
   min-width: 0;
-  color: var(--as-app-chrome-text, #ffffff);
+  color: var(--gb-app-chrome-text, #ffffff);
 }
 
 .gb-app-brand--compact {
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
 }
 
 .gb-app-brand__link {
   display: flex;
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
 }
 
 .gb-app-brand__link:focus-visible {
-  outline: 2px solid var(--as-app-chrome-text, #ffffff);
+  outline: 2px solid var(--gb-app-chrome-text, #ffffff);
   outline-offset: 2px;
 }
 
@@ -101,23 +101,23 @@ const logos = computed(() =>
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: var(--as-line-height-tight, 1.25);
+  line-height: var(--gb-line-height-tight, 1.25);
 }
 
 .gb-app-brand__title {
   overflow: hidden;
-  font-size: var(--as-font-size-lg, 1.125rem);
-  font-weight: var(--as-font-weight-bold, 700);
+  font-size: var(--gb-font-size-lg, 1.125rem);
+  font-weight: var(--gb-font-weight-bold, 700);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .gb-app-brand--compact .gb-app-brand__title {
-  font-size: var(--as-font-size-md, 1rem);
+  font-size: var(--gb-font-size-md, 1rem);
 }
 
 .gb-app-brand__subtitle {
-  font-size: var(--as-font-size-xs, 0.75rem);
-  color: var(--as-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
 }
 </style>

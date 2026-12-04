@@ -3,7 +3,7 @@ import type { AppTopBarProps } from '@/layout/types/AppTopBarProps'
 
 /**
  * Barra superior de la aplicación con el color corporativo
- * (`--as-app-chrome`): marca a la izquierda, buscador, y acciones (p. ej.
+ * (`--gb-app-chrome`): marca a la izquierda, buscador, y acciones (p. ej.
  * el menú de usuario) a la derecha. En móvil, `GBAppShell` la coloca abajo.
  *
  * Solo pone el marco: su contenido llega por slots.
@@ -52,12 +52,12 @@ defineSlots<{
 .gb-app-top-bar {
   display: flex;
   align-items: center;
-  gap: var(--as-space-4, 16px);
+  gap: var(--gb-space-4, 16px);
   flex: none;
   box-sizing: border-box;
-  padding: 0 var(--as-space-4, 16px);
-  background: var(--as-app-chrome, #1d283a);
-  color: var(--as-app-chrome-text, #ffffff);
+  padding: 0 var(--gb-space-4, 16px);
+  background: var(--gb-app-chrome, #1d283a);
+  color: var(--gb-app-chrome-text, #ffffff);
   min-width: 0;
 }
 
@@ -71,7 +71,7 @@ defineSlots<{
 .gb-app-top-bar__actions {
   display: flex;
   align-items: center;
-  gap: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
   flex: none;
 }
 

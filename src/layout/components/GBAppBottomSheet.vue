@@ -55,7 +55,7 @@ function setExpanded(value: boolean): void {
       'gb-app-bottom-sheet--open': props.open,
       'gb-app-bottom-sheet--expanded': isExpanded,
     }"
-    :style="{ '--as-app-bottom-sheet-height': props.height }"
+    :style="{ '--gb-app-bottom-sheet-height': props.height }"
     :aria-label="props.label"
     :inert="!props.open || undefined"
   >
@@ -74,7 +74,7 @@ function setExpanded(value: boolean): void {
 
 <style scoped>
 .gb-app-bottom-sheet {
-  --as-app-sheet-transition: var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
+  --gb-app-sheet-transition: var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
   position: absolute;
   right: 0;
   bottom: 0;
@@ -82,16 +82,16 @@ function setExpanded(value: boolean): void {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  height: var(--as-app-bottom-sheet-height);
-  border-radius: var(--as-radius-lg, 12px) var(--as-radius-lg, 12px) 0 0;
-  background: var(--as-app-panel-bg, light-dark(#e7e7e7, #212121));
-  color: var(--as-app-panel-text, light-dark(#0f172a, #f1f5f9));
-  box-shadow: var(--as-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
+  height: var(--gb-app-bottom-sheet-height);
+  border-radius: var(--gb-radius-lg, 12px) var(--gb-radius-lg, 12px) 0 0;
+  background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
+  color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
+  box-shadow: var(--gb-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
   transform: translateY(100%);
   visibility: hidden;
   transition:
-    transform var(--as-app-sheet-transition),
-    height var(--as-app-sheet-transition),
+    transform var(--gb-app-sheet-transition),
+    height var(--gb-app-sheet-transition),
     visibility 0s linear 0.2s;
 }
 
@@ -99,8 +99,8 @@ function setExpanded(value: boolean): void {
   transform: none;
   visibility: visible;
   transition:
-    transform var(--as-app-sheet-transition),
-    height var(--as-app-sheet-transition);
+    transform var(--gb-app-sheet-transition),
+    height var(--gb-app-sheet-transition);
 }
 
 .gb-app-bottom-sheet--expanded {
@@ -124,12 +124,12 @@ function setExpanded(value: boolean): void {
   width: 40px;
   height: 4px;
   border-radius: 2px;
-  background: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  background: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .gb-app-bottom-sheet__handle:focus-visible {
   outline: none;
-  box-shadow: inset var(--as-focus-ring, 0 0 0 2px #2563eb);
+  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px #2563eb);
 }
 
 .gb-app-bottom-sheet__content {
@@ -140,7 +140,7 @@ function setExpanded(value: boolean): void {
 
 @media (prefers-reduced-motion: reduce) {
   .gb-app-bottom-sheet {
-    --as-app-sheet-transition: 0s;
+    --gb-app-sheet-transition: 0s;
   }
 }
 </style>

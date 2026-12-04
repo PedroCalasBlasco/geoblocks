@@ -36,9 +36,9 @@ const zLayers: ZIndexLayer[] = [
     <header class="tk-page__header">
       <h1 class="tk-page__title">Tokens de diseño</h1>
       <p class="tk-page__intro">
-        Variables <code>--as-*</code> de <code>src/core/styles/tokens.css</code>, leídas en vivo con
+        Variables <code>--gb-*</code> de <code>src/core/styles/tokens.css</code>, leídas en vivo con
         <code>readTokens()</code>. Los contrastes se calculan contra
-        <code>--as-color-surface</code> de cada tema; en rojo, lo que no llega al mínimo WCAG AA.
+        <code>--gb-color-surface</code> de cada tema; en rojo, lo que no llega al mínimo WCAG AA.
       </p>
     </header>
 
@@ -101,20 +101,20 @@ const zLayers: ZIndexLayer[] = [
   align-content: start;
   gap: 20px;
   padding: 20px 28px 40px;
-  font-family: var(--as-font-family);
+  font-family: var(--gb-font-family);
   color: var(--pg-text);
 }
 
 .tk-page__title {
   margin: 0;
-  font-size: var(--as-font-size-2xl);
+  font-size: var(--gb-font-size-2xl);
 }
 
 .tk-page__intro {
   margin: 4px 0 0;
   max-width: 820px;
   color: var(--pg-text-muted);
-  font-size: var(--as-font-size-sm);
+  font-size: var(--gb-font-size-sm);
 }
 
 .tk-page__themes {
@@ -131,25 +131,25 @@ const zLayers: ZIndexLayer[] = [
 
 .tk-block {
   padding: 20px;
-  border-radius: var(--as-radius-lg);
+  border-radius: var(--gb-radius-lg);
   background: var(--pg-surface);
   border: 1px solid var(--pg-border);
 }
 
 .tk-block__title {
   margin: 0 0 10px;
-  font-size: var(--as-font-size-sm);
+  font-size: var(--gb-font-size-sm);
 }
 
 .tk-type {
   margin: 0 0 6px;
-  line-height: var(--as-line-height-tight);
+  line-height: var(--gb-line-height-tight);
 }
 
 .tk-type__name {
   display: inline-block;
   min-width: 120px;
-  font-size: var(--as-font-size-xs);
+  font-size: var(--gb-font-size-xs);
   color: var(--pg-text-muted);
 }
 
@@ -161,7 +161,7 @@ const zLayers: ZIndexLayer[] = [
 
 .tk-space__bar {
   height: 10px;
-  background: var(--as-data-seq-450);
+  background: var(--gb-data-seq-450);
   border-radius: 2px;
 }
 
@@ -176,8 +176,8 @@ const zLayers: ZIndexLayer[] = [
   height: 56px;
   display: grid;
   place-items: center;
-  border: 2px solid var(--as-data-seq-450);
-  font-size: var(--as-font-size-xs);
+  border: 2px solid var(--gb-data-seq-450);
+  font-size: var(--gb-font-size-xs);
 }
 
 .tk-z {
@@ -187,7 +187,7 @@ const zLayers: ZIndexLayer[] = [
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px 12px;
-  font-size: var(--as-font-size-xs);
+  font-size: var(--gb-font-size-xs);
 }
 
 .tk-z li {

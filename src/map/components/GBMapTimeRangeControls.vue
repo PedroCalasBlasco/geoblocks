@@ -121,9 +121,9 @@ function onEndInput(event: Event): void {
   setRange([startIndex.value, Math.max(value, startIndex.value)])
 }
 
-/** Override local de `--as-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
+/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
 const accentStyle = computed(() =>
-  props.accentColor ? { '--as-color-primary': props.accentColor } : undefined,
+  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
 )
 
 /** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
@@ -307,28 +307,28 @@ const fillStyle = computed(() => {
 
 <style scoped>
 .gb-time-range-controls {
-  /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
+  /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
   /* En oscuro, bordes y texto secundario más suaves que el resto de
-     overlays: valores propios, no los tokens --as-overlay-*. */
-  --as-color-text: var(--as-overlay-text, light-dark(#0f172a, #ffffff));
-  --as-color-text-muted: light-dark(#5a6a81, #cbd5e1);
-  --as-color-surface-muted: light-dark(#f1f5f9, rgba(255, 255, 255, 0.12));
-  --as-color-border: light-dark(#cbd5e1, rgba(255, 255, 255, 0.2));
+     overlays: valores propios, no los tokens --gb-overlay-*. */
+  --gb-color-text: var(--gb-overlay-text, light-dark(#0f172a, #ffffff));
+  --gb-color-text-muted: light-dark(#5a6a81, #cbd5e1);
+  --gb-color-surface-muted: light-dark(#f1f5f9, rgba(255, 255, 255, 0.12));
+  --gb-color-border: light-dark(#cbd5e1, rgba(255, 255, 255, 0.2));
   background-color: var(
-    --as-overlay-bg,
+    --gb-overlay-bg,
     light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.85))
   );
-  color: var(--as-color-text);
+  color: var(--gb-color-text);
   position: absolute;
-  z-index: var(--as-z-map-control, 1000);
+  z-index: var(--gb-z-map-control, 1000);
   width: min(760px, 94%);
-  border-radius: var(--as-radius, 14px);
-  padding: calc(var(--as-spacing-unit, 4px) * 3) calc(var(--as-spacing-unit, 4px) * 4);
+  border-radius: var(--gb-radius, 14px);
+  padding: calc(var(--gb-spacing-unit, 4px) * 3) calc(var(--gb-spacing-unit, 4px) * 4);
   backdrop-filter: blur(10px);
-  font-family: var(--as-font-family, system-ui, sans-serif);
-  box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
+  font-family: var(--gb-font-family, system-ui, sans-serif);
+  box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
 .gb-time-range-controls--bottom {
@@ -369,14 +369,14 @@ const fillStyle = computed(() => {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: calc(var(--as-spacing-unit, 4px) * 3);
-  margin-bottom: calc(var(--as-spacing-unit, 4px) * 2);
+  gap: calc(var(--gb-spacing-unit, 4px) * 3);
+  margin-bottom: calc(var(--gb-spacing-unit, 4px) * 2);
 }
 
 .gb-time-range-controls__block {
   display: flex;
   align-items: baseline;
-  gap: calc(var(--as-spacing-unit, 4px) * 2);
+  gap: calc(var(--gb-spacing-unit, 4px) * 2);
   min-width: 0;
 }
 
@@ -399,7 +399,7 @@ const fillStyle = computed(() => {
 .gb-time-range-controls__row {
   display: flex;
   align-items: center;
-  gap: calc(var(--as-spacing-unit, 4px) * 1);
+  gap: calc(var(--gb-spacing-unit, 4px) * 1);
 }
 
 /* GBIconButton (ghost, sm): color y deshabilitado de la primitiva; ancho,
@@ -407,23 +407,23 @@ const fillStyle = computed(() => {
 .gb-time-range-controls__row .gb-time-range-controls__button {
   width: auto;
   min-width: 28px;
-  padding: 0 calc(var(--as-spacing-unit, 4px) * 2);
+  padding: 0 calc(var(--gb-spacing-unit, 4px) * 2);
 }
 
 .gb-time-range-controls__row .gb-time-range-controls__button:not(:disabled):hover {
-  background-color: var(--as-color-surface-muted, #f1f5f9);
+  background-color: var(--gb-color-surface-muted, #f1f5f9);
 }
 
 /* El anillo de foco de los widgets del mapa (pegado al botón), no el separado de GBButton. */
 .gb-time-range-controls__row .gb-time-range-controls__button:focus-visible {
-  box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
+  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
 }
 
 .gb-time-range-controls__slider-track {
   position: relative;
   flex: 1;
   height: 20px;
-  margin: 0 calc(var(--as-spacing-unit, 4px) * 2);
+  margin: 0 calc(var(--gb-spacing-unit, 4px) * 2);
 }
 
 .gb-time-range-controls__slider-fill {
@@ -431,7 +431,7 @@ const fillStyle = computed(() => {
   top: 50%;
   height: 4px;
   transform: translateY(-50%);
-  background-color: var(--as-color-primary, #2563eb);
+  background-color: var(--gb-color-primary, #2563eb);
   border-radius: 2px;
   pointer-events: none;
 }
@@ -463,8 +463,8 @@ const fillStyle = computed(() => {
   height: 14px;
   margin-top: 3px;
   border-radius: 50%;
-  background-color: var(--as-color-primary, #2563eb);
-  border: 2px solid var(--as-color-surface, #fff);
+  background-color: var(--gb-color-primary, #2563eb);
+  border: 2px solid var(--gb-color-surface, #fff);
   cursor: pointer;
 }
 
@@ -473,15 +473,15 @@ const fillStyle = computed(() => {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background-color: var(--as-color-primary, #2563eb);
-  border: 2px solid var(--as-color-surface, #fff);
+  background-color: var(--gb-color-primary, #2563eb);
+  border: 2px solid var(--gb-color-surface, #fff);
   cursor: pointer;
 }
 
 .gb-time-range-controls__range {
   display: flex;
   justify-content: space-between;
-  margin-top: calc(var(--as-spacing-unit, 4px) * 1.5);
+  margin-top: calc(var(--gb-spacing-unit, 4px) * 1.5);
   font-size: 0.7rem;
   opacity: 0.65;
 }

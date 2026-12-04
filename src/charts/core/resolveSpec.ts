@@ -171,11 +171,11 @@ export { withAlpha }
 
 /**
  * Sustituye las referencias a la paleta de los tokens por su color real en
- * el tema actual: `var(--as-data-cat-N)` (N de 1 a 8). Los motores dibujan
+ * el tema actual: `var(--gb-data-cat-N)` (N de 1 a 8). Los motores dibujan
  * en canvas y necesitan colores concretos, no variables CSS.
  */
 export function resolveColor(color: string, tokens: ThemeTokens): string {
-  const match = /^var\(--as-data-cat-(\d)\)$/.exec(color.trim())
+  const match = /^var\(--gb-data-cat-(\d)\)$/.exec(color.trim())
   return match ? (tokens.data.categorical[Number(match[1]) - 1] ?? color) : color
 }
 

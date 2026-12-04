@@ -81,21 +81,21 @@ const groups = computed(() => [
   flex: none;
   box-sizing: border-box;
   height: 100%;
-  gap: var(--as-space-2, 8px);
-  padding: var(--as-space-2, 8px) 0;
+  gap: var(--gb-space-2, 8px);
+  padding: var(--gb-space-2, 8px) 0;
   /* Muchas secciones en una pantalla baja: la barra se desplaza en vez de cortarlas. */
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
-  background: var(--as-app-chrome, #1d283a);
-  color: var(--as-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
+  background: var(--gb-app-chrome, #1d283a);
+  color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
 }
 
 .gb-app-rail__group {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -108,7 +108,7 @@ const groups = computed(() => [
   height: 40px;
   padding: 0;
   border: none;
-  border-radius: var(--as-radius-sm, 4px);
+  border-radius: var(--gb-radius-sm, 4px);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -119,8 +119,8 @@ const groups = computed(() => [
 
 .gb-app-rail__item:not(.gb-app-rail__item--disabled):hover,
 .gb-app-rail__item--active {
-  background: var(--as-app-chrome-active, rgba(255, 255, 255, 0.16));
-  color: var(--as-app-chrome-text, #ffffff);
+  background: var(--gb-app-chrome-active, rgba(255, 255, 255, 0.16));
+  color: var(--gb-app-chrome-text, #ffffff);
 }
 
 .gb-app-rail__item--disabled {
@@ -137,18 +137,18 @@ const groups = computed(() => [
   height: 16px;
   padding: 0 4px;
   box-sizing: border-box;
-  border-radius: var(--as-radius-full, 9999px);
-  background: var(--as-color-danger, light-dark(#dc2626, #f87171));
-  color: var(--as-color-danger-contrast, light-dark(#ffffff, #0f172a));
+  border-radius: var(--gb-radius-full, 9999px);
+  background: var(--gb-color-danger, light-dark(#dc2626, #f87171));
+  color: var(--gb-color-danger-contrast, light-dark(#ffffff, #0f172a));
   font-size: 10px;
-  font-weight: var(--as-font-weight-bold, 700);
+  font-weight: var(--gb-font-weight-bold, 700);
   line-height: 16px;
   text-align: center;
 }
 
 /* Sobre el color corporativo, el anillo de foco es del color del texto (el azul no contrasta). */
 .gb-app-rail__item:focus-visible {
-  outline: 2px solid var(--as-app-chrome-text, #ffffff);
+  outline: 2px solid var(--gb-app-chrome-text, #ffffff);
   outline-offset: 2px;
 }
 </style>

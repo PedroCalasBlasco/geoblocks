@@ -65,9 +65,9 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
 <style scoped>
 .gb-time-fields {
   display: flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
-  margin: var(--as-space-2, 8px) 0 0;
+  margin: var(--gb-space-2, 8px) 0 0;
   padding: 0;
   border: none;
 }
@@ -76,7 +76,7 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
   float: left;
   min-width: 7.5em;
   padding: 0;
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .gb-time-fields__field {

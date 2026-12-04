@@ -286,7 +286,7 @@ export const detailEntries: RegistryEntry[] = [
     name: 'GBStatusBadge',
     category: 'detail',
     description:
-      'Píldora de un nivel de aviso con los colores reservados (--as-alert-*). Siempre con texto: el nivel nunca depende solo del color.',
+      'Píldora de un nivel de aviso con los colores reservados (--gb-alert-*). Siempre con texto: el nivel nunca depende solo del color.',
     propsSchema: BADGE_SCHEMA,
     events: [],
     toProps: (values) => Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '')),

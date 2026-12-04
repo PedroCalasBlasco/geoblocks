@@ -92,8 +92,8 @@ describe('buildHydrograph', () => {
   it('la misma fuente comparte color en lluvia y caudal; el observado usa el 1.º de la paleta', () => {
     const series = build().series
     const color = (id: string) => series.find((s) => s.id === id)!.color
-    expect(color('discharge-observed-o')).toBe('var(--as-data-cat-1)')
-    expect(color('precipitation-observed-o')).toBe('var(--as-data-cat-1)')
+    expect(color('discharge-observed-o')).toBe('var(--gb-data-cat-1)')
+    expect(color('precipitation-observed-o')).toBe('var(--gb-data-cat-1)')
     expect(color('discharge-harmonie')).toBe(color('precipitation-harmonie'))
     expect(color('discharge-eps')).not.toBe(color('discharge-harmonie'))
   })
@@ -199,7 +199,7 @@ describe('buildHydrograph · nombres, colores y ejes de cada serie', () => {
       name: 'Precipitación · Lluvia medida',
       legendLabel: 'Lluvia medida',
       legendGroup: 'Precipitación',
-      color: 'var(--as-data-cat-1)',
+      color: 'var(--gb-data-cat-1)',
     })
   })
 
@@ -301,10 +301,10 @@ describe('buildHydrograph · entrada, salida, volumen y nivel', () => {
         (key) => byId(chart, `${key}-observed-o`)!.color,
       ),
     ).toEqual([
-      'var(--as-data-cat-4)',
-      'var(--as-data-cat-5)',
-      'var(--as-data-cat-6)',
-      'var(--as-data-cat-7)',
+      'var(--gb-data-cat-4)',
+      'var(--gb-data-cat-5)',
+      'var(--gb-data-cat-6)',
+      'var(--gb-data-cat-7)',
     ])
   })
 
@@ -312,7 +312,7 @@ describe('buildHydrograph · entrada, salida, volumen y nivel', () => {
     const chart = buildReservoir()
     expect(byId(chart, 'level-eps')).toMatchObject({
       name: 'Nivel · EPS',
-      color: 'var(--as-data-cat-7)',
+      color: 'var(--gb-data-cat-7)',
       lineStyle: 'dashed',
       yAxis: 'level',
     })
@@ -485,7 +485,7 @@ describe('buildHydrograph · estilo de cada serie (color, grosor y trazo)', () =
     expect(byId(chart, 'level-observed-cota')).toMatchObject({
       lineStyle: 'dotted',
       lineWidth: 4,
-      color: 'var(--as-data-cat-7)',
+      color: 'var(--gb-data-cat-7)',
     })
     expect(byId(chart, 'level-eps')).toMatchObject({ lineStyle: 'dashdot', color: '#654321' })
   })
@@ -564,13 +564,13 @@ describe('buildHydrograph · varias series observadas por variable', () => {
     })
     expect(byId(chart, 'discharge-observed-saih')).toMatchObject({
       name: 'SAIH',
-      color: 'var(--as-data-cat-1)',
+      color: 'var(--gb-data-cat-1)',
       lineStyle: 'solid',
       yAxis: 'discharge',
     })
     expect(byId(chart, 'discharge-observed-aforo')).toMatchObject({
       name: 'Aforo manual',
-      color: 'var(--as-data-cat-8)',
+      color: 'var(--gb-data-cat-8)',
       lineStyle: 'dotted',
     })
   })
@@ -585,9 +585,9 @@ describe('buildHydrograph · varias series observadas por variable', () => {
       fakeLocale.t,
     )
     expect(['a', 'b', 'c'].map((id) => byId(chart, `level-observed-${id}`)!.color)).toEqual([
-      'var(--as-data-cat-7)',
-      'var(--as-data-cat-8)',
-      'var(--as-data-cat-7)',
+      'var(--gb-data-cat-7)',
+      'var(--gb-data-cat-8)',
+      'var(--gb-data-cat-7)',
     ])
   })
 

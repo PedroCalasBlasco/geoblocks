@@ -112,26 +112,26 @@ const rows = computed(() => {
 .gb-observed-summary {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
   margin: 0;
 }
 
 .gb-observed-summary__row {
   display: flex;
-  gap: var(--as-space-2, 8px);
+  gap: var(--gb-space-2, 8px);
   align-items: center;
   justify-content: space-between;
 }
 
 .gb-observed-summary__label {
-  font-size: var(--as-font-size-xs, 0.75rem);
-  color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
+  font-size: var(--gb-font-size-xs, 0.75rem);
+  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 .gb-observed-summary__value {
   margin: 0;
   white-space: nowrap;
-  font-weight: var(--as-font-weight-medium, 500);
+  font-weight: var(--gb-font-weight-medium, 500);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }

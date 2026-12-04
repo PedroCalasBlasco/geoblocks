@@ -66,7 +66,7 @@ const rainSeries = computed<ChartSeries[]>(() => [
     id: 'rain',
     name: 'Precipitación',
     type: 'bar',
-    color: 'var(--as-data-cat-3)',
+    color: 'var(--gb-data-cat-3)',
     data: props.timeline.map((time, index) => [
       time,
       Math.round(Math.max(0, 6 * Math.sin((index + (seed.value % 5)) / 2)) * 10) / 10,

@@ -120,21 +120,21 @@ const chartThresholds = computed(() =>
   flex-direction: column;
   max-height: 760px;
   overflow-y: auto;
-  border-radius: var(--as-radius-sm, 4px);
-  background-color: var(--as-app-panel-bg, light-dark(#e7e7e7, #212121));
+  border-radius: var(--gb-radius-sm, 4px);
+  background-color: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
 }
 
 .demo-station__body {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-3, 12px);
-  padding: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
+  padding: var(--gb-space-3, 12px);
 }
 
 .demo-station__row {
   display: grid;
   align-items: start;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--as-space-3, 12px);
+  gap: var(--gb-space-3, 12px);
 }
 </style>
