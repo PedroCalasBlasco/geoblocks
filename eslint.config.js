@@ -65,6 +65,15 @@ export default [
     files: ['src/**/*.{ts,vue}'],
     rules: {
       'no-console': ['error', { allow: ['warn', 'error'] }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          // Excepción: `import('x').then((m) => m.y)` dentro de una expresión (carga perezosa).
+          selector:
+            "CallExpression[callee.property.name='then']:not([callee.object.type='ImportExpression'])",
+          message: 'Usa async/await en vez de encadenar .then().',
+        },
+      ],
     },
   },
   {

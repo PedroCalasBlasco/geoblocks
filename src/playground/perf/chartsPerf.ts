@@ -159,8 +159,10 @@ async function run(): Promise<PerfResult> {
 
 const output = document.getElementById('result')!
 output.textContent = `Midiendo ${engine} con ${seriesCount} × ${pointCount} puntos…`
-const promise = run().then((result) => {
+async function report(): Promise<PerfResult> {
+  const result = await run()
   output.textContent = JSON.stringify(result, null, 2)
   return result
-})
-;(window as unknown as { __perf: Promise<PerfResult> }).__perf = promise
+}
+
+;(window as unknown as { __perf: Promise<PerfResult> }).__perf = report()

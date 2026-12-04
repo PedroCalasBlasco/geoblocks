@@ -82,15 +82,17 @@ async function loadMaplibreCogProtocol(): Promise<MaplibreCogProtocolModule> {
 let cogProtocolRegistration: Promise<MaplibreCogProtocolModule> | undefined
 
 export async function ensureCogProtocol(): Promise<MaplibreCogProtocolModule> {
-  if (!cogProtocolRegistration) {
-    cogProtocolRegistration = Promise.all([loadMaplibreGl(), loadMaplibreCogProtocol()]).then(
-      ([maplibregl, cogProtocolModule]) => {
-        maplibregl.addProtocol('cog', cogProtocolModule.cogProtocol)
-        return cogProtocolModule
-      },
-    )
-  }
+  cogProtocolRegistration ??= registerCogProtocol()
   return cogProtocolRegistration
+}
+
+async function registerCogProtocol(): Promise<MaplibreCogProtocolModule> {
+  const [maplibregl, cogProtocolModule] = await Promise.all([
+    loadMaplibreGl(),
+    loadMaplibreCogProtocol(),
+  ])
+  maplibregl.addProtocol('cog', cogProtocolModule.cogProtocol)
+  return cogProtocolModule
 }
 
 function waitForStyleLoaded(map: MapLibreMap): Promise<void> {
