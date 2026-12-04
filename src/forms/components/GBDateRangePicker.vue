@@ -292,10 +292,10 @@ function clear(): void {
 }
 </script>
 
-<style scoped src="../styles/control-box.css"></style>
-<style scoped src="../styles/popover.css"></style>
-
 <style scoped lang="scss">
+@use '../styles/control-box';
+@use '../styles/popover';
+
 .gb-date-range-picker {
   &__trigger {
     display: flex;

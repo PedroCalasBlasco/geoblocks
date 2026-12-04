@@ -1,0 +1,116 @@
+/*
+ * Marco común de los campos de texto (GBInput, GBSelect): borde, fondo,
+ * alto por tamaño y estados (foco, error, deshabilitado, solo lectura). Cada
+ * componente lo carga con `@use` en su `<style scoped lang="scss">`, así que
+ * queda aislado igual que el resto de sus estilos.
+ */
+
+.gb-control-box {
+  --gb-control-height: var(--gb-control-height-md, 36px);
+  --gb-control-icon: 18px;
+  display: flex;
+  gap: var(--gb-space-2, 8px);
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--gb-control-height);
+  padding: 0 var(--gb-space-3, 12px);
+  border: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
+  border-radius: var(--gb-radius, 8px);
+  background-color: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+  font-size: var(--gb-font-size-sm, 0.875rem);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &--sm {
+    --gb-control-height: var(--gb-control-height-sm, 28px);
+    --gb-control-icon: 16px;
+    padding: 0 var(--gb-space-2, 8px);
+    font-size: var(--gb-font-size-xs, 0.75rem);
+  }
+
+  &--lg {
+    --gb-control-height: var(--gb-control-height-lg, 44px);
+    --gb-control-icon: 20px;
+    padding: 0 var(--gb-space-4, 16px);
+    font-size: var(--gb-font-size-md, 1rem);
+  }
+
+  &:focus-within {
+    border-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+    box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  }
+
+  &--invalid {
+    &,
+    &:focus-within {
+      border-color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
+    }
+
+    &:focus-within {
+      box-shadow: 0 0 0 2px var(--gb-color-danger, light-dark(#dc2626, #f87171));
+    }
+  }
+
+  &--readonly {
+    background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+  }
+
+  &--disabled {
+    background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &__affix {
+    display: flex;
+    flex: none;
+    align-items: center;
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  }
+
+  &__icon {
+    width: var(--gb-control-icon);
+    height: var(--gb-control-icon);
+  }
+
+  /* Botón pequeño dentro del marco (borrar, quitar un chip). */
+
+  &__button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: var(--gb-radius-full, 9999px);
+    background: transparent;
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+      color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    }
+  }
+
+  &__placeholder {
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  }
+
+  &__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

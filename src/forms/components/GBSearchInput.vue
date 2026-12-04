@@ -459,10 +459,10 @@ function highlight(label: string): { text: string; match: boolean }[] {
 }
 </script>
 
-<style scoped src="../styles/control-box.css"></style>
-<style scoped src="../styles/listbox.css"></style>
-
 <style scoped lang="scss">
+@use '../styles/control-box';
+@use '../styles/listbox';
+
 .gb-search-input {
   &__anchor {
     position: relative;
