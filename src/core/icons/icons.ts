@@ -5,7 +5,7 @@
  * casan con los iconos que pasa cada proyecto por prop.
  *
  * Es un set mínimo: solo entra aquí un icono que use algún componente de la
- * librería. Los proyectos traen los suyos (ver la sección "Iconos" de CLAUDE.md).
+ * librería. Los proyectos traen los suyos (ver la sección "Iconos" del README).
  */
 export const ICONS = {
   menu: 'M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z',
