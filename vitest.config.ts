@@ -4,8 +4,8 @@ import vue from '@vitejs/plugin-vue'
 
 /**
  * Tests unitarios y de componente (`npm run test`). Los tests van co-locados
- * junto al código que prueban (`X.spec.ts` al lado de `X.ts`/`X.vue`).
- * No reutiliza `vite.config.ts` porque ese arrastra el modo
+ * junto al código que prueban (`X.spec.ts` al lado de `X.ts`/`X.vue`, ver
+ * CLAUDE.md). No reutiliza `vite.config.ts` porque ese arrastra el modo
  * librería y vite-plugin-dts, que no pintan nada al testear.
  */
 export default defineConfig({
