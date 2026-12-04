@@ -54,7 +54,7 @@ const title = computed(() => formatDate(props.focused, { month: 'long', year: 'n
 const today = startOfDay(new Date())
 
 const weekdays = computed(() =>
-  weeks.value[0]!.map((day) => ({
+  (weeks.value[0] ?? []).map((day) => ({
     short: formatDate(day, { weekday: 'narrow' }),
     long: formatDate(day, { weekday: 'long' }),
   })),
@@ -122,9 +122,10 @@ function onKeydown(event: KeyboardEvent): void {
     PageUp: () => (event.shiftKey ? addYears(day, -1) : addMonths(day, -1)),
     PageDown: () => (event.shiftKey ? addYears(day, 1) : addMonths(day, 1)),
   }
-  if (moves[event.key]) {
+  const move = moves[event.key]
+  if (move) {
     event.preventDefault()
-    moveTo(moves[event.key]!())
+    moveTo(move())
   } else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
     choose(day)

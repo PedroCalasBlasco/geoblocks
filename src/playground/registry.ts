@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import { defined } from '@/core/utils/defined'
 import GBMap from '@/map/components/GBMap.vue'
 import GBMapTimeControls from '@/map/components/GBMapTimeControls.vue'
 import GBMapTimeRangeControls from '@/map/components/GBMapTimeRangeControls.vue'
@@ -222,7 +223,7 @@ function buildDemoTimeline(hours = 12): Date[] {
 function buildDemoAlerts(): DayIntervalAlert[] {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const at = (dayOffset: number, hour: number) =>
+  const at = (dayOffset: number, hour: number): Date =>
     new Date(today.getTime() + dayOffset * 86_400_000 + hour * 3_600_000)
 
   return [
@@ -518,7 +519,7 @@ const PRECIPITATION_SCHEMA: PropField[] = [
 const chartBindings = (
   values: Record<string, unknown>,
   log: (name: string, payload?: unknown) => void,
-) =>
+): LiveBindings =>
   ({
     onPointClick: (event: unknown) => log('point-click', event),
     onXClick: (event: unknown) => log('x-click', event),
@@ -632,9 +633,9 @@ function parseCenter(value: unknown): [number, number] {
   const [lat, lng] = String(value)
     .split(',')
     .map((part) => Number(part.trim()))
-  const valid = (n: number | undefined, limit: number) =>
+  const valid = (n: number | undefined, limit: number): n is number =>
     n !== undefined && Number.isFinite(n) && Math.abs(n) <= limit
-  return valid(lat, 90) && valid(lng, 180) ? [lat!, lng!] : DEFAULT_CENTER
+  return valid(lat, 90) && valid(lng, 180) ? [lat, lng] : DEFAULT_CENTER
 }
 
 /** `[lat, lng]` → "lat, lng" con 4 decimales (~10 m), para el editor y el snippet. */
@@ -711,7 +712,7 @@ export const registry: RegistryEntry[] = [
       },
     ],
     staticProps: {
-      layers: [layerExamples[0]!.config],
+      layers: [defined(layerExamples[0]).config],
       basemaps: basemapExamples,
     },
     examples: mapCodeExamples,

@@ -139,7 +139,7 @@ Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-grafic
 - **Registro único**: `src/playground/registry.ts` (`RegistryEntry`), con `id`, `name`, `category`, `description`, `propsSchema` (props editables, tipos en `propTypes.ts`) y `events` (`EventDoc`). Si hace falta, también `staticProps` (datos complejos de ejemplo) y `bindings` (listeners que sincronizan el estado y registran en el log de eventos).
 - **Compositor sobre mapa**: si el widget se puede colocar sobre el mapa, añade `composer: { label, omitProps?, staticProps? }` a su entrada. `utils/widgetRegistry.ts` se deriva de ahí: no lo edites a mano.
 - Usa `THEME_FIELD` (en `registry.ts`) para la prop `theme`. Su opción vacía significa "sin prop": el widget hereda el tema global del playground.
-- **Categorías**: están en `COMPONENT_CATEGORIES` (`propTypes.ts`), una por dominio: `mapping`, `controls`, `layers`, `charts`, `tables`, `detail`, `layout` y `forms`. Cada una tiene su título y su tipo de vista previa. El Sidebar las lista todas; las vacías muestran "Próximamente".
+- **Categorías**: están en `COMPONENT_CATEGORIES` (`propTypes.ts`), una por dominio: `mapping`, `controls`, `layers`, `charts`, `tables`, `detail`, `layout` y `forms`. Cada una tiene su título y su tipo de vista previa. El `PlaygroundSidebar` las lista todas; las vacías muestran "Próximamente".
   - `preview: 'map'`: escenario de los widgets de mapa.
   - `preview: 'canvas'`: lienzo neutro a todo el ancho, redimensionable y con presets Móvil/Tableta/Escritorio, para comprobar el responsive de gráficas, tablas, etc.
 - **Tema e idioma del playground** son globales, en la barra superior: `provideTheme` y `provideLocale` en `App.vue`.
@@ -188,14 +188,15 @@ El código existente se está adaptando a estas normas por fases; cada una pasa 
 ### TypeScript
 
 - `strict: true`. Nada de `any`: usa `unknown` y acota el tipo.
-- Nada de `!` (non-null assertion): comprueba el valor antes (`if (!map.value) return`) o usa optional chaining.
+- Nada de `!` (non-null assertion): comprueba el valor antes (`if (!map.value) return`) o usa optional chaining. Si el valor está garantizado por la lógica pero TypeScript no lo sabe (un índice dentro del array, que `noUncheckedIndexedAccess` tipa como posible `undefined`), usa `defined(valor, 'qué es')` de `@/core/utils/defined`, que lanza un error claro si falta.
 - `interface` para objetos y `type` para uniones.
 - Nada de números ni strings mágicos: constantes con nombre.
 
 ### Funciones
 
 - **Siempre `function nombre() {}`, nunca `const nombre = () => {}`**. Excepción: callbacks inline cortos (`computed`, `watch`, `map`, `filter`…).
-- Tipo de retorno explícito en todas (`function reset(): void`).
+- Tipo de retorno explícito en todas (`function reset(): void`), salvo los callbacks en línea. Los composables que devuelven un objeto declaran su interfaz (p. ej. `LayerManager`, `ChartController`).
+- Las reglas de `!` y de tipo de retorno no se aplican a los tests (`*.spec.ts`, `*.fixtures.ts`): ahí `querySelector()!` es idiomático y un fallo ya lo señala el propio test.
 - Early returns en vez de `if` anidados.
 - Si una función pasa de unas 30 líneas, divídela.
 - Asíncrono siempre con `async/await` y `try/catch`, nunca con `.then()` encadenados. Excepción: los `import()` dinámicos dentro de una expresión.
@@ -208,7 +209,7 @@ El código existente se está adaptando a estas normas por fases; cada una pasa 
 - Orden de bloques: `<template>` → `<script setup lang="ts">` → `<style scoped lang="scss">`. Nunca CSS plano.
 - Nombres en PascalCase y de dos o más palabras (`GBMap` cuenta como dos: prefijo + nombre).
 - Si un componente pasa de unas 200 líneas, propón dividirlo antes de seguir haciéndolo crecer.
-- `v-for` siempre con `:key` estable (un id, nunca el índice), y nunca `v-if` y `v-for` en el mismo elemento.
+- `v-for` siempre con `:key` estable (un id, nunca el índice), y nunca `v-if` y `v-for` en el mismo elemento. Única excepción: listas posicionales fijas, donde la posición es la identidad (las celdas de una fila, los colores de la paleta, los trozos de un texto resaltado).
 - `computed` en vez de métodos para datos derivados, y nada de lógica compleja en el template.
 - Nada de `style="..."` estático. `:style` solo para valores calculados en ejecución (posiciones, colores de serie, `offset`) que no pueden ir en una clase.
 - SCSS: anidar como máximo 3 niveles; los valores, desde tokens (ver [Theming](#theming)).

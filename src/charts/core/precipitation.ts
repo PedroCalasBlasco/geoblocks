@@ -1,4 +1,5 @@
 import type { HydroPoint } from '@/charts/types/HydrographProps'
+import { defined } from '@/core/utils/defined'
 
 /*
  * Conversiones de precipitación, puras y comunes a los tres motores:
@@ -50,9 +51,10 @@ export function intervalHours(
   }
   const gaps = points
     .slice(1)
-    .map(([date], index) => (date.getTime() - points[index]![0].getTime()) / HOUR)
+    .map(([date], index) => (date.getTime() - defined(points[index])[0].getTime()) / HOUR)
   const positive = gaps.filter((gap) => gap > 0).sort((a, b) => a - b)
-  const typical = positive.length ? positive[Math.floor((positive.length - 1) / 2)]! : 1
+  // Sin intervalos positivos el índice es -1 y cae en el valor por defecto.
+  const typical = positive[Math.floor((positive.length - 1) / 2)] ?? 1
   return [typical, ...gaps.map((gap) => (gap > 0 ? gap : typical))]
 }
 
@@ -66,7 +68,7 @@ function convert(
   const hours = intervalHours(sorted, options)
   return sorted.map(([date, value], index) => {
     const v = valid(value)
-    return [date, v === null ? null : Math.max(0, apply(v, hours[index]!))]
+    return [date, v === null ? null : Math.max(0, apply(v, defined(hours[index])))]
   })
 }
 
@@ -166,5 +168,5 @@ export function aggregateDepth(depths: readonly HydroPoint[], minutes: number): 
 /** Intervalo típico de una serie en minutos (la mediana de las distancias entre puntos). */
 export function typicalIntervalMinutes(points: readonly HydroPoint[]): number {
   const hours = intervalHours(sortByTime(points))
-  return hours.length > 1 ? hours[0]! * 60 : 0
+  return hours.length > 1 ? defined(hours[0]) * 60 : 0
 }

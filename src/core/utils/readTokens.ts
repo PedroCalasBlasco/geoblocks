@@ -50,8 +50,8 @@ export function readTokens(element: Element = document.documentElement): ThemeTo
   probe.style.display = 'none'
   element.appendChild(probe)
 
-  const has = (name: string) => root.getPropertyValue(`--gb-${name}`).trim() !== ''
-  const raw = (name: string) => root.getPropertyValue(`--gb-${name}`).trim()
+  const has = (name: string): boolean => root.getPropertyValue(`--gb-${name}`).trim() !== ''
+  const raw = (name: string): string => root.getPropertyValue(`--gb-${name}`).trim()
   const viaProbe = (property: 'color' | 'boxShadow' | 'paddingLeft') => (name: string) => {
     if (!has(name)) return ''
     probe.style[property] = `var(--gb-${name})`

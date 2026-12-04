@@ -5,6 +5,7 @@ import {
 } from '@/charts/core/resolveSpec'
 import { extent as valueExtent } from '@/charts/core/extent'
 import { withAlpha } from '@/charts/core/color'
+import { defined } from '@/core/utils/defined'
 import { patternTile } from '@/charts/core/patterns'
 import { tooltipHtml } from '@/charts/core/tooltip'
 import type { ChartX } from '@/charts/types/chart'
@@ -134,7 +135,8 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
     // "bonitos" (si no, acabaría en el dato exacto, p. ej. 212,7), con un
     // intervalo que divide el rango justo: así el máximo cae en una marca (como en ApexCharts).
     const scale = axis.include.length ? fixedScale(spec, axis) : undefined
-    const splitNumber = ticksForHeight(layouts[axis.panelIndex]!.height)
+    const layout = defined(layouts[axis.panelIndex], 'panel del eje')
+    const splitNumber = ticksForHeight(layout.height)
     const interval =
       scale && axis.min === undefined && axis.max === undefined && axis.scale !== 'log'
         ? (scale.max - scale.min) / niceTickCount(scale.min, scale.max, splitNumber)
@@ -150,7 +152,7 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
       interval,
       scale: !axis.beginAtZero,
       // En paneles bajos: menos marcas y sin título si no cabe entero.
-      name: fittedAxisTitle(axis, layouts[axis.panelIndex]!.height),
+      name: fittedAxisTitle(axis, layout.height),
       splitNumber,
       nameLocation: 'middle',
       nameGap: Y_AXIS_WIDTH - 18,
@@ -248,7 +250,10 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
   // ── Anotaciones X: una serie auxiliar por panel (etiqueta solo en el primero) ──
   if (spec.annotations.x.length) {
     for (const panel of spec.panels) {
-      const firstAxis = spec.yAxes.find((axis) => axis.panelIndex === panel.index) ?? spec.yAxes[0]!
+      const firstAxis = defined(
+        spec.yAxes.find((axis) => axis.panelIndex === panel.index) ?? spec.yAxes[0],
+        'eje Y',
+      )
       // La etiqueta va arriba del todo: en un eje invertido, el "principio" de la línea es el de arriba.
       const labelAtTop = firstAxis.inverse ? 'start' : 'end'
       series.push(
@@ -520,7 +525,7 @@ export const echartsEngine: ChartEngine = {
 
     /** Primer panel (px), para colocar el tooltip de `showCursor` sin leer la opción del gráfico. */
     let firstGrid = { top: 0, height: 0 }
-    const render = () => {
+    const render = (): void => {
       drawLegend()
       chart.resize()
       const option = toEChartsOption(spec, chart.getHeight())
@@ -568,7 +573,7 @@ export const echartsEngine: ChartEngine = {
       const panel = spec.panels.find((p) => chart.containPixel({ gridIndex: p.index }, pixel))
       if (!panel) return
       // Con `xAxisIndex`, convertFromPixel recibe y devuelve un solo valor (no un par).
-      const x = chart.convertFromPixel({ xAxisIndex: panel.index }, pixel[0]!) as number
+      const x = chart.convertFromPixel({ xAxisIndex: panel.index }, defined(pixel[0])) as number
       handlers.onXClick(toChartX(spec.xAxis.type === 'category' ? x : Math.round(x), spec))
     })
     chart.on('datazoom', () => {

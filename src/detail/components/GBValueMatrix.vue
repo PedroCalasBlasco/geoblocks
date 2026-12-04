@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useMeasureFormat } from '@/detail/composables/useMeasureFormat'
 import type { ValueMatrixEmits, ValueMatrixProps } from '@/detail/types/HydroCardsProps'
+import type { AlertLevel } from '@/core/types/theme'
 import type { AggregateKind } from '@/detail/types/hydro'
 import {
   EXCEEDED_LEVELS,
@@ -76,7 +77,10 @@ const aggregateOptions = computed(() =>
   })),
 )
 
-function cell(row: (typeof rows.value)[number], start: number) {
+function cell(
+  row: (typeof rows.value)[number],
+  start: number,
+): { text: string; level: AlertLevel } | null {
   const aggregate = row.cells.get(start)
   if (!aggregate) return null
   const value = aggregate[props.aggregate]
@@ -100,13 +104,18 @@ const legend = computed(() =>
   hasThresholds(props.thresholds)
     ? EXCEEDED_LEVELS.slice()
         .reverse()
-        .filter((level) => props.thresholds?.[level] != null)
-        .map((level) => ({
-          level,
-          text: format.t('detail.thresholdFrom', {
-            value: format.value(props.thresholds![level], props.series[0]?.unit),
-          }),
-        }))
+        .flatMap((level) => {
+          const value = props.thresholds?.[level]
+          if (value == null) return []
+          return [
+            {
+              level,
+              text: format.t('detail.thresholdFrom', {
+                value: format.value(value, props.series[0]?.unit),
+              }),
+            },
+          ]
+        })
     : [],
 )
 </script>

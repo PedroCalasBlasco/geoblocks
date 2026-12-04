@@ -1,5 +1,5 @@
 import type { TreeNode } from '@/forms/types/TreeListProps'
-import type { GeoJsonFeatureCollection, LayerConfig } from '@/map/types/layers'
+import type { GeoJsonFeatureCollection, GeoJsonGeometry, LayerConfig } from '@/map/types/layers'
 import type { CodeExample } from '../registry'
 
 /*
@@ -9,7 +9,16 @@ import type { CodeExample } from '../registry'
  */
 
 /** Colores de la paleta categórica (claro): las capas del mapa no leen variables CSS. */
-const CAT = ['#2a78d6', '#eb6834', '#05a873', '#c68609', '#dc709a', '#008300', '#6250d6', '#e34948']
+const CAT = [
+  '#2a78d6',
+  '#eb6834',
+  '#05a873',
+  '#c68609',
+  '#dc709a',
+  '#008300',
+  '#6250d6',
+  '#e34948',
+] as const
 
 /** Árbol de la entrada de `GBTreeList`: JSON puro para editarlo en el playground. */
 export const DEMO_TREE: TreeNode[] = [
@@ -60,7 +69,7 @@ export const DEMO_TREE: TreeNode[] = [
 ]
 
 /** Zona rectangular [oeste, sur, este, norte] como polígono. */
-function box(west: number, south: number, east: number, north: number) {
+function box(west: number, south: number, east: number, north: number): GeoJsonGeometry {
   return {
     type: 'Polygon',
     coordinates: [
@@ -76,7 +85,7 @@ function box(west: number, south: number, east: number, north: number) {
 }
 
 /** Marca de estación: un polígono pequeño (rombo, cuadrado...) alrededor del punto. */
-function mark([lon, lat]: [number, number], sides: number, radius = 0.07) {
+function mark([lon, lat]: [number, number], sides: number, radius = 0.07): GeoJsonGeometry {
   const ring = Array.from({ length: sides + 1 }, (_, i) => {
     const angle = (i / sides) * 2 * Math.PI + Math.PI / 4
     return [lon + radius * Math.cos(angle), lat + radius * 0.78 * Math.sin(angle)]
@@ -98,7 +107,7 @@ function collection(geometries: object[], name: string): GeoJsonFeatureCollectio
 /** Puntos pseudoaleatorios (siempre los mismos) dentro de la cuenca del Tajo. */
 function points(count: number, seed: number): [number, number][] {
   let state = seed
-  const next = () => (state = (state * 9301 + 49297) % 233280) / 233280
+  const next = (): number => (state = (state * 9301 + 49297) % 233280) / 233280
   return Array.from({ length: count }, () => [-6.6 + next() * 5, 39.2 + next() * 1.8])
 }
 
@@ -110,10 +119,15 @@ interface PanelLayer {
   fill: number
 }
 
-const zone = (id: string, label: string, color: string, boxes: number[][]): PanelLayer => ({
+const zone = (
+  id: string,
+  label: string,
+  color: string,
+  boxes: [number, number, number, number][],
+): PanelLayer => ({
   node: { id, label, swatch: color },
   data: collection(
-    boxes.map((b) => box(b[0]!, b[1]!, b[2]!, b[3]!)),
+    boxes.map((b) => box(...b)),
     label,
   ),
   color,
@@ -139,18 +153,18 @@ const stations = (
 
 /** Zonas: excluyentes entre sí (selección única). */
 export const PANEL_ZONES: PanelLayer[] = [
-  zone('subcuencas', 'Subcuencas', CAT[6]!, [
+  zone('subcuencas', 'Subcuencas', CAT[6], [
     [-6.6, 39.2, -5.2, 40.1],
     [-5.2, 39.2, -3.8, 40.1],
     [-3.8, 39.2, -1.6, 40.1],
     [-6.6, 40.1, -4.4, 41],
     [-4.4, 40.1, -1.6, 41],
   ]),
-  zone('sistemas', 'Sistemas SAIH', CAT[4]!, [
+  zone('sistemas', 'Sistemas SAIH', CAT[4], [
     [-6.6, 39.2, -4.2, 41],
     [-4.2, 39.2, -1.6, 41],
   ]),
-  zone('explotacion', 'Zonas de explotación', CAT[3]!, [
+  zone('explotacion', 'Zonas de explotación', CAT[3], [
     [-6.6, 39.2, -5, 41],
     [-5, 39.2, -3.4, 41],
     [-3.4, 39.2, -1.6, 41],
@@ -159,9 +173,9 @@ export const PANEL_ZONES: PanelLayer[] = [
 
 /** Estaciones: varias a la vez (selección múltiple), con opacidad. */
 export const PANEL_STATIONS: PanelLayer[] = [
-  stations('AR', 'Aforo en río', CAT[0]!, 4, 14, 3),
-  stations('E', 'Embalses', CAT[2]!, 6, 9, 11),
-  stations('P', 'Pluviómetros', CAT[1]!, 3, 18, 23),
+  stations('AR', 'Aforo en río', CAT[0], 4, 14, 3),
+  stations('E', 'Embalses', CAT[2], 6, 9, 11),
+  stations('P', 'Pluviómetros', CAT[1], 3, 18, 23),
 ]
 
 export const PANEL_ZONE_TREE: TreeNode[] = PANEL_ZONES.map((layer) => layer.node)

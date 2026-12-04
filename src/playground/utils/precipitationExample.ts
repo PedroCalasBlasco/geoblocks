@@ -1,5 +1,10 @@
 import type { HydroPoint } from '@/charts/types/HydrographProps'
-import type { PrecipitationSeries, PrecipitationThreshold } from '@/charts/types/PrecipitationProps'
+import { defined } from '@/core/utils/defined'
+import type {
+  PrecipitationSeries,
+  PrecipitationThreshold,
+  PrecipitationToolbarConfig,
+} from '@/charts/types/PrecipitationProps'
 import type { PropField } from '../propTypes'
 import type { CodeExample } from '../registry'
 import { EXAMPLE_NOW } from './chartExamples'
@@ -14,11 +19,11 @@ import { EXAMPLE_NOW } from './chartExamples'
 type Values = Record<string, unknown>
 
 const MINUTE = 60_000
-const at = (minutes: number) => new Date(EXAMPLE_NOW.getTime() + minutes * MINUTE)
+const at = (minutes: number): Date => new Date(EXAMPLE_NOW.getTime() + minutes * MINUTE)
 
 /** Lluvia en ráfagas (mm/h), determinista: un frente hace 30 h y otro dentro de 20 h. */
 function rainRate(hours: number): number {
-  const burst = (center: number, width: number, peak: number) =>
+  const burst = (center: number, width: number, peak: number): number =>
     peak * Math.exp(-(((hours - center) / width) ** 2))
   const value =
     (burst(-30, 4, 9) + burst(-8, 3, 4) + burst(20, 6, 7) + burst(70, 10, 3)) *
@@ -164,7 +169,7 @@ export const PRECIPITATION_FIELDS: PropField[] = [
 ]
 
 /** Ids de las previsiones visibles según el formulario. */
-const visibleForecasts = (values: Values) =>
+const visibleForecasts = (values: Values): ('WRF' | 'ECMWF')[] =>
   FORECASTS.filter((forecast) => values[`show${forecast.id}`]).map((forecast) => forecast.id)
 
 /** Las series del ejemplo según el formulario: dos observados y dos previsiones. */
@@ -202,7 +207,7 @@ export function precipitationSeries(values: Values): PrecipitationSeries[] {
         id: forecast.id.toLowerCase(),
         name: forecast.id,
         kind: 'forecast',
-        values: DEMO_FORECASTS[forecast.id]!,
+        values: defined(DEMO_FORECASTS[forecast.id]),
         display: values.forecastDisplay as PrecipitationSeries['display'],
         gradient: Boolean(values.forecastGradient),
         style: { color: forecast.color },
@@ -217,7 +222,7 @@ export function precipitationSeries(values: Values): PrecipitationSeries[] {
 }
 
 /** Selector múltiple de previsiones en la barra (con "Todas" y cuántas hay elegidas). */
-export function providerToolbar(values: Values) {
+export function providerToolbar(values: Values): false | PrecipitationToolbarConfig {
   return values.toolbar === false
     ? false
     : {

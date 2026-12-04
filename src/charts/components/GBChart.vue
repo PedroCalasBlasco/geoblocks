@@ -7,6 +7,7 @@ let instanceCount = 0
 import { computed, onBeforeUnmount, onMounted, ref, useSlots } from 'vue'
 import { ICONS } from '@/core/icons/icons'
 import { useLocale } from '@/core/composables/useLocale'
+import { defined } from '@/core/utils/defined'
 import GBButton from '@/forms/components/GBButton.vue'
 import GBIconButton from '@/forms/components/GBIconButton.vue'
 import GBMenu from '@/forms/components/GBMenu.vue'
@@ -102,7 +103,7 @@ const id = `gb-chart-${++instanceCount}`
 // ── Pantalla completa ──
 const fullscreenSupported = ref(false)
 const isFullscreen = ref(false)
-const onFullscreenChange = () => {
+const onFullscreenChange = (): void => {
   isFullscreen.value = Boolean(root.value) && document.fullscreenElement === root.value
 }
 onMounted(() => {
@@ -230,7 +231,10 @@ const table = computed(() => {
       key: String(row.x),
       x: current.xAxis.formatTooltip(row.x),
       values: row.values.map((value, index) =>
-        current.yAxes[model.columns[index]!.yAxisIndex]!.formatValue(value),
+        defined(
+          current.yAxes[defined(model.columns[index], 'columna').yAxisIndex],
+          'eje Y de la columna',
+        ).formatValue(value),
       ),
     })),
   }
@@ -269,7 +273,7 @@ function onKeydown(event: KeyboardEvent): void {
     case 'Enter':
     case ' ':
       event.preventDefault()
-      if (current !== null) selectX(xs[current]!)
+      if (current !== null) selectX(defined(xs[current]))
       return
     case 'Escape':
       clearCursor()
@@ -279,8 +283,9 @@ function onKeydown(event: KeyboardEvent): void {
   }
   event.preventDefault()
   cursorIndex.value = next
-  moveCursor(xs[next]!)
-  announcement.value = chartAnnouncement(spec.value, xs[next]!, t)
+  const x = defined(xs[next])
+  moveCursor(x)
+  announcement.value = chartAnnouncement(spec.value, x, t)
 }
 
 function clearCursor(): void {

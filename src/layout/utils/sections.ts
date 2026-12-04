@@ -2,7 +2,9 @@ import type { LocaleContext } from '@/core/composables/useLocale'
 import type { AppSection } from '@/layout/types/AppShellProps'
 
 /** Si el contador de una sección se muestra (`0`, `''` y sin valor, no). */
-export function hasBadge(section: AppSection): boolean {
+export function hasBadge(
+  section: AppSection,
+): section is AppSection & { badge: NonNullable<AppSection['badge']> } {
   return section.badge !== undefined && section.badge !== '' && section.badge !== 0
 }
 
@@ -12,7 +14,7 @@ export function hasBadge(section: AppSection): boolean {
  */
 export function sectionLabel(section: AppSection, t: LocaleContext['t']): string {
   const label = hasBadge(section)
-    ? t('layout.sectionBadge', { label: section.label, badge: section.badge! })
+    ? t('layout.sectionBadge', { label: section.label, badge: section.badge })
     : section.label
   return section.disabled && section.disabledReason
     ? t('layout.sectionDisabled', { label, reason: section.disabledReason })

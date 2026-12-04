@@ -63,13 +63,13 @@ const initials = computed(() => {
   const words = source.split(/[\s@._-]+/).filter(Boolean)
   return words
     .slice(0, 2)
-    .map((word) => word[0]!.toUpperCase())
+    .map((word) => word.charAt(0).toUpperCase())
     .join('')
 })
 
 const entries = computed<MenuEntry[]>(() => {
   const result: MenuEntry[] = []
-  const separator = (id: string) => {
+  const separator = (id: string): void => {
     if (result.length) result.push({ type: 'separator', id })
   }
   if (props.showTheme) {

@@ -30,8 +30,8 @@ const { t } = useLocale()
 
 const visible = computed(() => props.sections.filter((section) => !section.hidden))
 const groups = computed(() => [
-  visible.value.filter((section) => section.position !== 'bottom'),
-  visible.value.filter((section) => section.position === 'bottom'),
+  { id: 'top', sections: visible.value.filter((section) => section.position !== 'bottom') },
+  { id: 'bottom', sections: visible.value.filter((section) => section.position === 'bottom') },
 ])
 </script>
 
@@ -42,12 +42,12 @@ const groups = computed(() => [
     :aria-label="t('layout.sections')"
   >
     <ul
-      v-for="(group, index) in groups"
-      :key="index"
+      v-for="group in groups"
+      :key="group.id"
       class="gb-app-rail__group"
-      :class="{ 'gb-app-rail__group--bottom': index === 1 }"
+      :class="{ 'gb-app-rail__group--bottom': group.id === 'bottom' }"
     >
-      <li v-for="section in group" :key="section.id">
+      <li v-for="section in group.sections" :key="section.id">
         <!-- Deshabilitada con aria-disabled (no disabled): sigue enfocable y con su tooltip. -->
         <button
           type="button"

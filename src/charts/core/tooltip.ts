@@ -1,4 +1,5 @@
 import type { ResolvedChartSpec, ResolvedSeries } from './resolveSpec'
+import { defined } from '@/core/utils/defined'
 
 export interface TooltipRow {
   seriesId: string
@@ -22,11 +23,12 @@ function nearestIndex(
   x: number | string,
   step: false | 'start' | 'middle' | 'end' = false,
 ): number {
-  if (points.length === 0) return -1
-  if (typeof x === 'string' || typeof points[0]![0] === 'string') {
+  const first = points[0]
+  if (!first) return -1
+  if (typeof x === 'string' || typeof first[0] === 'string') {
     return points.findIndex(([px]) => px === x)
   }
-  const at = (index: number) => points[index]![0] as number
+  const at = (index: number): number => defined(points[index])[0] as number
   let low = 0
   let high = points.length - 1
   while (low < high) {
@@ -54,7 +56,7 @@ function rowFor(
   series: ResolvedSeries,
   x: number | string,
 ): TooltipRow | null {
-  const axis = spec.yAxes[series.yAxisIndex]!
+  const axis = defined(spec.yAxes[series.yAxisIndex], 'eje Y de la serie')
   if (series.type === 'range') {
     const index = nearestIndex(series.ranges, x)
     const point = series.ranges[index]

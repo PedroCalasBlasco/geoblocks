@@ -4,6 +4,7 @@ import {
   type ResolvedSeries,
 } from '@/charts/core/resolveSpec'
 import { withAlpha } from '@/charts/core/resolveSpec'
+import { defined } from '@/core/utils/defined'
 import { patternTile } from '@/charts/core/patterns'
 import { tooltipHtml } from '@/charts/core/tooltip'
 import type { ChartX } from '@/charts/types/chart'
@@ -70,9 +71,12 @@ function fill(series: ResolvedSeries): string | CanvasPattern | ReturnType<typeo
 
 function datasetsFor(series: ResolvedSeries): Dataset[] {
   const common = { gbId: series.id, label: series.name, yAxisID: series.yAxis }
-  const toXY = (points: [number | string, number | null][]) => points.map(([x, y]) => ({ x, y }))
+  const toXY = (
+    points: [number | string, number | null][],
+  ): { x: string | number; y: number | null }[] => points.map(([x, y]) => ({ x, y }))
   if (series.type === 'range') {
-    const valid = (low: number | null, high: number | null) => low !== null && high !== null
+    const valid = (low: number | null, high: number | null): boolean =>
+      low !== null && high !== null
     return [
       {
         ...common,
@@ -155,7 +159,7 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
 
   return spec.panels.map((panel) => {
     const axes = spec.yAxes.filter((axis) => axis.panelIndex === panel.index)
-    const sideCount = (side: 'left' | 'right') =>
+    const sideCount = (side: 'left' | 'right'): number =>
       axes.filter((axis) => axis.position === side).length
     const scales: Record<string, unknown> = {
       x: {
@@ -195,6 +199,7 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
         border: { color: theme.axis },
       },
     }
+    const panelHeight = heights?.[panel.index]
     for (const axis of axes) {
       scales[axis.id] = {
         type: axis.scale === 'log' ? 'logarithmic' : 'linear',
@@ -207,17 +212,18 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
         beginAtZero: axis.beginAtZero,
         // En paneles bajos (con `heights`): menos marcas, y el título solo con la unidad (o ninguno) si no cabe.
         title: {
-          display: heights
-            ? Boolean(fittedAxisTitle(axis, heights[panel.index]!))
-            : Boolean(axis.title),
-          text: heights ? fittedAxisTitle(axis, heights[panel.index]!) : axis.title,
+          display:
+            panelHeight !== undefined
+              ? Boolean(fittedAxisTitle(axis, panelHeight))
+              : Boolean(axis.title),
+          text: panelHeight !== undefined ? fittedAxisTitle(axis, panelHeight) : axis.title,
           color: theme.textMuted,
           font,
         },
         ticks: {
           color: theme.textMuted,
           font,
-          maxTicksLimit: heights ? ticksForHeight(heights[panel.index]!) + 1 : undefined,
+          maxTicksLimit: panelHeight !== undefined ? ticksForHeight(panelHeight) + 1 : undefined,
           callback: (value: number) => axis.formatTick(value),
         },
         grid: { display: axis.grid, drawOnChartArea: axis.grid, color: theme.grid },
@@ -375,7 +381,7 @@ export const chartjsEngine: ChartEngine = {
       afterDatasetsDraw(chart: ChartInstance) {
         // Se dibuja si el cursor local la pide (tooltip o valores) o si llega de un grupo de sincronización.
         if (hover.x === null) return
-        const scale = chart.scales.x!
+        const scale = defined(chart.scales.x, 'escala X')
         const px = scale.getPixelForValue(hover.x as number)
         const area = chart.chartArea
         if (px < area.left || px > area.right) return
@@ -391,8 +397,8 @@ export const chartjsEngine: ChartEngine = {
       },
     }
 
-    const xValueAt = (chart: ChartInstance, pixelX: number) => {
-      const value = chart.scales.x!.getValueForPixel(pixelX)
+    const xValueAt = (chart: ChartInstance, pixelX: number): string | number | null => {
+      const value = defined(chart.scales.x, 'escala X').getValueForPixel(pixelX)
       if (spec.xAxis.type === 'category') {
         const labels = (chart.data.labels ?? []) as string[]
         return labels[Math.round(value ?? 0)] ?? null
@@ -414,7 +420,7 @@ export const chartjsEngine: ChartEngine = {
 
     let setLegendValues: (x: number | string | null) => void = () => {}
     /** ¿Hay que seguir el cursor? (tooltip o valores en la leyenda). */
-    const tracksHover = () => Boolean(spec.tooltip || (spec.legend && spec.legend.values))
+    const tracksHover = (): boolean => Boolean(spec.tooltip || (spec.legend && spec.legend.values))
 
     function drawLegend(): void {
       setLegendValues = renderLegend(element, frame.legend, spec, hidden, (name) => {
@@ -432,7 +438,7 @@ export const chartjsEngine: ChartEngine = {
       const containers = panelContainers(frame.host, heights)
       const configs = toChartJsConfigs(spec, heights)
       charts = configs.map((config, index) => {
-        const container = containers[index]!
+        const container = defined(containers[index], 'contenedor del panel')
         container.replaceChildren()
         const canvas = document.createElement('canvas')
         container.appendChild(canvas)
@@ -503,7 +509,12 @@ export const chartjsEngine: ChartEngine = {
               : undefined
             const point = real
               ? { x: real[0], y: real[1] }
-              : (dataset.data as unknown as { x: number | string; y: number | null }[])[hit.index]!
+              : defined(
+                  (dataset.data as unknown as { x: number | string; y: number | null }[])[
+                    hit.index
+                  ],
+                  'punto pulsado',
+                )
             handlers.onPointClick({ seriesId, x: toChartX(point.x), y: point.y })
           }
           if (event.x === null) return
@@ -512,8 +523,8 @@ export const chartjsEngine: ChartEngine = {
         }
         const zoom = options.plugins.zoom as Record<string, Record<string, unknown>>
         if (spec.zoom) {
-          const sync = ({ chart }: { chart: ChartInstance }) => {
-            const { min, max } = chart.scales.x!
+          const sync = ({ chart }: { chart: ChartInstance }): void => {
+            const { min, max } = defined(chart.scales.x, 'escala X')
             charts
               .filter((other) => other !== chart)
               .forEach((other) =>
@@ -523,8 +534,8 @@ export const chartjsEngine: ChartEngine = {
               )
             handlers.onRangeChange({ start: toChartX(min), end: toChartX(max) })
           }
-          zoom.zoom!.onZoomComplete = sync
-          zoom.pan!.onPanComplete = sync
+          defined(zoom.zoom, 'opciones de zoom').onZoomComplete = sync
+          defined(zoom.pan, 'opciones de desplazamiento').onPanComplete = sync
         }
         canvas.addEventListener('mouseleave', () => {
           handlers.onHover(null)
@@ -571,7 +582,7 @@ export const chartjsEngine: ChartEngine = {
         placeTooltip(
           tooltip,
           element,
-          frame.host.offsetLeft + first.scales.x!.getPixelForValue(x as number),
+          frame.host.offsetLeft + defined(first.scales.x, 'escala X').getPixelForValue(x as number),
           frame.host.offsetTop + (area.top + area.bottom) / 2,
         )
       },

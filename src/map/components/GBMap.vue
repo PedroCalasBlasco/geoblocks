@@ -181,7 +181,7 @@ const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 /** Basemap usado cuando no se indica `basemaps` (o se indica vacío). */
-function createDefaultBasemap(): BasemapOption {
+function createDefaultBasemap(): BasemapOption & { tileLayer: string } {
   return {
     id: 'default',
     name: 'OpenStreetMap',
@@ -349,9 +349,10 @@ layerManager.on('capability-detected', (event) => emit('capability-detected', ev
 
 /** El basemap activo entre `basemaps`: el que coincide con `basemap`, o el primero si no se indica. */
 function resolveBasemap(): BasemapOption {
-  if (!props.basemaps.length) return createDefaultBasemap()
-  const id = props.basemap ?? props.basemaps[0]!.id
-  return props.basemaps.find((option) => option.id === id) ?? props.basemaps[0]!
+  const first = props.basemaps[0]
+  if (!first) return createDefaultBasemap()
+  const id = props.basemap ?? first.id
+  return props.basemaps.find((option) => option.id === id) ?? first
 }
 
 /** Resuelve la capa base final a partir del basemap activo. */
@@ -362,7 +363,7 @@ function resolveBaseLayer(): {
 } {
   const active = resolveBasemap()
   return {
-    tileLayer: active.tileLayer ?? createDefaultBasemap().tileLayer!,
+    tileLayer: active.tileLayer ?? createDefaultBasemap().tileLayer,
     style: active.style,
     attribution: active.attribution ?? OSM_ATTRIBUTION,
   }

@@ -64,7 +64,7 @@ const selectable = computed(() =>
   props.items.filter((entry): entry is MenuItem => entry.type !== 'separator'),
 )
 
-const triggerEl = () => (trigger.value?.$el as HTMLElement | undefined) ?? null
+const triggerEl = (): HTMLElement | null => (trigger.value?.$el as HTMLElement | undefined) ?? null
 
 function roleOf(entry: MenuItem): string {
   if (entry.type === 'checkbox') return 'menuitemcheckbox'
@@ -81,7 +81,8 @@ function enabledFrom(from: number, step: 1 | -1): number {
   const count = selectable.value.length
   for (let i = 0; i < count; i++) {
     const index = (((from + step * i) % count) + count) % count
-    if (!selectable.value[index]!.disabled) return index
+    const entry = selectable.value[index]
+    if (entry && !entry.disabled) return index
   }
   return -1
 }
@@ -179,8 +180,8 @@ function onMenuKeydown(event: KeyboardEvent): void {
     const char = normalizeText(event.key)
     for (let i = 1; i <= count; i++) {
       const index = (current + i) % count
-      const entry = selectable.value[index]!
-      if (!entry.disabled && normalizeText(entry.label).startsWith(char)) {
+      const entry = selectable.value[index]
+      if (entry && !entry.disabled && normalizeText(entry.label).startsWith(char)) {
         focusItem(index)
         return
       }

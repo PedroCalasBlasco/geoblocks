@@ -1,6 +1,7 @@
 import type { ChartImageFormat } from '@/charts/types/chart'
 import type { ResolvedChartSpec, ResolvedSeries } from '@/charts/core/resolveSpec'
 import { PATTERN_SIZE, patternDataUrl, patternTile } from '@/charts/core/patterns'
+import { defined } from '@/core/utils/defined'
 import { legendGroups, legendSample } from './types'
 
 /**
@@ -27,7 +28,7 @@ const GAP = 16
 /** Píxeles por px CSS del PNG: nítido en pantallas de alta densidad y al imprimir. */
 const SCALE = 2
 
-const escapeXml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+const escapeXml = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** Una entrada de la leyenda exportada: una serie, o el título de un grupo (`legendGroup`). */
 type LegendCell =
@@ -49,7 +50,8 @@ function legendItems(spec: ResolvedChartSpec, hidden: Set<string>): LegendCell[]
     .filter((cells) => cells.length)
 }
 
-const isLine = (series: ResolvedSeries) => series.type === 'line' || series.type === 'scatter'
+const isLine = (series: ResolvedSeries): boolean =>
+  series.type === 'line' || series.type === 'scatter'
 const DASH = { solid: [], dashed: [4, 3], dotted: [1.5, 2.5], dashdot: [5, 2.5, 1.5, 2.5] } as const
 
 type PlacedItem = LegendCell & { x: number; y: number }
@@ -63,19 +65,20 @@ function layoutLegend(
   if (!groups.length) return { placed: [], height: 0 }
   const rows: { item: LegendCell; width: number }[][] = []
   for (const group of groups) {
-    rows.push([])
+    let row: { item: LegendCell; width: number }[] = []
+    rows.push(row)
     let rowWidth = 0
     for (const item of group) {
       const itemWidth = item.label
         ? measure(item.label)
-        : SWATCH + 6 + measure(item.series!.legendLabel)
-      const row = rows[rows.length - 1]!
+        : SWATCH + 6 + measure(defined(item.series, 'serie de la leyenda').legendLabel)
       if (row.length && rowWidth + GAP + itemWidth > width - PAD * 2) {
-        rows.push([])
+        row = []
+        rows.push(row)
         rowWidth = 0
       }
-      rowWidth += (rows[rows.length - 1]!.length ? GAP : 0) + itemWidth
-      rows[rows.length - 1]!.push({ item, width: itemWidth })
+      rowWidth += (row.length ? GAP : 0) + itemWidth
+      row.push({ item, width: itemWidth })
     }
   }
   const placed: PlacedItem[] = []
@@ -106,7 +109,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-const svgDataUrl = (markup: string) =>
+const svgDataUrl = (markup: string): string =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
 
 async function composePng(
@@ -122,7 +125,7 @@ async function composePng(
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(width * SCALE)
   canvas.height = Math.round(height * SCALE)
-  const ctx = canvas.getContext('2d')!
+  const ctx = defined(canvas.getContext('2d'), 'contexto 2D del canvas')
   ctx.scale(SCALE, SCALE)
   ctx.fillStyle = spec.theme.surface
   ctx.fillRect(0, 0, width, height)

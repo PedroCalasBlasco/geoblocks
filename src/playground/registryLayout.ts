@@ -1,4 +1,5 @@
 import { defineAsyncComponent } from 'vue'
+import { defined } from '@/core/utils/defined'
 import LayoutPieceDemo from './components/LayoutPieceDemo.vue'
 import type { PropField } from './propTypes'
 import type { RegistryEntry } from './registry'
@@ -47,7 +48,7 @@ function handlerName(event: string): string {
   if (event.startsWith('update:')) return `onUpdate:${event.slice('update:'.length)}`
   return `on${event
     .split('-')
-    .map((part) => part[0]!.toUpperCase() + part.slice(1))
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('')}`
 }
 
@@ -105,14 +106,14 @@ const USER_MENU_SCHEMA: PropField[] = [
     key: 'userName',
     label: 'Nombre del usuario',
     type: 'string',
-    default: DEMO_USER.name!,
+    default: defined(DEMO_USER.name),
     playgroundOnly: true,
   },
   {
     key: 'userEmail',
     label: 'Correo del usuario',
     type: 'string',
-    default: DEMO_USER.email!,
+    default: defined(DEMO_USER.email),
     playgroundOnly: true,
   },
   {

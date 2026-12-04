@@ -6,6 +6,7 @@ import {
   ref,
   shallowRef,
   watch,
+  type ComputedRef,
   type Ref,
 } from 'vue'
 import { useResolvedTheme } from '@/core/composables/useTheme'
@@ -20,11 +21,31 @@ import type {
   ChartProps,
   ChartX,
 } from '@/charts/types/chart'
-import { resolveSpec } from './resolveSpec'
+import { resolveSpec, type ResolvedChartSpec } from './resolveSpec'
 import { chartToCsv } from './data'
 import { joinSyncGroup } from './sync'
 
 type Emit = <K extends keyof ChartEmits>(event: K, ...args: ChartEmits[K]) => void
+
+/** Lo que devuelve {@link useChart}: el estado de la gráfica y las acciones que expone `GBChart`. */
+export interface ChartController {
+  /** Especificación resuelta, o `null` mientras no hay tokens. */
+  spec: ComputedRef<ResolvedChartSpec | null>
+  /** Tema forzado (prop o provideTheme), o `null` para heredar el de la página. */
+  theme: ComputedRef<'light' | 'dark' | null>
+  /** Mensaje de error si el motor no se pudo cargar. */
+  loadError: Ref<string | null>
+  /** Vuelve a leer los tokens (si el tema de la página cambió por una vía que no es provideTheme). */
+  refresh: () => void
+  exportImage: (format?: ChartImageFormat) => Promise<string>
+  exportData: (options?: ChartCsvOptions) => string
+  moveCursor: (x: number | string | null) => void
+  /** Elige un valor normalizado del eje X (ms en ejes temporales). */
+  selectX: (x: number | string) => void
+  resetZoom: () => void
+  /** Instancia nativa del motor (ECharts, Chart.js o ApexCharts). */
+  getInstance: () => unknown
+}
 
 /**
  * Ciclo de vida de una gráfica, común a todos los motores: lee los tokens
@@ -39,7 +60,7 @@ export function useChart(
   root: Ref<HTMLElement | null>,
   canvas: Ref<HTMLElement | null>,
   emit: Emit,
-) {
+): ChartController {
   const locale = useLocale()
   /** Tema forzado (prop o provideTheme), o `null` para heredar el de la página. */
   const theme = useResolvedTheme(() => props.theme, null)
@@ -54,7 +75,7 @@ export function useChart(
   // motor puede reaccionar emitiendo a su vez hover/zoom, y eso no debe
   // reenviarse al grupo (rebotaría sin fin).
   let remote = false
-  const applyRemote = (action: () => void) => {
+  const applyRemote = (action: () => void): void => {
     remote = true
     try {
       action()

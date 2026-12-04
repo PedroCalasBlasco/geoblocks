@@ -1,4 +1,5 @@
 import type { ChartSeries, ChartYAxis } from '@/charts/types/chart'
+import { defined } from '@/core/utils/defined'
 import type {
   HydroBand,
   HydroBandStyle,
@@ -117,7 +118,8 @@ const PLAYGROUND_ONLY = new Set(CHART_SERIES_FIELDS.map((field) => field.key))
 const OPTIONAL_TEXTS = new Set(['fileName', 'ariaLabel', 'description'])
 
 /** El selector del tooltip ('true' | 'time' | 'false') como el valor de la prop. */
-const tooltipProp = (value: unknown) => (value === 'time' ? 'time' : value !== 'false')
+const tooltipProp = (value: unknown): boolean | 'time' =>
+  value === 'time' ? 'time' : value !== 'false'
 
 /** Quita los controles que solo existen en el playground y los textos opcionales vacíos. */
 function componentProps(values: Values, playgroundOnly: Set<string> = PLAYGROUND_ONLY): Values {
@@ -174,13 +176,14 @@ function commonAttributes(values: Values): string[] {
   return attributes
 }
 
-const indent = (lines: string[], spaces: number) => lines.map((line) => ' '.repeat(spaces) + line)
+const indent = (lines: string[], spaces: number): string[] =>
+  lines.map((line) => ' '.repeat(spaces) + line)
 
 export function chartToSnippet(values: Values): string {
   const { series, yAxes } = chartModel(values)
   const seriesLines = series.map((s, index) => {
     const extra = s.lineStyle ? `, lineStyle: '${s.lineStyle}'` : ''
-    return `{ id: '${s.id}', name: '${s.name}', type: '${s.type}', data: ${DEMO_SERIES[index]!.dataName}, color: '${s.color}', yAxis: '${s.yAxis}'${extra} },`
+    return `{ id: '${s.id}', name: '${s.name}', type: '${s.type}', data: ${defined(DEMO_SERIES[index]).dataName}, color: '${s.color}', yAxis: '${s.yAxis}'${extra} },`
   })
   const axisLines = yAxes.map((axis) => {
     const extra = axis.inverse ? ', inverse: true' : ''
@@ -547,7 +550,7 @@ function customizeVariable(
     ...variable,
     observed: [
       {
-        ...first!,
+        ...defined(first, 'serie observada'),
         name: String(values.observedName || 'Observado'),
         style: styleOf(values, 'observed'),
       },
@@ -596,7 +599,7 @@ export function hydrographToProps(values: Values): Values {
 }
 
 export function hydrographToSnippet(values: Values): string {
-  const observed = (name: string, values_: string, style: string) =>
+  const observed = (name: string, values_: string, style: string): string =>
     `{ id: 'saih', name: '${name}', values: ${values_}, style: ${style} },`
   const forecasts = (['harmonie', 'eps'] as const).map(
     (id) =>
@@ -608,7 +611,7 @@ export function hydrographToSnippet(values: Values): string {
     observedLines: string[],
     forecastLines: string[] = [],
     extra = '',
-  ) => [
+  ): string[] => [
     `  :${prop}="{`,
     '    observed: [',
     ...indent(observedLines, 6),

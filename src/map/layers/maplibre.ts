@@ -82,15 +82,17 @@ async function loadMaplibreCogProtocol(): Promise<MaplibreCogProtocolModule> {
 let cogProtocolRegistration: Promise<MaplibreCogProtocolModule> | undefined
 
 export async function ensureCogProtocol(): Promise<MaplibreCogProtocolModule> {
-  if (!cogProtocolRegistration) {
-    cogProtocolRegistration = Promise.all([loadMaplibreGl(), loadMaplibreCogProtocol()]).then(
-      ([maplibregl, cogProtocolModule]) => {
-        maplibregl.addProtocol('cog', cogProtocolModule.cogProtocol)
-        return cogProtocolModule
-      },
-    )
-  }
+  cogProtocolRegistration ??= registerCogProtocol()
   return cogProtocolRegistration
+}
+
+async function registerCogProtocol(): Promise<MaplibreCogProtocolModule> {
+  const [maplibregl, cogProtocolModule] = await Promise.all([
+    loadMaplibreGl(),
+    loadMaplibreCogProtocol(),
+  ])
+  maplibregl.addProtocol('cog', cogProtocolModule.cogProtocol)
+  return cogProtocolModule
 }
 
 function waitForStyleLoaded(map: MapLibreMap): Promise<void> {
@@ -529,14 +531,15 @@ async function renderCOG(
     const sourceId = layer.id
     const rasterLayerId = `${sourceId}-raster`
 
-    if (options.colorScale) {
+    const colorScale = options.colorScale
+    if (colorScale) {
       cogProtocolModule.setColorFunction(options.url, (pixel, color, metadata) => {
         const value = pixel[0] ?? NaN
         if (value === metadata.noData || !Number.isFinite(value)) {
           color.set([0, 0, 0, 0])
           return
         }
-        color.set(interpolateColorScale(value, options.colorScale!))
+        color.set(interpolateColorScale(value, colorScale))
       })
     }
 

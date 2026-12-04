@@ -1,4 +1,5 @@
 import { extent } from './extent'
+import { defined } from '@/core/utils/defined'
 import type { LocaleContext } from '@/core/composables/useLocale'
 import type {
   ChartPanel,
@@ -33,14 +34,15 @@ const observedList = (variable: HydroVariable | undefined): HydroObserved[] =>
   (variable?.observed ?? []).filter((entry) => entry.values?.length)
 
 /** Id de la serie de un observado: `<variable>-observed-<id>`. */
-const observedSeriesId = (key: string, entry: HydroObserved) => `${key}-observed-${entry.id}`
+const observedSeriesId = (key: string, entry: HydroObserved): string =>
+  `${key}-observed-${entry.id}`
 
 /**
  * Color por defecto del observado número `index` de una variable: el 1.º
  * lleva el de la variable; los siguientes, colores del final de la paleta
  * (lejos de las fuentes de previsión, que empiezan por el 2.º).
  */
-const observedColorAt = (index: number, base: string) =>
+const observedColorAt = (index: number, base: string): string =>
   index === 0 ? base : `var(--gb-data-cat-${8 - ((index - 1) % 4)})`
 
 /** Máximo del eje de precipitación superpuesta: las barras ocupan ~el 40 % del alto. */
@@ -129,14 +131,14 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
       [...(discharge?.forecasts ?? []), ...(precipitation?.forecasts ?? [])].map((f) => f.id),
     ),
   ]
-  const colorOf = (forecast: HydroForecast) =>
+  const colorOf = (forecast: HydroForecast): string =>
     forecast.style?.color ?? `var(--gb-data-cat-${(sourceIds.indexOf(forecast.id) % 7) + 2})`
   const observedColor = 'var(--gb-data-cat-1)'
   // La lluvia va en su propia línea de la leyenda, con su título; y sus series
   // se llaman "Precipitación · <nombre>" en el tooltip, la tabla y el CSV, para
   // no confundirse con las del caudal (y ocultarse por separado).
   const precipitationLabel = precipitation?.label ?? t('hydrograph.precipitation')
-  const precipitationName = (name: string) =>
+  const precipitationName = (name: string): string =>
     t('hydrograph.variableForecast', { variable: precipitationLabel, source: name })
 
   // ── Variables en línea y sus ejes ──
@@ -150,7 +152,8 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
   const mainAxis = hasDischargeAxis ? DISCHARGE_AXIS : hasLevel ? LEVEL_AXIS : VOLUME_AXIS
 
   const lineVariables: LineVariable[] = flowKeys.map((key) => {
-    const variable = props[key]!
+    // `flowKeys` solo tiene las variables con datos.
+    const variable = defined(props[key])
     return {
       key,
       variable,
@@ -166,7 +169,7 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
     ['level', LEVEL_AXIS, hasLevel],
   ] as const) {
     if (!has) continue
-    const variable = props[key]!
+    const variable = defined(props[key])
     lineVariables.push({
       key,
       variable,
@@ -223,7 +226,7 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
   }
 
   const defaultYAxes: ChartYAxis[] = [
-    ...(hasPrecipitation
+    ...(hasPrecipitation && precipitation
       ? [
           {
             id: PRECIPITATION_AXIS,
@@ -231,11 +234,11 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
             panel: overlay ? DISCHARGE_AXIS : PRECIPITATION_AXIS,
             position: overlay ? ('right' as const) : ('left' as const),
             label: precipitationLabel,
-            unit: precipitation!.unit ?? 'mm',
+            unit: precipitation.unit ?? 'mm',
             inverse: inverted,
             // Superpuesta, se estira el eje para que las barras ocupen solo
             // ~el 40 % del alto y no tapen el caudal.
-            max: overlay ? overlayMax(precipitation!) : undefined,
+            max: overlay ? overlayMax(precipitation) : undefined,
             grid: overlay ? false : undefined,
           },
         ]
@@ -250,7 +253,7 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
 
   const series: ChartSeries[] = []
 
-  if (hasPrecipitation) {
+  if (hasPrecipitation && precipitation) {
     observedList(precipitation).forEach((entry, index) => {
       series.push({
         id: observedSeriesId('precipitation', entry),
@@ -263,7 +266,7 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
         color: entry.style?.color ?? observedColorAt(index, observedColor),
       })
     })
-    for (const forecast of precipitation!.forecasts ?? []) {
+    for (const forecast of precipitation.forecasts ?? []) {
       if (!forecast.values?.length) continue
       series.push({
         id: `precipitation-${forecast.id}`,
@@ -284,7 +287,10 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
    * Nombre y color de una previsión: en caudal, los de su fuente; en el
    * resto, "Variable · Fuente" y el color de la variable (si no trae uno).
    */
-  const forecastStyle = (line: LineVariable, forecast: HydroForecast) =>
+  const forecastStyle = (
+    line: LineVariable,
+    forecast: HydroForecast,
+  ): { name: string; color: string } =>
     line.key === 'discharge'
       ? { name: forecast.name, color: colorOf(forecast) }
       : {

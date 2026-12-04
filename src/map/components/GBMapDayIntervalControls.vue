@@ -106,8 +106,10 @@ function topLevelForInterval(start: Date, end: Date): string | null {
   for (const alert of props.alerts) {
     const overlaps = alert.start.getTime() < intervalEnd && alert.end.getTime() > intervalStart
     if (!overlaps) continue
-    if (!(alert.level in levelPriority.value)) continue
-    if (!top || levelPriority.value[alert.level]! > levelPriority.value[top]!) {
+    const priority = levelPriority.value[alert.level]
+    if (priority === undefined) continue
+    const topPriority = top === null ? undefined : levelPriority.value[top]
+    if (topPriority === undefined || priority > topPriority) {
       top = alert.level
     }
   }

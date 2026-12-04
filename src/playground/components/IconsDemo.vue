@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { mdiAlert, mdiFileDocument, mdiLayers, mdiMap, mdiTune } from '@mdi/js'
+import { defined } from '@/core/utils/defined'
 import { FileText, Layers, Map as MapIcon, SlidersHorizontal, TriangleAlert } from 'lucide-vue-next'
 import GBIcon from '@/core/components/GBIcon.vue'
 import type { IconValue } from '@/core/types/icon'
@@ -23,7 +24,7 @@ const LABELS = ['Capas', 'Avisos', 'Informes', 'Mapas base', 'Ajustes']
 function sections(icons: IconValue[]): AppSection[] {
   return icons.map((icon, index) => ({
     id: String(index),
-    label: LABELS[index]!,
+    label: defined(LABELS[index]),
     icon,
     position: index >= 3 ? 'bottom' : 'top',
   }))

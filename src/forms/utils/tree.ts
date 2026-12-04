@@ -8,20 +8,20 @@ import type { TreeCheckState, TreeNode, TreeSelection } from '@/forms/types/Tree
  */
 
 /** Si el nodo es un grupo (tiene `children`, aunque esté vacío). */
-export function isGroup(node: TreeNode): boolean {
+export function isGroup(node: TreeNode): node is TreeNode & { children: TreeNode[] } {
   return Array.isArray(node.children)
 }
 
 /** Ids de todas las hojas de uno o varios nodos (una hoja devuelve su propio id). */
 export function leafIds(nodes: TreeNode | TreeNode[]): string[] {
   const list = Array.isArray(nodes) ? nodes : [nodes]
-  return list.flatMap((node) => (isGroup(node) ? leafIds(node.children!) : [node.id]))
+  return list.flatMap((node) => (isGroup(node) ? leafIds(node.children) : [node.id]))
 }
 
 /** Hojas que se pueden seleccionar (ni deshabilitadas ni cargando). */
 function selectableLeaves(node: TreeNode, inherited = false): TreeNode[] {
   const blocked = inherited || Boolean(node.disabled)
-  if (isGroup(node)) return node.children!.flatMap((child) => selectableLeaves(child, blocked))
+  if (isGroup(node)) return node.children.flatMap((child) => selectableLeaves(child, blocked))
   return blocked || node.loading ? [] : [node]
 }
 
@@ -70,7 +70,7 @@ export function toggleNode(
 export function findNode(nodes: TreeNode[], id: string): TreeNode | undefined {
   for (const node of nodes) {
     if (node.id === id) return node
-    const found = isGroup(node) ? findNode(node.children!, id) : undefined
+    const found = isGroup(node) ? findNode(node.children, id) : undefined
     if (found) return found
   }
   return undefined
@@ -80,7 +80,7 @@ export function findNode(nodes: TreeNode[], id: string): TreeNode | undefined {
 export function defaultExpandedIds(nodes: TreeNode[]): string[] {
   return nodes.flatMap((node) =>
     isGroup(node)
-      ? [...(node.defaultExpanded ? [node.id] : []), ...defaultExpandedIds(node.children!)]
+      ? [...(node.defaultExpanded ? [node.id] : []), ...defaultExpandedIds(node.children)]
       : [],
   )
 }
@@ -119,7 +119,7 @@ export function visibleRows(
       parent,
     }
     if (!isGroup(node) || !expanded.includes(node.id)) return [row]
-    if (node.children!.length === 0) {
+    if (node.children.length === 0) {
       return node.emptyText
         ? [
             row,
@@ -135,6 +135,6 @@ export function visibleRows(
           ]
         : [row]
     }
-    return [row, ...visibleRows(node.children!, expanded, level + 1, node.id)]
+    return [row, ...visibleRows(node.children, expanded, level + 1, node.id)]
   })
 }

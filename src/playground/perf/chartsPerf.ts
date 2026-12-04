@@ -1,4 +1,5 @@
 import { createApp, h, nextTick, ref, shallowRef, type Ref } from 'vue'
+import { defined } from '@/core/utils/defined'
 import '@/core/styles/tokens.css'
 import GBChart from '@/charts/components/GBChart.vue'
 import { resolveSpec, type SpecLocale } from '@/charts/core/resolveSpec'
@@ -35,7 +36,8 @@ const pointCount = Number(params.get('points') ?? 100_000)
 /** Paseo aleatorio reproducible (mismos datos en cada ejecución y motor). */
 function makeSeries(seed: number): ChartSeries[] {
   let state = seed
-  const random = () => (state = (state * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648
+  const random = (): number =>
+    (state = (state * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648
   const start = Date.UTC(2026, 8, 1)
   return Array.from({ length: seriesCount }, (_, s) => {
     let value = 50 + s * 20
@@ -52,7 +54,7 @@ function makeSeries(seed: number): ChartSeries[] {
 }
 
 /** Espera a que el navegador pinte (dos frames: el cambio y su pintado). */
-const painted = () =>
+const painted = (): Promise<void> =>
   new Promise<void>((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
   )
@@ -61,7 +63,7 @@ async function measure<T>(
   timings: PerfResult['timings'],
   name: string,
   action: () => T | Promise<T>,
-) {
+): Promise<T | undefined> {
   const start = performance.now()
   timings[name] = 'en curso'
   try {
@@ -75,7 +77,7 @@ async function measure<T>(
 }
 
 /** Memoria JS en uso, tras recoger la basura si el navegador lo permite (Chromium con `--js-flags=--expose-gc`). */
-const heapMB = () => {
+const heapMB = (): number | undefined => {
   ;(window as unknown as { gc?: () => void }).gc?.()
   const memory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory
   return memory ? Math.round(memory.usedJSHeapSize / 1_048_576) : undefined
@@ -86,7 +88,7 @@ async function run(): Promise<PerfResult> {
   // Progreso parcial: si una fase no termina, se ve hasta dónde llegó.
   ;(window as unknown as { __perfProgress: object }).__perfProgress = timings
   const result: PerfResult = { engine, series: seriesCount, points: pointCount, timings }
-  const host = document.getElementById('chart')!
+  const host = defined(document.getElementById('chart'), 'elemento #chart')
   const heapBefore = heapMB()
 
   const series = (await measure(timings, 'generar datos', () => makeSeries(1))) as ChartSeries[]
@@ -137,7 +139,10 @@ async function run(): Promise<PerfResult> {
   })
 
   // Cursor con el teclado: lo mismo que hace el ratón o un grupo de sincronización.
-  const area = host.querySelector<HTMLElement>('[role="application"]')!
+  const area = defined(
+    host.querySelector<HTMLElement>('[role="application"]'),
+    'área de la gráfica',
+  )
   area.focus()
   const steps = 20
   await measure(timings, `mover el cursor (${steps} pasos, total)`, async () => {
@@ -147,20 +152,22 @@ async function run(): Promise<PerfResult> {
     }
   })
 
-  const csv = await measure(timings, 'exportar CSV', () => chart.value!.exportData())
+  const csv = await measure(timings, 'exportar CSV', () => defined(chart.value).exportData())
   if (typeof csv === 'string') timings['tamaño CSV (MB)'] = Math.round(csv.length / 1_048_576)
-  await measure(timings, 'exportar PNG', () => chart.value!.exportImage('png'))
-  await measure(timings, 'CSV sin motor (chartToCsv)', () => chartToCsv(spec!, locale.t))
+  await measure(timings, 'exportar PNG', () => defined(chart.value).exportImage('png'))
+  await measure(timings, 'CSV sin motor (chartToCsv)', () => chartToCsv(defined(spec), locale.t))
 
   const heapAfter = heapMB()
   if (heapBefore !== undefined && heapAfter !== undefined) result.heapMB = heapAfter - heapBefore
   return result
 }
 
-const output = document.getElementById('result')!
+const output = defined(document.getElementById('result'), 'elemento #result')
 output.textContent = `Midiendo ${engine} con ${seriesCount} × ${pointCount} puntos…`
-const promise = run().then((result) => {
+async function report(): Promise<PerfResult> {
+  const result = await run()
   output.textContent = JSON.stringify(result, null, 2)
   return result
-})
-;(window as unknown as { __perf: Promise<PerfResult> }).__perf = promise
+}
+
+;(window as unknown as { __perf: Promise<PerfResult> }).__perf = report()

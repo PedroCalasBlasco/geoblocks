@@ -58,7 +58,7 @@ export function drawPattern(
   ctx.fillStyle = colors.stroke
   ctx.lineWidth = 1.5
   ctx.lineCap = 'square'
-  const line = (x1: number, y1: number, x2: number, y2: number) => {
+  const line = (x1: number, y1: number, x2: number, y2: number): void => {
     ctx.beginPath()
     ctx.moveTo(x1, y1)
     ctx.lineTo(x2, y2)
@@ -108,7 +108,8 @@ export function patternTile(
   scale = 1,
 ): HTMLCanvasElement | null {
   const key = `${kind}|${colors.background}|${colors.stroke}|${scale}`
-  if (tiles.has(key)) return tiles.get(key)!
+  // La caché también guarda `null` (sin canvas): por eso `has` y no comprobar el valor.
+  if (tiles.has(key)) return tiles.get(key) ?? null
   let tile: HTMLCanvasElement | null = null
   try {
     const canvas = document.createElement('canvas')

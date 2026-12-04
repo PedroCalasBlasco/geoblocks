@@ -30,7 +30,8 @@ let observer: ResizeObserver | undefined
 onMounted(() => {
   if (!frame.value) return
   observer = new ResizeObserver(([entry]) => {
-    measuredWidth.value = Math.round(entry!.borderBoxSize[0]?.inlineSize ?? 0)
+    if (!entry) return
+    measuredWidth.value = Math.round(entry.borderBoxSize[0]?.inlineSize ?? 0)
   })
   observer.observe(frame.value)
 })

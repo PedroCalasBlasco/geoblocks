@@ -2,6 +2,7 @@ import type { ChartSeries, ChartSeriesType } from '@/charts/types/chart'
 import type { ResolvedChartSpec, SpecLocale } from './resolveSpec'
 import { tooltipRows } from './tooltip'
 import { extent } from './extent'
+import { defined } from '@/core/utils/defined'
 
 /**
  * Textos accesibles generados a partir de la especificación: el nombre de
@@ -24,7 +25,7 @@ function list(items: string[], intlLocale: string): string {
   return new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(items)
 }
 
-const unique = <T>(items: T[]) => [...new Set(items)]
+const unique = <T>(items: T[]): T[] => [...new Set(items)]
 
 /**
  * Nombre accesible: "Gráfica de líneas y barras: Caudal, Precipitación".
@@ -54,7 +55,7 @@ export function chartDescription(spec: ResolvedChartSpec, t: Translate): string 
   const range: [number | string, number | string] | undefined =
     spec.xAxis.type === 'category'
       ? xs.length
-        ? [xs[0]!, xs[xs.length - 1]!]
+        ? [defined(xs[0]), defined(xs.at(-1))]
         : undefined
       : extent(xs as number[])
   if (range) {
@@ -67,7 +68,7 @@ export function chartDescription(spec: ResolvedChartSpec, t: Translate): string 
   }
 
   for (const series of spec.series) {
-    const axis = spec.yAxes[series.yAxisIndex]!
+    const axis = defined(spec.yAxes[series.yAxisIndex], 'eje Y de la serie')
     if (series.type === 'range') {
       const lows = extent(series.ranges.map(([, low]) => low))
       const highs = extent(series.ranges.map(([, , high]) => high))
@@ -102,7 +103,9 @@ export function chartDescription(spec: ResolvedChartSpec, t: Translate): string 
     sentences.push(
       t('chart.describeThreshold', {
         label: annotation.label,
-        value: spec.yAxes[annotation.yAxisIndex]!.formatValue(annotation.value!),
+        value: defined(spec.yAxes[annotation.yAxisIndex], 'eje Y de la anotación').formatValue(
+          defined(annotation.value, 'valor del umbral'),
+        ),
       }),
     )
   }

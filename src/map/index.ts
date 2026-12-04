@@ -16,7 +16,11 @@ export { default as GBMapLegend } from './components/GBMapLegend.vue'
 export { default as GBMapButtonToggle } from './components/GBMapButtonToggle.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
-export { useLayerManager, type LayerManagerEvents } from './composables/useLayerManager'
+export {
+  useLayerManager,
+  type LayerManager,
+  type LayerManagerEvents,
+} from './composables/useLayerManager'
 
 export * from './layers'
 export * from './legend'

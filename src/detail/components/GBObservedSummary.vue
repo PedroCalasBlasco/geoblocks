@@ -52,29 +52,30 @@ const options = computed(() =>
 
 const rows = computed(() => {
   const item = current.value
-  if (!item?.summary.last || !item.summary.max) return []
-  const { series, summary } = item
+  const last = item?.summary.last
+  const max = item?.summary.max
+  if (!item || !last || !max) return []
+  const { series } = item
   const thresholds = series.thresholds ?? props.thresholds
-  const point = (key: 'last' | 'max') => summary[key]!
   return [
     {
       key: 'last',
       label: format.t('detail.lastValue'),
-      value: format.value(point('last')[1], series.unit),
-      level: alertLevelOf(point('last')[1], thresholds),
+      value: format.value(last[1], series.unit),
+      level: alertLevelOf(last[1], thresholds),
     },
     {
       key: 'lastDate',
       label: format.t('detail.lastDate'),
-      text: format.dateTime(point('last')[0]),
+      text: format.dateTime(last[0]),
     },
     {
       key: 'max',
       label: format.t('detail.maxValue'),
-      value: format.value(point('max')[1], series.unit),
-      level: alertLevelOf(point('max')[1], thresholds),
+      value: format.value(max[1], series.unit),
+      level: alertLevelOf(max[1], thresholds),
     },
-    { key: 'maxDate', label: format.t('detail.maxDate'), text: format.dateTime(point('max')[0]) },
+    { key: 'maxDate', label: format.t('detail.maxDate'), text: format.dateTime(max[0]) },
   ]
 })
 </script>

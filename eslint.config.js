@@ -50,11 +50,48 @@ export default [
   eslintConfigPrettier,
   {
     rules: {
-      'vue/multi-word-component-names': 'off',
       'vue/require-default-prop': 'off',
+      // `style="..."` estático va a una clase; `:style` se permite para valores calculados.
+      'vue/no-static-inline-styles': 'error',
       '@typescript-eslint/no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
+    // La librería solo avisa por consola (p. ej. un icono sin resolver); los scripts de Node
+    // de scripts/ sí imprimen su informe con console.log.
+    files: ['src/**/*.{ts,vue}'],
+    rules: {
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          // Excepción: `import('x').then((m) => m.y)` dentro de una expresión (carga perezosa).
+          selector:
+            "CallExpression[callee.property.name='then']:not([callee.object.type='ImportExpression'])",
+          message: 'Usa async/await en vez de encadenar .then().',
+        },
+      ],
+    },
+  },
+  {
+    // Normas de TypeScript del código (no de los tests ni de sus datos: ahí `querySelector()!` y
+    // los helpers sin tipo de retorno son idiomáticos, y un fallo ya lo señala el propio test).
+    files: ['src/**/*.{ts,vue}'],
+    ignores: ['**/*.spec.ts', '**/*.fixtures.ts'],
+    rules: {
+      // Donde el valor está garantizado pero TypeScript no lo sabe, `defined()` de core/utils.
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/explicit-function-return-type': [
+        'error',
+        {
+          // Los callbacks en línea (`map`, `computed`, `watch`...) infieren su tipo del contexto.
+          allowExpressions: true,
+          allowTypedFunctionExpressions: true,
+          allowHigherOrderFunctions: true,
+        },
       ],
     },
   },
