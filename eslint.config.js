@@ -59,6 +59,14 @@ export default [
     },
   },
   {
+    // La librería solo avisa por consola (p. ej. un icono sin resolver); los scripts de Node
+    // de scripts/ sí imprimen su informe con console.log.
+    files: ['src/**/*.{ts,vue}'],
+    rules: {
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
+  },
+  {
     // Los tests montan componentes auxiliares junto al que prueban.
     files: ['**/*.spec.ts'],
     rules: { 'vue/one-component-per-file': 'off' },
