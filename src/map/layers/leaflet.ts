@@ -98,8 +98,9 @@ export function withOpacity(
   return (feature) => {
     const base = style?.(feature as unknown as GeoJsonFeature) ?? {}
     if (opacity === undefined) return base
-    const own = (key: string, fallback: number): number =>
-      typeof base[key] === 'number' ? (base[key] as number) : fallback
+    function own(key: string, fallback: number): number {
+      return typeof base[key] === 'number' ? (base[key] as number) : fallback
+    }
     return {
       ...base,
       opacity: own('opacity', LEAFLET_PATH_OPACITY) * opacity,

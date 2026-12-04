@@ -38,7 +38,7 @@ export function useMapView(adapter: MapAdapter): {
   const zoom = ref(adapter.getZoom())
   const center = ref<LatLng>(adapter.getCenter())
 
-  const handleChange = (state: MapViewState): void => {
+  function handleChange(state: MapViewState): void {
     zoom.value = state.zoom
     center.value = state.center
   }

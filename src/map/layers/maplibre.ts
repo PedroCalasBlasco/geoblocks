@@ -213,7 +213,7 @@ function bindLayerClick(
   layerId: string,
   hooks: LayerRenderHooks,
 ): () => void {
-  const handler = (event: MapLayerMouseEvent): void => {
+  function handler(event: MapLayerMouseEvent): void {
     const feature = event.features?.[0]
     if (!feature) return
     hooks.onFeatureSelected?.({

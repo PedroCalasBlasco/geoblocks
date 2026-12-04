@@ -91,18 +91,19 @@ export function pickScaleLabels(labels: string[], trackPx: number): number[] {
   const last = labels.length - 1
   if (last < 1) return labels.length ? [0] : []
 
-  const span = (index: number): [number, number] => {
+  function span(index: number): [number, number] {
     const width = defined(labels[index], 'etiqueta de la escala').length * LABEL_CHAR_PX
     if (index === 0) return [0, width]
     if (index === last) return [trackPx - width, trackPx]
     const center = (trackPx * index) / last
     return [center - width / 2, center + width / 2]
   }
-  const fits = (indices: number[]): boolean =>
-    indices.every((index, i) => {
+  function fits(indices: number[]): boolean {
+    return indices.every((index, i) => {
       if (i === 0) return true
       return span(defined(indices[i - 1]))[1] + LABEL_GAP_PX <= span(index)[0]
     })
+  }
 
   const all = labels.map((_, index) => index)
   const everyOther = all.filter((index) => index % 2 === 0 || index === last)

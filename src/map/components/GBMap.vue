@@ -504,8 +504,9 @@ function destroyMap(): void {
 
 /** Compara dos `LayerConfig` ignorando `capabilities` (que solo existe una vez cargada la capa). */
 function isSameLayerConfig(a: LayerConfig, b: LayerConfig): boolean {
-  const strip = (layer: LayerConfig): string =>
-    JSON.stringify({ ...layer, capabilities: undefined })
+  function strip(layer: LayerConfig): string {
+    return JSON.stringify({ ...layer, capabilities: undefined })
+  }
   return strip(a) === strip(b)
 }
 
