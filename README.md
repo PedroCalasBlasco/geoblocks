@@ -966,3 +966,9 @@ Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workf
 - Controlado y agnóstico de cualquier store: recibe datos ya resueltos por props y emite eventos `update:*`/`*-changed`, nunca lee un store directamente.
 - Tema: prop `theme` opcional resuelta con `useResolvedTheme(() => props.theme)`, para heredar `provideTheme` cuando no se pasa.
 - Añade el componente al `index.ts` de su dominio y regístralo en `src/playground/registry.ts`. Si se puede colocar sobre el mapa, añade además `composer` a su entrada para que aparezca en el compositor (`utils/widgetRegistry.ts` se deriva de ahí).
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Pedro Calas. Puedes usar, copiar, modificar y distribuir GeoBlocks, también en proyectos comerciales, siempre que conserves el aviso de copyright y el texto de la licencia. Se ofrece tal cual, sin garantía.
+
+Los motores opcionales tienen sus propias licencias: Leaflet (BSD-2-Clause), MapLibre GL JS (BSD-3-Clause), ECharts (Apache-2.0) y Chart.js (MIT). **ApexCharts** necesita licencia comercial: ver [Gráficas](#gráficas-pedrocalasblascogeoblockscharts).
