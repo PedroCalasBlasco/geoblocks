@@ -27,7 +27,9 @@ import { ref, watch } from 'vue'
 const props = defineProps<{ id: string; value: unknown }>()
 const emit = defineEmits<{ change: [value: unknown] }>()
 
-const format = (value: unknown): string => JSON.stringify(value ?? null, null, 2)
+function format(value: unknown): string {
+  return JSON.stringify(value ?? null, null, 2)
+}
 
 const text = ref(format(props.value))
 const error = ref('')

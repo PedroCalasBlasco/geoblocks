@@ -223,8 +223,9 @@ function buildDemoTimeline(hours = 12): Date[] {
 function buildDemoAlerts(): DayIntervalAlert[] {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const at = (dayOffset: number, hour: number): Date =>
-    new Date(today.getTime() + dayOffset * 86_400_000 + hour * 3_600_000)
+  function at(dayOffset: number, hour: number): Date {
+    return new Date(today.getTime() + dayOffset * 86_400_000 + hour * 3_600_000)
+  }
 
   return [
     { start: at(0, 6), end: at(0, 18), level: 'amarillo' },
@@ -516,11 +517,11 @@ const PRECIPITATION_SCHEMA: PropField[] = [
   ...PRECIPITATION_DOC_FIELDS,
 ]
 
-const chartBindings = (
+function chartBindings(
   values: Record<string, unknown>,
   log: (name: string, payload?: unknown) => void,
-): LiveBindings =>
-  ({
+): LiveBindings {
+  return {
     onPointClick: (event: unknown) => log('point-click', event),
     onXClick: (event: unknown) => log('x-click', event),
     onTimeSelect: (event: unknown) => log('time-select', event),
@@ -532,7 +533,8 @@ const chartBindings = (
     onRangeChange: (event: unknown) => log('range-change', event),
     // La instancia nativa del motor es enorme y circular: solo se registra el motor.
     onReady: (event: unknown) => log('ready', { library: (event as { library: string }).library }),
-  }) as LiveBindings
+  } as LiveBindings
+}
 
 /** Props editables de GBMap en el playground. */
 const MAP_SCHEMA: PropField[] = [
@@ -633,8 +635,9 @@ function parseCenter(value: unknown): [number, number] {
   const [lat, lng] = String(value)
     .split(',')
     .map((part) => Number(part.trim()))
-  const valid = (n: number | undefined, limit: number): n is number =>
-    n !== undefined && Number.isFinite(n) && Math.abs(n) <= limit
+  function valid(n: number | undefined, limit: number): n is number {
+    return n !== undefined && Number.isFinite(n) && Math.abs(n) <= limit
+  }
   return valid(lat, 90) && valid(lng, 180) ? [lat, lng] : DEFAULT_CENTER
 }
 

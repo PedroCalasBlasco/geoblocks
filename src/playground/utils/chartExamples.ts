@@ -18,9 +18,12 @@ export const EXAMPLE_NOW = (() => {
   return now
 })()
 
-const at = (offsetHours: number): Date => new Date(EXAMPLE_NOW.getTime() + offsetHours * HOUR)
-const range = (from: number, to: number): number[] =>
-  Array.from({ length: to - from + 1 }, (_, i) => from + i)
+function at(offsetHours: number): Date {
+  return new Date(EXAMPLE_NOW.getTime() + offsetHours * HOUR)
+}
+function range(from: number, to: number): number[] {
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i)
+}
 
 /** Pulso de crecida: subida rápida y recesión lenta, centrado en `peakAt` (horas). */
 function flood(hour: number, peakAt: number, peak: number, base: number): number {
@@ -38,19 +41,27 @@ function rain(hour: number, center: number, intensity: number): number {
   return Math.round(Math.max(value, 0) * 10) / 10
 }
 
-const round = (value: number): number => Math.round(value * 10) / 10
-const series = (hours: number[], value: (hour: number) => number): HydroPoint[] =>
-  hours.map((hour) => [at(hour), round(value(hour))])
+function round(value: number): number {
+  return Math.round(value * 10) / 10
+}
+function series(hours: number[], value: (hour: number) => number): HydroPoint[] {
+  return hours.map((hour) => [at(hour), round(value(hour))])
+}
 
 const PAST = range(-48, 0)
 const FUTURE = range(0, 72)
 
 /** Caudal (m³/s): un pico observado hace 20 h y otro previsto dentro de 26 h. */
-const observedFlow = (hour: number): number =>
-  flood(hour, -20, 96, 28) + flood(hour, 26, 140, 0) * 0.35
-const medianFlow = (hour: number): number => flood(hour, -20, 96, 28) + flood(hour, 26, 140, 0)
+function observedFlow(hour: number): number {
+  return flood(hour, -20, 96, 28) + flood(hour, 26, 140, 0) * 0.35
+}
+function medianFlow(hour: number): number {
+  return flood(hour, -20, 96, 28) + flood(hour, 26, 140, 0)
+}
 /** Dispersión del conjunto: crece con el horizonte de previsión. */
-const spread = (hour: number, factor: number): number => 1 + (factor * hour) / 72
+function spread(hour: number, factor: number): number {
+  return 1 + (factor * hour) / 72
+}
 
 /** Caudal observado (puntos), para las demos que no usan el hidrograma. */
 export const exampleFlowPoints = series(PAST, observedFlow)
@@ -111,11 +122,17 @@ export const exampleChartAnnotations: ChartAnnotations = {
 // ── Embalse: entrada, salida, volumen y nivel ──
 
 /** Entrada al embalse (m³/s): la avenida de aguas arriba, algo mayor y adelantada al caudal del ejemplo. */
-const inflowAt = (hour: number): number => flood(hour, -24, 118, 32) + flood(hour, 20, 150, 0) * 0.3
-const inflowMedian = (hour: number): number => flood(hour, -24, 118, 32) + flood(hour, 20, 150, 0)
+function inflowAt(hour: number): number {
+  return flood(hour, -24, 118, 32) + flood(hour, 20, 150, 0) * 0.3
+}
+function inflowMedian(hour: number): number {
+  return flood(hour, -24, 118, 32) + flood(hour, 20, 150, 0)
+}
 
 /** Desembalse (m³/s): 25 de base; se abren compuertas hace 10 h y se sube a 60 en la punta prevista. */
-const outflowAt = (hour: number): number => (hour < -10 ? 25 : hour < 12 ? 45 : 60)
+function outflowAt(hour: number): number {
+  return hour < -10 ? 25 : hour < 12 ? 45 : 60
+}
 
 /** Volumen (hm³) acumulando entrada menos salida hora a hora desde `start`. */
 function volumeSeries(
@@ -131,14 +148,18 @@ function volumeSeries(
 }
 
 /** Curva cota-volumen local: unos 4 cm por hm³ alrededor de 649 msnm. */
-const levelOf = (volume: number): number => Math.round((649 + (volume - 812) * 0.04) * 100) / 100
+function levelOf(volume: number): number {
+  return Math.round((649 + (volume - 812) * 0.04) * 100) / 100
+}
 
 const observedVolume = volumeSeries(PAST, inflowAt, 812)
 const lastVolume = defined(observedVolume.at(-1)?.[1], 'último volumen observado')
-const volumeAt = (factor = 1): HydroPoint[] =>
-  volumeSeries(FUTURE, (h) => inflowMedian(h) * factor, lastVolume)
-const toLevel = (points: HydroPoint[]): HydroPoint[] =>
-  points.map(([date, volume]) => [date, volume === null ? null : levelOf(volume)])
+function volumeAt(factor = 1): HydroPoint[] {
+  return volumeSeries(FUTURE, (h) => inflowMedian(h) * factor, lastVolume)
+}
+function toLevel(points: HydroPoint[]): HydroPoint[] {
+  return points.map(([date, volume]) => [date, volume === null ? null : levelOf(volume)])
+}
 
 export const exampleInflow: HydroVariable = {
   observed: [{ id: 'saih', name: 'Caudal de entrada', values: series(PAST, inflowAt) }],

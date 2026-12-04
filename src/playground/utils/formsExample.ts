@@ -181,11 +181,12 @@ const SEARCH_INDEX: SearchSuggestion[] = [
  * con una latencia simulada que respeta la cancelación (como haría `fetch`).
  */
 export function demoFetchSuggestions(latency: number, fail: boolean) {
-  const normalize = (text: string): string =>
-    text
+  function normalize(text: string): string {
+    return text
       .normalize('NFD')
       .replace(/\p{Diacritic}/gu, '')
       .toLowerCase()
+  }
   return (query: string, signal: AbortSignal) =>
     new Promise<SearchSuggestion[]>((resolve, reject) => {
       const timer = setTimeout(() => {
