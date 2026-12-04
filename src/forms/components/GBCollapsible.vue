@@ -89,7 +89,7 @@ function toggle(): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-collapsible {
   border: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
   border-radius: var(--gb-radius, 10px);

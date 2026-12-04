@@ -41,7 +41,7 @@ function safeStringify(value: unknown): string {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-event-log {
   font-size: 0.78rem;
 }

@@ -432,7 +432,7 @@ function percent(value: number): string {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-tree-list {
   --gb-tree-row: 40px;
   --gb-tree-indent: 20px;

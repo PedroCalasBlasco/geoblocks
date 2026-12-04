@@ -48,7 +48,7 @@ defineSlots<{
 }>()
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-top-bar {
   display: flex;
   align-items: center;

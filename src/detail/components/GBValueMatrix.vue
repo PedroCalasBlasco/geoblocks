@@ -201,7 +201,7 @@ function header(start: number): string {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-value-matrix__scroll {
   overflow-x: auto;
   border-radius: var(--gb-radius-sm, 4px);

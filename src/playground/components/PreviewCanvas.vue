@@ -63,7 +63,7 @@ function applyPreset(preset: string): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-canvas {
   display: grid;
   gap: 8px;

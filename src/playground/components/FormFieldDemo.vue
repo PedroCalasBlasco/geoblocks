@@ -30,7 +30,7 @@ const props = defineProps<FormFieldProps>()
 const value = ref(40)
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .demo-range {
   display: flex;
   gap: var(--gb-space-3, 12px);

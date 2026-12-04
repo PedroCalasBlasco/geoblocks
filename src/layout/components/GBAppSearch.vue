@@ -61,7 +61,7 @@ const { t } = useLocale()
 const inputProps = computed(() => ({ ...props, label: props.label ?? t('layout.search') }))
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-search {
   width: 100%;
   max-width: 560px;

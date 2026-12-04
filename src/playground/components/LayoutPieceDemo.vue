@@ -97,7 +97,7 @@ defineProps<{
 const attrs = useAttrs() as any
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .demo-piece {
   position: relative;
   height: 320px;

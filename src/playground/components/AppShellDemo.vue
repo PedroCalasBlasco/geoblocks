@@ -84,7 +84,7 @@ const emit = defineEmits<AppShellEmits>()
 const searchText = ref('')
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .demo-list {
   margin: 0;
   padding: 0 16px 16px;

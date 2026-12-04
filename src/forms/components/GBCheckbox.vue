@@ -114,7 +114,7 @@ function handleChange(): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-checkbox {
   --gb-checkbox-box: 18px;
   font-family: var(--gb-font-family, system-ui, sans-serif);

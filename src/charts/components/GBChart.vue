@@ -430,7 +430,7 @@ function clearCursor(): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-chart {
   position: relative;
   display: flex;

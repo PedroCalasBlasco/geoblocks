@@ -72,7 +72,7 @@ function setExpanded(value: boolean): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-bottom-sheet {
   --gb-app-sheet-transition: var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
   position: absolute;

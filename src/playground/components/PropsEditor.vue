@@ -124,7 +124,7 @@ function handleInput(field: PropField, event: Event): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-props-editor {
   display: flex;
   flex-direction: column;

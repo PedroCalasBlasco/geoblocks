@@ -168,7 +168,7 @@ function defaultOf(field: PropField): string {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-docs {
   display: flex;
   flex-direction: column;

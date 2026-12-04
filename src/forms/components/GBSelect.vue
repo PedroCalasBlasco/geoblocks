@@ -588,7 +588,7 @@ function handleBoxClick(event: MouseEvent): void {
 <style scoped src="../styles/control-box.css"></style>
 <style scoped src="../styles/listbox.css"></style>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-select__anchor {
   position: relative;
 }

@@ -179,7 +179,7 @@ function ratio(a: string, b: string): number {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .tk-panel {
   padding: 20px;
   border-radius: var(--gb-radius-lg);

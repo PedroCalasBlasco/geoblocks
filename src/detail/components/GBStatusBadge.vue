@@ -36,7 +36,7 @@ const { t } = useLocale()
 const levelName = computed(() => t(`detail.level.${props.level}` as MessageKey))
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-status-badge {
   display: inline-flex;
   align-items: center;

@@ -64,7 +64,7 @@ function handleInput(event: Event): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-json-field {
   display: flex;
   flex-direction: column;

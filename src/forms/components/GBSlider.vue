@@ -89,7 +89,7 @@ function read(event: Event): number {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-slider {
   --gb-slider-thumb: 16px;
   display: flex;

@@ -258,7 +258,7 @@ function clear(): void {
 <style scoped src="../styles/control-box.css"></style>
 <style scoped src="../styles/popover.css"></style>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-date-picker__input {
   flex: 1;
   min-width: 0;

@@ -73,7 +73,7 @@ const groups = computed(() => [
 ])
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-rail {
   display: flex;
   flex-direction: column;

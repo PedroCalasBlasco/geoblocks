@@ -107,7 +107,7 @@ function handleUpdateField(key: string, value: unknown): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .widget-panel {
   display: flex;
   flex-direction: column;

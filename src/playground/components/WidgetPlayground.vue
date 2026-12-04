@@ -325,7 +325,7 @@ function handleLogEvent(widgetLabel: string, name: string, payload: unknown): vo
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .widget-playground {
   display: grid;
   grid-template-columns: 220px 1fr 300px;

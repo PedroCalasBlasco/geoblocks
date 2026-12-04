@@ -211,7 +211,7 @@ function focusActive(): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-calendar {
   width: max-content;
   font-family: var(--gb-font-family, system-ui, sans-serif);

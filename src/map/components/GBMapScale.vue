@@ -130,7 +130,7 @@ const offsetStyle = computed(() => {
 })
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-scale {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,

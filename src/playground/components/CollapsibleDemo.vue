@@ -44,7 +44,7 @@ const props = withDefaults(defineProps<CollapsibleProps>(), {
 const emit = defineEmits<{ 'update:open': [open: boolean]; action: [] }>()
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .collapsible-demo {
   display: flex;
   flex-direction: column;

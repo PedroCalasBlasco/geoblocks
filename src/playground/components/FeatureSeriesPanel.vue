@@ -113,7 +113,7 @@ function handleTimeSelect(event: { time: Date }): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .feature-series {
   padding: 12px 16px;
   border: 1px solid var(--pg-border);

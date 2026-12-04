@@ -22,7 +22,7 @@ defineProps<{
 }>()
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-field-messages__hint,
 .gb-field-messages__error {
   margin: var(--gb-space-1, 4px) 0 0;

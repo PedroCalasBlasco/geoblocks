@@ -41,7 +41,7 @@ const emit = defineEmits<AppPanelHeaderEmits>()
 const { t } = useLocale()
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-panel-header {
   display: flex;
   align-items: center;

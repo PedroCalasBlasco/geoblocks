@@ -295,7 +295,7 @@ function clear(): void {
 <style scoped src="../styles/control-box.css"></style>
 <style scoped src="../styles/popover.css"></style>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-date-range-picker__trigger {
   display: flex;
   flex: 1;

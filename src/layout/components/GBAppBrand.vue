@@ -67,7 +67,7 @@ const logos = computed(() =>
 )
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-brand {
   display: flex;
   gap: var(--gb-space-4, 16px);

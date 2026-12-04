@@ -29,7 +29,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-segmented {
   display: inline-flex;
   overflow: hidden;

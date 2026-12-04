@@ -72,7 +72,7 @@ function toggle(): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-switch {
   --gb-switch-width: 36px;
   --gb-switch-height: 20px;

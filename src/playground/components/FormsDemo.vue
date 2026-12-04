@@ -227,7 +227,7 @@ function reset(): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .demo-form {
   display: flex;
   flex-direction: column;

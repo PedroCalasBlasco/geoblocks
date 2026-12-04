@@ -284,7 +284,7 @@ function logEvent(name: string, payload?: unknown): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-app {
   display: flex;
   flex-direction: column;

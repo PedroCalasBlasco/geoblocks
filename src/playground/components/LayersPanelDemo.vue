@@ -114,7 +114,7 @@ function handleAction({ node, action }: { node: TreeNode; action: string }): voi
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .layers-demo {
   display: grid;
   grid-template-columns: minmax(260px, 320px) 1fr;

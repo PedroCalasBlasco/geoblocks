@@ -16,6 +16,13 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  css: {
+    preprocessorOptions: {
+      // SCSS solo anida y comparte parciales; los valores salen de los tokens `--gb-*`. API moderna
+      // de Sass (la antigua está obsoleta) y sin `@charset`, que Sass añade por los acentos.
+      scss: { api: 'modern-compiler', charset: false },
+    },
+  },
   build: {
     outDir: 'dist-playground',
     emptyOutDir: true,

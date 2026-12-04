@@ -74,7 +74,7 @@ const grouped = computed(() =>
 )
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-sidebar {
   display: flex;
   flex-direction: column;

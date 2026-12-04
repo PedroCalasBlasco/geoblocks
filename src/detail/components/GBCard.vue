@@ -75,7 +75,7 @@ const titleId = useFieldId(() => undefined, 'gb-card')
 const hasHeader = computed(() => Boolean(props.title || slots.title || slots.actions))
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-card {
   display: flex;
   flex-direction: column;

@@ -109,7 +109,7 @@ const rows = computed(() => {
 })
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-observed-summary {
   display: flex;
   flex-direction: column;

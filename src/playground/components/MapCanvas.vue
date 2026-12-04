@@ -133,7 +133,7 @@ function resolvePlacementProps(placement: WidgetPlacement): Record<string, unkno
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .map-canvas {
   width: 100%;
   height: 100%;

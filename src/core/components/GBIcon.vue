@@ -98,7 +98,7 @@ const a11y = computed(() =>
 )
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-icon {
   display: block;
   flex: none;

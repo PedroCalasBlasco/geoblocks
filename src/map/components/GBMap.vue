@@ -671,7 +671,7 @@ function getMapInstance(): L.Map | MapLibreMap | null {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-map-container {
   position: relative;
   width: 100%;

@@ -62,7 +62,7 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-time-fields {
   display: flex;
   gap: var(--gb-space-2, 8px);

@@ -79,7 +79,7 @@ const slotProps = computed<FormFieldSlotProps>(() => ({
 }))
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-form-field {
   display: flex;
   flex-direction: column;

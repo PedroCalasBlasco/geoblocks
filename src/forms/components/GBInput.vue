@@ -204,7 +204,7 @@ function focusFromBox(event: MouseEvent): void {
 
 <style scoped src="../styles/control-box.css"></style>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-input__box:not(.gb-control-box--disabled) {
   cursor: text;
 }

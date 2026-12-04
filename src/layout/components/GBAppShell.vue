@@ -317,7 +317,7 @@ function handleKeydown(event: KeyboardEvent): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-shell {
   /* Duración de todas las aperturas y cierres de las piezas (la de los visores SAIH). */
   --gb-app-transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);

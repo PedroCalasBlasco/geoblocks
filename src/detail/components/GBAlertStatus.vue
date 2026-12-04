@@ -75,7 +75,7 @@ const title = computed(
 )
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-alert-status {
   display: flex;
   flex-direction: column;

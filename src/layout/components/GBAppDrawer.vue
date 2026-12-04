@@ -45,7 +45,7 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
 })
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-drawer {
   position: relative;
   flex: none;

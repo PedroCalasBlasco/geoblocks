@@ -82,7 +82,7 @@ function toggle(level: ExceededLevel): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-threshold-legend {
   display: flex;
   flex-wrap: wrap;

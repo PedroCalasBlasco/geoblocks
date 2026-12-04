@@ -283,7 +283,7 @@ function handleMenuKeydown(event: KeyboardEvent): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-menu {
   position: relative;
   display: inline-flex;

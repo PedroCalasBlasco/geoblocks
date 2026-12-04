@@ -95,7 +95,7 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .tk-page {
   display: grid;
   align-content: start;

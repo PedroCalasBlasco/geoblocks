@@ -78,7 +78,7 @@ const { t } = useLocale()
 const visibleSections = computed(() => orderedSections(props.sections))
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-mobile-menu__backdrop {
   position: absolute;
   inset: 0;

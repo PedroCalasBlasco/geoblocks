@@ -28,7 +28,7 @@ async function copyCode(): Promise<void> {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-code-preview {
   border: 1px solid var(--pg-border);
   border-radius: 8px;

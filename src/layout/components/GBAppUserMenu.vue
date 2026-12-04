@@ -155,7 +155,7 @@ function handleSelect(item: MenuItem): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 /* Botón redondo sobre la barra corporativa: el avatar ocupa todo el botón. */
 .gb-app-user-menu :deep(.gb-menu__trigger) {
   width: auto;

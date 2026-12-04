@@ -78,7 +78,7 @@ function sections(icons: IconValue[]): AppSection[] {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-icons-demo {
   display: flex;
   flex-direction: column;

@@ -82,7 +82,7 @@ function handleClick(event: MouseEvent): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-button {
   --gb-button-surface: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
   --gb-button-ring: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));

@@ -180,7 +180,7 @@ function formatValue(value: number | null, unit?: string): string {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-chart-tools__slot {
   display: inline-flex;
 }

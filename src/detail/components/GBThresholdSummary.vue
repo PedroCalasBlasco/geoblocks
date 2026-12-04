@@ -106,7 +106,7 @@ const items = computed(() => {
 })
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-threshold-summary {
   display: flex;
   flex-direction: column;

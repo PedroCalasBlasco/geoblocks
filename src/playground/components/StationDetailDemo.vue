@@ -114,7 +114,7 @@ function select(level: ExceededLevel | null): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .demo-station {
   display: flex;
   flex-direction: column;

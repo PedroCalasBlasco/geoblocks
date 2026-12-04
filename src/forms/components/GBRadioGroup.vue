@@ -110,7 +110,7 @@ function select(option: SelectOption): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-radio-group__options {
   --gb-radio-size: 18px;
   display: flex;

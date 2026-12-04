@@ -64,7 +64,7 @@ const emit = defineEmits<DetailHeaderEmits>()
 const { t } = useLocale()
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-detail-header {
   display: flex;
   flex-wrap: wrap;
