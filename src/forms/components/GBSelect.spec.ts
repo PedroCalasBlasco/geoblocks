@@ -200,7 +200,7 @@ describe('GBSelect', () => {
     it('sin resultados muestra el texto vacío', async () => {
       const wrapper = mountSelect({ searchable: true, noOptionsText: 'Nada' })
       await wrapper.find('input').setValue('zzz')
-      expect(wrapper.find('.as-listbox__empty').text()).toBe('Nada')
+      expect(wrapper.find('.gb-listbox__empty').text()).toBe('Nada')
     })
 
     it('filtro propio', async () => {
@@ -226,7 +226,7 @@ describe('GBSelect', () => {
     it('chips, la lista sigue abierta al elegir y lo elegido se anuncia', async () => {
       const wrapper = mountSelect({ multiple: true, modelValue: ['E01'] })
       expect(wrapper.find('[role="listbox"]').attributes('aria-multiselectable')).toBe('true')
-      expect(wrapper.findAll('.as-select__chip').map((c) => c.text())).toEqual(['Aranjuez'])
+      expect(wrapper.findAll('.gb-select__chip').map((c) => c.text())).toEqual(['Aranjuez'])
       await key(wrapper, 'ArrowDown')
       expect(activeLabel(wrapper)).toBe('Aranjuez')
       await key(wrapper, 'ArrowDown')
@@ -243,7 +243,7 @@ describe('GBSelect', () => {
 
     it('el aspa de un chip lo quita y Retroceso quita el último', async () => {
       const wrapper = mountSelect({ multiple: true, modelValue: ['E01', 'E03'] })
-      await wrapper.find('.as-select__chip-remove').trigger('click')
+      await wrapper.find('.gb-select__chip-remove').trigger('click')
       expect(lastEmitted(wrapper)).toEqual(['E03'])
       await key(wrapper, 'Backspace')
       expect(lastEmitted(wrapper)).toEqual([])
@@ -255,7 +255,7 @@ describe('GBSelect', () => {
         maxChips: 1,
         modelValue: ['E01', 'E03', 'rio'],
       })
-      const chips = wrapper.findAll('.as-select__chip')
+      const chips = wrapper.findAll('.gb-select__chip')
       expect(chips.map((c) => c.text())).toEqual(['Aranjuez', '+2'])
       expect(chips[1]!.attributes('title')).toBe('2 más seleccionadas')
     })

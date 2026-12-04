@@ -517,7 +517,7 @@ const TREE_SCHEMA: PropField[] = [
 
 export const formsEntries: RegistryEntry[] = [
   {
-    id: 'as-forms-demo',
+    id: 'gb-forms-demo',
     name: 'Formulario de ejemplo',
     category: 'forms',
     description:
@@ -553,7 +553,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-button',
+    id: 'gb-button',
     name: 'GBButton',
     category: 'forms',
     description:
@@ -579,7 +579,7 @@ export const formsEntries: RegistryEntry[] = [
     bindings: (_values, log) => ({ onClick: () => log('click') }),
   },
   {
-    id: 'as-icon-button',
+    id: 'gb-icon-button',
     name: 'GBIconButton',
     category: 'forms',
     description:
@@ -618,7 +618,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-input',
+    id: 'gb-input',
     name: 'GBInput',
     category: 'forms',
     description:
@@ -646,7 +646,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-select',
+    id: 'gb-select',
     name: 'GBSelect',
     category: 'forms',
     description:
@@ -685,7 +685,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-checkbox',
+    id: 'gb-checkbox',
     name: 'GBCheckbox',
     category: 'forms',
     description:
@@ -700,7 +700,7 @@ export const formsEntries: RegistryEntry[] = [
     bindings: modelBindings(),
   },
   {
-    id: 'as-switch',
+    id: 'gb-switch',
     name: 'GBSwitch',
     category: 'forms',
     description:
@@ -713,7 +713,7 @@ export const formsEntries: RegistryEntry[] = [
     bindings: modelBindings(),
   },
   {
-    id: 'as-radio-group',
+    id: 'gb-radio-group',
     name: 'GBRadioGroup',
     category: 'forms',
     description:
@@ -729,7 +729,7 @@ export const formsEntries: RegistryEntry[] = [
     bindings: modelBindings(),
   },
   {
-    id: 'as-menu',
+    id: 'gb-menu',
     name: 'GBMenu',
     category: 'forms',
     description:
@@ -782,7 +782,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-form-field',
+    id: 'gb-form-field',
     name: 'GBFormField',
     category: 'forms',
     description:
@@ -799,7 +799,7 @@ export const formsEntries: RegistryEntry[] = [
     component: FormFieldDemo,
   },
   {
-    id: 'as-date-picker',
+    id: 'gb-date-picker',
     name: 'GBDatePicker',
     category: 'forms',
     description:
@@ -822,7 +822,7 @@ export const formsEntries: RegistryEntry[] = [
     bindings: modelBindings(),
   },
   {
-    id: 'as-date-range-picker',
+    id: 'gb-date-range-picker',
     name: 'GBDateRangePicker',
     category: 'forms',
     description:
@@ -862,7 +862,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-search-input',
+    id: 'gb-search-input',
     name: 'GBSearchInput',
     category: 'forms',
     description:
@@ -901,7 +901,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-slider',
+    id: 'gb-slider',
     name: 'GBSlider',
     category: 'forms',
     description:
@@ -933,7 +933,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-collapsible',
+    id: 'gb-collapsible',
     name: 'GBCollapsible',
     category: 'forms',
     description:
@@ -966,7 +966,7 @@ export const formsEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-tree-list',
+    id: 'gb-tree-list',
     name: 'GBTreeList',
     category: 'forms',
     description:

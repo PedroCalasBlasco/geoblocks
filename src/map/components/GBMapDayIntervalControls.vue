@@ -246,43 +246,43 @@ const rowStyle = computed(() => ({
 
 <template>
   <div
-    class="as-day-interval-controls"
+    class="gb-day-interval-controls"
     :class="[
-      `as-day-interval-controls--${props.position}`,
-      `as-day-interval-controls--${resolvedTheme}`,
+      `gb-day-interval-controls--${props.position}`,
+      `gb-day-interval-controls--${resolvedTheme}`,
     ]"
     :style="[accentStyle, widthStyle, offsetStyle]"
   >
-    <div class="as-day-interval-controls__header">
+    <div class="gb-day-interval-controls__header">
       <div>
-        <div class="as-day-interval-controls__title">
+        <div class="gb-day-interval-controls__title">
           {{ props.title ?? t('dayInterval.title') }}
         </div>
-        <div v-if="props.subtitle" class="as-day-interval-controls__subtitle">
+        <div v-if="props.subtitle" class="gb-day-interval-controls__subtitle">
           {{ props.subtitle }}
         </div>
       </div>
 
-      <div v-if="props.selectedIntervalStart" class="as-day-interval-controls__current">
+      <div v-if="props.selectedIntervalStart" class="gb-day-interval-controls__current">
         Intervalo seleccionado: {{ selectedDayLabel }} {{ selectedIntervalLabel }} hs
       </div>
     </div>
 
-    <div class="as-day-interval-controls__days" :style="gridStyle">
-      <div v-for="day in dayViews" :key="day.key" class="as-day-interval-controls__day">
-        <div class="as-day-interval-controls__day-title">{{ day.title }}</div>
+    <div class="gb-day-interval-controls__days" :style="gridStyle">
+      <div v-for="day in dayViews" :key="day.key" class="gb-day-interval-controls__day">
+        <div class="gb-day-interval-controls__day-title">{{ day.title }}</div>
 
-        <div class="as-day-interval-controls__row" :style="rowStyle">
+        <div class="gb-day-interval-controls__row" :style="rowStyle">
           <button
             v-for="interval in day.intervals"
             :key="interval.key"
             type="button"
-            class="as-day-interval-controls__pill"
+            class="gb-day-interval-controls__pill"
             :class="{
-              'as-day-interval-controls__pill--selected': interval.isSelected,
-              'as-day-interval-controls__pill--selected-neutral':
+              'gb-day-interval-controls__pill--selected': interval.isSelected,
+              'gb-day-interval-controls__pill--selected-neutral':
                 interval.isSelected && !interval.level,
-              'as-day-interval-controls__pill--current': interval.isCurrent,
+              'gb-day-interval-controls__pill--current': interval.isCurrent,
             }"
             :style="pillStyle(interval)"
             :aria-pressed="interval.isSelected"
@@ -298,7 +298,7 @@ const rowStyle = computed(() => ({
 </template>
 
 <style scoped>
-.as-day-interval-controls {
+.gb-day-interval-controls {
   /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -327,28 +327,28 @@ const rowStyle = computed(() => ({
   box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
-.as-day-interval-controls--bottom,
-.as-day-interval-controls--top {
+.gb-day-interval-controls--bottom,
+.gb-day-interval-controls--top {
   left: 50%;
   transform: translateX(-50%);
 }
 
-.as-day-interval-controls--left,
-.as-day-interval-controls--right {
+.gb-day-interval-controls--left,
+.gb-day-interval-controls--right {
   top: 50%;
   transform: translateY(-50%);
   width: min(400px, calc(100% - 32px));
 }
 
-.as-day-interval-controls--dark {
+.gb-day-interval-controls--dark {
   color-scheme: dark;
 }
 
-.as-day-interval-controls--light {
+.gb-day-interval-controls--light {
   color-scheme: light;
 }
 
-.as-day-interval-controls__header {
+.gb-day-interval-controls__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -357,40 +357,40 @@ const rowStyle = computed(() => ({
   margin-bottom: calc(var(--as-spacing-unit, 4px) * 3);
 }
 
-.as-day-interval-controls__title {
+.gb-day-interval-controls__title {
   font-size: 1.125rem;
   font-weight: 600;
 }
 
-.as-day-interval-controls__subtitle,
-.as-day-interval-controls__current {
+.gb-day-interval-controls__subtitle,
+.gb-day-interval-controls__current {
   font-size: 0.8125rem;
   color: var(--as-color-text-muted);
 }
 
-.as-day-interval-controls__days {
+.gb-day-interval-controls__days {
   display: grid;
   gap: calc(var(--as-spacing-unit, 4px) * 4);
 }
 
-.as-day-interval-controls__day {
+.gb-day-interval-controls__day {
   display: flex;
   flex-direction: column;
   gap: calc(var(--as-spacing-unit, 4px) * 2);
   min-width: 0;
 }
 
-.as-day-interval-controls__day-title {
+.gb-day-interval-controls__day-title {
   font-size: 0.875rem;
   font-weight: 700;
 }
 
-.as-day-interval-controls__row {
+.gb-day-interval-controls__row {
   display: grid;
   gap: calc(var(--as-spacing-unit, 4px) * 2);
 }
 
-.as-day-interval-controls__pill {
+.gb-day-interval-controls__pill {
   box-sizing: border-box;
   border: 2px solid var(--as-color-border);
   border-radius: 999px;
@@ -410,29 +410,29 @@ const rowStyle = computed(() => ({
     transform 0.15s ease;
 }
 
-.as-day-interval-controls__pill:hover {
+.gb-day-interval-controls__pill:hover {
   filter: brightness(1.1);
 }
 
-.as-day-interval-controls__pill--current {
+.gb-day-interval-controls__pill--current {
   outline: 2px solid var(--as-color-primary, #2563eb);
   outline-offset: 1px;
 }
 
-.as-day-interval-controls__pill--selected {
+.gb-day-interval-controls__pill--selected {
   border-color: var(--as-color-text);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
   transform: translateY(-1px);
 }
 
-.as-day-interval-controls__pill--selected-neutral {
+.gb-day-interval-controls__pill--selected-neutral {
   background-color: var(--as-color-surface, #fff);
   border-color: var(--as-color-surface, #fff);
   color: var(--as-color-primary, #2563eb);
 }
 
 @media (max-width: 640px) {
-  .as-day-interval-controls__days {
+  .gb-day-interval-controls__days {
     grid-template-columns: 1fr !important;
   }
 }

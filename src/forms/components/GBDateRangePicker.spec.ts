@@ -62,7 +62,7 @@ describe('GBDateRangePicker', () => {
     it('por defecto: últimas 24 h, 7 días, 30 días y año hidrológico', async () => {
       const wrapper = mountPicker()
       await open(wrapper)
-      expect(wrapper.findAll('.as-date-range-picker__preset').map((b) => b.text())).toEqual([
+      expect(wrapper.findAll('.gb-date-range-picker__preset').map((b) => b.text())).toEqual([
         'Últimas 24 h',
         'Últimos 7 días',
         'Últimos 30 días',
@@ -100,7 +100,7 @@ describe('GBDateRangePicker', () => {
       expect(wrapper.emitted('preset-selected')).toEqual([['avenida']])
       await wrapper.setProps({ presets: [] })
       await open(wrapper)
-      expect(wrapper.find('.as-date-range-picker__presets').exists()).toBe(false)
+      expect(wrapper.find('.gb-date-range-picker__presets').exists()).toBe(false)
     })
   })
 
@@ -110,10 +110,10 @@ describe('GBDateRangePicker', () => {
       await open(wrapper)
       const apply = () => button(wrapper, 'Aplicar')
       await day(wrapper, 'lunes, 5 de octubre').trigger('click')
-      expect(wrapper.find('.as-date-range-picker__status').text()).toBe('Elige el día de fin')
+      expect(wrapper.find('.gb-date-range-picker__status').text()).toBe('Elige el día de fin')
       expect(apply().attributes('disabled')).toBeDefined()
       await day(wrapper, 'jueves, 8 de octubre').trigger('click')
-      expect(wrapper.find('.as-date-range-picker__status').text()).toBe('Elige el día de inicio')
+      expect(wrapper.find('.gb-date-range-picker__status').text()).toBe('Elige el día de inicio')
       expect(day(wrapper, 'martes, 6 de octubre').attributes('aria-selected')).toBe('true')
       expect(day(wrapper, 'lunes, 5 de octubre').attributes('aria-label')).toBe(
         'lunes, 5 de octubre de 2026, inicio del periodo',

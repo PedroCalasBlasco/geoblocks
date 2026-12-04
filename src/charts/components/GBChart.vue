@@ -97,7 +97,7 @@ const {
   selectX,
 } = useChart(props, root, canvas, emit)
 
-const id = `as-chart-${++instanceCount}`
+const id = `gb-chart-${++instanceCount}`
 
 // ── Pantalla completa ──
 const fullscreenSupported = ref(false)
@@ -305,16 +305,16 @@ defineExpose(exposed)
 <template>
   <div
     ref="root"
-    class="as-chart"
-    :class="[theme ? `as-${theme}` : undefined, { 'as-chart--fullscreen': isFullscreen }]"
+    class="gb-chart"
+    :class="[theme ? `gb-${theme}` : undefined, { 'gb-chart--fullscreen': isFullscreen }]"
     :style="{ height: heightStyle }"
     role="figure"
     :aria-label="label"
     :aria-describedby="description ? `${id}-description` : undefined"
     :aria-busy="props.loading || undefined"
   >
-    <div v-if="showToolbar" class="as-chart__toolbar" role="group" :aria-label="t('chart.toolbar')">
-      <div class="as-chart__toolbar-start">
+    <div v-if="showToolbar" class="gb-chart__toolbar" role="group" :aria-label="t('chart.toolbar')">
+      <div class="gb-chart__toolbar-start">
         <slot name="toolbar-start" />
         <ChartToolbarItems
           v-if="toolbarActions.items.length"
@@ -323,7 +323,7 @@ defineExpose(exposed)
           @change="emit('toolbar-change', $event)"
         />
       </div>
-      <div class="as-chart__toolbar-end">
+      <div class="gb-chart__toolbar-end">
         <slot name="toolbar-end" />
         <GBIconButton
           v-if="toolbarActions.resetZoom"
@@ -370,7 +370,7 @@ defineExpose(exposed)
       para que el lector de pantalla deje pasar las teclas en vez de usarlas él).
     -->
     <div
-      class="as-chart__body"
+      class="gb-chart__body"
       :role="message ? undefined : 'application'"
       :tabindex="message ? undefined : 0"
       :aria-label="message ? undefined : t('chart.plotArea')"
@@ -378,25 +378,25 @@ defineExpose(exposed)
       @keydown="onKeydown"
       @blur="clearCursor"
     >
-      <div ref="canvas" class="as-chart__canvas" :class="{ 'as-chart__canvas--hidden': message }" />
+      <div ref="canvas" class="gb-chart__canvas" :class="{ 'gb-chart__canvas--hidden': message }" />
       <div
         v-if="message"
-        class="as-chart__message"
-        :class="{ 'as-chart__message--error': props.error || loadError }"
+        class="gb-chart__message"
+        :class="{ 'gb-chart__message--error': props.error || loadError }"
       >
         {{ message }}
       </div>
     </div>
 
     <!-- Solo para lectores de pantalla. -->
-    <p v-if="description" :id="`${id}-description`" class="as-chart__sr">{{ description }}</p>
-    <p :id="`${id}-keys`" class="as-chart__sr">{{ t('chart.keyboardHelp') }}</p>
-    <div class="as-chart__sr" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
+    <p v-if="description" :id="`${id}-description`" class="gb-chart__sr">{{ description }}</p>
+    <p :id="`${id}-keys`" class="gb-chart__sr">{{ t('chart.keyboardHelp') }}</p>
+    <div class="gb-chart__sr" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
     <!--
       La tabla va dentro de un div oculto: una <table> crece hasta su contenido
       aunque se le dé 1 px y overflow: hidden, y desbordaría el contenedor.
     -->
-    <div v-if="table && !message" class="as-chart__sr">
+    <div v-if="table && !message" class="gb-chart__sr">
       <table>
         <caption>
           {{
@@ -421,7 +421,7 @@ defineExpose(exposed)
 </template>
 
 <style scoped>
-.as-chart {
+.gb-chart {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -431,14 +431,14 @@ defineExpose(exposed)
   color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-chart--fullscreen {
+.gb-chart--fullscreen {
   padding: var(--as-space-4, 16px);
   background: var(--as-color-surface, light-dark(#ffffff, #1e293b));
 }
 
 /* Los elementos del proyecto a la izquierda y los de la librería a la derecha;
    si no caben, pasan a otra línea. */
-.as-chart__toolbar {
+.gb-chart__toolbar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -447,40 +447,40 @@ defineExpose(exposed)
   padding-bottom: var(--as-space-1, 4px);
 }
 
-.as-chart__toolbar-start,
-.as-chart__toolbar-end {
+.gb-chart__toolbar-start,
+.gb-chart__toolbar-end {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--as-space-1, 4px);
 }
 
-.as-chart__toolbar-end {
+.gb-chart__toolbar-end {
   margin-left: auto;
 }
 
-.as-chart__body:focus-visible {
+.gb-chart__body:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
 }
 
-.as-chart__body {
+.gb-chart__body {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   border-radius: var(--as-radius-sm, 4px);
 }
 
-.as-chart__canvas {
+.gb-chart__canvas {
   position: absolute;
   inset: 0;
 }
 
-.as-chart__canvas--hidden {
+.gb-chart__canvas--hidden {
   visibility: hidden;
 }
 
-.as-chart__message {
+.gb-chart__message {
   position: absolute;
   inset: 0;
   display: grid;
@@ -491,12 +491,12 @@ defineExpose(exposed)
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-chart__message--error {
+.gb-chart__message--error {
   color: var(--as-color-danger, light-dark(#dc2626, #f87171));
 }
 
 /* Oculto a la vista, pero no a los lectores de pantalla. */
-.as-chart__sr {
+.gb-chart__sr {
   position: absolute;
   width: 1px;
   height: 1px;

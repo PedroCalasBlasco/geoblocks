@@ -99,7 +99,7 @@ defineSlots<{
 
 const { t } = useLocale()
 const theme = useResolvedTheme(() => props.theme, null)
-const id = `as-app-shell-${++instanceCount}`
+const id = `gb-app-shell-${++instanceCount}`
 
 // ── Escritorio o móvil: según el ancho del propio layout ──
 const root = ref<HTMLElement | null>(null)
@@ -205,8 +205,8 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
 <template>
   <div
     ref="root"
-    class="as-app-shell"
-    :class="[theme ? `as-${theme}` : undefined, { 'as-app-shell--mobile': mobile }]"
+    class="gb-app-shell"
+    :class="[theme ? `gb-${theme}` : undefined, { 'gb-app-shell--mobile': mobile }]"
     :style="{
       height: props.height,
     }"
@@ -216,7 +216,7 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
       <template v-if="mobile" #start>
         <button
           type="button"
-          class="as-app-shell__bar-button"
+          class="gb-app-shell__bar-button"
           :aria-label="t('layout.menu')"
           :title="t('layout.menu')"
           :aria-expanded="menuOpen"
@@ -232,7 +232,7 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
         <button
           v-if="$slots.search && mobile"
           type="button"
-          class="as-app-shell__bar-button"
+          class="gb-app-shell__bar-button"
           :aria-label="t('layout.search')"
           :title="t('layout.search')"
           :aria-expanded="searchOpen"
@@ -244,7 +244,7 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
       </template>
     </GBAppTopBar>
 
-    <div class="as-app-shell__body">
+    <div class="gb-app-shell__body">
       <!-- Escritorio: barra de iconos y panel de la sección, que empuja el contenido o lo tapa -->
       <template v-if="!mobile">
         <GBAppRail
@@ -265,7 +265,7 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
         </GBAppDrawer>
       </template>
 
-      <main class="as-app-shell__main">
+      <main class="gb-app-shell__main">
         <slot />
       </main>
 
@@ -281,11 +281,11 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
         <GBAppBottomSheet :id="`${id}-panel`" :open="panelOpen" :label="currentSection?.label">
           <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
         </GBAppBottomSheet>
-        <div v-if="searchOpen" class="as-app-shell__mobile-search">
-          <div class="as-app-shell__mobile-search-field"><slot name="search" /></div>
+        <div v-if="searchOpen" class="gb-app-shell__mobile-search">
+          <div class="gb-app-shell__mobile-search-field"><slot name="search" /></div>
           <button
             type="button"
-            class="as-app-shell__bar-button"
+            class="gb-app-shell__bar-button"
             :aria-label="t('layout.closeSearch')"
             :title="t('layout.closeSearch')"
             @click="searchOpen = false"
@@ -314,7 +314,7 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
 </template>
 
 <style scoped>
-.as-app-shell {
+.gb-app-shell {
   /* Duración de todas las aperturas y cierres de las piezas (la de los visores SAIH). */
   --as-app-transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
@@ -328,11 +328,11 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
 }
 
 /* En móvil la barra va abajo, al alcance del pulgar. */
-.as-app-shell--mobile {
+.gb-app-shell--mobile {
   flex-direction: column-reverse;
 }
 
-.as-app-shell__body {
+.gb-app-shell__body {
   position: relative;
   display: flex;
   flex: 1 1 auto;
@@ -341,7 +341,7 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
   isolation: isolate;
 }
 
-.as-app-shell__main {
+.gb-app-shell__main {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
@@ -350,7 +350,7 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
 }
 
 /* ── Botones de la barra (menú y buscador en móvil) ── */
-.as-app-shell__bar-button {
+.gb-app-shell__bar-button {
   display: grid;
   place-items: center;
   width: 40px;
@@ -361,23 +361,23 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
   cursor: pointer;
 }
 
-.as-app-shell__bar-button {
+.gb-app-shell__bar-button {
   flex: none;
   background: transparent;
   color: var(--as-app-chrome-text, #ffffff);
 }
 
-.as-app-shell__bar-button:hover {
+.gb-app-shell__bar-button:hover {
   background: var(--as-app-chrome-active, rgba(255, 255, 255, 0.16));
 }
 
-.as-app-shell__bar-button:focus-visible {
+.gb-app-shell__bar-button:focus-visible {
   outline: 2px solid var(--as-app-chrome-text, #ffffff);
   outline-offset: 2px;
 }
 
 /* ── Móvil: buscador, encima de la barra ── */
-.as-app-shell__mobile-search {
+.gb-app-shell__mobile-search {
   position: absolute;
   left: 0;
   right: 0;
@@ -390,13 +390,13 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
   background: var(--as-app-chrome, #1d283a);
 }
 
-.as-app-shell__mobile-search-field {
+.gb-app-shell__mobile-search-field {
   flex: 1 1 auto;
   min-width: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-app-shell {
+  .gb-app-shell {
     --as-app-transition: 0s;
   }
 }

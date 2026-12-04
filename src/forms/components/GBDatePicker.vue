@@ -151,7 +151,7 @@ function clear(): void {
   <GBFormField
     :id="id"
     v-slot="{ describedBy, invalid }"
-    class="as-date-picker"
+    class="gb-date-picker"
     :label="props.label"
     :hint="props.hint"
     :error="shownError"
@@ -160,18 +160,18 @@ function clear(): void {
     :size="props.size"
     :theme="props.theme"
   >
-    <div ref="root" class="as-popover-anchor">
+    <div ref="root" class="gb-popover-anchor">
       <div
-        class="as-control-box"
+        class="gb-control-box"
         :class="[
-          `as-control-box--${props.size}`,
-          { 'as-control-box--invalid': invalid, 'as-control-box--disabled': props.disabled },
+          `gb-control-box--${props.size}`,
+          { 'gb-control-box--invalid': invalid, 'gb-control-box--disabled': props.disabled },
         ]"
       >
         <input
           :id="id"
           v-model="text"
-          class="as-date-picker__input"
+          class="gb-date-picker__input"
           type="text"
           autocomplete="off"
           :placeholder="placeholderText"
@@ -186,7 +186,7 @@ function clear(): void {
         <button
           v-if="props.clearable && props.modelValue && !props.disabled"
           type="button"
-          class="as-control-box__button"
+          class="gb-control-box__button"
           :aria-label="t('forms.clear')"
           :title="t('forms.clear')"
           @click="clear"
@@ -196,7 +196,7 @@ function clear(): void {
         <button
           ref="toggle"
           type="button"
-          class="as-control-box__button as-date-picker__toggle"
+          class="gb-control-box__button gb-date-picker__toggle"
           :aria-label="t('dates.chooseDate')"
           :title="t('dates.chooseDate')"
           aria-haspopup="dialog"
@@ -211,8 +211,8 @@ function clear(): void {
       <div
         v-if="isOpen"
         ref="panel"
-        class="as-popover"
-        :class="`as-popover--${placement}`"
+        class="gb-popover"
+        :class="`gb-popover--${placement}`"
         role="dialog"
         aria-modal="true"
         :aria-label="t('dates.chooseDate')"
@@ -233,9 +233,9 @@ function clear(): void {
           :minute-step="props.minuteStep"
           @update="commit($event)"
         />
-        <div class="as-popover__footer">
+        <div class="gb-popover__footer">
           <GBButton
-            class="as-popover__footer-start"
+            class="gb-popover__footer-start"
             variant="ghost"
             size="sm"
             :disabled="outOfRange(new Date())"
@@ -256,7 +256,7 @@ function clear(): void {
 <style scoped src="../styles/popover.css"></style>
 
 <style scoped>
-.as-date-picker__input {
+.gb-date-picker__input {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -269,12 +269,12 @@ function clear(): void {
   font-variant-numeric: tabular-nums;
 }
 
-.as-date-picker__input::placeholder {
+.gb-date-picker__input::placeholder {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
   opacity: 1;
 }
 
-.as-date-picker__toggle {
+.gb-date-picker__toggle {
   margin-right: calc(var(--as-space-1, 4px) * -1);
 }
 </style>

@@ -64,18 +64,18 @@ function toggle(level: ExceededLevel): void {
     :empty-text="format.t('detail.noThresholds')"
     :theme="props.theme"
   >
-    <ul class="as-threshold-legend">
+    <ul class="gb-threshold-legend">
       <li v-for="item in items" :key="item.level">
         <button
           type="button"
-          class="as-threshold-legend__item"
+          class="gb-threshold-legend__item"
           :aria-pressed="props.selected === item.level"
           :disabled="item.value == null"
           :title="item.hint"
           @click="toggle(item.level)"
         >
           <GBStatusBadge :level="item.level" size="sm" />
-          <span class="as-threshold-legend__value">{{ item.text }}</span>
+          <span class="gb-threshold-legend__value">{{ item.text }}</span>
         </button>
       </li>
     </ul>
@@ -83,7 +83,7 @@ function toggle(level: ExceededLevel): void {
 </template>
 
 <style scoped>
-.as-threshold-legend {
+.gb-threshold-legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--as-space-2, 8px);
@@ -92,7 +92,7 @@ function toggle(level: ExceededLevel): void {
   list-style: none;
 }
 
-.as-threshold-legend__item {
+.gb-threshold-legend__item {
   display: inline-flex;
   gap: var(--as-space-2, 8px);
   align-items: center;
@@ -106,27 +106,27 @@ function toggle(level: ExceededLevel): void {
   cursor: pointer;
 }
 
-.as-threshold-legend__item:hover:not(:disabled) {
+.gb-threshold-legend__item:hover:not(:disabled) {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
 /* Resaltado: borde además del fondo, para que no dependa solo del color. */
-.as-threshold-legend__item[aria-pressed='true'] {
+.gb-threshold-legend__item[aria-pressed='true'] {
   border-color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
-.as-threshold-legend__item:focus-visible {
+.gb-threshold-legend__item:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-threshold-legend__item:disabled {
+.gb-threshold-legend__item:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.as-threshold-legend__value {
+.gb-threshold-legend__value {
   font-weight: var(--as-font-weight-semibold, 600);
   font-variant-numeric: tabular-nums;
 }

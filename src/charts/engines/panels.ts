@@ -26,12 +26,12 @@ export function panelHeights(
 export function panelContainers(element: HTMLElement, heights: number[]): HTMLElement[] {
   const existing = Array.from(element.children).filter(
     (child): child is HTMLElement =>
-      child instanceof HTMLElement && child.dataset.asPanel !== undefined,
+      child instanceof HTMLElement && child.dataset.gbPanel !== undefined,
   )
   existing.slice(heights.length).forEach((child) => child.remove())
   return heights.map((height, index) => {
     const container = existing[index] ?? document.createElement('div')
-    container.dataset.asPanel = String(index)
+    container.dataset.gbPanel = String(index)
     container.style.position = 'relative'
     container.style.height = `${height}px`
     if (!container.parentElement) element.appendChild(container)
@@ -42,7 +42,7 @@ export function panelContainers(element: HTMLElement, heights: number[]): HTMLEl
 /** Elemento flotante para el tooltip HTML propio (mismo contenido en todos los motores). */
 export function createTooltipElement(element: HTMLElement, spec: ResolvedChartSpec): HTMLElement {
   const tooltip = document.createElement('div')
-  tooltip.dataset.asTooltip = ''
+  tooltip.dataset.gbTooltip = ''
   Object.assign(tooltip.style, {
     position: 'absolute',
     pointerEvents: 'none',
@@ -94,9 +94,9 @@ export function createFrame(element: HTMLElement): { legend: HTMLElement; host: 
   // de los paneles mide 0 de alto al crear el motor, y ECharts avisa de ello.
   Object.assign(element.style, { display: 'flex', flexDirection: 'column' })
   const legend = document.createElement('div')
-  legend.dataset.asLegend = ''
+  legend.dataset.gbLegend = ''
   const host = document.createElement('div')
-  host.dataset.asPanels = ''
+  host.dataset.gbPanels = ''
   Object.assign(host.style, {
     position: 'relative',
     flex: '1 1 auto',
@@ -259,7 +259,7 @@ export function renderLegend(
       if (group) {
         const title = document.createElement('span')
         title.textContent = group
-        title.id = `as-legend-group-${++groupCounter}`
+        title.id = `gb-legend-group-${++groupCounter}`
         row.setAttribute('aria-labelledby', title.id)
         Object.assign(title.style, {
           fontWeight: '600',
@@ -288,7 +288,7 @@ export function createCrosshair(
   spec: ResolvedChartSpec,
 ): (left: number | null) => void {
   const line = document.createElement('div')
-  line.dataset.asCrosshair = ''
+  line.dataset.gbCrosshair = ''
   Object.assign(line.style, {
     position: 'absolute',
     top: '0',

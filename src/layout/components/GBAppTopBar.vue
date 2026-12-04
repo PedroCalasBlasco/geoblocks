@@ -36,20 +36,20 @@ defineSlots<{
 
 <template>
   <header
-    class="as-app-top-bar"
-    :class="`as-app-top-bar--${props.position}`"
+    class="gb-app-top-bar"
+    :class="`gb-app-top-bar--${props.position}`"
     :style="{ height: `${props.height}px` }"
   >
     <slot name="start" />
-    <div v-if="$slots.brand" class="as-app-top-bar__brand"><slot name="brand" /></div>
-    <div v-if="$slots.search" class="as-app-top-bar__search"><slot name="search" /></div>
-    <div class="as-app-top-bar__spacer" />
-    <div v-if="$slots.actions" class="as-app-top-bar__actions"><slot name="actions" /></div>
+    <div v-if="$slots.brand" class="gb-app-top-bar__brand"><slot name="brand" /></div>
+    <div v-if="$slots.search" class="gb-app-top-bar__search"><slot name="search" /></div>
+    <div class="gb-app-top-bar__spacer" />
+    <div v-if="$slots.actions" class="gb-app-top-bar__actions"><slot name="actions" /></div>
   </header>
 </template>
 
 <style scoped>
-.as-app-top-bar {
+.gb-app-top-bar {
   display: flex;
   align-items: center;
   gap: var(--as-space-4, 16px);
@@ -61,26 +61,26 @@ defineSlots<{
   min-width: 0;
 }
 
-.as-app-top-bar--bottom {
+.gb-app-top-bar--bottom {
   /* En móvil, encima de la barra del sistema (iPhone con "home indicator"). */
   padding-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: content-box;
 }
 
-.as-app-top-bar__brand,
-.as-app-top-bar__actions {
+.gb-app-top-bar__brand,
+.gb-app-top-bar__actions {
   display: flex;
   align-items: center;
   gap: var(--as-space-3, 12px);
   flex: none;
 }
 
-.as-app-top-bar__search {
+.gb-app-top-bar__search {
   flex: 0 1 480px;
   min-width: 0;
 }
 
-.as-app-top-bar__spacer {
+.gb-app-top-bar__spacer {
   flex: 1 1 0;
 }
 </style>

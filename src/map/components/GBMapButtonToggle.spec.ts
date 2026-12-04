@@ -31,7 +31,7 @@ function mountWithVModel(modelValue: string) {
 }
 
 function activeLabel(wrapper: ReturnType<typeof mountToggle>): string | undefined {
-  return wrapper.find('.as-button-toggle__btn--active').text()
+  return wrapper.find('.gb-button-toggle__btn--active').text()
 }
 
 describe('GBMapButtonToggle', () => {
@@ -49,7 +49,7 @@ describe('GBMapButtonToggle', () => {
     it('marca la opción activa con clase, aria-pressed y el color de acento', () => {
       const wrapper = mountToggle({ modelValue: 'harmonie', accentColor: '#ff0000' })
       const [observado, harmonie] = wrapper.findAll('button')
-      expect(harmonie!.classes()).toContain('as-button-toggle__btn--active')
+      expect(harmonie!.classes()).toContain('gb-button-toggle__btn--active')
       expect(harmonie!.attributes('aria-pressed')).toBe('true')
       expect(harmonie!.attributes('style')).toContain('background-color: rgb(255, 0, 0)')
       expect(observado!.attributes('aria-pressed')).toBe('false')
@@ -57,7 +57,7 @@ describe('GBMapButtonToggle', () => {
 
     it('aplica la posición y el offset en píxeles', () => {
       const wrapper = mountToggle({ position: 'bottom-right', offset: 12 })
-      expect(wrapper.classes()).toContain('as-button-toggle--bottom-right')
+      expect(wrapper.classes()).toContain('gb-button-toggle--bottom-right')
       expect(wrapper.attributes('style')).toContain('bottom: 12px')
       expect(wrapper.attributes('style')).toContain('right: 12px')
     })
@@ -112,7 +112,7 @@ describe('GBMapButtonToggle', () => {
 
   describe('tema', () => {
     it('sin prop ni provideTheme usa el tema oscuro', () => {
-      expect(mountToggle().classes()).toContain('as-button-toggle--dark')
+      expect(mountToggle().classes()).toContain('gb-button-toggle--dark')
     })
 
     it('hereda el tema de provideTheme y la prop theme tiene prioridad', () => {
@@ -125,9 +125,9 @@ describe('GBMapButtonToggle', () => {
             },
           }),
         )
-      expect(withTheme({}).find('.as-button-toggle').classes()).toContain('as-button-toggle--light')
-      expect(withTheme({ theme: 'dark' }).find('.as-button-toggle').classes()).toContain(
-        'as-button-toggle--dark',
+      expect(withTheme({}).find('.gb-button-toggle').classes()).toContain('gb-button-toggle--light')
+      expect(withTheme({ theme: 'dark' }).find('.gb-button-toggle').classes()).toContain(
+        'gb-button-toggle--dark',
       )
     })
   })

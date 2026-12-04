@@ -2,11 +2,11 @@
  * Panel flotante bajo un campo (calendarios de GBDatePicker y
  * GBDateRangePicker). Lo incluye cada componente con `<style scoped src>`.
  */
-.as-popover-anchor {
+.gb-popover-anchor {
   position: relative;
 }
 
-.as-popover {
+.gb-popover {
   position: absolute;
   left: 0;
   z-index: var(--as-z-dropdown, 1100);
@@ -21,15 +21,15 @@
   font-size: var(--as-font-size-sm, 0.875rem);
 }
 
-.as-popover--bottom {
+.gb-popover--bottom {
   top: calc(100% + 4px);
 }
 
-.as-popover--top {
+.gb-popover--top {
   bottom: calc(100% + 4px);
 }
 
-.as-popover__footer {
+.gb-popover__footer {
   display: flex;
   gap: var(--as-space-2, 8px);
   align-items: center;
@@ -37,6 +37,6 @@
   margin-top: var(--as-space-3, 12px);
 }
 
-.as-popover__footer-start {
+.gb-popover__footer-start {
   margin-right: auto;
 }

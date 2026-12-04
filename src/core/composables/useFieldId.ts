@@ -10,7 +10,7 @@ let counter = 0
  * Contador propio en vez de `useId()` de Vue, que llegó en la 3.5: la
  * librería admite `vue ^3.4`.
  */
-export function useFieldId(id: () => string | undefined, prefix = 'as-field'): ComputedRef<string> {
+export function useFieldId(id: () => string | undefined, prefix = 'gb-field'): ComputedRef<string> {
   const generated = `${prefix}-${++counter}`
   return computed(() => id() || generated)
 }

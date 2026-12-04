@@ -17,11 +17,11 @@ const sections: AppSection[] = [
 describe('GBAppRail', () => {
   it('dos grupos (arriba y abajo), sin las secciones ocultas, con su icono y su nombre', () => {
     const wrapper = mount(GBAppRail, { props: { sections } })
-    const groups = wrapper.findAll('.as-app-rail__group')
+    const groups = wrapper.findAll('.gb-app-rail__group')
     expect(
       groups.map((group) => group.findAll('button').map((b) => b.attributes('aria-label'))),
     ).toEqual([['Capas'], ['Mapas base']])
-    expect(groups[1]!.classes()).toContain('as-app-rail__group--bottom')
+    expect(groups[1]!.classes()).toContain('gb-app-rail__group--bottom')
     expect(wrapper.find('button').attributes('title')).toBe('Capas')
     expect(wrapper.find('path').attributes('d')).toBe('M1 1')
     expect(wrapper.attributes('style')).toContain('width: 56px')
@@ -34,7 +34,7 @@ describe('GBAppRail', () => {
     const [capas, mapas] = wrapper.findAll('button')
     expect(capas!.attributes('aria-pressed')).toBe('false')
     expect(mapas!.attributes('aria-pressed')).toBe('true')
-    expect(mapas!.classes()).toContain('as-app-rail__item--active')
+    expect(mapas!.classes()).toContain('gb-app-rail__item--active')
     expect(mapas!.attributes('aria-controls')).toBe('panel')
     await capas!.trigger('click')
     expect(wrapper.emitted('toggle')).toEqual([['capas']])
@@ -78,15 +78,15 @@ describe('GBAppTopBar', () => {
       props: { position: 'bottom', height: 56 },
       slots: { brand: 'Marca', search: 'Buscar', actions: 'Usuario', start: '☰' },
     })
-    expect(wrapper.classes()).toContain('as-app-top-bar--bottom')
+    expect(wrapper.classes()).toContain('gb-app-top-bar--bottom')
     expect(wrapper.attributes('style')).toContain('height: 56px')
     expect(wrapper.text()).toBe('☰MarcaBuscarUsuario')
   })
 
   it('sin slots, solo el marco', () => {
     const wrapper = mount(GBAppTopBar)
-    expect(wrapper.find('.as-app-top-bar__brand').exists()).toBe(false)
-    expect(wrapper.find('.as-app-top-bar__search').exists()).toBe(false)
+    expect(wrapper.find('.gb-app-top-bar__brand').exists()).toBe(false)
+    expect(wrapper.find('.gb-app-top-bar__search').exists()).toBe(false)
   })
 })
 
@@ -106,10 +106,10 @@ describe('GBAppRail: contador, deshabilitadas y tooltip', () => {
   it('pinta el contador y lo incluye en el nombre accesible; 0 no se pinta', () => {
     const wrapper = mount(GBAppRail, { props: { sections: extra } })
     const [avisos, , informes] = wrapper.findAll('button')
-    expect(avisos!.find('.as-app-rail__badge').text()).toBe('3')
+    expect(avisos!.find('.gb-app-rail__badge').text()).toBe('3')
     expect(avisos!.attributes('aria-label')).toBe('Avisos (3)')
     expect(avisos!.attributes('title')).toBe('Avisos activos')
-    expect(informes!.find('.as-app-rail__badge').exists()).toBe(false)
+    expect(informes!.find('.gb-app-rail__badge').exists()).toBe(false)
   })
 
   it('deshabilitada: enfocable, con aria-disabled y el motivo, y sin emitir toggle', async () => {
@@ -121,7 +121,7 @@ describe('GBAppRail: contador, deshabilitadas y tooltip', () => {
       'aria-label': 'Simulaciones. No disponible: Solo administradores',
       title: 'Simulaciones (Solo administradores)',
     })
-    expect(disabled.classes()).toContain('as-app-rail__item--disabled')
+    expect(disabled.classes()).toContain('gb-app-rail__item--disabled')
     await disabled.trigger('click')
     expect(wrapper.emitted('toggle')).toBeUndefined()
   })

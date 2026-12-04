@@ -37,24 +37,24 @@ const groups = computed(() => [
 
 <template>
   <nav
-    class="as-app-rail"
+    class="gb-app-rail"
     :style="{ width: `${props.width}px` }"
     :aria-label="t('layout.sections')"
   >
     <ul
       v-for="(group, index) in groups"
       :key="index"
-      class="as-app-rail__group"
-      :class="{ 'as-app-rail__group--bottom': index === 1 }"
+      class="gb-app-rail__group"
+      :class="{ 'gb-app-rail__group--bottom': index === 1 }"
     >
       <li v-for="section in group" :key="section.id">
         <!-- Deshabilitada con aria-disabled (no disabled): sigue enfocable y con su tooltip. -->
         <button
           type="button"
-          class="as-app-rail__item"
+          class="gb-app-rail__item"
           :class="{
-            'as-app-rail__item--active': section.id === props.activeSection,
-            'as-app-rail__item--disabled': section.disabled,
+            'gb-app-rail__item--active': section.id === props.activeSection,
+            'gb-app-rail__item--disabled': section.disabled,
           }"
           :aria-label="sectionLabel(section, t)"
           :title="sectionTooltip(section)"
@@ -64,7 +64,7 @@ const groups = computed(() => [
           @click="!section.disabled && emit('toggle', section.id)"
         >
           <GBIcon :icon="section.icon" />
-          <span v-if="hasBadge(section)" class="as-app-rail__badge" aria-hidden="true">
+          <span v-if="hasBadge(section)" class="gb-app-rail__badge" aria-hidden="true">
             {{ section.badge }}
           </span>
         </button>
@@ -74,7 +74,7 @@ const groups = computed(() => [
 </template>
 
 <style scoped>
-.as-app-rail {
+.gb-app-rail {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -91,7 +91,7 @@ const groups = computed(() => [
   color: var(--as-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
 }
 
-.as-app-rail__group {
+.gb-app-rail__group {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -101,7 +101,7 @@ const groups = computed(() => [
   list-style: none;
 }
 
-.as-app-rail__item {
+.gb-app-rail__item {
   display: grid;
   place-items: center;
   width: 40px;
@@ -117,19 +117,19 @@ const groups = computed(() => [
   position: relative;
 }
 
-.as-app-rail__item:not(.as-app-rail__item--disabled):hover,
-.as-app-rail__item--active {
+.gb-app-rail__item:not(.gb-app-rail__item--disabled):hover,
+.gb-app-rail__item--active {
   background: var(--as-app-chrome-active, rgba(255, 255, 255, 0.16));
   color: var(--as-app-chrome-text, #ffffff);
 }
 
-.as-app-rail__item--disabled {
+.gb-app-rail__item--disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
 /* Contador en la esquina del icono, con el color de aviso (y siempre con su número). */
-.as-app-rail__badge {
+.gb-app-rail__badge {
   position: absolute;
   top: 2px;
   right: 2px;
@@ -147,7 +147,7 @@ const groups = computed(() => [
 }
 
 /* Sobre el color corporativo, el anillo de foco es del color del texto (el azul no contrasta). */
-.as-app-rail__item:focus-visible {
+.gb-app-rail__item:focus-visible {
   outline: 2px solid var(--as-app-chrome-text, #ffffff);
   outline-offset: 2px;
 }

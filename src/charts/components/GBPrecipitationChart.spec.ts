@@ -83,7 +83,7 @@ describe('GBPrecipitationChart', () => {
 
   it('sin barra no hay botón; con toolbar, el de los acumulados (solo si alguna serie lo tiene)', async () => {
     const plain = await mountChart()
-    expect(plain.find('.as-chart__toolbar').exists()).toBe(false)
+    expect(plain.find('.gb-chart__toolbar').exists()).toBe(false)
     plain.unmount()
     const withToolbar = await mountChart({ toolbar: { png: false, svg: false, csv: false } })
     const button = withToolbar.find('button[aria-label="Ocultar acumulados"]')
@@ -93,7 +93,7 @@ describe('GBPrecipitationChart', () => {
       toolbar: { png: false, svg: false, csv: false },
       series: [{ ...props.series[0]!, cumulative: undefined }],
     })
-    expect(none.find('.as-chart__toolbar').exists()).toBe(false)
+    expect(none.find('.gb-chart__toolbar').exists()).toBe(false)
     none.unmount()
   })
 

@@ -70,7 +70,7 @@ const a11y = computed(() =>
 <template>
   <svg
     v-if="resolved && 'path' in resolved"
-    class="as-icon"
+    class="gb-icon"
     :width="side"
     :height="side"
     viewBox="0 0 24 24"
@@ -83,29 +83,29 @@ const a11y = computed(() =>
     :is="resolved.component"
     v-else-if="resolved && 'component' in resolved"
     v-bind="{ ...resolved.props, ...a11y }"
-    class="as-icon"
+    class="gb-icon"
     :width="side"
     :height="side"
     :style="{ width: side, height: side }"
   />
   <i
     v-else-if="resolved && 'class' in resolved"
-    class="as-icon as-icon--font"
+    class="gb-icon gb-icon--font"
     :class="resolved.class"
     :style="{ width: side, height: side, fontSize: side, lineHeight: side }"
     v-bind="a11y"
   />
-  <span v-else class="as-icon" :style="{ width: side, height: side }" aria-hidden="true" />
+  <span v-else class="gb-icon" :style="{ width: side, height: side }" aria-hidden="true" />
 </template>
 
 <style scoped>
-.as-icon {
+.gb-icon {
   display: block;
   flex: none;
 }
 
 /* Las fuentes de iconos traen su propio ::before con márgenes: se centran en la caja. */
-.as-icon--font {
+.gb-icon--font {
   display: grid;
   place-items: center;
   font-style: normal;

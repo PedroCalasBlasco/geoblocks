@@ -36,22 +36,22 @@ const visibleSections = computed(() => orderedSections(props.sections))
 </script>
 
 <template>
-  <div v-if="props.open" class="as-app-mobile-menu__backdrop" @click="emit('update:open', false)" />
+  <div v-if="props.open" class="gb-app-mobile-menu__backdrop" @click="emit('update:open', false)" />
   <nav
     :id="props.id"
-    class="as-app-mobile-menu"
-    :class="{ 'as-app-mobile-menu--open': props.open }"
+    class="gb-app-mobile-menu"
+    :class="{ 'gb-app-mobile-menu--open': props.open }"
     :aria-label="t('layout.sections')"
     :inert="!props.open || undefined"
   >
-    <ul class="as-app-mobile-menu__list">
+    <ul class="gb-app-mobile-menu__list">
       <li v-for="section in visibleSections" :key="section.id">
         <button
           type="button"
-          class="as-app-mobile-menu__item"
+          class="gb-app-mobile-menu__item"
           :class="{
-            'as-app-mobile-menu__item--active': section.id === props.activeSection,
-            'as-app-mobile-menu__item--disabled': section.disabled,
+            'gb-app-mobile-menu__item--active': section.id === props.activeSection,
+            'gb-app-mobile-menu__item--disabled': section.disabled,
           }"
           :aria-label="sectionLabel(section, t)"
           :title="section.tooltip"
@@ -60,16 +60,16 @@ const visibleSections = computed(() => orderedSections(props.sections))
           @click="!section.disabled && emit('select', section.id)"
         >
           <GBIcon :icon="section.icon" />
-          <span class="as-app-mobile-menu__text">
+          <span class="gb-app-mobile-menu__text">
             {{ section.label }}
             <small
               v-if="section.disabled && section.disabledReason"
-              class="as-app-mobile-menu__reason"
+              class="gb-app-mobile-menu__reason"
             >
               {{ section.disabledReason }}
             </small>
           </span>
-          <span v-if="hasBadge(section)" class="as-app-mobile-menu__badge" aria-hidden="true">
+          <span v-if="hasBadge(section)" class="gb-app-mobile-menu__badge" aria-hidden="true">
             {{ section.badge }}
           </span>
         </button>
@@ -79,13 +79,13 @@ const visibleSections = computed(() => orderedSections(props.sections))
 </template>
 
 <style scoped>
-.as-app-mobile-menu__backdrop {
+.gb-app-mobile-menu__backdrop {
   position: absolute;
   inset: 0;
   z-index: 3;
 }
 
-.as-app-mobile-menu {
+.gb-app-mobile-menu {
   --as-app-menu-transition: var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
   position: absolute;
   right: 0;
@@ -104,19 +104,19 @@ const visibleSections = computed(() => orderedSections(props.sections))
     visibility 0s linear 0.2s;
 }
 
-.as-app-mobile-menu--open {
+.gb-app-mobile-menu--open {
   transform: none;
   visibility: visible;
   transition: transform var(--as-app-menu-transition);
 }
 
-.as-app-mobile-menu__list {
+.gb-app-mobile-menu__list {
   margin: 0;
   padding: var(--as-space-2, 8px);
   list-style: none;
 }
 
-.as-app-mobile-menu__item {
+.gb-app-mobile-menu__item {
   display: flex;
   gap: var(--as-space-4, 16px);
   align-items: center;
@@ -133,29 +133,29 @@ const visibleSections = computed(() => orderedSections(props.sections))
   cursor: pointer;
 }
 
-.as-app-mobile-menu__item:not(.as-app-mobile-menu__item--disabled):hover,
-.as-app-mobile-menu__item--active {
+.gb-app-mobile-menu__item:not(.gb-app-mobile-menu__item--disabled):hover,
+.gb-app-mobile-menu__item--active {
   background: var(--as-app-chrome-active, rgba(255, 255, 255, 0.16));
 }
 
-.as-app-mobile-menu__item--disabled {
+.gb-app-mobile-menu__item--disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-.as-app-mobile-menu__text {
+.gb-app-mobile-menu__text {
   display: flex;
   flex: 1;
   flex-direction: column;
 }
 
-.as-app-mobile-menu__reason {
+.gb-app-mobile-menu__reason {
   font-size: var(--as-font-size-xs, 0.75rem);
   font-weight: var(--as-font-weight-regular, 400);
   color: var(--as-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
 }
 
-.as-app-mobile-menu__badge {
+.gb-app-mobile-menu__badge {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
@@ -169,13 +169,13 @@ const visibleSections = computed(() => orderedSections(props.sections))
   text-align: center;
 }
 
-.as-app-mobile-menu__item:focus-visible {
+.gb-app-mobile-menu__item:focus-visible {
   outline: 2px solid var(--as-app-chrome-text, #ffffff);
   outline-offset: -2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-app-mobile-menu {
+  .gb-app-mobile-menu {
     --as-app-menu-transition: 0s;
   }
 }

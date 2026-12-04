@@ -1,7 +1,7 @@
 import { inject, onBeforeUnmount, provide, ref, type InjectionKey, type Ref } from 'vue'
 import type { LatLng, MapAdapter, MapViewState } from '@/map/types/map'
 
-const MAP_ADAPTER_KEY: InjectionKey<MapAdapter> = Symbol('as-map-adapter')
+const MAP_ADAPTER_KEY: InjectionKey<MapAdapter> = Symbol('gb-map-adapter')
 
 /**
  * Provee un {@link MapAdapter} a los widgets descendientes, evitando tener que

@@ -57,7 +57,7 @@ function select(option: SelectOption): void {
     :id="props.id"
     v-slot="{ id, invalid }"
     as="fieldset"
-    class="as-radio-group"
+    class="gb-radio-group"
     :label="props.label"
     :hint="props.hint"
     :error="props.error"
@@ -67,26 +67,26 @@ function select(option: SelectOption): void {
     :theme="props.theme"
   >
     <div
-      class="as-radio-group__options"
+      class="gb-radio-group__options"
       :class="[
-        `as-radio-group__options--${props.orientation}`,
-        `as-radio-group__options--${props.size}`,
+        `gb-radio-group__options--${props.orientation}`,
+        `gb-radio-group__options--${props.size}`,
       ]"
     >
       <label
         v-for="(option, index) in props.options"
         :key="option.value"
-        class="as-radio-group__option"
+        class="gb-radio-group__option"
         :class="{
-          'as-radio-group__option--checked': option.value === props.modelValue,
-          'as-radio-group__option--disabled': props.disabled || option.disabled,
-          'as-radio-group__option--invalid': invalid,
+          'gb-radio-group__option--checked': option.value === props.modelValue,
+          'gb-radio-group__option--disabled': props.disabled || option.disabled,
+          'gb-radio-group__option--invalid': invalid,
         }"
       >
         <input
           :id="index === 0 ? id : `${id}-${index}`"
           ref="inputs"
-          class="as-radio-group__input"
+          class="gb-radio-group__input"
           type="radio"
           :name="props.name ?? `${id}-name`"
           :value="String(option.value)"
@@ -96,11 +96,11 @@ function select(option: SelectOption): void {
           :aria-invalid="invalid || undefined"
           @change="select(option)"
         />
-        <span class="as-radio-group__dot" aria-hidden="true" />
-        <span class="as-radio-group__text">
+        <span class="gb-radio-group__dot" aria-hidden="true" />
+        <span class="gb-radio-group__text">
           <slot name="option" :option="option" :checked="option.value === props.modelValue">
             {{ option.label }}
-            <small v-if="option.description" class="as-radio-group__description">
+            <small v-if="option.description" class="gb-radio-group__description">
               {{ option.description }}
             </small>
           </slot>
@@ -111,7 +111,7 @@ function select(option: SelectOption): void {
 </template>
 
 <style scoped>
-.as-radio-group__options {
+.gb-radio-group__options {
   --as-radio-size: 18px;
   display: flex;
   flex-direction: column;
@@ -119,22 +119,22 @@ function select(option: SelectOption): void {
   font-size: var(--as-font-size-sm, 0.875rem);
 }
 
-.as-radio-group__options--horizontal {
+.gb-radio-group__options--horizontal {
   flex-flow: row wrap;
   gap: var(--as-space-2, 8px) var(--as-space-5, 20px);
 }
 
-.as-radio-group__options--sm {
+.gb-radio-group__options--sm {
   --as-radio-size: 16px;
   font-size: var(--as-font-size-xs, 0.75rem);
 }
 
-.as-radio-group__options--lg {
+.gb-radio-group__options--lg {
   --as-radio-size: 20px;
   font-size: var(--as-font-size-md, 1rem);
 }
 
-.as-radio-group__option {
+.gb-radio-group__option {
   position: relative;
   display: inline-flex;
   gap: var(--as-space-2, 8px);
@@ -143,13 +143,13 @@ function select(option: SelectOption): void {
   cursor: pointer;
 }
 
-.as-radio-group__option--disabled {
+.gb-radio-group__option--disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
 /* Oculto a la vista pero accesible: es el que recibe el foco y las flechas. */
-.as-radio-group__input {
+.gb-radio-group__input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -157,7 +157,7 @@ function select(option: SelectOption): void {
   opacity: 0;
 }
 
-.as-radio-group__dot {
+.gb-radio-group__dot {
   flex: none;
   box-sizing: border-box;
   width: var(--as-radio-size);
@@ -172,32 +172,32 @@ function select(option: SelectOption): void {
 }
 
 /* Marcado: el borde engorda hacia dentro y deja un punto de la superficie. */
-.as-radio-group__option--checked .as-radio-group__dot {
+.gb-radio-group__option--checked .gb-radio-group__dot {
   border-width: calc(var(--as-radio-size) * 0.3);
   border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-radio-group__option--invalid .as-radio-group__dot {
+.gb-radio-group__option--invalid .gb-radio-group__dot {
   border-color: var(--as-color-danger, light-dark(#dc2626, #f87171));
 }
 
-.as-radio-group__input:focus-visible + .as-radio-group__dot {
+.gb-radio-group__input:focus-visible + .gb-radio-group__dot {
   box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-radio-group__text {
+.gb-radio-group__text {
   display: flex;
   flex-direction: column;
 }
 
-.as-radio-group__description {
+.gb-radio-group__description {
   margin-top: 2px;
   font-size: var(--as-font-size-xs, 0.75rem);
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-radio-group__dot {
+  .gb-radio-group__dot {
     transition: none;
   }
 }

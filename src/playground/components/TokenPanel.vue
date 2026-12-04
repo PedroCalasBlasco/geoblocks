@@ -5,8 +5,8 @@ import { contrastRatio, parseColor } from '@/core/utils/contrast'
 import type { AlertLevel, ThemeTokens } from '@/core/types/theme'
 
 /**
- * Muestra los tokens de color de un tema concreto (forzado con `.as-light` /
- * `.as-dark` en su raíz), leídos con `readTokens()` sobre su propio
+ * Muestra los tokens de color de un tema concreto (forzado con `.gb-light` /
+ * `.gb-dark` en su raíz), leídos con `readTokens()` sobre su propio
  * elemento: así la página es también una prueba en vivo de `readTokens`.
  */
 const props = defineProps<{ scheme: 'light' | 'dark' }>()
@@ -54,7 +54,7 @@ const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1',
   <section
     ref="root"
     class="tk-panel"
-    :class="props.scheme === 'dark' ? 'as-dark' : 'as-light'"
+    :class="props.scheme === 'dark' ? 'gb-dark' : 'gb-light'"
     :aria-label="`Tokens en tema ${props.scheme === 'dark' ? 'oscuro' : 'claro'}`"
   >
     <h2 class="tk-panel__title">

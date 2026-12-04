@@ -96,10 +96,10 @@ const rows = computed(() => {
         @update:model-value="emit('update:active', $event)"
       />
     </template>
-    <dl class="as-observed-summary">
-      <div v-for="row in rows" :key="row.key" class="as-observed-summary__row">
-        <dt class="as-observed-summary__label">{{ row.label }}</dt>
-        <dd class="as-observed-summary__value">
+    <dl class="gb-observed-summary">
+      <div v-for="row in rows" :key="row.key" class="gb-observed-summary__row">
+        <dt class="gb-observed-summary__label">{{ row.label }}</dt>
+        <dd class="gb-observed-summary__value">
           <GBStatusBadge v-if="row.level" :level="row.level" :label="row.value" />
           <template v-else>{{ row.text }}</template>
         </dd>
@@ -109,26 +109,26 @@ const rows = computed(() => {
 </template>
 
 <style scoped>
-.as-observed-summary {
+.gb-observed-summary {
   display: flex;
   flex-direction: column;
   gap: var(--as-space-3, 12px);
   margin: 0;
 }
 
-.as-observed-summary__row {
+.gb-observed-summary__row {
   display: flex;
   gap: var(--as-space-2, 8px);
   align-items: center;
   justify-content: space-between;
 }
 
-.as-observed-summary__label {
+.gb-observed-summary__label {
   font-size: var(--as-font-size-xs, 0.75rem);
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-observed-summary__value {
+.gb-observed-summary__value {
   margin: 0;
   white-space: nowrap;
   font-weight: var(--as-font-weight-medium, 500);

@@ -279,7 +279,7 @@ function pieceEntry(
 
 export const layoutEntries: RegistryEntry[] = [
   pieceEntry({
-    id: 'as-app-brand',
+    id: 'gb-app-brand',
     name: 'GBAppBrand',
     piece: 'brand',
     description:
@@ -293,7 +293,7 @@ export const layoutEntries: RegistryEntry[] = [
       'Cada logo: { src, alt, href?, height?, mobileHeight?, hideOnMobile? }. Con "Reducido" se ve como en móvil: sin el logo del ministerio (hideOnMobile) ni el subtítulo.',
   }),
   pieceEntry({
-    id: 'as-app-search',
+    id: 'gb-app-search',
     name: 'GBAppSearch',
     piece: 'search',
     description:
@@ -323,7 +323,7 @@ export const layoutEntries: RegistryEntry[] = [
     bindings: logBindings(['update:modelValue', 'select', 'suggestion-action', 'submit']),
   }),
   pieceEntry({
-    id: 'as-app-user-menu',
+    id: 'gb-app-user-menu',
     name: 'GBAppUserMenu',
     piece: 'user-menu',
     map: ({ userName, userEmail, ...props }) => ({
@@ -348,7 +348,7 @@ export const layoutEntries: RegistryEntry[] = [
     bindings: logBindings(['update:theme', 'update:locale', 'select', 'logout']),
   }),
   pieceEntry({
-    id: 'as-app-top-bar',
+    id: 'gb-app-top-bar',
     name: 'GBAppTopBar',
     piece: 'top-bar',
     description:
@@ -361,7 +361,7 @@ export const layoutEntries: RegistryEntry[] = [
     }),
   }),
   pieceEntry({
-    id: 'as-app-rail',
+    id: 'gb-app-rail',
     name: 'GBAppRail',
     piece: 'rail',
     description: 'Barra vertical de iconos de sección.',
@@ -378,7 +378,7 @@ export const layoutEntries: RegistryEntry[] = [
     }),
   }),
   pieceEntry({
-    id: 'as-app-drawer',
+    id: 'gb-app-drawer',
     name: 'GBAppDrawer',
     piece: 'drawer',
     description: 'Panel de sección de escritorio: se abre ensanchándose y empuja el contenido.',
@@ -388,7 +388,7 @@ export const layoutEntries: RegistryEntry[] = [
     notes: 'Cerrado mide 0 y es inerte, pero conserva su contenido mientras sale.',
   }),
   pieceEntry({
-    id: 'as-app-detail-panel',
+    id: 'gb-app-detail-panel',
     name: 'GBAppDetailPanel',
     piece: 'detail',
     description: 'Panel de detalle: entra por la derecha y tapa el contenido desde offset.',
@@ -418,7 +418,7 @@ export const layoutEntries: RegistryEntry[] = [
     }),
   }),
   pieceEntry({
-    id: 'as-app-bottom-sheet',
+    id: 'gb-app-bottom-sheet',
     name: 'GBAppBottomSheet',
     piece: 'sheet',
     description: 'Panel móvil que sube desde abajo, con un asa para ampliarlo a toda la altura.',
@@ -434,7 +434,7 @@ export const layoutEntries: RegistryEntry[] = [
     bindings: logBindings(['update:expanded'], { 'update:expanded': 'expanded' }),
   }),
   pieceEntry({
-    id: 'as-app-mobile-menu',
+    id: 'gb-app-mobile-menu',
     name: 'GBAppMobileMenu',
     piece: 'mobile-menu',
     description:
@@ -454,7 +454,7 @@ export const layoutEntries: RegistryEntry[] = [
     }),
   }),
   pieceEntry({
-    id: 'as-app-panel-header',
+    id: 'gb-app-panel-header',
     name: 'GBAppPanelHeader',
     piece: 'panel-header',
     description: 'Cabecera de un panel de sección: título y botón de cerrar con flecha.',
@@ -474,7 +474,7 @@ export const layoutEntries: RegistryEntry[] = [
     bindings: logBindings(['close']),
   }),
   {
-    id: 'as-icon',
+    id: 'gb-icon',
     name: 'GBIcon',
     category: 'layout',
     description:

@@ -281,7 +281,7 @@ defineExpose({
   <GBFormField
     :id="id"
     v-slot="{ describedBy, invalid }"
-    class="as-search-input"
+    class="gb-search-input"
     :label="props.label"
     :hide-label="props.hideLabel"
     :hint="props.hint"
@@ -291,19 +291,19 @@ defineExpose({
     :size="props.size"
     :theme="props.theme"
   >
-    <div ref="root" class="as-search-input__anchor">
+    <div ref="root" class="gb-search-input__anchor">
       <div
-        class="as-control-box as-search-input__box"
+        class="gb-control-box gb-search-input__box"
         :class="[
-          `as-control-box--${props.size}`,
-          { 'as-control-box--invalid': invalid, 'as-control-box--disabled': props.disabled },
+          `gb-control-box--${props.size}`,
+          { 'gb-control-box--invalid': invalid, 'gb-control-box--disabled': props.disabled },
         ]"
       >
-        <GBIcon class="as-control-box__icon as-search-input__icon" :path="ICONS.magnify" />
+        <GBIcon class="gb-control-box__icon gb-search-input__icon" :path="ICONS.magnify" />
         <input
           :id="id"
           ref="input"
-          class="as-search-input__control"
+          class="gb-search-input__control"
           type="text"
           role="combobox"
           autocomplete="off"
@@ -323,11 +323,11 @@ defineExpose({
           @input="onInput"
           @keydown="onKeydown"
         />
-        <span v-if="status === 'loading'" class="as-search-input__spinner" aria-hidden="true" />
+        <span v-if="status === 'loading'" class="gb-search-input__spinner" aria-hidden="true" />
         <button
           v-if="props.clearable && text && !props.disabled"
           type="button"
-          class="as-control-box__button"
+          class="gb-control-box__button"
           :aria-label="t('forms.clear')"
           :title="t('forms.clear')"
           @click="clear"
@@ -339,21 +339,21 @@ defineExpose({
       <ul
         v-show="showList"
         :id="listboxId"
-        class="as-listbox as-listbox--bottom"
+        class="gb-listbox gb-listbox--bottom"
         role="listbox"
         :aria-label="props.label ?? t('search.suggestions')"
         @mousedown.prevent
       >
         <li v-for="(section, position) in sections" :key="section.key" role="presentation">
           <ul
-            class="as-listbox__group"
+            class="gb-listbox__group"
             :role="section.label ? 'group' : 'presentation'"
             :aria-labelledby="section.label ? `${listboxId}-group-${position}` : undefined"
           >
             <li
               v-if="section.label"
               :id="`${listboxId}-group-${position}`"
-              class="as-listbox__group-label"
+              class="gb-listbox__group-label"
               role="presentation"
             >
               {{ section.label }}
@@ -362,10 +362,10 @@ defineExpose({
               v-for="{ suggestion, index } in section.items"
               :id="optionId(index)"
               :key="suggestion.id"
-              class="as-listbox__option"
+              class="gb-listbox__option"
               :class="{
-                'as-listbox__option--active': ordered[activeIndex]?.index === index,
-                'as-search-input__option--unavailable': suggestion.unavailable,
+                'gb-listbox__option--active': ordered[activeIndex]?.index === index,
+                'gb-search-input__option--unavailable': suggestion.unavailable,
               }"
               role="option"
               :aria-selected="ordered[activeIndex]?.index === index"
@@ -379,15 +379,15 @@ defineExpose({
               >
                 <GBIcon
                   v-if="suggestion.icon"
-                  class="as-listbox__option-icon"
+                  class="gb-listbox__option-icon"
                   :icon="suggestion.icon"
                   :size="18"
                 />
-                <span class="as-listbox__option-text">
-                  <span class="as-search-input__label">
+                <span class="gb-listbox__option-text">
+                  <span class="gb-search-input__label">
                     <span>
                       <template v-for="(part, i) in highlight(suggestion.label)" :key="i">
-                        <mark v-if="part.match" class="as-search-input__match">{{
+                        <mark v-if="part.match" class="gb-search-input__match">{{
                           part.text
                         }}</mark>
                         <template v-else>{{ part.text }}</template>
@@ -396,7 +396,7 @@ defineExpose({
                     <span
                       v-for="tag in suggestion.tags ?? []"
                       :key="tag.label"
-                      class="as-search-input__tag"
+                      class="gb-search-input__tag"
                       :style="
                         tag.color
                           ? { background: tag.color, color: readableTextOn(tag.color) }
@@ -406,17 +406,17 @@ defineExpose({
                       {{ tag.label }}
                     </span>
                   </span>
-                  <small v-if="suggestion.description" class="as-listbox__description">
+                  <small v-if="suggestion.description" class="gb-listbox__description">
                     {{ suggestion.description }}
                   </small>
                 </span>
                 <span
                   v-if="suggestion.unavailable"
-                  class="as-search-input__unavailable"
+                  class="gb-search-input__unavailable"
                   :title="suggestion.unavailableReason"
                 >
                   <GBIcon :path="ICONS.alertCircle" :size="16" />
-                  <span v-if="suggestion.unavailableReason" class="as-control-box__sr-only">
+                  <span v-if="suggestion.unavailableReason" class="gb-control-box__sr-only">
                     {{ suggestion.unavailableReason }}
                   </span>
                 </span>
@@ -425,7 +425,7 @@ defineExpose({
                   v-for="action in suggestion.actions ?? []"
                   :key="action.id"
                   type="button"
-                  class="as-control-box__button as-search-input__action"
+                  class="gb-control-box__button gb-search-input__action"
                   tabindex="-1"
                   :aria-label="action.label"
                   :title="action.label"
@@ -441,14 +441,14 @@ defineExpose({
         </li>
         <li
           v-if="status !== 'done' || !suggestions.length"
-          class="as-listbox__empty"
+          class="gb-listbox__empty"
           role="presentation"
         >
           {{ announcement }}
         </li>
       </ul>
       <!-- Anuncia "Buscando…" y el número de resultados sin mover el foco. -->
-      <span class="as-control-box__sr-only" role="status">{{ showList ? announcement : '' }}</span>
+      <span class="gb-control-box__sr-only" role="status">{{ showList ? announcement : '' }}</span>
     </div>
   </GBFormField>
 </template>
@@ -457,19 +457,19 @@ defineExpose({
 <style scoped src="../styles/listbox.css"></style>
 
 <style scoped>
-.as-search-input__anchor {
+.gb-search-input__anchor {
   position: relative;
 }
 
-.as-search-input__box:not(.as-control-box--disabled) {
+.gb-search-input__box:not(.gb-control-box--disabled) {
   cursor: text;
 }
 
-.as-search-input__icon {
+.gb-search-input__icon {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-search-input__control {
+.gb-search-input__control {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -481,26 +481,26 @@ defineExpose({
   font: inherit;
 }
 
-.as-search-input__control::placeholder {
+.gb-search-input__control::placeholder {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
   opacity: 1;
 }
 
 /* Lo buscado, en negrita y sin el fondo amarillo del navegador. */
-.as-search-input__match {
+.gb-search-input__match {
   background: none;
   color: inherit;
   font-weight: var(--as-font-weight-bold, 700);
 }
 
-.as-search-input__label {
+.gb-search-input__label {
   display: flex;
   flex-wrap: wrap;
   gap: 2px var(--as-space-2, 8px);
   align-items: center;
 }
 
-.as-search-input__tag {
+.gb-search-input__tag {
   padding: 0 6px;
   border-radius: var(--as-radius-full, 9999px);
   background: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
@@ -510,37 +510,37 @@ defineExpose({
 }
 
 /* No disponible: se puede elegir, pero se ve atenuada y con el aviso. */
-.as-search-input__option--unavailable .as-listbox__option-text {
+.gb-search-input__option--unavailable .gb-listbox__option-text {
   opacity: 0.6;
 }
 
-.as-search-input__unavailable {
+.gb-search-input__unavailable {
   display: flex;
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-search-input__action:disabled {
+.gb-search-input__action:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.as-search-input__spinner {
+.gb-search-input__spinner {
   flex: none;
   width: 14px;
   height: 14px;
   border: 2px solid var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
   border-right-color: transparent;
   border-radius: 50%;
-  animation: as-search-spin 0.7s linear infinite;
+  animation: gb-search-spin 0.7s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-search-input__spinner {
+  .gb-search-input__spinner {
     animation-duration: 2s;
   }
 }
 
-@keyframes as-search-spin {
+@keyframes gb-search-spin {
   to {
     transform: rotate(360deg);
   }

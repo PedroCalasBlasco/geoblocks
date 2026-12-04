@@ -33,41 +33,41 @@ const props = withDefaults(defineProps<CardProps>(), {
 const slots = useSlots()
 const { t } = useLocale()
 const theme = useResolvedTheme(() => props.theme, null)
-const titleId = useFieldId(() => undefined, 'as-card')
+const titleId = useFieldId(() => undefined, 'gb-card')
 const hasHeader = computed(() => Boolean(props.title || slots.title || slots.actions))
 </script>
 
 <template>
   <section
-    class="as-card"
-    :class="theme && `as-card--${theme}`"
+    class="gb-card"
+    :class="theme && `gb-card--${theme}`"
     :aria-labelledby="props.title || slots.title ? titleId : undefined"
     :aria-busy="props.loading || undefined"
   >
-    <header v-if="hasHeader" class="as-card__header">
+    <header v-if="hasHeader" class="gb-card__header">
       <component
         :is="`h${props.headingLevel}`"
         v-if="props.title || slots.title"
         :id="titleId"
-        class="as-card__title"
+        class="gb-card__title"
         :title="props.title"
       >
         <slot name="title">{{ props.title }}</slot>
       </component>
-      <div v-if="slots.actions" class="as-card__actions"><slot name="actions" /></div>
+      <div v-if="slots.actions" class="gb-card__actions"><slot name="actions" /></div>
     </header>
 
-    <div class="as-card__body">
-      <div v-if="props.loading" class="as-card__skeleton">
-        <span class="as-card__sr-only">{{ t('detail.loading') }}</span>
+    <div class="gb-card__body">
+      <div v-if="props.loading" class="gb-card__skeleton">
+        <span class="gb-card__sr-only">{{ t('detail.loading') }}</span>
         <span
           v-for="line in props.skeletonLines"
           :key="line"
-          class="as-card__skeleton-line"
+          class="gb-card__skeleton-line"
           aria-hidden="true"
         />
       </div>
-      <div v-else-if="props.empty" class="as-card__empty">
+      <div v-else-if="props.empty" class="gb-card__empty">
         <slot name="empty">{{ props.emptyText ?? t('detail.empty') }}</slot>
       </div>
       <slot v-else />
@@ -76,7 +76,7 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
 </template>
 
 <style scoped>
-.as-card {
+.gb-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -90,15 +90,15 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
   font-size: var(--as-font-size-sm, 0.875rem);
 }
 
-.as-card--dark {
+.gb-card--dark {
   color-scheme: dark;
 }
 
-.as-card--light {
+.gb-card--light {
   color-scheme: light;
 }
 
-.as-card__header {
+.gb-card__header {
   display: flex;
   gap: var(--as-space-2, 8px);
   align-items: center;
@@ -109,7 +109,7 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
   border-bottom: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
 }
 
-.as-card__title {
+.gb-card__title {
   min-width: 0;
   margin: 0;
   overflow: hidden;
@@ -120,20 +120,20 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
   white-space: nowrap;
 }
 
-.as-card__actions {
+.gb-card__actions {
   display: flex;
   flex: none;
   gap: var(--as-space-1, 4px);
   align-items: center;
 }
 
-.as-card__body {
+.gb-card__body {
   flex: 1;
   min-height: 0;
   padding: var(--as-space-4, 16px);
 }
 
-.as-card__empty {
+.gb-card__empty {
   display: grid;
   place-items: center;
   min-height: 64px;
@@ -141,13 +141,13 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
   text-align: center;
 }
 
-.as-card__skeleton {
+.gb-card__skeleton {
   display: flex;
   flex-direction: column;
   gap: var(--as-space-3, 12px);
 }
 
-.as-card__skeleton-line {
+.gb-card__skeleton-line {
   height: 12px;
   border-radius: var(--as-radius-sm, 4px);
   background: linear-gradient(
@@ -158,15 +158,15 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
     var(--as-color-surface-muted, light-dark(#f1f5f9, #334155)) 75%
   );
   background-size: 200% 100%;
-  animation: as-card-shimmer 1.4s ease-in-out infinite;
+  animation: gb-card-shimmer 1.4s ease-in-out infinite;
 }
 
 /* La última, más corta: se lee como un párrafo. */
-.as-card__skeleton-line:last-child:not(:first-of-type) {
+.gb-card__skeleton-line:last-child:not(:first-of-type) {
   width: 60%;
 }
 
-@keyframes as-card-shimmer {
+@keyframes gb-card-shimmer {
   from {
     background-position: 200% 0;
   }
@@ -176,12 +176,12 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.act
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-card__skeleton-line {
+  .gb-card__skeleton-line {
     animation: none;
   }
 }
 
-.as-card__sr-only {
+.gb-card__sr-only {
   position: absolute;
   width: 1px;
   height: 1px;

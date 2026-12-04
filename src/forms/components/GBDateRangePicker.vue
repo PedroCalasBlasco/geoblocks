@@ -174,7 +174,7 @@ function clear(): void {
   <GBFormField
     :id="id"
     v-slot="{ describedBy, invalid }"
-    class="as-date-range-picker"
+    class="gb-date-range-picker"
     :label="props.label"
     :hint="props.hint"
     :error="props.error"
@@ -183,19 +183,19 @@ function clear(): void {
     :size="props.size"
     :theme="props.theme"
   >
-    <div ref="root" class="as-popover-anchor">
+    <div ref="root" class="gb-popover-anchor">
       <div
-        class="as-control-box"
+        class="gb-control-box"
         :class="[
-          `as-control-box--${props.size}`,
-          { 'as-control-box--invalid': invalid, 'as-control-box--disabled': props.disabled },
+          `gb-control-box--${props.size}`,
+          { 'gb-control-box--invalid': invalid, 'gb-control-box--disabled': props.disabled },
         ]"
       >
         <button
           :id="id"
           ref="trigger"
           type="button"
-          class="as-date-range-picker__trigger"
+          class="gb-date-range-picker__trigger"
           aria-haspopup="dialog"
           :aria-expanded="isOpen"
           :aria-describedby="describedBy"
@@ -204,16 +204,16 @@ function clear(): void {
           :disabled="props.disabled"
           @click="openPanel"
         >
-          <GBIcon class="as-control-box__icon as-date-range-picker__icon" :path="ICONS.calendar" />
-          <span v-if="valueText" class="as-date-range-picker__value">{{ valueText }}</span>
-          <span v-else class="as-control-box__placeholder">
+          <GBIcon class="gb-control-box__icon gb-date-range-picker__icon" :path="ICONS.calendar" />
+          <span v-if="valueText" class="gb-date-range-picker__value">{{ valueText }}</span>
+          <span v-else class="gb-control-box__placeholder">
             {{ props.placeholder ?? t('dates.rangePlaceholder') }}
           </span>
         </button>
         <button
           v-if="props.clearable && props.modelValue && !props.disabled"
           type="button"
-          class="as-control-box__button"
+          class="gb-control-box__button"
           :aria-label="t('forms.clear')"
           :title="t('forms.clear')"
           @click="clear"
@@ -225,8 +225,8 @@ function clear(): void {
       <div
         v-if="isOpen"
         ref="panel"
-        class="as-popover as-date-range-picker__panel"
-        :class="`as-popover--${placement}`"
+        class="gb-popover gb-date-range-picker__panel"
+        :class="`gb-popover--${placement}`"
         role="dialog"
         aria-modal="true"
         :aria-label="t('dates.chooseRange')"
@@ -234,13 +234,13 @@ function clear(): void {
       >
         <ul
           v-if="presetList.length"
-          class="as-date-range-picker__presets"
+          class="gb-date-range-picker__presets"
           :aria-label="t('dates.presets')"
         >
           <li v-for="preset in presetList" :key="preset.id">
             <button
               type="button"
-              class="as-date-range-picker__preset"
+              class="gb-date-range-picker__preset"
               :aria-pressed="activePreset === preset.id"
               @click="applyPreset(preset)"
             >
@@ -249,7 +249,7 @@ function clear(): void {
           </li>
         </ul>
 
-        <div class="as-date-range-picker__custom">
+        <div class="gb-date-range-picker__custom">
           <CalendarGrid
             ref="calendar"
             v-model:focused="focused"
@@ -273,8 +273,8 @@ function clear(): void {
               @update="draftEnd = $event"
             />
           </template>
-          <div class="as-popover__footer">
-            <p class="as-popover__footer-start as-date-range-picker__status" aria-live="polite">
+          <div class="gb-popover__footer">
+            <p class="gb-popover__footer-start gb-date-range-picker__status" aria-live="polite">
               {{ status }}
             </p>
             <GBButton variant="ghost" size="sm" @click="close()">{{ t('dates.cancel') }}</GBButton>
@@ -292,7 +292,7 @@ function clear(): void {
 <style scoped src="../styles/popover.css"></style>
 
 <style scoped>
-.as-date-range-picker__trigger {
+.gb-date-range-picker__trigger {
   display: flex;
   flex: 1;
   gap: var(--as-space-2, 8px);
@@ -309,27 +309,27 @@ function clear(): void {
   cursor: pointer;
 }
 
-.as-date-range-picker__trigger:disabled {
+.gb-date-range-picker__trigger:disabled {
   cursor: not-allowed;
 }
 
-.as-date-range-picker__icon {
+.gb-date-range-picker__icon {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-date-range-picker__value {
+.gb-date-range-picker__value {
   overflow: hidden;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.as-date-range-picker__panel {
+.gb-date-range-picker__panel {
   display: flex;
   gap: var(--as-space-3, 12px);
 }
 
-.as-date-range-picker__presets {
+.gb-date-range-picker__presets {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -340,7 +340,7 @@ function clear(): void {
   list-style: none;
 }
 
-.as-date-range-picker__preset {
+.gb-date-range-picker__preset {
   width: 100%;
   padding: var(--as-space-2, 8px);
   border: none;
@@ -352,23 +352,23 @@ function clear(): void {
   cursor: pointer;
 }
 
-.as-date-range-picker__preset:hover {
+.gb-date-range-picker__preset:hover {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
-.as-date-range-picker__preset:focus-visible {
+.gb-date-range-picker__preset:focus-visible {
   outline: none;
   box-shadow: inset var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
 /* Activo: marca a la izquierda además del color (alto contraste, daltonismo). */
-.as-date-range-picker__preset[aria-pressed='true'] {
+.gb-date-range-picker__preset[aria-pressed='true'] {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
   box-shadow: inset 3px 0 0 var(--as-color-primary, light-dark(#2563eb, #60a5fa));
   font-weight: var(--as-font-weight-semibold, 600);
 }
 
-.as-date-range-picker__status {
+.gb-date-range-picker__status {
   margin: 0;
   font-size: var(--as-font-size-xs, 0.75rem);
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
@@ -376,18 +376,18 @@ function clear(): void {
 
 /* En pantallas estrechas, los periodos van encima del calendario. */
 @media (max-width: 560px) {
-  .as-date-range-picker__panel {
+  .gb-date-range-picker__panel {
     flex-direction: column;
   }
 
-  .as-date-range-picker__presets {
+  .gb-date-range-picker__presets {
     flex-flow: row wrap;
     padding: 0 0 var(--as-space-3, 12px);
     border-right: none;
     border-bottom: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
   }
 
-  .as-date-range-picker__presets li {
+  .gb-date-range-picker__presets li {
     flex: 1 1 auto;
   }
 }

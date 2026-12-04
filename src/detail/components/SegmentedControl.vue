@@ -14,12 +14,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 </script>
 
 <template>
-  <div class="as-segmented" role="group" :aria-label="props.label">
+  <div class="gb-segmented" role="group" :aria-label="props.label">
     <button
       v-for="option in props.options"
       :key="option.value"
       type="button"
-      class="as-segmented__button"
+      class="gb-segmented__button"
       :aria-pressed="option.value === props.modelValue"
       :disabled="option.disabled"
       @click="option.value !== props.modelValue && emit('update:modelValue', option.value)"
@@ -30,14 +30,14 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 </template>
 
 <style scoped>
-.as-segmented {
+.gb-segmented {
   display: inline-flex;
   overflow: hidden;
   border: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
   border-radius: var(--as-radius-sm, 4px);
 }
 
-.as-segmented__button {
+.gb-segmented__button {
   height: var(--as-control-height-sm, 28px);
   padding: 0 var(--as-space-3, 12px);
   border: none;
@@ -50,29 +50,29 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
   cursor: pointer;
 }
 
-.as-segmented__button:first-child {
+.gb-segmented__button:first-child {
   border-left: none;
 }
 
-.as-segmented__button:hover:not(:disabled) {
+.gb-segmented__button:hover:not(:disabled) {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
-.as-segmented__button[aria-pressed='true'] {
+.gb-segmented__button[aria-pressed='true'] {
   background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
   color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
-.as-segmented__button:focus-visible {
+.gb-segmented__button:focus-visible {
   outline: none;
   box-shadow: inset var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-segmented__button[aria-pressed='true']:focus-visible {
+.gb-segmented__button[aria-pressed='true']:focus-visible {
   box-shadow: inset 0 0 0 2px var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
-.as-segmented__button:disabled {
+.gb-segmented__button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

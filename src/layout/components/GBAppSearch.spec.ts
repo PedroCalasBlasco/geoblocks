@@ -20,9 +20,9 @@ describe('GBAppSearch', () => {
     const wrapper = mount(GBAppSearch, { props: { fetchSuggestions: vi.fn(async () => []) } })
     const label = wrapper.find('label')
     expect(label.text()).toBe('Buscar')
-    expect(label.classes()).toContain('as-form-field__label--hidden')
+    expect(label.classes()).toContain('gb-form-field__label--hidden')
     expect(label.attributes('for')).toBe(wrapper.find('input').attributes('id'))
-    expect(wrapper.classes()).toContain('as-app-search')
+    expect(wrapper.classes()).toContain('gb-app-search')
   })
 
   it('reenvía los eventos de GBSearchInput', async () => {

@@ -71,22 +71,22 @@ function onChange(): void {
 
 <template>
   <div
-    class="as-checkbox"
+    class="gb-checkbox"
     :class="[
-      `as-checkbox--${props.size}`,
-      theme && `as-checkbox--${theme}`,
+      `gb-checkbox--${props.size}`,
+      theme && `gb-checkbox--${theme}`,
       {
-        'as-checkbox--checked': checked || props.indeterminate,
-        'as-checkbox--disabled': props.disabled,
-        'as-checkbox--invalid': isInvalid(props.error),
+        'gb-checkbox--checked': checked || props.indeterminate,
+        'gb-checkbox--disabled': props.disabled,
+        'gb-checkbox--invalid': isInvalid(props.error),
       },
     ]"
   >
-    <label class="as-checkbox__row">
+    <label class="gb-checkbox__row">
       <input
         :id="id"
         ref="input"
-        class="as-checkbox__input"
+        class="gb-checkbox__input"
         type="checkbox"
         :checked="checked"
         :value="props.value"
@@ -96,51 +96,51 @@ function onChange(): void {
         :aria-describedby="describedByOf(id, props.hint, props.error)"
         @change="onChange"
       />
-      <span class="as-checkbox__box" aria-hidden="true">
+      <span class="gb-checkbox__box" aria-hidden="true">
         <GBIcon
           v-if="checked || props.indeterminate"
           :path="props.indeterminate ? ICONS.minus : ICONS.check"
           size="100%"
         />
       </span>
-      <span v-if="$slots.default || props.label" class="as-checkbox__label">
+      <span v-if="$slots.default || props.label" class="gb-checkbox__label">
         <slot>{{ props.label }}</slot>
-        <span v-if="props.required" class="as-checkbox__required" aria-hidden="true">*</span>
+        <span v-if="props.required" class="gb-checkbox__required" aria-hidden="true">*</span>
       </span>
     </label>
-    <div class="as-checkbox__messages">
+    <div class="gb-checkbox__messages">
       <FieldMessages :id="id" :hint="props.hint" :error="props.error" />
     </div>
   </div>
 </template>
 
 <style scoped>
-.as-checkbox {
+.gb-checkbox {
   --as-checkbox-box: 18px;
   font-family: var(--as-font-family, system-ui, sans-serif);
   font-size: var(--as-font-size-sm, 0.875rem);
   color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-checkbox--dark {
+.gb-checkbox--dark {
   color-scheme: dark;
 }
 
-.as-checkbox--light {
+.gb-checkbox--light {
   color-scheme: light;
 }
 
-.as-checkbox--sm {
+.gb-checkbox--sm {
   --as-checkbox-box: 16px;
   font-size: var(--as-font-size-xs, 0.75rem);
 }
 
-.as-checkbox--lg {
+.gb-checkbox--lg {
   --as-checkbox-box: 20px;
   font-size: var(--as-font-size-md, 1rem);
 }
 
-.as-checkbox__row {
+.gb-checkbox__row {
   position: relative;
   display: inline-flex;
   gap: var(--as-space-2, 8px);
@@ -149,13 +149,13 @@ function onChange(): void {
   cursor: pointer;
 }
 
-.as-checkbox--disabled .as-checkbox__row {
+.gb-checkbox--disabled .gb-checkbox__row {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
 /* Oculto a la vista pero accesible: sigue recibiendo el foco y los clics de la etiqueta. */
-.as-checkbox__input {
+.gb-checkbox__input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -163,7 +163,7 @@ function onChange(): void {
   opacity: 0;
 }
 
-.as-checkbox__box {
+.gb-checkbox__box {
   display: grid;
   flex: none;
   box-sizing: border-box;
@@ -181,26 +181,26 @@ function onChange(): void {
     border-color 0.15s;
 }
 
-.as-checkbox--checked .as-checkbox__box {
+.gb-checkbox--checked .gb-checkbox__box {
   border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
   background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-checkbox--invalid .as-checkbox__box {
+.gb-checkbox--invalid .gb-checkbox__box {
   border-color: var(--as-color-danger, light-dark(#dc2626, #f87171));
 }
 
-.as-checkbox__input:focus-visible + .as-checkbox__box {
+.gb-checkbox__input:focus-visible + .gb-checkbox__box {
   box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-checkbox__required {
+.gb-checkbox__required {
   margin-left: 2px;
   color: var(--as-color-danger, light-dark(#dc2626, #f87171));
 }
 
 /* La ayuda y el error, alineados con el texto y no con la casilla. */
-.as-checkbox__messages {
+.gb-checkbox__messages {
   padding-left: calc(var(--as-checkbox-box) + var(--as-space-2, 8px));
 }
 </style>

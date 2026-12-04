@@ -60,7 +60,7 @@ describe('GBIcon', () => {
     it('lo pinta con el tamaño y decorativo', () => {
       const wrapper = mount(GBIcon, { props: { icon: FakeIcon, size: 20 } })
       expect(wrapper.attributes()).toMatchObject({ width: '20px', 'aria-hidden': 'true' })
-      expect(wrapper.classes()).toContain('as-icon')
+      expect(wrapper.classes()).toContain('gb-icon')
     })
 
     it('con props ({ component, props }), como el Icon de Iconify', () => {
@@ -89,7 +89,7 @@ describe('GBIcon', () => {
       )
       const font = withResolver(resolve, { icon: 'mdi-layers', size: 20 })
       expect(font.element.tagName).toBe('I')
-      expect(font.classes()).toEqual(expect.arrayContaining(['mdi', 'mdi-layers', 'as-icon--font']))
+      expect(font.classes()).toEqual(expect.arrayContaining(['mdi', 'mdi-layers', 'gb-icon--font']))
       expect(font.attributes('style')).toContain('font-size: 20px')
     })
 

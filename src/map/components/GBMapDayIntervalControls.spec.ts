@@ -27,12 +27,12 @@ function mountControls(extra: Partial<DayIntervalProps> = {}, locale?: string) {
 }
 
 const dayTitles = (wrapper: ReturnType<typeof mountControls>) =>
-  wrapper.findAll('.as-day-interval-controls__day-title').map((title) => title.text())
+  wrapper.findAll('.gb-day-interval-controls__day-title').map((title) => title.text())
 
 describe('GBMapDayIntervalControls · textos', () => {
   it('por defecto mantiene los textos en español', () => {
     const wrapper = mountControls()
-    expect(wrapper.find('.as-day-interval-controls__title').text()).toBe('Avisos')
+    expect(wrapper.find('.gb-day-interval-controls__title').text()).toBe('Avisos')
     expect(dayTitles(wrapper)).toEqual([
       'Hoy 18/10',
       'Mañana 19/10',
@@ -50,12 +50,12 @@ describe('GBMapDayIntervalControls · textos', () => {
 
   it('el título de la prop tiene prioridad sobre el traducido', () => {
     const wrapper = mountControls({ title: 'Avisos AEMET' })
-    expect(wrapper.find('.as-day-interval-controls__title').text()).toBe('Avisos AEMET')
+    expect(wrapper.find('.gb-day-interval-controls__title').text()).toBe('Avisos AEMET')
   })
 
   it('se traduce con provideLocale', () => {
     const wrapper = mountControls({}, 'en')
-    expect(wrapper.find('.as-day-interval-controls__title').text()).toBe('Warnings')
+    expect(wrapper.find('.gb-day-interval-controls__title').text()).toBe('Warnings')
     expect(dayTitles(wrapper)).toEqual([
       'Today 18/10',
       'Tomorrow 19/10',

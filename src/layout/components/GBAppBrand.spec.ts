@@ -25,8 +25,8 @@ describe('GBAppBrand', () => {
     expect(images.map((img) => img.attributes('height'))).toEqual(['40', '36'])
     expect(wrapper.find('a').attributes('href')).toBe('/')
     expect(wrapper.find('a img').attributes('src')).toBe('/logo-organismo.svg')
-    expect(wrapper.find('.as-app-brand__title').text()).toBe('Visor SAIH')
-    expect(wrapper.find('.as-app-brand__subtitle').text()).toBe('Preproducción')
+    expect(wrapper.find('.gb-app-brand__title').text()).toBe('Visor SAIH')
+    expect(wrapper.find('.gb-app-brand__subtitle').text()).toBe('Preproducción')
   })
 
   it('compact: logos más bajos, sin los hideOnMobile ni el subtítulo', () => {
@@ -34,7 +34,7 @@ describe('GBAppBrand', () => {
       props: { logos, title: 'Visor', subtitle: 'Pre', compact: true },
     })
     expect(wrapper.findAll('img').map((img) => img.attributes('height'))).toEqual(['32'])
-    expect(wrapper.find('.as-app-brand__subtitle').exists()).toBe(false)
+    expect(wrapper.find('.gb-app-brand__subtitle').exists()).toBe(false)
   })
 
   it('dentro de un GBAppShell en móvil se reduce sola', async () => {
@@ -56,7 +56,7 @@ describe('GBAppBrand', () => {
       }),
     )
     await nextTick()
-    expect(wrapper.findAll('.as-app-brand img')).toHaveLength(1)
-    expect(wrapper.find('.as-app-brand').classes()).toContain('as-app-brand--compact')
+    expect(wrapper.findAll('.gb-app-brand img')).toHaveLength(1)
+    expect(wrapper.find('.gb-app-brand').classes()).toContain('gb-app-brand--compact')
   })
 })

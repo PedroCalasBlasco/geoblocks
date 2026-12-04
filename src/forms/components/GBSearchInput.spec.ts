@@ -227,7 +227,7 @@ describe('GBSearchInput', () => {
 
     it('etiquetas con su color y el texto que más contrasta', async () => {
       const wrapper = await mountRich()
-      const tags = wrapper.findAll('[role="option"]')[0]!.findAll('.as-search-input__tag')
+      const tags = wrapper.findAll('[role="option"]')[0]!.findAll('.gb-search-input__tag')
       expect(tags.map((tag) => tag.text())).toEqual(['Aforo', 'Punto SAIH', 'Sin color'])
       // Amarillo claro → texto oscuro; azul marino → texto blanco; sin color, el del tema.
       expect(tags[0]!.attributes('style')).toContain('color: rgb(15, 23, 42)')
@@ -269,8 +269,8 @@ describe('GBSearchInput', () => {
     it('no disponible: se ve atenuada, con el motivo en el tooltip y para lectores de pantalla', async () => {
       const wrapper = await mountRich()
       const option = wrapper.findAll('[role="option"]')[1]!
-      expect(option.classes()).toContain('as-search-input__option--unavailable')
-      expect(option.find('.as-search-input__unavailable').attributes('title')).toBe(
+      expect(option.classes()).toContain('gb-search-input__option--unavailable')
+      expect(option.find('.gb-search-input__unavailable').attributes('title')).toBe(
         'No visible en el mapa con el modelo actual',
       )
       expect(option.text()).toContain('No visible en el mapa con el modelo actual')
@@ -297,7 +297,7 @@ describe('GBSearchInput', () => {
   it('hideLabel: la etiqueta no se ve pero sigue asociada al campo', () => {
     const { wrapper } = mountSearch(undefined, { hideLabel: true })
     const label = wrapper.find('label')
-    expect(label.classes()).toContain('as-form-field__label--hidden')
+    expect(label.classes()).toContain('gb-form-field__label--hidden')
     expect(label.attributes('for')).toBe('b')
   })
 })

@@ -26,18 +26,18 @@ const levelName = computed(() => t(`detail.level.${props.level}` as MessageKey))
 
 <template>
   <span
-    class="as-status-badge"
-    :class="[`as-status-badge--${props.level}`, `as-status-badge--${props.size}`]"
+    class="gb-status-badge"
+    :class="[`gb-status-badge--${props.level}`, `gb-status-badge--${props.size}`]"
   >
     {{ props.label ?? levelName }}
-    <span v-if="props.label" class="as-status-badge__sr-only">
+    <span v-if="props.label" class="gb-status-badge__sr-only">
       ({{ t('detail.levelName', { level: levelName.toLowerCase() }) }})
     </span>
   </span>
 </template>
 
 <style scoped>
-.as-status-badge {
+.gb-status-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -53,12 +53,12 @@ const levelName = computed(() => t(`detail.level.${props.level}` as MessageKey))
   white-space: nowrap;
 }
 
-.as-status-badge--sm {
+.gb-status-badge--sm {
   height: 20px;
   padding: 0 var(--as-space-2, 8px);
 }
 
-.as-status-badge--lg {
+.gb-status-badge--lg {
   height: 36px;
   min-width: 128px;
   padding: 0 var(--as-space-4, 16px);
@@ -66,27 +66,27 @@ const levelName = computed(() => t(`detail.level.${props.level}` as MessageKey))
   font-weight: var(--as-font-weight-bold, 700);
 }
 
-.as-status-badge--normal {
+.gb-status-badge--normal {
   background-color: var(--as-alert-normal, #43a047);
   color: var(--as-alert-normal-text, #1a1a1a);
 }
 
-.as-status-badge--amarillo {
+.gb-status-badge--amarillo {
   background-color: var(--as-alert-amarillo, #ffd54f);
   color: var(--as-alert-amarillo-text, #2f2f2f);
 }
 
-.as-status-badge--naranja {
+.gb-status-badge--naranja {
   background-color: var(--as-alert-naranja, #fb8c00);
   color: var(--as-alert-naranja-text, #1a1a1a);
 }
 
-.as-status-badge--rojo {
+.gb-status-badge--rojo {
   background-color: var(--as-alert-rojo, #d32f2f);
   color: var(--as-alert-rojo-text, #ffffff);
 }
 
-.as-status-badge__sr-only {
+.gb-status-badge__sr-only {
   position: absolute;
   width: 1px;
   height: 1px;

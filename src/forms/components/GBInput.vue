@@ -131,7 +131,7 @@ defineExpose({
   <GBFormField
     :id="props.id"
     v-slot="{ id, describedBy, invalid }"
-    class="as-input"
+    class="gb-input"
     :class="attrs.class"
     :style="attrs.style"
     :label="props.label"
@@ -143,26 +143,26 @@ defineExpose({
     :theme="props.theme"
   >
     <div
-      class="as-control-box as-input__box"
+      class="gb-control-box gb-input__box"
       :class="[
-        `as-control-box--${props.size}`,
+        `gb-control-box--${props.size}`,
         {
-          'as-control-box--invalid': invalid,
-          'as-control-box--disabled': props.disabled,
-          'as-control-box--readonly': props.readonly,
+          'gb-control-box--invalid': invalid,
+          'gb-control-box--disabled': props.disabled,
+          'gb-control-box--readonly': props.readonly,
         },
       ]"
       @click="focusFromBox"
     >
-      <span v-if="$slots.prefix || props.prefixIcon" class="as-control-box__affix">
-        <slot name="prefix"><GBIcon class="as-control-box__icon" :icon="props.prefixIcon" /></slot>
+      <span v-if="$slots.prefix || props.prefixIcon" class="gb-control-box__affix">
+        <slot name="prefix"><GBIcon class="gb-control-box__icon" :icon="props.prefixIcon" /></slot>
       </span>
       <input
         v-bind="inputAttrs"
         :id="id"
         ref="input"
-        class="as-input__control"
-        :class="{ 'as-input__control--number': isNumber }"
+        class="gb-input__control"
+        :class="{ 'gb-input__control--number': isNumber }"
         :type="isNumber ? 'text' : props.type"
         :inputmode="isNumber ? 'decimal' : undefined"
         :value="text"
@@ -183,18 +183,18 @@ defineExpose({
       <button
         v-if="showClear"
         type="button"
-        class="as-control-box__button"
+        class="gb-control-box__button"
         :aria-label="t('forms.clear')"
         :title="t('forms.clear')"
         @click="clear"
       >
         <GBIcon :path="ICONS.close" :size="16" />
       </button>
-      <span v-if="props.unit" :id="`${id}-unit`" class="as-control-box__affix as-input__unit">{{
+      <span v-if="props.unit" :id="`${id}-unit`" class="gb-control-box__affix gb-input__unit">{{
         props.unit
       }}</span>
-      <span v-if="$slots.suffix || props.suffixIcon" class="as-control-box__affix">
-        <slot name="suffix"><GBIcon class="as-control-box__icon" :icon="props.suffixIcon" /></slot>
+      <span v-if="$slots.suffix || props.suffixIcon" class="gb-control-box__affix">
+        <slot name="suffix"><GBIcon class="gb-control-box__icon" :icon="props.suffixIcon" /></slot>
       </span>
     </div>
   </GBFormField>
@@ -203,11 +203,11 @@ defineExpose({
 <style scoped src="../styles/control-box.css"></style>
 
 <style scoped>
-.as-input__box:not(.as-control-box--disabled) {
+.gb-input__box:not(.gb-control-box--disabled) {
   cursor: text;
 }
 
-.as-input__control {
+.gb-input__control {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -219,25 +219,25 @@ defineExpose({
   font: inherit;
 }
 
-.as-input__control:disabled {
+.gb-input__control:disabled {
   cursor: not-allowed;
 }
 
-.as-input__control::placeholder {
+.gb-input__control::placeholder {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
   opacity: 1;
 }
 
-.as-input__control--number {
+.gb-input__control--number {
   font-variant-numeric: tabular-nums;
 }
 
 /* El aspa nativa de type="search" duplicaría el botón de borrar. */
-.as-input__control::-webkit-search-cancel-button {
+.gb-input__control::-webkit-search-cancel-button {
   appearance: none;
 }
 
-.as-input__unit {
+.gb-input__unit {
   white-space: nowrap;
 }
 </style>

@@ -104,11 +104,11 @@ const style = computed(() => ({
 <template>
   <aside
     ref="panel"
-    class="as-app-detail-panel"
+    class="gb-app-detail-panel"
     :class="{
-      'as-app-detail-panel--open': props.open,
-      'as-app-detail-panel--sized': currentWidth !== undefined,
-      'as-app-detail-panel--resizing': resizing,
+      'gb-app-detail-panel--open': props.open,
+      'gb-app-detail-panel--sized': currentWidth !== undefined,
+      'gb-app-detail-panel--resizing': resizing,
     }"
     :style="style"
     :aria-label="props.label ?? t('layout.detail')"
@@ -116,7 +116,7 @@ const style = computed(() => ({
   >
     <div
       v-if="props.resizable"
-      class="as-app-detail-panel__resizer"
+      class="gb-app-detail-panel__resizer"
       role="separator"
       aria-orientation="vertical"
       tabindex="0"
@@ -131,11 +131,11 @@ const style = computed(() => ({
       @dblclick="setWidth(undefined)"
       @keydown="onKeydown"
     />
-    <div class="as-app-detail-panel__body">
+    <div class="gb-app-detail-panel__body">
       <button
         v-if="props.closeButton"
         type="button"
-        class="as-app-detail-panel__close"
+        class="gb-app-detail-panel__close"
         :aria-label="props.closeLabel ?? t('layout.closeDetail')"
         :title="props.closeLabel ?? t('layout.closeDetail')"
         @click="emit('close')"
@@ -148,7 +148,7 @@ const style = computed(() => ({
 </template>
 
 <style scoped>
-.as-app-detail-panel {
+.gb-app-detail-panel {
   --as-app-detail-transition: var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
   position: absolute;
   top: 0;
@@ -170,11 +170,11 @@ const style = computed(() => ({
 }
 
 /* Con ancho: pegado a la derecha, sin pasar nunca del borde de los menús. */
-.as-app-detail-panel--sized {
+.gb-app-detail-panel--sized {
   left: max(var(--as-app-detail-offset, 0px), calc(100% - var(--as-app-detail-width)));
 }
 
-.as-app-detail-panel--open {
+.gb-app-detail-panel--open {
   transform: none;
   visibility: visible;
   transition:
@@ -183,19 +183,19 @@ const style = computed(() => ({
 }
 
 /* Arrastrando, el borde sigue al puntero sin retraso y no se selecciona texto. */
-.as-app-detail-panel--resizing {
+.gb-app-detail-panel--resizing {
   transition: none;
   user-select: none;
 }
 
 /* El cuerpo hace el scroll, así el asa se queda quieta en el borde. */
-.as-app-detail-panel__body {
+.gb-app-detail-panel__body {
   flex: 1 1 auto;
   min-width: 0;
   overflow-y: auto;
 }
 
-.as-app-detail-panel__resizer {
+.gb-app-detail-panel__resizer {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -207,7 +207,7 @@ const style = computed(() => ({
 }
 
 /* Línea visible al pasar por encima, al arrastrar o con el foco. */
-.as-app-detail-panel__resizer::after {
+.gb-app-detail-panel__resizer::after {
   content: '';
   position: absolute;
   top: 0;
@@ -218,22 +218,22 @@ const style = computed(() => ({
   transition: background-color var(--as-app-detail-transition);
 }
 
-.as-app-detail-panel__resizer:hover::after,
-.as-app-detail-panel--resizing .as-app-detail-panel__resizer::after {
+.gb-app-detail-panel__resizer:hover::after,
+.gb-app-detail-panel--resizing .gb-app-detail-panel__resizer::after {
   background: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-app-detail-panel__resizer:focus-visible {
+.gb-app-detail-panel__resizer:focus-visible {
   outline: none;
 }
 
-.as-app-detail-panel__resizer:focus-visible::after {
+.gb-app-detail-panel__resizer:focus-visible::after {
   left: 2px;
   width: 4px;
   background: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-app-detail-panel__close {
+.gb-app-detail-panel__close {
   position: sticky;
   top: var(--as-space-2, 8px);
   z-index: 1;
@@ -251,13 +251,13 @@ const style = computed(() => ({
   cursor: pointer;
 }
 
-.as-app-detail-panel__close:focus-visible {
+.gb-app-detail-panel__close:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-app-detail-panel {
+  .gb-app-detail-panel {
     --as-app-detail-transition: 0s;
   }
 }

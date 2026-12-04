@@ -44,7 +44,7 @@ describe('GBSlider', () => {
     const wrapper = mount(GBSlider, {
       props: { modelValue: 1, label: 'Opacidad', hideLabel: true, showValue: false },
     })
-    expect(wrapper.find('label').classes()).toContain('as-slider__label--hidden')
+    expect(wrapper.find('label').classes()).toContain('gb-slider__label--hidden')
     expect(wrapper.find('output').exists()).toBe(false)
   })
 
@@ -65,6 +65,6 @@ describe('GBSlider', () => {
         },
       }),
     )
-    expect(wrapper.find('.as-slider').classes()).toContain('as-slider--dark')
+    expect(wrapper.find('.gb-slider').classes()).toContain('gb-slider--dark')
   })
 })

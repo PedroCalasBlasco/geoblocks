@@ -78,70 +78,70 @@ afterEach(() => {
 describe('GBAppShell · escritorio', () => {
   it('muestra la barra, la barra de iconos (sin las ocultas) y el contenido principal', () => {
     const { wrapper } = mountShell()
-    expect(wrapper.find('.as-app-top-bar--top').text()).toContain('Marca')
+    expect(wrapper.find('.gb-app-top-bar--top').text()).toContain('Marca')
     expect(wrapper.find('.buscador').exists()).toBe(true)
-    expect(wrapper.findAll('.as-app-rail__item').map((b) => b.attributes('aria-label'))).toEqual([
+    expect(wrapper.findAll('.gb-app-rail__item').map((b) => b.attributes('aria-label'))).toEqual([
       'Capas',
       'Avisos',
       'Mapas base',
     ])
-    expect(wrapper.find('.as-app-shell__main .mapa').exists()).toBe(true)
-    expect(wrapper.find('.as-app-drawer').classes()).not.toContain('as-app-drawer--open')
+    expect(wrapper.find('.gb-app-shell__main .mapa').exists()).toBe(true)
+    expect(wrapper.find('.gb-app-drawer').classes()).not.toContain('gb-app-drawer--open')
   })
 
   it('pulsar una sección abre su panel; pulsarla otra vez lo cierra', async () => {
     const { wrapper, activeSection } = mountShell()
-    await wrapper.findAll('.as-app-rail__item')[0]!.trigger('click')
+    await wrapper.findAll('.gb-app-rail__item')[0]!.trigger('click')
     expect(activeSection.value).toBe('capas')
-    expect(wrapper.find('.as-app-drawer').classes()).toContain('as-app-drawer--open')
+    expect(wrapper.find('.gb-app-drawer').classes()).toContain('gb-app-drawer--open')
     expect(wrapper.find('.panel').text()).toBe('Capas')
-    expect(wrapper.findAll('.as-app-rail__item')[0]!.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.findAll('.gb-app-rail__item')[0]!.attributes('aria-pressed')).toBe('true')
 
-    await wrapper.findAll('.as-app-rail__item')[0]!.trigger('click')
+    await wrapper.findAll('.gb-app-rail__item')[0]!.trigger('click')
     expect(activeSection.value).toBeNull()
-    expect(wrapper.find('.as-app-drawer').classes()).not.toContain('as-app-drawer--open')
+    expect(wrapper.find('.gb-app-drawer').classes()).not.toContain('gb-app-drawer--open')
     // El contenido se queda mientras el panel sale (no desaparece de golpe).
     expect(wrapper.find('.panel').exists()).toBe(true)
   })
 
   it('cambiar de sección cierra el panel y lo reabre con la nueva a los 280 ms', async () => {
     const { wrapper } = mountShell({ activeSection: 'capas' })
-    await wrapper.findAll('.as-app-rail__item')[1]!.trigger('click')
-    const drawer = () => wrapper.find('.as-app-drawer').classes()
-    expect(drawer()).not.toContain('as-app-drawer--open')
+    await wrapper.findAll('.gb-app-rail__item')[1]!.trigger('click')
+    const drawer = () => wrapper.find('.gb-app-drawer').classes()
+    expect(drawer()).not.toContain('gb-app-drawer--open')
     expect(wrapper.find('.panel').text()).toBe('Capas')
     vi.advanceTimersByTime(279)
     await nextTick()
-    expect(drawer()).not.toContain('as-app-drawer--open')
+    expect(drawer()).not.toContain('gb-app-drawer--open')
     vi.advanceTimersByTime(1)
     await nextTick()
-    expect(drawer()).toContain('as-app-drawer--open')
+    expect(drawer()).toContain('gb-app-drawer--open')
     expect(wrapper.find('.panel').text()).toBe('Avisos')
   })
 
   it("el panel empuja el contenido por defecto; con drawerMode 'overlay' lo tapa", async () => {
     const pushed = mount(GBAppShell, { props: { sections } })
-    expect(pushed.find('.as-app-drawer').classes()).toContain('as-app-drawer--push')
+    expect(pushed.find('.gb-app-drawer').classes()).toContain('gb-app-drawer--push')
     const overlay = mount(GBAppShell, {
       props: { sections, drawerMode: 'overlay', activeSection: 'capas', detailOpen: true },
     })
-    expect(overlay.find('.as-app-drawer').classes()).toEqual(
-      expect.arrayContaining(['as-app-drawer--overlay', 'as-app-drawer--open']),
+    expect(overlay.find('.gb-app-drawer').classes()).toEqual(
+      expect.arrayContaining(['gb-app-drawer--overlay', 'gb-app-drawer--open']),
     )
     // El detalle sigue empezando tras el panel, para no quedar debajo de él.
-    expect(overlay.find('.as-app-detail-panel').attributes('style')).toContain(
+    expect(overlay.find('.gb-app-detail-panel').attributes('style')).toContain(
       '--as-app-detail-offset: 376px',
     )
   })
 
   it('el detalle ocupa todo por defecto; detailWidth lo fija y el asa emite update:detailWidth', async () => {
     const plain = mount(GBAppShell, { props: { sections, detailOpen: true } })
-    expect(plain.find('.as-app-detail-panel').classes()).not.toContain('as-app-detail-panel--sized')
+    expect(plain.find('.gb-app-detail-panel').classes()).not.toContain('gb-app-detail-panel--sized')
     expect(plain.find('[role="separator"]').exists()).toBe(false)
     const sized = mount(GBAppShell, {
       props: { sections, detailOpen: true, detailWidth: 480, detailResizable: true },
     })
-    expect(sized.find('.as-app-detail-panel').attributes('style')).toContain(
+    expect(sized.find('.gb-app-detail-panel').attributes('style')).toContain(
       '--as-app-detail-width: 480px',
     )
     await sized.find('[role="separator"]').trigger('keydown', { key: 'Home' })
@@ -156,21 +156,21 @@ describe('GBAppShell · escritorio', () => {
 
   it('el detalle empieza tras los menús: con el panel abierto, tras los dos', async () => {
     const { wrapper } = mountShell({ detailOpen: true })
-    const detail = () => wrapper.find('.as-app-detail-panel')
-    expect(detail().classes()).toContain('as-app-detail-panel--open')
+    const detail = () => wrapper.find('.gb-app-detail-panel')
+    expect(detail().classes()).toContain('gb-app-detail-panel--open')
     expect(detail().attributes('style')).toContain('--as-app-detail-offset: 56px')
-    await wrapper.findAll('.as-app-rail__item')[0]!.trigger('click')
+    await wrapper.findAll('.gb-app-rail__item')[0]!.trigger('click')
     expect(detail().attributes('style')).toContain('--as-app-detail-offset: 376px')
     // Abrir el panel no cierra el detalle.
-    expect(detail().classes()).toContain('as-app-detail-panel--open')
+    expect(detail().classes()).toContain('gb-app-detail-panel--open')
   })
 
   it('el detalle se cierra con su botón y los paneles cerrados son inertes', async () => {
     const { wrapper, detailOpen } = mountShell({ detailOpen: true })
-    expect(wrapper.find('.as-app-drawer__panel').attributes('inert')).toBeDefined()
-    await wrapper.find('.as-app-detail-panel__close').trigger('click')
+    expect(wrapper.find('.gb-app-drawer__panel').attributes('inert')).toBeDefined()
+    await wrapper.find('.gb-app-detail-panel__close').trigger('click')
     expect(detailOpen.value).toBe(false)
-    expect(wrapper.find('.as-app-detail-panel').attributes('inert')).toBeDefined()
+    expect(wrapper.find('.gb-app-detail-panel').attributes('inert')).toBeDefined()
   })
 
   it('Escape cierra primero el detalle y después el panel', async () => {
@@ -178,10 +178,10 @@ describe('GBAppShell · escritorio', () => {
       activeSection: 'capas',
       detailOpen: true,
     })
-    await wrapper.find('.as-app-shell').trigger('keydown', { key: 'Escape' })
+    await wrapper.find('.gb-app-shell').trigger('keydown', { key: 'Escape' })
     expect(detailOpen.value).toBe(false)
     expect(activeSection.value).toBe('capas')
-    await wrapper.find('.as-app-shell').trigger('keydown', { key: 'Escape' })
+    await wrapper.find('.gb-app-shell').trigger('keydown', { key: 'Escape' })
     expect(activeSection.value).toBeNull()
   })
 })
@@ -192,12 +192,12 @@ describe('GBAppShell · móvil', () => {
   it('la barra va abajo, sin barra de iconos, y el buscador queda tras un botón', async () => {
     const { wrapper } = mountShell()
     await nextTick()
-    expect(wrapper.find('.as-app-shell').classes()).toContain('as-app-shell--mobile')
-    expect(wrapper.find('.as-app-top-bar--bottom').exists()).toBe(true)
-    expect(wrapper.find('.as-app-rail').exists()).toBe(false)
+    expect(wrapper.find('.gb-app-shell').classes()).toContain('gb-app-shell--mobile')
+    expect(wrapper.find('.gb-app-top-bar--bottom').exists()).toBe(true)
+    expect(wrapper.find('.gb-app-rail').exists()).toBe(false)
     expect(wrapper.find('.buscador').exists()).toBe(false)
     await wrapper.find('[aria-label="Buscar"]').trigger('click')
-    expect(wrapper.find('.as-app-shell__mobile-search .buscador').exists()).toBe(true)
+    expect(wrapper.find('.gb-app-shell__mobile-search .buscador').exists()).toBe(true)
   })
 
   it('el menú despliega las secciones; elegir una lo cierra y la abre desde abajo', async () => {
@@ -206,29 +206,29 @@ describe('GBAppShell · móvil', () => {
     const menuButton = wrapper.find('[aria-label="Menú"]')
     await menuButton.trigger('click')
     expect(menuButton.attributes('aria-expanded')).toBe('true')
-    const items = wrapper.findAll('.as-app-mobile-menu__item')
+    const items = wrapper.findAll('.gb-app-mobile-menu__item')
     expect(items.map((item) => item.text())).toEqual(['Capas', 'Avisos', 'Mapas base'])
     await items[0]!.trigger('click')
     expect(activeSection.value).toBe('capas')
-    expect(wrapper.find('.as-app-mobile-menu').classes()).not.toContain('as-app-mobile-menu--open')
-    expect(wrapper.find('.as-app-bottom-sheet').classes()).toContain('as-app-bottom-sheet--open')
+    expect(wrapper.find('.gb-app-mobile-menu').classes()).not.toContain('gb-app-mobile-menu--open')
+    expect(wrapper.find('.gb-app-bottom-sheet').classes()).toContain('gb-app-bottom-sheet--open')
     expect(wrapper.find('.panel').text()).toBe('Capas (móvil)')
   })
 
   it('el asa amplía y reduce el panel, y al cerrarlo vuelve a su tamaño', async () => {
     const { wrapper, activeSection } = mountShell({ activeSection: 'capas' })
     await nextTick()
-    const handle = wrapper.find('.as-app-bottom-sheet__handle')
+    const handle = wrapper.find('.gb-app-bottom-sheet__handle')
     expect(handle.attributes('aria-label')).toBe('Ampliar panel')
     await handle.trigger('click')
-    expect(wrapper.find('.as-app-bottom-sheet').classes()).toContain(
-      'as-app-bottom-sheet--expanded',
+    expect(wrapper.find('.gb-app-bottom-sheet').classes()).toContain(
+      'gb-app-bottom-sheet--expanded',
     )
     expect(handle.attributes('aria-label')).toBe('Reducir panel')
     activeSection.value = null
     await nextTick()
-    expect(wrapper.find('.as-app-bottom-sheet').classes()).not.toContain(
-      'as-app-bottom-sheet--expanded',
+    expect(wrapper.find('.gb-app-bottom-sheet').classes()).not.toContain(
+      'gb-app-bottom-sheet--expanded',
     )
   })
 
@@ -236,20 +236,20 @@ describe('GBAppShell · móvil', () => {
     const { wrapper } = mountShell()
     await nextTick()
     await wrapper.find('[aria-label="Menú"]').trigger('click')
-    await wrapper.find('.as-app-shell').trigger('keydown', { key: 'Escape' })
-    expect(wrapper.find('.as-app-mobile-menu').classes()).not.toContain('as-app-mobile-menu--open')
+    await wrapper.find('.gb-app-shell').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('.gb-app-mobile-menu').classes()).not.toContain('gb-app-mobile-menu--open')
     await wrapper.find('[aria-label="Menú"]').trigger('click')
-    await wrapper.find('.as-app-mobile-menu__backdrop').trigger('click')
-    expect(wrapper.find('.as-app-mobile-menu').classes()).not.toContain('as-app-mobile-menu--open')
+    await wrapper.find('.gb-app-mobile-menu__backdrop').trigger('click')
+    expect(wrapper.find('.gb-app-mobile-menu').classes()).not.toContain('gb-app-mobile-menu--open')
   })
 
   it('el detalle ocupa toda la pantalla, siempre con su botón de cerrar', async () => {
     const { wrapper } = mountShell({ detailOpen: true })
     await nextTick()
-    expect(wrapper.find('.as-app-detail-panel').attributes('style')).toContain(
+    expect(wrapper.find('.gb-app-detail-panel').attributes('style')).toContain(
       '--as-app-detail-offset: 0px',
     )
-    expect(wrapper.find('.as-app-detail-panel__close').exists()).toBe(true)
+    expect(wrapper.find('.gb-app-detail-panel__close').exists()).toBe(true)
   })
 
   it('en móvil, el detalle ignora detailWidth y no tiene asa', async () => {
@@ -257,8 +257,8 @@ describe('GBAppShell · móvil', () => {
       props: { sections, detailOpen: true, detailWidth: 480, detailResizable: true },
     })
     await nextTick()
-    expect(wrapper.find('.as-app-detail-panel').classes()).not.toContain(
-      'as-app-detail-panel--sized',
+    expect(wrapper.find('.gb-app-detail-panel').classes()).not.toContain(
+      'gb-app-detail-panel--sized',
     )
     expect(wrapper.find('[role="separator"]').exists()).toBe(false)
   })
@@ -266,7 +266,7 @@ describe('GBAppShell · móvil', () => {
 
 describe('GBAppShell · tema', () => {
   it('sin tema no fuerza ninguno; hereda provideTheme y la prop manda', () => {
-    expect(mountShell().wrapper.find('.as-app-shell').classes()).not.toContain('as-dark')
+    expect(mountShell().wrapper.find('.gb-app-shell').classes()).not.toContain('gb-dark')
     const inherited = mount(
       defineComponent({
         setup() {
@@ -275,9 +275,9 @@ describe('GBAppShell · tema', () => {
         },
       }),
     )
-    expect(inherited.find('.as-app-shell').classes()).toContain('as-dark')
+    expect(inherited.find('.gb-app-shell').classes()).toContain('gb-dark')
     expect(mount(GBAppShell, { props: { sections, theme: 'light' } }).classes()).toContain(
-      'as-light',
+      'gb-light',
     )
   })
 })

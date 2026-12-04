@@ -12,7 +12,7 @@ describe('GBButton', () => {
       expect(wrapper.element.tagName).toBe('BUTTON')
       expect(wrapper.attributes('type')).toBe('button')
       expect(wrapper.classes()).toEqual(
-        expect.arrayContaining(['as-button--secondary', 'as-button--md']),
+        expect.arrayContaining(['gb-button--secondary', 'gb-button--md']),
       )
       expect(wrapper.text()).toBe('Guardar')
     })
@@ -23,7 +23,7 @@ describe('GBButton', () => {
         slots: { default: 'Borrar' },
       })
       expect(wrapper.classes()).toEqual(
-        expect.arrayContaining(['as-button--danger', 'as-button--lg', 'as-button--block']),
+        expect.arrayContaining(['gb-button--danger', 'gb-button--lg', 'gb-button--block']),
       )
       expect(wrapper.attributes('type')).toBe('submit')
     })
@@ -33,7 +33,7 @@ describe('GBButton', () => {
         props: { icon: 'M1 1' },
         slots: { default: 'Filtrar' },
       })
-      const content = () => wrapper.find('.as-button__content').element.children
+      const content = () => wrapper.find('.gb-button__content').element.children
       expect(content()[0]!.tagName).toBe('svg')
       await wrapper.setProps({ iconPosition: 'end' })
       expect(content()[1]!.tagName).toBe('svg')
@@ -41,7 +41,7 @@ describe('GBButton', () => {
 
     it('sin texto y con icono es cuadrado', () => {
       const wrapper = mount(GBButton, { props: { icon: 'M1 1' } })
-      expect(wrapper.classes()).toContain('as-button--icon-only')
+      expect(wrapper.classes()).toContain('gb-button--icon-only')
     })
   })
 
@@ -64,9 +64,9 @@ describe('GBButton', () => {
       expect(wrapper.attributes('disabled')).toBeUndefined()
       expect(wrapper.attributes('aria-busy')).toBe('true')
       expect(wrapper.attributes('aria-disabled')).toBe('true')
-      expect(wrapper.find('.as-button__spinner').text()).toBe('Cargando…')
+      expect(wrapper.find('.gb-button__spinner').text()).toBe('Cargando…')
       // El texto se mantiene (oculto) para que el botón no cambie de ancho.
-      expect(wrapper.find('.as-button__label').text()).toBe('Guardar')
+      expect(wrapper.find('.gb-button__label').text()).toBe('Guardar')
       await wrapper.trigger('click')
       expect(wrapper.emitted('click')).toBeUndefined()
     })
@@ -87,8 +87,8 @@ describe('GBButton', () => {
           },
         }),
       )
-      expect(inherited.classes()).toContain('as-button--dark')
-      expect(mount(GBButton, { props: { theme: 'light' } }).classes()).toContain('as-button--light')
+      expect(inherited.classes()).toContain('gb-button--dark')
+      expect(mount(GBButton, { props: { theme: 'light' } }).classes()).toContain('gb-button--light')
     })
   })
 })
@@ -98,7 +98,7 @@ describe('GBIconButton', () => {
     const wrapper = mount(GBIconButton, { props: { icon: 'M1 1', label: 'Cerrar' } })
     expect(wrapper.attributes()).toMatchObject({ 'aria-label': 'Cerrar', title: 'Cerrar' })
     expect(wrapper.classes()).toEqual(
-      expect.arrayContaining(['as-button--ghost', 'as-button--icon-only']),
+      expect.arrayContaining(['gb-button--ghost', 'gb-button--icon-only']),
     )
     expect(wrapper.attributes('aria-pressed')).toBeUndefined()
   })
@@ -123,7 +123,7 @@ describe('GBIconButton', () => {
     await wrapper.trigger('click')
     expect(wrapper.emitted('update:pressed')).toEqual([[true]])
     expect(wrapper.attributes('aria-pressed')).toBe('true')
-    expect(wrapper.classes()).toContain('as-icon-button--pressed')
+    expect(wrapper.classes()).toContain('gb-icon-button--pressed')
   })
 
   it('el slot icon sustituye al trazado (p. ej. un SVG de trazo propio)', () => {
@@ -133,7 +133,7 @@ describe('GBIconButton', () => {
     })
     expect(wrapper.find('.mi-icono').exists()).toBe(true)
     expect(wrapper.findAll('svg')).toHaveLength(1)
-    expect(wrapper.classes()).toContain('as-button--icon-only')
+    expect(wrapper.classes()).toContain('gb-button--icon-only')
   })
 
   it('deshabilitado no emite nada', async () => {

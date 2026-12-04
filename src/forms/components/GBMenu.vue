@@ -50,7 +50,7 @@ defineSlots<{
   header?(): unknown
 }>()
 const theme = useResolvedTheme(() => props.theme, null)
-const menuId = useFieldId(() => undefined, 'as-menu')
+const menuId = useFieldId(() => undefined, 'gb-menu')
 
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<InstanceType<typeof GBButton> | null>(null)
@@ -199,14 +199,14 @@ defineExpose({
 <template>
   <div
     ref="root"
-    class="as-menu"
-    :class="theme && `as-menu--${theme}`"
+    class="gb-menu"
+    :class="theme && `gb-menu--${theme}`"
     :title="props.disabled ? props.disabledReason : undefined"
   >
     <GBButton
       ref="trigger"
-      class="as-menu__trigger"
-      :class="{ 'as-menu__trigger--active': props.active }"
+      class="gb-menu__trigger"
+      :class="{ 'gb-menu__trigger--active': props.active }"
       :variant="props.variant"
       :size="props.size"
       :icon="props.icon"
@@ -224,7 +224,7 @@ defineExpose({
         <span v-if="!props.iconOnly">{{ props.label }}</span>
         <!-- Espacio real: separa nombre y contador también para los lectores de pantalla. -->
         {{ !props.iconOnly && props.badge !== undefined ? ' ' : '' }}
-        <span v-if="props.badge !== undefined" class="as-menu__badge">{{ props.badge }}</span>
+        <span v-if="props.badge !== undefined" class="gb-menu__badge">{{ props.badge }}</span>
       </template>
     </GBButton>
 
@@ -232,21 +232,21 @@ defineExpose({
       v-show="isOpen"
       :id="menuId"
       ref="menu"
-      class="as-menu__list"
-      :class="[`as-menu__list--${placement}`, `as-menu__list--${props.align}`]"
+      class="gb-menu__list"
+      :class="[`gb-menu__list--${placement}`, `gb-menu__list--${props.align}`]"
       role="menu"
       :aria-label="props.label"
       @keydown="onMenuKeydown"
     >
-      <li v-if="$slots.header" class="as-menu__header" role="presentation">
+      <li v-if="$slots.header" class="gb-menu__header" role="presentation">
         <slot name="header" />
       </li>
       <template v-for="entry in props.items" :key="entry.id">
-        <li v-if="entry.type === 'separator'" class="as-menu__separator" role="separator" />
+        <li v-if="entry.type === 'separator'" class="gb-menu__separator" role="separator" />
         <li
           v-else
-          class="as-menu__item"
-          :class="{ 'as-menu__item--disabled': entry.disabled }"
+          class="gb-menu__item"
+          :class="{ 'gb-menu__item--disabled': entry.disabled }"
           :role="roleOf(entry)"
           tabindex="-1"
           :aria-checked="isChecked(entry)"
@@ -256,8 +256,8 @@ defineExpose({
         >
           <span
             v-if="entry.type === 'checkbox' || entry.type === 'radio'"
-            class="as-menu__mark"
-            :class="[`as-menu__mark--${entry.type}`, { 'as-menu__mark--checked': entry.checked }]"
+            class="gb-menu__mark"
+            :class="[`gb-menu__mark--${entry.type}`, { 'gb-menu__mark--checked': entry.checked }]"
             aria-hidden="true"
           >
             <GBIcon
@@ -266,10 +266,10 @@ defineExpose({
               size="100%"
             />
           </span>
-          <GBIcon v-if="entry.icon" class="as-menu__icon" :icon="entry.icon" :size="18" />
-          <span class="as-menu__text">
+          <GBIcon v-if="entry.icon" class="gb-menu__icon" :icon="entry.icon" :size="18" />
+          <span class="gb-menu__text">
             {{ entry.label }}
-            <small v-if="entry.description" class="as-menu__description">
+            <small v-if="entry.description" class="gb-menu__description">
               {{ entry.description }}
             </small>
           </span>
@@ -280,20 +280,20 @@ defineExpose({
 </template>
 
 <style scoped>
-.as-menu {
+.gb-menu {
   position: relative;
   display: inline-flex;
 }
 
-.as-menu--dark {
+.gb-menu--dark {
   color-scheme: dark;
 }
 
-.as-menu--light {
+.gb-menu--light {
   color-scheme: light;
 }
 
-.as-menu__trigger--active {
+.gb-menu__trigger--active {
   --as-button-bg: color-mix(
     in srgb,
     var(--as-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
@@ -302,7 +302,7 @@ defineExpose({
   --as-button-fg: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-menu__badge {
+.gb-menu__badge {
   min-width: 1.4em;
   padding: 0 4px;
   border-radius: var(--as-radius-full, 9999px);
@@ -314,7 +314,7 @@ defineExpose({
   text-align: center;
 }
 
-.as-menu__list {
+.gb-menu__list {
   position: absolute;
   z-index: var(--as-z-dropdown, 1100);
   box-sizing: border-box;
@@ -333,23 +333,23 @@ defineExpose({
   list-style: none;
 }
 
-.as-menu__list--bottom {
+.gb-menu__list--bottom {
   top: calc(100% + 4px);
 }
 
-.as-menu__list--top {
+.gb-menu__list--top {
   bottom: calc(100% + 4px);
 }
 
-.as-menu__list--start {
+.gb-menu__list--start {
   left: 0;
 }
 
-.as-menu__list--end {
+.gb-menu__list--end {
   right: 0;
 }
 
-.as-menu__item {
+.gb-menu__item {
   display: flex;
   gap: var(--as-space-2, 8px);
   align-items: center;
@@ -360,28 +360,28 @@ defineExpose({
 }
 
 /* El foco es real (patrón menú): se marca con fondo y una barra, no solo color. */
-.as-menu__item:focus {
+.gb-menu__item:focus {
   outline: none;
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
   box-shadow: inset 3px 0 0 var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-menu__item--disabled {
+.gb-menu__item--disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.as-menu__header {
+.gb-menu__header {
   margin: calc(var(--as-space-1, 4px) * -1) calc(var(--as-space-1, 4px) * -1) var(--as-space-1, 4px);
 }
 
-.as-menu__separator {
+.gb-menu__separator {
   height: 1px;
   margin: var(--as-space-1, 4px) 0;
   background-color: var(--as-color-border, light-dark(#cbd5e1, #475569));
 }
 
-.as-menu__mark {
+.gb-menu__mark {
   display: grid;
   flex: none;
   box-sizing: border-box;
@@ -392,35 +392,35 @@ defineExpose({
   color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
-.as-menu__mark--checkbox {
+.gb-menu__mark--checkbox {
   border-radius: var(--as-radius-sm, 4px);
 }
 
-.as-menu__mark--checkbox.as-menu__mark--checked {
+.gb-menu__mark--checkbox.gb-menu__mark--checked {
   border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
   background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-menu__mark--radio {
+.gb-menu__mark--radio {
   border-radius: 50%;
 }
 
-.as-menu__mark--radio.as-menu__mark--checked {
+.gb-menu__mark--radio.gb-menu__mark--checked {
   border-width: 5px;
   border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-menu__icon {
+.gb-menu__icon {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-menu__text {
+.gb-menu__text {
   display: flex;
   flex: 1;
   flex-direction: column;
 }
 
-.as-menu__description {
+.gb-menu__description {
   font-size: var(--as-font-size-xs, 0.75rem);
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }

@@ -15,33 +15,33 @@ defineProps<{
 </script>
 
 <template>
-  <p v-if="hint" :id="`${id}-hint`" class="as-field-messages__hint">{{ hint }}</p>
-  <p v-if="typeof error === 'string' && error" :id="`${id}-error`" class="as-field-messages__error">
+  <p v-if="hint" :id="`${id}-hint`" class="gb-field-messages__hint">{{ hint }}</p>
+  <p v-if="typeof error === 'string' && error" :id="`${id}-error`" class="gb-field-messages__error">
     <GBIcon :path="ICONS.alertCircle" size="1.1em" />
     <span>{{ error }}</span>
   </p>
 </template>
 
 <style scoped>
-.as-field-messages__hint,
-.as-field-messages__error {
+.gb-field-messages__hint,
+.gb-field-messages__error {
   margin: var(--as-space-1, 4px) 0 0;
   font-size: var(--as-font-size-xs, 0.75rem);
   line-height: var(--as-line-height-normal, 1.5);
 }
 
-.as-field-messages__hint {
+.gb-field-messages__hint {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-field-messages__error {
+.gb-field-messages__error {
   display: flex;
   gap: var(--as-space-1, 4px);
   align-items: flex-start;
   color: var(--as-color-danger, light-dark(#dc2626, #f87171));
 }
 
-.as-field-messages__error :deep(.as-icon) {
+.gb-field-messages__error :deep(.gb-icon) {
   margin-top: 0.1em;
 }
 </style>

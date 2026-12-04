@@ -143,27 +143,27 @@ const fillStyle = computed(() => {
 
 <template>
   <div
-    class="as-time-range-controls"
+    class="gb-time-range-controls"
     :class="[
-      `as-time-range-controls--${props.position}`,
-      `as-time-range-controls--${resolvedTheme}`,
+      `gb-time-range-controls--${props.position}`,
+      `gb-time-range-controls--${resolvedTheme}`,
     ]"
     :style="[accentStyle, widthStyle]"
   >
-    <div class="as-time-range-controls__header">
-      <div class="as-time-range-controls__block">
-        <span class="as-time-range-controls__date">{{ formattedStartDate }}</span>
-        <span class="as-time-range-controls__hour">{{ formattedStartHour }}</span>
+    <div class="gb-time-range-controls__header">
+      <div class="gb-time-range-controls__block">
+        <span class="gb-time-range-controls__date">{{ formattedStartDate }}</span>
+        <span class="gb-time-range-controls__hour">{{ formattedStartHour }}</span>
       </div>
-      <div class="as-time-range-controls__block as-time-range-controls__block--end">
-        <span class="as-time-range-controls__date">{{ formattedEndDate }}</span>
-        <span class="as-time-range-controls__hour">{{ formattedEndHour }}</span>
+      <div class="gb-time-range-controls__block gb-time-range-controls__block--end">
+        <span class="gb-time-range-controls__date">{{ formattedEndDate }}</span>
+        <span class="gb-time-range-controls__hour">{{ formattedEndHour }}</span>
       </div>
     </div>
 
-    <div class="as-time-range-controls__row">
+    <div class="gb-time-range-controls__row">
       <GBIconButton
-        class="as-time-range-controls__button"
+        class="gb-time-range-controls__button"
         size="sm"
         :label="t('timeRange.startBack')"
         :title="t('timeRange.startBackShort')"
@@ -188,7 +188,7 @@ const fillStyle = computed(() => {
         </template>
       </GBIconButton>
       <GBIconButton
-        class="as-time-range-controls__button"
+        class="gb-time-range-controls__button"
         size="sm"
         :label="t('timeRange.startForward')"
         :title="t('timeRange.startForwardShort')"
@@ -220,11 +220,11 @@ const fillStyle = computed(() => {
         cada manejador se puede arrastrar de forma independiente aunque
         compartan el mismo espacio.
       -->
-      <div class="as-time-range-controls__slider-track">
-        <div class="as-time-range-controls__slider-fill" :style="fillStyle" />
+      <div class="gb-time-range-controls__slider-track">
+        <div class="gb-time-range-controls__slider-fill" :style="fillStyle" />
         <input
           type="range"
-          class="as-time-range-controls__slider"
+          class="gb-time-range-controls__slider"
           min="0"
           :max="maxIndex"
           step="1"
@@ -235,7 +235,7 @@ const fillStyle = computed(() => {
         />
         <input
           type="range"
-          class="as-time-range-controls__slider"
+          class="gb-time-range-controls__slider"
           min="0"
           :max="maxIndex"
           step="1"
@@ -247,7 +247,7 @@ const fillStyle = computed(() => {
       </div>
 
       <GBIconButton
-        class="as-time-range-controls__button"
+        class="gb-time-range-controls__button"
         size="sm"
         :label="t('timeRange.endBack')"
         :title="t('timeRange.endBackShort')"
@@ -272,7 +272,7 @@ const fillStyle = computed(() => {
         </template>
       </GBIconButton>
       <GBIconButton
-        class="as-time-range-controls__button"
+        class="gb-time-range-controls__button"
         size="sm"
         :label="t('timeRange.endForward')"
         :title="t('timeRange.endForwardShort')"
@@ -298,7 +298,7 @@ const fillStyle = computed(() => {
       </GBIconButton>
     </div>
 
-    <div class="as-time-range-controls__range">
+    <div class="gb-time-range-controls__range">
       <span>{{ startLabel }}</span>
       <span>{{ endLabel }}</span>
     </div>
@@ -306,7 +306,7 @@ const fillStyle = computed(() => {
 </template>
 
 <style scoped>
-.as-time-range-controls {
+.gb-time-range-controls {
   /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -331,41 +331,41 @@ const fillStyle = computed(() => {
   box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
-.as-time-range-controls--bottom {
+.gb-time-range-controls--bottom {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
 }
 
-.as-time-range-controls--top {
+.gb-time-range-controls--top {
   top: 20px;
   left: 50%;
   transform: translateX(-50%);
 }
 
-.as-time-range-controls--left {
+.gb-time-range-controls--left {
   left: 20px;
   top: 50%;
   transform: translateY(-50%);
   width: min(500px, 90%);
 }
 
-.as-time-range-controls--right {
+.gb-time-range-controls--right {
   right: 20px;
   top: 50%;
   transform: translateY(-50%);
   width: min(500px, 90%);
 }
 
-.as-time-range-controls--dark {
+.gb-time-range-controls--dark {
   color-scheme: dark;
 }
 
-.as-time-range-controls--light {
+.gb-time-range-controls--light {
   color-scheme: light;
 }
 
-.as-time-range-controls__header {
+.gb-time-range-controls__header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -373,30 +373,30 @@ const fillStyle = computed(() => {
   margin-bottom: calc(var(--as-spacing-unit, 4px) * 2);
 }
 
-.as-time-range-controls__block {
+.gb-time-range-controls__block {
   display: flex;
   align-items: baseline;
   gap: calc(var(--as-spacing-unit, 4px) * 2);
   min-width: 0;
 }
 
-.as-time-range-controls__block--end {
+.gb-time-range-controls__block--end {
   flex-direction: row-reverse;
 }
 
-.as-time-range-controls__date {
+.gb-time-range-controls__date {
   font-size: 1.05rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.as-time-range-controls__hour {
+.gb-time-range-controls__hour {
   font-size: 0.85rem;
   opacity: 0.75;
   white-space: nowrap;
 }
 
-.as-time-range-controls__row {
+.gb-time-range-controls__row {
   display: flex;
   align-items: center;
   gap: calc(var(--as-spacing-unit, 4px) * 1);
@@ -404,29 +404,29 @@ const fillStyle = computed(() => {
 
 /* GBIconButton (ghost, sm): color y deshabilitado de la primitiva; ancho,
    hover y foco como antes de usarla, para no cambiar el aspecto del control. */
-.as-time-range-controls__row .as-time-range-controls__button {
+.gb-time-range-controls__row .gb-time-range-controls__button {
   width: auto;
   min-width: 28px;
   padding: 0 calc(var(--as-spacing-unit, 4px) * 2);
 }
 
-.as-time-range-controls__row .as-time-range-controls__button:not(:disabled):hover {
+.gb-time-range-controls__row .gb-time-range-controls__button:not(:disabled):hover {
   background-color: var(--as-color-surface-muted, #f1f5f9);
 }
 
 /* El anillo de foco de los widgets del mapa (pegado al botón), no el separado de GBButton. */
-.as-time-range-controls__row .as-time-range-controls__button:focus-visible {
+.gb-time-range-controls__row .gb-time-range-controls__button:focus-visible {
   box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
 }
 
-.as-time-range-controls__slider-track {
+.gb-time-range-controls__slider-track {
   position: relative;
   flex: 1;
   height: 20px;
   margin: 0 calc(var(--as-spacing-unit, 4px) * 2);
 }
 
-.as-time-range-controls__slider-fill {
+.gb-time-range-controls__slider-fill {
   position: absolute;
   top: 50%;
   height: 4px;
@@ -436,7 +436,7 @@ const fillStyle = computed(() => {
   pointer-events: none;
 }
 
-.as-time-range-controls__slider {
+.gb-time-range-controls__slider {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -447,16 +447,16 @@ const fillStyle = computed(() => {
   pointer-events: none;
 }
 
-.as-time-range-controls__slider::-webkit-slider-runnable-track {
+.gb-time-range-controls__slider::-webkit-slider-runnable-track {
   background: transparent;
 }
 
-.as-time-range-controls__slider::-moz-range-track {
+.gb-time-range-controls__slider::-moz-range-track {
   background: transparent;
   border: none;
 }
 
-.as-time-range-controls__slider::-webkit-slider-thumb {
+.gb-time-range-controls__slider::-webkit-slider-thumb {
   appearance: none;
   pointer-events: auto;
   width: 14px;
@@ -468,7 +468,7 @@ const fillStyle = computed(() => {
   cursor: pointer;
 }
 
-.as-time-range-controls__slider::-moz-range-thumb {
+.gb-time-range-controls__slider::-moz-range-thumb {
   pointer-events: auto;
   width: 14px;
   height: 14px;
@@ -478,7 +478,7 @@ const fillStyle = computed(() => {
   cursor: pointer;
 }
 
-.as-time-range-controls__range {
+.gb-time-range-controls__range {
   display: flex;
   justify-content: space-between;
   margin-top: calc(var(--as-spacing-unit, 4px) * 1.5);

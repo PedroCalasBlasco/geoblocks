@@ -34,7 +34,7 @@ describe('GBInput', () => {
     it('genera un id si no se pasa', () => {
       const wrapper = mountInput({ label: 'Nombre' })
       const id = wrapper.find('input').attributes('id')
-      expect(id).toMatch(/^as-field-\d+$/)
+      expect(id).toMatch(/^gb-field-\d+$/)
       expect(wrapper.find('label').attributes('for')).toBe(id)
     })
 
@@ -45,7 +45,7 @@ describe('GBInput', () => {
       expect(input.attributes('aria-required')).toBe('true')
       expect(input.attributes('aria-describedby')).toBe('q-error')
       expect(wrapper.find('#q-error').text()).toBe('Obligatorio')
-      expect(wrapper.find('.as-form-field__required').attributes('aria-hidden')).toBe('true')
+      expect(wrapper.find('.gb-form-field__required').attributes('aria-hidden')).toBe('true')
       await wrapper.setProps({ error: true })
       expect(input.attributes('aria-invalid')).toBe('true')
       expect(wrapper.find('#q-error').exists()).toBe(false)
@@ -158,10 +158,10 @@ describe('GBInput', () => {
       props: { prefixIcon: 'M1 1', disabled: true },
       slots: { suffix: '<b class="mi-sufijo">€</b>' },
     })
-    expect(wrapper.find('.as-control-box__affix path').attributes('d')).toBe('M1 1')
+    expect(wrapper.find('.gb-control-box__affix path').attributes('d')).toBe('M1 1')
     expect(wrapper.find('.mi-sufijo').exists()).toBe(true)
     expect(wrapper.find('input').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('.as-control-box').classes()).toContain('as-control-box--disabled')
+    expect(wrapper.find('.gb-control-box').classes()).toContain('gb-control-box--disabled')
   })
 })
 

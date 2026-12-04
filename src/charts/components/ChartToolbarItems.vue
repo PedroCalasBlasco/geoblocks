@@ -25,7 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, formatNumber, formatUnit } = useLocale()
-const SELECT_ALL = '__as-select-all'
+const SELECT_ALL = '__gb-select-all'
 
 const selected = (item: ChartToolbarSelect): string[] =>
   Array.isArray(item.value) ? item.value : [item.value]
@@ -106,7 +106,7 @@ function formatValue(value: number | null, unit?: string): string {
 <template>
   <template v-for="item in props.items" :key="item.id">
     <template v-if="item.type === 'button'">
-      <span :title="item.disabled ? item.disabledReason : undefined" class="as-chart-tools__slot">
+      <span :title="item.disabled ? item.disabledReason : undefined" class="gb-chart-tools__slot">
         <GBIconButton
           v-if="item.icon"
           :icon="item.icon"
@@ -122,7 +122,7 @@ function formatValue(value: number | null, unit?: string): string {
           size="sm"
           :disabled="item.disabled"
           :aria-pressed="item.pressed"
-          :class="{ 'as-chart-tools__pressed': item.pressed }"
+          :class="{ 'gb-chart-tools__pressed': item.pressed }"
           @click="emit('action', { id: item.id })"
         >
           {{ item.label }}
@@ -158,14 +158,14 @@ function formatValue(value: number | null, unit?: string): string {
 
     <span
       v-else-if="item.type === 'chip'"
-      class="as-chart-tools__chip"
-      :class="`as-chart-tools__chip--${item.tone ?? 'neutral'}`"
+      class="gb-chart-tools__chip"
+      :class="`gb-chart-tools__chip--${item.tone ?? 'neutral'}`"
     >
       {{ item.label }}
     </span>
 
-    <span v-else-if="item.type === 'info'" class="as-chart-tools__info">
-      <strong v-if="item.label" class="as-chart-tools__info-title">{{ item.label }}</strong
+    <span v-else-if="item.type === 'info'" class="gb-chart-tools__info">
+      <strong v-if="item.label" class="gb-chart-tools__info-title">{{ item.label }}</strong
       >{{ ' ' }}
       <span v-for="entry in item.values" :key="entry.label">
         {{ entry.label }}: <strong>{{ formatValue(entry.value, entry.unit) }}</strong
@@ -176,11 +176,11 @@ function formatValue(value: number | null, unit?: string): string {
 </template>
 
 <style scoped>
-.as-chart-tools__slot {
+.gb-chart-tools__slot {
   display: inline-flex;
 }
 
-.as-chart-tools__pressed {
+.gb-chart-tools__pressed {
   --as-button-bg: color-mix(
     in srgb,
     var(--as-color-primary, light-dark(#2563eb, #60a5fa)) 18%,
@@ -189,7 +189,7 @@ function formatValue(value: number | null, unit?: string): string {
   --as-button-fg: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-chart-tools__chip {
+.gb-chart-tools__chip {
   display: inline-flex;
   align-items: center;
   height: 22px;
@@ -200,17 +200,17 @@ function formatValue(value: number | null, unit?: string): string {
   white-space: nowrap;
 }
 
-.as-chart-tools__chip--neutral {
+.gb-chart-tools__chip--neutral {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
   color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-chart-tools__chip--primary {
+.gb-chart-tools__chip--primary {
   background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
   color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
-.as-chart-tools__info {
+.gb-chart-tools__info {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--as-space-1, 4px) var(--as-space-3, 12px);
@@ -222,7 +222,7 @@ function formatValue(value: number | null, unit?: string): string {
   font-variant-numeric: tabular-nums;
 }
 
-.as-chart-tools__info-title {
+.gb-chart-tools__info-title {
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }

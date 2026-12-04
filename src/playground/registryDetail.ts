@@ -215,7 +215,7 @@ const BADGE_SCHEMA: PropField[] = [
 
 export const detailEntries: RegistryEntry[] = [
   {
-    id: 'as-station-detail-demo',
+    id: 'gb-station-detail-demo',
     name: 'Ficha de estación de ejemplo',
     category: 'detail',
     description:
@@ -250,7 +250,7 @@ export const detailEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-detail-header',
+    id: 'gb-detail-header',
     name: 'GBDetailHeader',
     category: 'detail',
     description:
@@ -266,7 +266,7 @@ export const detailEntries: RegistryEntry[] = [
     bindings: (_values, log) => ({ onClose: () => log('close') }),
   },
   {
-    id: 'as-card',
+    id: 'gb-card',
     name: 'GBCard',
     category: 'detail',
     description:
@@ -282,7 +282,7 @@ export const detailEntries: RegistryEntry[] = [
     component: GBCard,
   },
   {
-    id: 'as-status-badge',
+    id: 'gb-status-badge',
     name: 'GBStatusBadge',
     category: 'detail',
     description:
@@ -294,7 +294,7 @@ export const detailEntries: RegistryEntry[] = [
     component: GBStatusBadge,
   },
   {
-    id: 'as-alert-status',
+    id: 'gb-alert-status',
     name: 'GBAlertStatus',
     category: 'detail',
     description:
@@ -308,7 +308,7 @@ export const detailEntries: RegistryEntry[] = [
     component: GBAlertStatus,
   },
   {
-    id: 'as-observed-summary',
+    id: 'gb-observed-summary',
     name: 'GBObservedSummary',
     category: 'detail',
     description:
@@ -331,7 +331,7 @@ export const detailEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-threshold-summary',
+    id: 'gb-threshold-summary',
     name: 'GBThresholdSummary',
     category: 'detail',
     description:
@@ -345,7 +345,7 @@ export const detailEntries: RegistryEntry[] = [
     component: GBThresholdSummary,
   },
   {
-    id: 'as-value-matrix',
+    id: 'gb-value-matrix',
     name: 'GBValueMatrix',
     category: 'detail',
     description:
@@ -386,7 +386,7 @@ export const detailEntries: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-threshold-legend',
+    id: 'gb-threshold-legend',
     name: 'GBThresholdLegend',
     category: 'detail',
     description:

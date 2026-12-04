@@ -50,9 +50,9 @@ const localeContext = useLocale()
 const { t } = localeContext
 const themeContext = useTheme()
 
-const THEME_ID = '__as-dark-theme'
-const LOGOUT_ID = '__as-logout'
-const LOCALE_PREFIX = '__as-locale:'
+const THEME_ID = '__gb-dark-theme'
+const LOGOUT_ID = '__gb-logout'
+const LOCALE_PREFIX = '__gb-locale:'
 
 const currentTheme = computed(() => props.theme ?? themeContext.resolvedMode.value)
 const currentLocale = computed(() => props.locale ?? localeContext.locale.value)
@@ -81,7 +81,7 @@ const entries = computed<MenuEntry[]>(() => {
     })
   }
   if (props.showLocale && props.languages.length > 1) {
-    separator('__as-sep-locale')
+    separator('__gb-sep-locale')
     for (const language of props.languages) {
       result.push({
         id: `${LOCALE_PREFIX}${language.code}`,
@@ -92,11 +92,11 @@ const entries = computed<MenuEntry[]>(() => {
     }
   }
   if (props.items.length) {
-    separator('__as-sep-items')
+    separator('__gb-sep-items')
     result.push(...props.items)
   }
   if (props.showLogout) {
-    separator('__as-sep-logout')
+    separator('__gb-sep-logout')
     result.push({ id: LOGOUT_ID, label: t('layout.logout'), icon: ICONS.logout })
   }
   return result
@@ -121,7 +121,7 @@ function onSelect(item: MenuItem): void {
 
 <template>
   <GBMenu
-    class="as-app-user-menu"
+    class="gb-app-user-menu"
     :label="props.label ?? t('layout.userMenu')"
     icon-only
     align="end"
@@ -129,22 +129,22 @@ function onSelect(item: MenuItem): void {
     @select="onSelect"
   >
     <template #trigger>
-      <span class="as-app-user-menu__avatar" aria-hidden="true">
+      <span class="gb-app-user-menu__avatar" aria-hidden="true">
         <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
         <template v-else-if="initials">{{ initials }}</template>
         <GBIcon v-else :path="ICONS.account" :size="22" />
       </span>
     </template>
     <template v-if="props.user.name || props.user.email" #header>
-      <div class="as-app-user-menu__header">
-        <span class="as-app-user-menu__avatar as-app-user-menu__avatar--large" aria-hidden="true">
+      <div class="gb-app-user-menu__header">
+        <span class="gb-app-user-menu__avatar gb-app-user-menu__avatar--large" aria-hidden="true">
           <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
           <template v-else-if="initials">{{ initials }}</template>
           <GBIcon v-else :path="ICONS.account" :size="28" />
         </span>
-        <span class="as-app-user-menu__identity">
+        <span class="gb-app-user-menu__identity">
           <strong v-if="props.user.name">{{ props.user.name }}</strong>
-          <span v-if="props.user.email" class="as-app-user-menu__email">
+          <span v-if="props.user.email" class="gb-app-user-menu__email">
             {{ props.user.email }}
           </span>
         </span>
@@ -155,7 +155,7 @@ function onSelect(item: MenuItem): void {
 
 <style scoped>
 /* Botón redondo sobre la barra corporativa: el avatar ocupa todo el botón. */
-.as-app-user-menu :deep(.as-menu__trigger) {
+.gb-app-user-menu :deep(.gb-menu__trigger) {
   width: auto;
   height: auto;
   padding: 2px;
@@ -163,7 +163,7 @@ function onSelect(item: MenuItem): void {
   color: var(--as-app-chrome-text, #ffffff);
 }
 
-.as-app-user-menu__avatar {
+.gb-app-user-menu__avatar {
   display: grid;
   flex: none;
   place-items: center;
@@ -178,20 +178,20 @@ function onSelect(item: MenuItem): void {
   letter-spacing: 0.02em;
 }
 
-.as-app-user-menu__avatar img {
+.gb-app-user-menu__avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.as-app-user-menu__avatar--large {
+.gb-app-user-menu__avatar--large {
   width: 48px;
   height: 48px;
   font-size: var(--as-font-size-lg, 1.125rem);
 }
 
 /* Cabecera con el color corporativo, como en el UserMenu de los visores SAIH. */
-.as-app-user-menu__header {
+.gb-app-user-menu__header {
   display: flex;
   gap: var(--as-space-3, 12px);
   align-items: center;
@@ -202,14 +202,14 @@ function onSelect(item: MenuItem): void {
   color: var(--as-app-chrome-text, #ffffff);
 }
 
-.as-app-user-menu__identity {
+.gb-app-user-menu__identity {
   display: flex;
   flex-direction: column;
   min-width: 0;
   white-space: normal;
 }
 
-.as-app-user-menu__email {
+.gb-app-user-menu__email {
   overflow: hidden;
   font-size: var(--as-font-size-sm, 0.875rem);
   color: var(--as-app-chrome-text-muted, rgba(255, 255, 255, 0.72));

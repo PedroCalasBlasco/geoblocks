@@ -35,10 +35,10 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
 </script>
 
 <template>
-  <fieldset class="as-time-fields" :disabled="props.disabled || !props.date">
-    <legend class="as-time-fields__legend">{{ props.legend }}</legend>
+  <fieldset class="gb-time-fields" :disabled="props.disabled || !props.date">
+    <legend class="gb-time-fields__legend">{{ props.legend }}</legend>
     <GBInput
-      class="as-time-fields__field"
+      class="gb-time-fields__field"
       type="number"
       size="sm"
       :model-value="hours"
@@ -49,7 +49,7 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
     />
     <span aria-hidden="true">:</span>
     <GBInput
-      class="as-time-fields__field"
+      class="gb-time-fields__field"
       type="number"
       size="sm"
       :model-value="minutes"
@@ -63,7 +63,7 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
 </template>
 
 <style scoped>
-.as-time-fields {
+.gb-time-fields {
   display: flex;
   gap: var(--as-space-2, 8px);
   align-items: center;
@@ -72,14 +72,14 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
   border: none;
 }
 
-.as-time-fields__legend {
+.gb-time-fields__legend {
   float: left;
   min-width: 7.5em;
   padding: 0;
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-time-fields__field {
+.gb-time-fields__field {
   width: 4.5em;
 }
 </style>

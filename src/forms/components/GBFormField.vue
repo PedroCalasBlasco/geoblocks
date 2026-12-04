@@ -46,11 +46,11 @@ const slotProps = computed<FormFieldSlotProps>(() => ({
 <template>
   <component
     :is="props.as"
-    class="as-form-field"
+    class="gb-form-field"
     :class="[
-      `as-form-field--${props.size}`,
-      theme && `as-form-field--${theme}`,
-      { 'as-form-field--disabled': props.disabled, 'as-form-field--invalid': slotProps.invalid },
+      `gb-form-field--${props.size}`,
+      theme && `gb-form-field--${theme}`,
+      { 'gb-form-field--disabled': props.disabled, 'gb-form-field--invalid': slotProps.invalid },
     ]"
     :disabled="props.as === 'fieldset' ? props.disabled : undefined"
     :aria-describedby="props.as === 'fieldset' ? slotProps.describedBy : undefined"
@@ -58,21 +58,21 @@ const slotProps = computed<FormFieldSlotProps>(() => ({
     <legend
       v-if="props.as === 'fieldset' && props.label"
       :id="slotProps.labelId"
-      class="as-form-field__label"
-      :class="{ 'as-form-field__label--hidden': props.hideLabel }"
+      class="gb-form-field__label"
+      :class="{ 'gb-form-field__label--hidden': props.hideLabel }"
     >
       {{ props.label
-      }}<span v-if="props.required" class="as-form-field__required" aria-hidden="true">*</span>
+      }}<span v-if="props.required" class="gb-form-field__required" aria-hidden="true">*</span>
     </legend>
     <label
       v-else-if="props.label"
       :id="slotProps.labelId"
       :for="id"
-      class="as-form-field__label"
-      :class="{ 'as-form-field__label--hidden': props.hideLabel }"
+      class="gb-form-field__label"
+      :class="{ 'gb-form-field__label--hidden': props.hideLabel }"
     >
       {{ props.label
-      }}<span v-if="props.required" class="as-form-field__required" aria-hidden="true">*</span>
+      }}<span v-if="props.required" class="gb-form-field__required" aria-hidden="true">*</span>
     </label>
     <slot v-bind="slotProps" />
     <FieldMessages :id="id" :hint="props.hint" :error="props.error" />
@@ -80,7 +80,7 @@ const slotProps = computed<FormFieldSlotProps>(() => ({
 </template>
 
 <style scoped>
-.as-form-field {
+.gb-form-field {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -91,15 +91,15 @@ const slotProps = computed<FormFieldSlotProps>(() => ({
   color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-form-field--dark {
+.gb-form-field--dark {
   color-scheme: dark;
 }
 
-.as-form-field--light {
+.gb-form-field--light {
   color-scheme: light;
 }
 
-.as-form-field__label {
+.gb-form-field__label {
   margin-bottom: var(--as-space-1, 4px);
   padding: 0;
   font-size: var(--as-font-size-sm, 0.875rem);
@@ -107,16 +107,16 @@ const slotProps = computed<FormFieldSlotProps>(() => ({
   line-height: var(--as-line-height-tight, 1.25);
 }
 
-.as-form-field--lg .as-form-field__label {
+.gb-form-field--lg .gb-form-field__label {
   font-size: var(--as-font-size-md, 1rem);
 }
 
-.as-form-field--sm .as-form-field__label {
+.gb-form-field--sm .gb-form-field__label {
   font-size: var(--as-font-size-xs, 0.75rem);
 }
 
 /* Oculta a la vista, pero no a los lectores de pantalla. */
-.as-form-field__label--hidden {
+.gb-form-field__label--hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -126,12 +126,12 @@ const slotProps = computed<FormFieldSlotProps>(() => ({
   white-space: nowrap;
 }
 
-.as-form-field__required {
+.gb-form-field__required {
   margin-left: 2px;
   color: var(--as-color-danger, light-dark(#dc2626, #f87171));
 }
 
-.as-form-field--disabled .as-form-field__label {
+.gb-form-field--disabled .gb-form-field__label {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 </style>

@@ -93,9 +93,9 @@ const { t } = useLocale()
 
 const DEFAULT_BANDS: HydroBand[] = ['p10-p90', 'p25-p75']
 /** Ids internos de las acciones propias en la barra (no chocan con los del proyecto). */
-const FOCUS = '__as-focus-threshold'
-const FORECASTS = '__as-forecasts'
-const BANDS = '__as-bands'
+const FOCUS = '__gb-focus-threshold'
+const FORECASTS = '__gb-forecasts'
+const BANDS = '__gb-bands'
 
 // ── Estado de las acciones propias ──
 // Funcionan sin que el proyecto haga nada: el estado vive aquí y se emite

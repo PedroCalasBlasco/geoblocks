@@ -90,16 +90,16 @@ const offsetStyle = computed(() => {
 
 <template>
   <div
-    class="as-legend"
-    :class="[`as-legend--${props.position}`, `as-legend--${resolvedTheme}`]"
+    class="gb-legend"
+    :class="[`gb-legend--${props.position}`, `gb-legend--${resolvedTheme}`]"
     :style="offsetStyle"
   >
-    <div class="as-legend__header">
-      <span class="as-legend__title">{{ props.title ?? t('legend.title') }}</span>
+    <div class="gb-legend__header">
+      <span class="gb-legend__title">{{ props.title ?? t('legend.title') }}</span>
       <button
         v-if="props.collapsible"
         type="button"
-        class="as-legend__toggle"
+        class="gb-legend__toggle"
         :aria-label="collapsed ? t('legend.expand') : t('legend.collapse')"
         :aria-expanded="!collapsed"
         @click="collapsed = !collapsed"
@@ -108,38 +108,38 @@ const offsetStyle = computed(() => {
       </button>
     </div>
 
-    <div v-if="!collapsed" class="as-legend__body">
-      <p v-if="sections.length === 0" class="as-legend__empty">{{ t('legend.empty') }}</p>
+    <div v-if="!collapsed" class="gb-legend__body">
+      <p v-if="sections.length === 0" class="gb-legend__empty">{{ t('legend.empty') }}</p>
 
-      <section v-for="section in sections" :key="section.layerId" class="as-legend__section">
-        <h4 class="as-legend__section-title">{{ section.layerName }}</h4>
+      <section v-for="section in sections" :key="section.layerId" class="gb-legend__section">
+        <h4 class="gb-legend__section-title">{{ section.layerName }}</h4>
 
-        <div v-if="isRamp(section.result)" class="as-legend__ramp">
-          <div class="as-legend__ramp-bar" :style="{ background: rampGradient(section.result) }" />
-          <div class="as-legend__ramp-labels">
+        <div v-if="isRamp(section.result)" class="gb-legend__ramp">
+          <div class="gb-legend__ramp-bar" :style="{ background: rampGradient(section.result) }" />
+          <div class="gb-legend__ramp-labels">
             <span v-for="step in section.result.steps" :key="step.id">{{ step.label }}</span>
           </div>
         </div>
 
-        <ul v-else class="as-legend__items">
-          <li v-for="item in section.result" :key="item.id" class="as-legend__item">
+        <ul v-else class="gb-legend__items">
+          <li v-for="item in section.result" :key="item.id" class="gb-legend__item">
             <img
               v-if="item.type === 'image' && item.image"
-              class="as-legend__item-image"
+              class="gb-legend__item-image"
               :src="item.image"
               :alt="item.label"
             />
             <span
               v-else-if="item.symbol"
-              class="as-legend__item-swatch"
-              :class="`as-legend__item-swatch--${item.symbol.type}`"
+              class="gb-legend__item-swatch"
+              :class="`gb-legend__item-swatch--${item.symbol.type}`"
               :style="{
                 backgroundColor: item.symbol.color,
                 borderColor: item.symbol.strokeColor,
                 opacity: item.symbol.opacity,
               }"
             />
-            <span class="as-legend__item-label">{{ item.label }}</span>
+            <span class="gb-legend__item-label">{{ item.label }}</span>
           </li>
         </ul>
       </section>
@@ -148,7 +148,7 @@ const offsetStyle = computed(() => {
 </template>
 
 <style scoped>
-.as-legend {
+.gb-legend {
   /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -177,15 +177,15 @@ const offsetStyle = computed(() => {
   overflow: hidden;
 }
 
-.as-legend--dark {
+.gb-legend--dark {
   color-scheme: dark;
 }
 
-.as-legend--light {
+.gb-legend--light {
   color-scheme: light;
 }
 
-.as-legend__header {
+.gb-legend__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -194,11 +194,11 @@ const offsetStyle = computed(() => {
   border-bottom: 1px solid var(--as-color-border);
 }
 
-.as-legend__title {
+.gb-legend__title {
   font-weight: 600;
 }
 
-.as-legend__toggle {
+.gb-legend__toggle {
   border: none;
   background: none;
   color: inherit;
@@ -208,12 +208,12 @@ const offsetStyle = computed(() => {
   padding: 2px 4px;
 }
 
-.as-legend__toggle:focus-visible {
+.gb-legend__toggle:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
 }
 
-.as-legend__body {
+.gb-legend__body {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -222,12 +222,12 @@ const offsetStyle = computed(() => {
   padding: 8px 10px;
 }
 
-.as-legend__empty {
+.gb-legend__empty {
   margin: 0;
   color: var(--as-color-text-muted);
 }
 
-.as-legend__section-title {
+.gb-legend__section-title {
   margin: 0 0 4px;
   font-size: 0.72rem;
   font-weight: 600;
@@ -236,7 +236,7 @@ const offsetStyle = computed(() => {
   letter-spacing: 0.03em;
 }
 
-.as-legend__items {
+.gb-legend__items {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -245,13 +245,13 @@ const offsetStyle = computed(() => {
   gap: 4px;
 }
 
-.as-legend__item {
+.gb-legend__item {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.as-legend__item-swatch {
+.gb-legend__item-swatch {
   display: inline-block;
   width: 14px;
   height: 14px;
@@ -259,28 +259,28 @@ const offsetStyle = computed(() => {
   border: 1px solid var(--as-color-border);
 }
 
-.as-legend__item-swatch--circle {
+.gb-legend__item-swatch--circle {
   border-radius: 50%;
 }
 
-.as-legend__item-swatch--square,
-.as-legend__item-swatch--polygon {
+.gb-legend__item-swatch--square,
+.gb-legend__item-swatch--polygon {
   border-radius: 2px;
 }
 
-.as-legend__item-swatch--line {
+.gb-legend__item-swatch--line {
   width: 16px;
   height: 3px;
   border: none;
   border-radius: 1px;
 }
 
-.as-legend__item-image {
+.gb-legend__item-image {
   max-width: 100%;
   height: auto;
 }
 
-.as-legend__item-label {
+.gb-legend__item-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -288,13 +288,13 @@ const offsetStyle = computed(() => {
   white-space: nowrap;
 }
 
-.as-legend__ramp-bar {
+.gb-legend__ramp-bar {
   height: 10px;
   border: 1px solid var(--as-color-border);
   border-radius: 2px;
 }
 
-.as-legend__ramp-labels {
+.gb-legend__ramp-labels {
   display: flex;
   justify-content: space-between;
   margin-top: 3px;

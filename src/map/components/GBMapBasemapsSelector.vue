@@ -81,14 +81,14 @@ const offsetStyle = computed(() => {
 <template>
   <div
     ref="rootEl"
-    class="as-basemaps-selector"
-    :class="[`as-basemaps-selector--${props.position}`, `as-basemaps-selector--${resolvedTheme}`]"
+    class="gb-basemaps-selector"
+    :class="[`gb-basemaps-selector--${props.position}`, `gb-basemaps-selector--${resolvedTheme}`]"
     :style="offsetStyle"
     @keydown.escape="isOpen = false"
   >
     <button
       type="button"
-      class="as-basemaps-selector__trigger"
+      class="gb-basemaps-selector__trigger"
       aria-haspopup="menu"
       :aria-expanded="isOpen"
       :aria-label="t('basemaps.current', { name: activeBasemap?.name ?? t('basemaps.none') })"
@@ -96,14 +96,14 @@ const offsetStyle = computed(() => {
       :disabled="otherBasemaps.length === 0"
       @click="toggleOpen"
     >
-      <span class="as-basemaps-selector__thumb">
+      <span class="gb-basemaps-selector__thumb">
         <img
           v-if="activeBasemap?.thumbnail"
-          class="as-basemaps-selector__thumb-img"
+          class="gb-basemaps-selector__thumb-img"
           :src="activeBasemap.thumbnail"
           alt=""
         />
-        <span v-else class="as-basemaps-selector__thumb-fallback">{{
+        <span v-else class="gb-basemaps-selector__thumb-fallback">{{
           initials(activeBasemap?.name)
         }}</span>
       </span>
@@ -111,7 +111,7 @@ const offsetStyle = computed(() => {
 
     <div
       v-if="isOpen"
-      class="as-basemaps-selector__menu"
+      class="gb-basemaps-selector__menu"
       role="menu"
       :aria-label="t('basemaps.list')"
     >
@@ -120,29 +120,29 @@ const offsetStyle = computed(() => {
         :key="option.id"
         type="button"
         role="menuitem"
-        class="as-basemaps-selector__option"
+        class="gb-basemaps-selector__option"
         :title="option.name"
         @click="select(option.id)"
       >
-        <span class="as-basemaps-selector__thumb">
+        <span class="gb-basemaps-selector__thumb">
           <img
             v-if="option.thumbnail"
-            class="as-basemaps-selector__thumb-img"
+            class="gb-basemaps-selector__thumb-img"
             :src="option.thumbnail"
             alt=""
           />
-          <span v-else class="as-basemaps-selector__thumb-fallback">{{
+          <span v-else class="gb-basemaps-selector__thumb-fallback">{{
             initials(option.name)
           }}</span>
         </span>
-        <span class="as-basemaps-selector__option-name">{{ option.name }}</span>
+        <span class="gb-basemaps-selector__option-name">{{ option.name }}</span>
       </button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.as-basemaps-selector {
+.gb-basemaps-selector {
   /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -165,15 +165,15 @@ const offsetStyle = computed(() => {
   font-family: var(--as-font-family, system-ui, sans-serif);
 }
 
-.as-basemaps-selector--dark {
+.gb-basemaps-selector--dark {
   color-scheme: dark;
 }
 
-.as-basemaps-selector--light {
+.gb-basemaps-selector--light {
   color-scheme: light;
 }
 
-.as-basemaps-selector__trigger {
+.gb-basemaps-selector__trigger {
   display: flex;
   padding: 3px;
   border: 1px solid var(--as-color-border);
@@ -184,16 +184,16 @@ const offsetStyle = computed(() => {
   cursor: pointer;
 }
 
-.as-basemaps-selector__trigger:focus-visible {
+.gb-basemaps-selector__trigger:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
 }
 
-.as-basemaps-selector__trigger:disabled {
+.gb-basemaps-selector__trigger:disabled {
   cursor: default;
 }
 
-.as-basemaps-selector__thumb {
+.gb-basemaps-selector__thumb {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -206,18 +206,18 @@ const offsetStyle = computed(() => {
   flex-shrink: 0;
 }
 
-.as-basemaps-selector__thumb-img {
+.gb-basemaps-selector__thumb-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.as-basemaps-selector__thumb-fallback {
+.gb-basemaps-selector__thumb-fallback {
   font-size: 1rem;
   font-weight: 600;
 }
 
-.as-basemaps-selector__menu {
+.gb-basemaps-selector__menu {
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -233,27 +233,27 @@ const offsetStyle = computed(() => {
   box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
-.as-basemaps-selector--bottom-left .as-basemaps-selector__menu,
-.as-basemaps-selector--bottom-right .as-basemaps-selector__menu {
+.gb-basemaps-selector--bottom-left .gb-basemaps-selector__menu,
+.gb-basemaps-selector--bottom-right .gb-basemaps-selector__menu {
   bottom: calc(100% + 8px);
 }
 
-.as-basemaps-selector--top-left .as-basemaps-selector__menu,
-.as-basemaps-selector--top-right .as-basemaps-selector__menu {
+.gb-basemaps-selector--top-left .gb-basemaps-selector__menu,
+.gb-basemaps-selector--top-right .gb-basemaps-selector__menu {
   top: calc(100% + 8px);
 }
 
-.as-basemaps-selector--top-left .as-basemaps-selector__menu,
-.as-basemaps-selector--bottom-left .as-basemaps-selector__menu {
+.gb-basemaps-selector--top-left .gb-basemaps-selector__menu,
+.gb-basemaps-selector--bottom-left .gb-basemaps-selector__menu {
   left: 0;
 }
 
-.as-basemaps-selector--top-right .as-basemaps-selector__menu,
-.as-basemaps-selector--bottom-right .as-basemaps-selector__menu {
+.gb-basemaps-selector--top-right .gb-basemaps-selector__menu,
+.gb-basemaps-selector--bottom-right .gb-basemaps-selector__menu {
   right: 0;
 }
 
-.as-basemaps-selector__option {
+.gb-basemaps-selector__option {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -268,21 +268,21 @@ const offsetStyle = computed(() => {
   cursor: pointer;
 }
 
-.as-basemaps-selector__option:hover {
+.gb-basemaps-selector__option:hover {
   background-color: var(--as-color-surface-muted, #f1f5f9);
 }
 
-.as-basemaps-selector__option:focus-visible {
+.gb-basemaps-selector__option:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
 }
 
-.as-basemaps-selector__option .as-basemaps-selector__thumb {
+.gb-basemaps-selector__option .gb-basemaps-selector__thumb {
   width: 32px;
   height: 32px;
 }
 
-.as-basemaps-selector__option-name {
+.gb-basemaps-selector__option-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;

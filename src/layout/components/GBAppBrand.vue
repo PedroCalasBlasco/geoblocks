@@ -40,11 +40,11 @@ const logos = computed(() =>
 </script>
 
 <template>
-  <div class="as-app-brand" :class="{ 'as-app-brand--compact': isCompact }">
+  <div class="gb-app-brand" :class="{ 'gb-app-brand--compact': isCompact }">
     <template v-for="logo in logos" :key="logo.src">
-      <a v-if="logo.href" class="as-app-brand__link" :href="logo.href">
+      <a v-if="logo.href" class="gb-app-brand__link" :href="logo.href">
         <img
-          class="as-app-brand__logo"
+          class="gb-app-brand__logo"
           :src="logo.src"
           :alt="logo.alt"
           :height="logo.shownHeight"
@@ -52,15 +52,15 @@ const logos = computed(() =>
       </a>
       <img
         v-else
-        class="as-app-brand__logo"
+        class="gb-app-brand__logo"
         :src="logo.src"
         :alt="logo.alt"
         :height="logo.shownHeight"
       />
     </template>
-    <div v-if="props.title" class="as-app-brand__titles">
-      <span class="as-app-brand__title">{{ props.title }}</span>
-      <span v-if="props.subtitle && !isCompact" class="as-app-brand__subtitle">
+    <div v-if="props.title" class="gb-app-brand__titles">
+      <span class="gb-app-brand__title">{{ props.title }}</span>
+      <span v-if="props.subtitle && !isCompact" class="gb-app-brand__subtitle">
         {{ props.subtitle }}
       </span>
     </div>
@@ -68,7 +68,7 @@ const logos = computed(() =>
 </template>
 
 <style scoped>
-.as-app-brand {
+.gb-app-brand {
   display: flex;
   gap: var(--as-space-4, 16px);
   align-items: center;
@@ -76,35 +76,35 @@ const logos = computed(() =>
   color: var(--as-app-chrome-text, #ffffff);
 }
 
-.as-app-brand--compact {
+.gb-app-brand--compact {
   gap: var(--as-space-2, 8px);
 }
 
-.as-app-brand__link {
+.gb-app-brand__link {
   display: flex;
   border-radius: var(--as-radius-sm, 4px);
 }
 
-.as-app-brand__link:focus-visible {
+.gb-app-brand__link:focus-visible {
   outline: 2px solid var(--as-app-chrome-text, #ffffff);
   outline-offset: 2px;
 }
 
-.as-app-brand__logo {
+.gb-app-brand__logo {
   display: block;
   width: auto;
   max-width: 100%;
   object-fit: contain;
 }
 
-.as-app-brand__titles {
+.gb-app-brand__titles {
   display: flex;
   flex-direction: column;
   min-width: 0;
   line-height: var(--as-line-height-tight, 1.25);
 }
 
-.as-app-brand__title {
+.gb-app-brand__title {
   overflow: hidden;
   font-size: var(--as-font-size-lg, 1.125rem);
   font-weight: var(--as-font-weight-bold, 700);
@@ -112,11 +112,11 @@ const logos = computed(() =>
   white-space: nowrap;
 }
 
-.as-app-brand--compact .as-app-brand__title {
+.gb-app-brand--compact .gb-app-brand__title {
   font-size: var(--as-font-size-md, 1rem);
 }
 
-.as-app-brand__subtitle {
+.gb-app-brand__subtitle {
   font-size: var(--as-font-size-xs, 0.75rem);
   color: var(--as-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
 }

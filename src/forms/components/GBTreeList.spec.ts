@@ -19,7 +19,7 @@ const ITEMS: TreeNode[] = [
 
 const items = (wrapper: VueWrapper) => wrapper.findAll('[role="treeitem"]')
 const item = (wrapper: VueWrapper, label: string) =>
-  items(wrapper).find((row) => row.find('.as-tree-list__label').text() === label)!
+  items(wrapper).find((row) => row.find('.gb-tree-list__label').text() === label)!
 const press = (wrapper: VueWrapper, label: string, key: string) =>
   item(wrapper, label).trigger('keydown', { key })
 
@@ -31,7 +31,7 @@ describe('GBTreeList', () => {
         'aria-label': 'Capas',
         'aria-multiselectable': 'true',
       })
-      expect(items(wrapper).map((row) => row.find('.as-tree-list__label').text())).toEqual([
+      expect(items(wrapper).map((row) => row.find('.gb-tree-list__label').text())).toEqual([
         'Subcuencas',
         'SAIH',
         'Aforo en río',
@@ -93,7 +93,7 @@ describe('GBTreeList', () => {
       const wrapper = mount(GBTreeList, { props: { items: ITEMS, label: 'Capas' } })
       await item(wrapper, 'Subcuencas').trigger('click')
       expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([['subcuencas']])
-      await item(wrapper, 'SAIH').find('.as-tree-list__check').trigger('click')
+      await item(wrapper, 'SAIH').find('.gb-tree-list__check').trigger('click')
       expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([['subcuencas', 'AR']])
       expect(wrapper.emitted('node-click')![0]![0]).toMatchObject({ id: 'subcuencas' })
     })
@@ -133,7 +133,7 @@ describe('GBTreeList', () => {
       const wrapper = mount(GBTreeList, {
         props: { items: ITEMS, label: 'Capas', selection: 'none' },
       })
-      expect(wrapper.find('.as-tree-list__check').exists()).toBe(false)
+      expect(wrapper.find('.gb-tree-list__check').exists()).toBe(false)
       await item(wrapper, 'Subcuencas').trigger('click')
       expect(wrapper.emitted('node-click')).toHaveLength(1)
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
@@ -148,7 +148,7 @@ describe('GBTreeList', () => {
       expect(items(wrapper)).toHaveLength(3)
       await item(wrapper, 'Eventos').trigger('click')
       expect(wrapper.emitted('expand')![0]![0]).toMatchObject({ id: 'eventos' })
-      expect(wrapper.find('.as-tree-list__item--empty').text()).toBe('No hay eventos')
+      expect(wrapper.find('.gb-tree-list__item--empty').text()).toBe('No hay eventos')
     })
 
     it('con v-model:expanded manda la prop', () => {
@@ -213,7 +213,7 @@ describe('GBTreeList', () => {
       await wrapper.setProps({ modelValue: ['subcuencas'], opacities: { subcuencas: 0.6 } })
       const slider = wrapper.find('input[type="range"]')
       expect((slider.element as HTMLInputElement).value).toBe('60')
-      expect(wrapper.find('.as-tree-list__extra label').text()).toBe('Opacidad de Subcuencas')
+      expect(wrapper.find('.gb-tree-list__extra label').text()).toBe('Opacidad de Subcuencas')
       await slider.setValue('30')
       expect(wrapper.emitted('update:opacities')).toEqual([[{ subcuencas: 0.3 }]])
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
@@ -228,7 +228,7 @@ describe('GBTreeList', () => {
         },
       ]
       const wrapper = mount(GBTreeList, { props: { items: withActions, label: 'Eventos' } })
-      const button = wrapper.find('.as-tree-list__action')
+      const button = wrapper.find('.gb-tree-list__action')
       expect(button.attributes('aria-label')).toBe('Borrar')
       await button.trigger('click')
       expect(wrapper.emitted('node-action')).toEqual([[{ node: withActions[0], action: 'borrar' }]])
@@ -239,7 +239,7 @@ describe('GBTreeList', () => {
       const wrapper = mount(GBTreeList, {
         props: { items: [{ id: 'x', label: 'X', loading: true }], label: 'L' },
       })
-      expect(wrapper.find('.as-tree-list__spinner').exists()).toBe(true)
+      expect(wrapper.find('.gb-tree-list__spinner').exists()).toBe(true)
       expect(items(wrapper)[0]!.attributes('aria-busy')).toBe('true')
       await items(wrapper)[0]!.trigger('click')
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()

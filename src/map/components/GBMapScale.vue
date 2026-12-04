@@ -96,41 +96,41 @@ const offsetStyle = computed(() => {
 
 <template>
   <div
-    class="as-scale"
-    :class="[`as-scale--${props.position}`, `as-scale--${resolvedTheme}`]"
+    class="gb-scale"
+    :class="[`gb-scale--${props.position}`, `gb-scale--${resolvedTheme}`]"
     :style="offsetStyle"
   >
-    <div v-if="props.mode === 'bar'" class="as-scale__ruler">
+    <div v-if="props.mode === 'bar'" class="gb-scale__ruler">
       <!-- La regla mide exactamente `bar.widthPx`: es la distancia que representa. -->
-      <div class="as-scale__ruler-track" :style="{ width: `${bar.widthPx}px` }">
+      <div class="gb-scale__ruler-track" :style="{ width: `${bar.widthPx}px` }">
         <span
           v-for="segment in SEGMENT_COUNT"
           :key="segment"
-          class="as-scale__ruler-segment"
-          :class="{ 'as-scale__ruler-segment--alt': segment % 2 === 0 }"
+          class="gb-scale__ruler-segment"
+          :class="{ 'gb-scale__ruler-segment--alt': segment % 2 === 0 }"
         />
       </div>
-      <div v-if="visibleTicks.single" class="as-scale__ruler-label-single">
+      <div v-if="visibleTicks.single" class="gb-scale__ruler-label-single">
         {{ visibleTicks.single }}
       </div>
-      <div v-else class="as-scale__ruler-labels" :style="{ width: `${bar.widthPx}px` }">
+      <div v-else class="gb-scale__ruler-labels" :style="{ width: `${bar.widthPx}px` }">
         <span
           v-for="tick in visibleTicks.items"
           :key="tick.index"
-          class="as-scale__ruler-label"
-          :class="`as-scale__ruler-label--${tick.align}`"
+          class="gb-scale__ruler-label"
+          :class="`gb-scale__ruler-label--${tick.align}`"
           :style="{ left: tick.left }"
         >
           {{ tick.text }}
         </span>
       </div>
     </div>
-    <div v-else class="as-scale__ratio">{{ ratioLabel }}</div>
+    <div v-else class="gb-scale__ratio">{{ ratioLabel }}</div>
   </div>
 </template>
 
 <style scoped>
-.as-scale {
+.gb-scale {
   /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -146,15 +146,15 @@ const offsetStyle = computed(() => {
   line-height: 1.2;
 }
 
-.as-scale--dark {
+.gb-scale--dark {
   color-scheme: dark;
 }
 
-.as-scale--light {
+.gb-scale--light {
   color-scheme: light;
 }
 
-.as-scale__ruler {
+.gb-scale__ruler {
   box-sizing: border-box;
   padding: 4px 6px 5px;
   color: var(--as-color-text);
@@ -165,7 +165,7 @@ const offsetStyle = computed(() => {
   box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
-.as-scale__ruler-track {
+.gb-scale__ruler-track {
   box-sizing: border-box;
   display: flex;
   height: 6px;
@@ -174,41 +174,41 @@ const offsetStyle = computed(() => {
   border-radius: 1px;
 }
 
-.as-scale__ruler-segment {
+.gb-scale__ruler-segment {
   flex: 1 1 0%;
 }
 
-.as-scale__ruler-segment--alt {
+.gb-scale__ruler-segment--alt {
   background-color: var(--as-color-text);
   opacity: 0.65;
 }
 
-.as-scale__ruler-labels {
+.gb-scale__ruler-labels {
   position: relative;
   height: 1.2em;
   margin-top: 3px;
 }
 
-.as-scale__ruler-label {
+.gb-scale__ruler-label {
   position: absolute;
   top: 0;
   white-space: nowrap;
 }
 
-.as-scale__ruler-label--center {
+.gb-scale__ruler-label--center {
   transform: translateX(-50%);
 }
 
-.as-scale__ruler-label--end {
+.gb-scale__ruler-label--end {
   transform: translateX(-100%);
 }
 
-.as-scale__ruler-label-single {
+.gb-scale__ruler-label-single {
   margin-top: 3px;
   white-space: nowrap;
 }
 
-.as-scale__ratio {
+.gb-scale__ratio {
   padding: 3px 8px;
   color: var(--as-color-text);
   background-color: var(--as-scale-bg);

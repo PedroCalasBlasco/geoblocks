@@ -25,13 +25,13 @@ const Z_LAYERS: Record<ZIndexLayer, string> = {
 
 /**
  * Lee los tokens de diseño (`--as-*`) **resueltos** para un elemento: los
- * colores como `rgb()`/`rgba()` según su tema (`.as-dark`, `.as-light`,
- * `.as-theme-auto` o el del documento), los espaciados en píxeles y el
+ * colores como `rgb()`/`rgba()` según su tema (`.gb-dark`, `.gb-light`,
+ * `.gb-theme-auto` o el del documento), los espaciados en píxeles y el
  * resto tal cual. Pensado para librerías que no entienden `var(--x)` ni
  * `light-dark()`, como los motores de gráficas.
  *
  * Lee el tema **del elemento** pasado, no el del documento: si un componente
- * fuerza `.as-dark` dentro de una página clara, pásale ese componente.
+ * fuerza `.gb-dark` dentro de una página clara, pásale ese componente.
  * Requiere DOM (llámalo en `onMounted` o después). Para mantenerlo al día
  * cuando cambia el tema, usa {@link useTokens}.
  *

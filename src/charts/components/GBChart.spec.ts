@@ -167,18 +167,18 @@ describe('GBChart', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const wrapper = mount(GBChart, { props: { series, chartLibrary: 'apexcharts' } })
     await flushPromises()
-    expect(wrapper.find('.as-chart__message').text()).toBe(
+    expect(wrapper.find('.gb-chart__message').text()).toBe(
       'No se pudo cargar apexcharts. Instala la dependencia opcional: npm i apexcharts',
     )
   })
 
   it('muestra los estados de carga, vacío y error', async () => {
     const empty = mount(GBChart, { props: { series: [{ ...series[0]!, data: [] }] } })
-    expect(empty.find('.as-chart__message').text()).toBe('Sin datos')
+    expect(empty.find('.gb-chart__message').text()).toBe('Sin datos')
     const loading = mount(GBChart, { props: { series, loading: true } })
-    expect(loading.find('.as-chart__message').text()).toBe('Cargando…')
+    expect(loading.find('.gb-chart__message').text()).toBe('Cargando…')
     const failed = mount(GBChart, { props: { series, error: 'Servicio caído' } })
-    expect(failed.find('.as-chart__message--error').text()).toBe('Servicio caído')
+    expect(failed.find('.gb-chart__message--error').text()).toBe('Servicio caído')
   })
 
   it('genera la etiqueta accesible con los nombres de las series', () => {
@@ -188,8 +188,8 @@ describe('GBChart', () => {
   })
 
   it('sin tema, no fuerza ninguno; con la prop, aplica su clase', () => {
-    expect(mount(GBChart, { props: { series } }).classes()).not.toContain('as-dark')
-    expect(mount(GBChart, { props: { series, theme: 'dark' } }).classes()).toContain('as-dark')
+    expect(mount(GBChart, { props: { series } }).classes()).not.toContain('gb-dark')
+    expect(mount(GBChart, { props: { series, theme: 'dark' } }).classes()).toContain('gb-dark')
   })
 
   it('traduce sus textos con provideLocale', () => {
@@ -201,7 +201,7 @@ describe('GBChart', () => {
         },
       }),
     )
-    expect(wrapper.find('.as-chart__message').text()).toBe('No data')
+    expect(wrapper.find('.gb-chart__message').text()).toBe('No data')
   })
 })
 
@@ -209,7 +209,7 @@ describe('GBChart · barra de herramientas', () => {
   /** Nombres accesibles de los botones de la barra, en orden. */
   const tools = (wrapper: ReturnType<typeof mount>) =>
     wrapper
-      .findAll('.as-chart__toolbar button')
+      .findAll('.gb-chart__toolbar button')
       .map((button) => button.attributes('aria-label') ?? button.text())
 
   /** Captura las descargas (el clic en el enlace temporal) sin navegar. */
@@ -233,7 +233,7 @@ describe('GBChart · barra de herramientas', () => {
   }
 
   it('por defecto no hay barra; con zoom, solo "Restablecer zoom"', () => {
-    expect(mount(GBChart, { props: { series } }).find('.as-chart__toolbar').exists()).toBe(false)
+    expect(mount(GBChart, { props: { series } }).find('.gb-chart__toolbar').exists()).toBe(false)
     expect(tools(mount(GBChart, { props: { series, zoom: true } }))).toEqual(['Restablecer zoom'])
   })
 
@@ -258,7 +258,7 @@ describe('GBChart · barra de herramientas', () => {
       'Descargar imagen SVG',
       'Descargar datos CSV',
     ])
-    expect(wrapper.findAll('.as-chart__toolbar button').map((b) => b.text())).toEqual([
+    expect(wrapper.findAll('.gb-chart__toolbar button').map((b) => b.text())).toEqual([
       'PNG',
       'SVG',
       'CSV',
@@ -268,7 +268,7 @@ describe('GBChart · barra de herramientas', () => {
   it('toolbar: false la oculta aunque haya zoom; un objeto elige las acciones', async () => {
     expect(
       mount(GBChart, { props: { series, toolbar: false, zoom: true } })
-        .find('.as-chart__toolbar')
+        .find('.gb-chart__toolbar')
         .exists(),
     ).toBe(false)
     const custom = mount(GBChart, {
@@ -343,15 +343,15 @@ describe('GBChart · barra de herramientas', () => {
     document.exitFullscreen = vi.fn(async () => setFullscreen(null))
     const wrapper = mount(GBChart, { props: { series, toolbar: true } })
     await flushPromises()
-    const button = () => wrapper.findAll('.as-chart__toolbar button').at(-1)!
+    const button = () => wrapper.findAll('.gb-chart__toolbar button').at(-1)!
     expect(button().attributes('aria-label')).toBe('Pantalla completa')
     await button().trigger('click')
     await flushPromises()
-    expect(wrapper.classes()).toContain('as-chart--fullscreen')
+    expect(wrapper.classes()).toContain('gb-chart--fullscreen')
     expect(button().attributes('aria-label')).toBe('Salir de pantalla completa')
     await button().trigger('click')
     await flushPromises()
-    expect(wrapper.classes()).not.toContain('as-chart--fullscreen')
+    expect(wrapper.classes()).not.toContain('gb-chart--fullscreen')
     Object.defineProperty(document, 'fullscreenEnabled', { value: undefined, configurable: true })
   })
 
@@ -414,8 +414,8 @@ describe('GBChart · barra de herramientas', () => {
 
     it('etiqueta y datos destacados, formateados con el idioma', () => {
       const wrapper = mountItems()
-      expect(wrapper.find('.as-chart-tools__chip--primary').text()).toBe('19/10 06:00')
-      expect(text(wrapper.find('.as-chart-tools__info'))).toBe(
+      expect(wrapper.find('.gb-chart-tools__chip--primary').text()).toBe('19/10 06:00')
+      expect(text(wrapper.find('.gb-chart-tools__info'))).toBe(
         'Avenida Caudal máximo: 123,46 m³/s Volumen: 1,23 hm³',
       )
       wrapper.unmount()
@@ -452,7 +452,7 @@ describe('GBChart · barra de herramientas', () => {
     it('select único: radios y el valor elegido en el botón', async () => {
       const wrapper = mountItems()
       const trigger = wrapper
-        .findAll('.as-chart__toolbar button')
+        .findAll('.gb-chart__toolbar button')
         .find((b) => b.text().includes('Lluvia'))!
       expect(text(trigger)).toBe('Lluvia WRF')
       await trigger.trigger('click')
@@ -481,8 +481,8 @@ describe('GBChart · barra de herramientas', () => {
           'toolbar-end': '<span class="fin">B</span>',
         },
       })
-      expect(wrapper.find('.as-chart__toolbar-start .mio').exists()).toBe(true)
-      expect(wrapper.find('.as-chart__toolbar-end .fin').exists()).toBe(true)
+      expect(wrapper.find('.gb-chart__toolbar-start .mio').exists()).toBe(true)
+      expect(wrapper.find('.gb-chart__toolbar-end .fin').exists()).toBe(true)
     })
   })
 
@@ -520,7 +520,7 @@ describe('GBChart · accesibilidad', () => {
   it('incluye una tabla de datos oculta para lectores de pantalla (salvo con dataTable: false)', async () => {
     const wrapper = mount(GBChart, { props: { series } })
     await flushPromises()
-    const table = wrapper.find('.as-chart__sr table')
+    const table = wrapper.find('.gb-chart__sr table')
     expect(table.find('caption').text()).toBe('Datos: Gráfica de líneas: Caudal')
     expect(table.findAll('th[scope="col"]').map((th) => th.text())).toEqual([
       'Fecha y hora',

@@ -50,10 +50,10 @@ function setExpanded(value: boolean): void {
 <template>
   <aside
     :id="props.id"
-    class="as-app-bottom-sheet"
+    class="gb-app-bottom-sheet"
     :class="{
-      'as-app-bottom-sheet--open': props.open,
-      'as-app-bottom-sheet--expanded': isExpanded,
+      'gb-app-bottom-sheet--open': props.open,
+      'gb-app-bottom-sheet--expanded': isExpanded,
     }"
     :style="{ '--as-app-bottom-sheet-height': props.height }"
     :aria-label="props.label"
@@ -61,19 +61,19 @@ function setExpanded(value: boolean): void {
   >
     <button
       type="button"
-      class="as-app-bottom-sheet__handle"
+      class="gb-app-bottom-sheet__handle"
       :aria-label="isExpanded ? t('layout.collapseSheet') : t('layout.expandSheet')"
       :aria-expanded="isExpanded"
       @click="setExpanded(!isExpanded)"
     >
       <span aria-hidden="true" />
     </button>
-    <div class="as-app-bottom-sheet__content"><slot /></div>
+    <div class="gb-app-bottom-sheet__content"><slot /></div>
   </aside>
 </template>
 
 <style scoped>
-.as-app-bottom-sheet {
+.gb-app-bottom-sheet {
   --as-app-sheet-transition: var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
   position: absolute;
   right: 0;
@@ -95,7 +95,7 @@ function setExpanded(value: boolean): void {
     visibility 0s linear 0.2s;
 }
 
-.as-app-bottom-sheet--open {
+.gb-app-bottom-sheet--open {
   transform: none;
   visibility: visible;
   transition:
@@ -103,12 +103,12 @@ function setExpanded(value: boolean): void {
     height var(--as-app-sheet-transition);
 }
 
-.as-app-bottom-sheet--expanded {
+.gb-app-bottom-sheet--expanded {
   height: 100%;
   border-radius: 0;
 }
 
-.as-app-bottom-sheet__handle {
+.gb-app-bottom-sheet__handle {
   display: grid;
   flex: none;
   place-items: center;
@@ -120,26 +120,26 @@ function setExpanded(value: boolean): void {
   cursor: pointer;
 }
 
-.as-app-bottom-sheet__handle span {
+.gb-app-bottom-sheet__handle span {
   width: 40px;
   height: 4px;
   border-radius: 2px;
   background: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-app-bottom-sheet__handle:focus-visible {
+.gb-app-bottom-sheet__handle:focus-visible {
   outline: none;
   box-shadow: inset var(--as-focus-ring, 0 0 0 2px #2563eb);
 }
 
-.as-app-bottom-sheet__content {
+.gb-app-bottom-sheet__content {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-app-bottom-sheet {
+  .gb-app-bottom-sheet {
     --as-app-sheet-transition: 0s;
   }
 }

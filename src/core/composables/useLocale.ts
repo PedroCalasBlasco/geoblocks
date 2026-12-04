@@ -67,7 +67,7 @@ export interface LocaleContext {
   ) => string
 }
 
-const LOCALE_INJECTION_KEY: InjectionKey<LocaleContext> = Symbol('as-locale')
+const LOCALE_INJECTION_KEY: InjectionKey<LocaleContext> = Symbol('gb-locale')
 
 function createLocaleContext(
   initial: LocaleCode,

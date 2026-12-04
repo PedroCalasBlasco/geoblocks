@@ -22,8 +22,8 @@ describe('GBAlertStatus', () => {
       props: { series: [series('Observado', [10, 95, 50])], thresholds },
     })
     expect(wrapper.find('h3').text().replace(/\s+/g, ' ')).toBe('Último estado observado')
-    expect(wrapper.find('.as-status-badge').text().replace(/\s+/g, ' ')).toBe('Amarillo')
-    expect(wrapper.find('.as-alert-status__value').text().replace(/\s+/g, ' ')).toBe(
+    expect(wrapper.find('.gb-status-badge').text().replace(/\s+/g, ' ')).toBe('Amarillo')
+    expect(wrapper.find('.gb-alert-status__value').text().replace(/\s+/g, ' ')).toBe(
       '50 m³/s · 19 oct, 02:00',
     )
   })
@@ -37,8 +37,8 @@ describe('GBAlertStatus', () => {
       },
     })
     expect(wrapper.find('h3').text().replace(/\s+/g, ' ')).toBe('Estado según las previsiones')
-    expect(wrapper.find('.as-status-badge').text().replace(/\s+/g, ' ')).toBe('Naranja')
-    expect(wrapper.find('.as-alert-status__value').text().replace(/\s+/g, ' ')).toContain(
+    expect(wrapper.find('.gb-status-badge').text().replace(/\s+/g, ' ')).toBe('Naranja')
+    expect(wrapper.find('.gb-alert-status__value').text().replace(/\s+/g, ' ')).toContain(
       '(Harmonie)',
     )
   })
@@ -47,15 +47,15 @@ describe('GBAlertStatus', () => {
     const wrapper = mount(GBAlertStatus, {
       props: { series: [series('Volumen', [5], { thresholds: { rojo: 4 } })], thresholds },
     })
-    expect(wrapper.find('.as-status-badge').text().replace(/\s+/g, ' ')).toBe('Rojo')
+    expect(wrapper.find('.gb-status-badge').text().replace(/\s+/g, ' ')).toBe('Rojo')
   })
 
   it('sin datos: Normal y sin valor; cargando: esqueleto', async () => {
     const wrapper = mount(GBAlertStatus, { props: { series: [series('X', [null])], thresholds } })
-    expect(wrapper.find('.as-status-badge').text().replace(/\s+/g, ' ')).toBe('Normal')
-    expect(wrapper.find('.as-alert-status__value').exists()).toBe(false)
+    expect(wrapper.find('.gb-status-badge').text().replace(/\s+/g, ' ')).toBe('Normal')
+    expect(wrapper.find('.gb-alert-status__value').exists()).toBe(false)
     await wrapper.setProps({ loading: true })
-    expect(wrapper.find('.as-status-badge').exists()).toBe(false)
+    expect(wrapper.find('.gb-status-badge').exists()).toBe(false)
   })
 })
 
@@ -67,7 +67,7 @@ describe('GBObservedSummary', () => {
   it('último valor y máximo con su fecha y su nivel', () => {
     const wrapper = mount(GBObservedSummary, { props: { series: [entrada], thresholds } })
     const rows = wrapper
-      .findAll('.as-observed-summary__row')
+      .findAll('.gb-observed-summary__row')
       .map((row) => [
         row.find('dt').text().replace(/\s+/g, ' '),
         row.find('dd').text().replace(/\s+/g, ' '),
@@ -105,7 +105,7 @@ describe('GBObservedSummary', () => {
 
   it('sin datos, el texto vacío', () => {
     const wrapper = mount(GBObservedSummary, { props: { series: [volumen] } })
-    expect(wrapper.find('.as-card__empty').text().replace(/\s+/g, ' ')).toBe(
+    expect(wrapper.find('.gb-card__empty').text().replace(/\s+/g, ' ')).toBe(
       'No hay datos observados',
     )
   })
@@ -124,7 +124,7 @@ describe('GBThresholdSummary', () => {
       'Harmonie: nivel rojo superado en 2 intervalos. Último: 19 oct, 04:00',
       'Harmonie: nivel amarillo superado en 1 intervalo. Último: 19 oct, 05:00',
     ])
-    expect(wrapper.find('.as-threshold-summary__dot--rojo').exists()).toBe(true)
+    expect(wrapper.find('.gb-threshold-summary__dot--rojo').exists()).toBe(true)
   })
 
   it('un tramo de varios valores muestra su inicio y su fin', () => {
@@ -140,13 +140,13 @@ describe('GBThresholdSummary', () => {
     const calm = mount(GBThresholdSummary, {
       props: { series: [series('Observado', [1, 2])], thresholds },
     })
-    expect(calm.find('.as-threshold-summary__none').text().replace(/\s+/g, ' ')).toBe(
+    expect(calm.find('.gb-threshold-summary__none').text().replace(/\s+/g, ' ')).toBe(
       'Sin superaciones de umbral en el periodo observado',
     )
     const empty = mount(GBThresholdSummary, {
       props: { series: [series('Harmonie', [null])], thresholds, mode: 'forecast' },
     })
-    expect(empty.find('.as-card__empty').text().replace(/\s+/g, ' ')).toBe(
+    expect(empty.find('.gb-card__empty').text().replace(/\s+/g, ' ')).toBe(
       'No hay datos de previsión',
     )
   })

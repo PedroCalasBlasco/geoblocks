@@ -3,7 +3,7 @@
  * sobre el campo, grupos con título, opción activa del teclado y texto vacío.
  * Cada componente la incluye con `<style scoped src>`.
  */
-.as-listbox {
+.gb-listbox {
   position: absolute;
   right: 0;
   left: 0;
@@ -22,21 +22,21 @@
   list-style: none;
 }
 
-.as-listbox--bottom {
+.gb-listbox--bottom {
   top: calc(100% + 4px);
 }
 
-.as-listbox--top {
+.gb-listbox--top {
   bottom: calc(100% + 4px);
 }
 
-.as-listbox__group {
+.gb-listbox__group {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.as-listbox__group-label {
+.gb-listbox__group-label {
   padding: var(--as-space-2, 8px) var(--as-space-2, 8px) var(--as-space-1, 4px);
   font-size: var(--as-font-size-xs, 0.75rem);
   font-weight: var(--as-font-weight-semibold, 600);
@@ -45,7 +45,7 @@
   letter-spacing: 0.04em;
 }
 
-.as-listbox__option {
+.gb-listbox__option {
   display: flex;
   gap: var(--as-space-2, 8px);
   align-items: center;
@@ -54,39 +54,39 @@
   cursor: pointer;
 }
 
-.as-listbox__option--active {
+.gb-listbox__option--active {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
   /* Marca también sin color (alto contraste): un borde a la izquierda. */
   box-shadow: inset 3px 0 0 var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-listbox__option--selected {
+.gb-listbox__option--selected {
   font-weight: var(--as-font-weight-medium, 500);
 }
 
-.as-listbox__option--disabled {
+.gb-listbox__option--disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.as-listbox__option-text {
+.gb-listbox__option-text {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
 }
 
-.as-listbox__description {
+.gb-listbox__description {
   font-size: var(--as-font-size-xs, 0.75rem);
   font-weight: var(--as-font-weight-regular, 400);
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-listbox__option-icon {
+.gb-listbox__option-icon {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-listbox__empty {
+.gb-listbox__empty {
   padding: var(--as-space-3, 12px) var(--as-space-2, 8px);
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
   text-align: center;

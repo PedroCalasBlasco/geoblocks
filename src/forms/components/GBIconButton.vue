@@ -36,8 +36,8 @@ function onClick(event: MouseEvent): void {
 
 <template>
   <GBButton
-    class="as-icon-button"
-    :class="{ 'as-icon-button--pressed': props.pressed }"
+    class="gb-icon-button"
+    :class="{ 'gb-icon-button--pressed': props.pressed }"
     :variant="props.variant"
     :size="props.size"
     :type="props.type"
@@ -56,7 +56,7 @@ function onClick(event: MouseEvent): void {
 
 <style scoped>
 /* Doble clase: gana a la variante de GBButton sea cual sea el orden de las hojas. */
-.as-icon-button.as-icon-button--pressed {
+.gb-icon-button.gb-icon-button--pressed {
   --as-button-bg: color-mix(
     in srgb,
     var(--as-color-primary, light-dark(#2563eb, #60a5fa)) 18%,

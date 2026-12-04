@@ -27,7 +27,7 @@ describe('GBCheckbox', () => {
     await wrapper.find('input').setValue(true)
     expect(wrapper.emitted('update:modelValue')).toEqual([[true]])
     expect(wrapper.find('input').element.checked).toBe(true)
-    expect(wrapper.classes()).toContain('as-checkbox--checked')
+    expect(wrapper.classes()).toContain('gb-checkbox--checked')
   })
 
   it('controlado: si el padre no acepta el cambio, vuelve a su estado', async () => {
@@ -64,7 +64,7 @@ describe('GBCheckbox', () => {
   it('indeterminado: propiedad del DOM y guion en la casilla', () => {
     const wrapper = mount(GBCheckbox, { props: { indeterminate: true } })
     expect(wrapper.find('input').element.indeterminate).toBe(true)
-    expect(wrapper.find('.as-checkbox__box path').exists()).toBe(true)
+    expect(wrapper.find('.gb-checkbox__box path').exists()).toBe(true)
   })
 
   it('error y deshabilitado', () => {
@@ -107,7 +107,7 @@ describe('GBSwitch', () => {
     })
     await wrapper.find('button').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    expect(wrapper.classes()).toContain('as-switch--label-start')
+    expect(wrapper.classes()).toContain('gb-switch--label-start')
   })
 
   it('hereda el tema de provideTheme', () => {
@@ -119,7 +119,7 @@ describe('GBSwitch', () => {
         },
       }),
     )
-    expect(wrapper.classes()).toContain('as-switch--dark')
+    expect(wrapper.classes()).toContain('gb-switch--dark')
   })
 })
 
@@ -152,7 +152,7 @@ describe('GBRadioGroup', () => {
     expect(radios[0]!.element.checked).toBe(true)
     await radios[1]!.setValue(true)
     expect(wrapper.emitted('update:modelValue')).toEqual([['harmonie']])
-    expect(wrapper.findAll('label')[1]!.classes()).toContain('as-radio-group__option--checked')
+    expect(wrapper.findAll('label')[1]!.classes()).toContain('gb-radio-group__option--checked')
   })
 
   it('controlado: si el padre no acepta el cambio, sigue marcada la de la prop', async () => {
@@ -167,7 +167,7 @@ describe('GBRadioGroup', () => {
     const wrapper = mount(GBRadioGroup, {
       props: { options, orientation: 'horizontal', error: 'Elige una', name: 'fuente', id: 'g' },
     })
-    expect(wrapper.find('.as-radio-group__options--horizontal').exists()).toBe(true)
+    expect(wrapper.find('.gb-radio-group__options--horizontal').exists()).toBe(true)
     expect(wrapper.find('input').attributes()).toMatchObject({
       name: 'fuente',
       'aria-invalid': 'true',

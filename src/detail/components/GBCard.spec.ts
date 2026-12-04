@@ -16,7 +16,7 @@ describe('GBCard', () => {
     expect(heading.text().replace(/\s+/g, ' ')).toBe('Resumen de datos observados')
     expect(heading.attributes('title')).toBe('Resumen de datos observados')
     expect(wrapper.attributes('aria-labelledby')).toBe(heading.attributes('id'))
-    expect(wrapper.find('.as-card__actions button').text().replace(/\s+/g, ' ')).toBe('Descargar')
+    expect(wrapper.find('.gb-card__actions button').text().replace(/\s+/g, ' ')).toBe('Descargar')
     expect(wrapper.find('.contenido').exists()).toBe(true)
   })
 
@@ -31,16 +31,16 @@ describe('GBCard', () => {
       slots: { default: '<p class="contenido" />' },
     })
     expect(wrapper.attributes('aria-busy')).toBe('true')
-    expect(wrapper.findAll('.as-card__skeleton-line')).toHaveLength(2)
-    expect(wrapper.find('.as-card__skeleton').text().replace(/\s+/g, ' ')).toBe('Cargando…')
+    expect(wrapper.findAll('.gb-card__skeleton-line')).toHaveLength(2)
+    expect(wrapper.find('.gb-card__skeleton').text().replace(/\s+/g, ' ')).toBe('Cargando…')
     expect(wrapper.find('.contenido').exists()).toBe(false)
   })
 
   it('vacía: el texto por defecto, el propio o el slot', async () => {
     const wrapper = mount(GBCard, { props: { empty: true } })
-    expect(wrapper.find('.as-card__empty').text().replace(/\s+/g, ' ')).toBe('Sin datos')
+    expect(wrapper.find('.gb-card__empty').text().replace(/\s+/g, ' ')).toBe('Sin datos')
     await wrapper.setProps({ emptyText: 'No hay datos observados' })
-    expect(wrapper.find('.as-card__empty').text().replace(/\s+/g, ' ')).toBe(
+    expect(wrapper.find('.gb-card__empty').text().replace(/\s+/g, ' ')).toBe(
       'No hay datos observados',
     )
     // Sin título ni acciones no hay cabecera.
@@ -56,8 +56,8 @@ describe('GBCard', () => {
         },
       }),
     )
-    expect(inherited.classes()).toContain('as-card--dark')
-    expect(mount(GBCard, { props: { theme: 'light' } }).classes()).toContain('as-card--light')
+    expect(inherited.classes()).toContain('gb-card--dark')
+    expect(mount(GBCard, { props: { theme: 'light' } }).classes()).toContain('gb-card--light')
     expect(
       mount(GBCard)
         .classes()
@@ -75,13 +75,13 @@ describe('GBStatusBadge', () => {
   ] as const)('%s se muestra como "%s" con su color', (level, text) => {
     const wrapper = mount(GBStatusBadge, { props: { level } })
     expect(wrapper.text().replace(/\s+/g, ' ')).toBe(text)
-    expect(wrapper.classes()).toContain(`as-status-badge--${level}`)
+    expect(wrapper.classes()).toContain(`gb-status-badge--${level}`)
   })
 
   it('con otro texto, el nivel va oculto para los lectores de pantalla', () => {
     const wrapper = mount(GBStatusBadge, { props: { level: 'naranja', label: '75 m³/s' } })
     expect(wrapper.text().replace(/\s+/g, ' ')).toBe('75 m³/s (nivel naranja)')
-    expect(wrapper.find('.as-status-badge__sr-only').exists()).toBe(true)
+    expect(wrapper.find('.gb-status-badge__sr-only').exists()).toBe(true)
   })
 })
 
@@ -96,14 +96,14 @@ describe('GBDetailHeader', () => {
       slots: { default: '<span class="centro">Fuente</span>' },
     })
     expect(wrapper.find('h2').text().replace(/\s+/g, ' ')).toBe('3E01')
-    expect(wrapper.find('.as-detail-header__subtitle').text().replace(/\s+/g, ' ')).toBe(
+    expect(wrapper.find('.gb-detail-header__subtitle').text().replace(/\s+/g, ' ')).toBe(
       'Tajo en Aranjuez',
     )
     expect(
-      wrapper.findAll('.as-detail-header__tag').map((t) => t.text().replace(/\s+/g, ' ')),
+      wrapper.findAll('.gb-detail-header__tag').map((t) => t.text().replace(/\s+/g, ' ')),
     ).toEqual(['Aforo', 'Madrid'])
     expect(wrapper.find('.centro').exists()).toBe(true)
-    expect(wrapper.classes()).toContain('as-detail-header--sticky')
+    expect(wrapper.classes()).toContain('gb-detail-header--sticky')
     const close = wrapper.find('button[aria-label="Cerrar"]')
     await close.trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)
@@ -121,9 +121,9 @@ describe('GBDetailHeader', () => {
       },
     })
     expect(wrapper.find('h2').text().replace(/\s+/g, ' ')).toBe('Cargando…')
-    expect(wrapper.find('.as-detail-header__subtitle').exists()).toBe(false)
-    expect(wrapper.find('.as-detail-header__tags').exists()).toBe(false)
+    expect(wrapper.find('.gb-detail-header__subtitle').exists()).toBe(false)
+    expect(wrapper.find('.gb-detail-header__tags').exists()).toBe(false)
     expect(wrapper.find('button').exists()).toBe(false)
-    expect(wrapper.classes()).not.toContain('as-detail-header--sticky')
+    expect(wrapper.classes()).not.toContain('gb-detail-header--sticky')
   })
 })

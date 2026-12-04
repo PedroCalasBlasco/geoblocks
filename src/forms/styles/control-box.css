@@ -4,7 +4,7 @@
  * componente lo incluye con `<style scoped src>`, así que queda aislado igual
  * que el resto de sus estilos.
  */
-.as-control-box {
+.gb-control-box {
   --as-control-height: var(--as-control-height-md, 36px);
   --as-control-icon: 18px;
   display: flex;
@@ -23,58 +23,58 @@
     box-shadow 0.15s;
 }
 
-.as-control-box--sm {
+.gb-control-box--sm {
   --as-control-height: var(--as-control-height-sm, 28px);
   --as-control-icon: 16px;
   padding: 0 var(--as-space-2, 8px);
   font-size: var(--as-font-size-xs, 0.75rem);
 }
 
-.as-control-box--lg {
+.gb-control-box--lg {
   --as-control-height: var(--as-control-height-lg, 44px);
   --as-control-icon: 20px;
   padding: 0 var(--as-space-4, 16px);
   font-size: var(--as-font-size-md, 1rem);
 }
 
-.as-control-box:focus-within {
+.gb-control-box:focus-within {
   border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
   box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-control-box--invalid,
-.as-control-box--invalid:focus-within {
+.gb-control-box--invalid,
+.gb-control-box--invalid:focus-within {
   border-color: var(--as-color-danger, light-dark(#dc2626, #f87171));
 }
 
-.as-control-box--invalid:focus-within {
+.gb-control-box--invalid:focus-within {
   box-shadow: 0 0 0 2px var(--as-color-danger, light-dark(#dc2626, #f87171));
 }
 
-.as-control-box--readonly {
+.gb-control-box--readonly {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
-.as-control-box--disabled {
+.gb-control-box--disabled {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.as-control-box__affix {
+.gb-control-box__affix {
   display: flex;
   flex: none;
   align-items: center;
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-control-box__icon {
+.gb-control-box__icon {
   width: var(--as-control-icon);
   height: var(--as-control-icon);
 }
 
 /* Botón pequeño dentro del marco (borrar, quitar un chip). */
-.as-control-box__button {
+.gb-control-box__button {
   display: grid;
   flex: none;
   place-items: center;
@@ -88,21 +88,21 @@
   cursor: pointer;
 }
 
-.as-control-box__button:hover {
+.gb-control-box__button:hover {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
   color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-control-box__button:focus-visible {
+.gb-control-box__button:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-control-box__placeholder {
+.gb-control-box__placeholder {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-control-box__sr-only {
+.gb-control-box__sr-only {
   position: absolute;
   width: 1px;
   height: 1px;

@@ -107,16 +107,16 @@ describe('apexchartsEngine.mount', () => {
 
   it('la leyenda oculta y muestra la serie por su id', async () => {
     const { element, chart } = await mount()
-    const button = element.querySelector<HTMLButtonElement>('[data-as-legend] button')!
+    const button = element.querySelector<HTMLButtonElement>('[data-gb-legend] button')!
     button.click()
     expect(chart.hideSeries).toHaveBeenCalledWith('q')
-    element.querySelector<HTMLButtonElement>('[data-as-legend] button')!.click()
+    element.querySelector<HTMLButtonElement>('[data-gb-legend] button')!.click()
     expect(chart.showSeries).toHaveBeenCalledWith('q')
   })
 
   it('showCursor coloca la cruceta HTML en el instante; fuera del rango o con null, la quita', async () => {
     const { element, instance } = await mount()
-    const crosshair = () => element.querySelector<HTMLElement>('[data-as-crosshair]')!
+    const crosshair = () => element.querySelector<HTMLElement>('[data-gb-crosshair]')!
     instance.showCursor(5000)
     expect(crosshair().style.display).toBe('block')
     expect(crosshair().style.left).toBe('50px')

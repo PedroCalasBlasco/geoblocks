@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<CollapsibleProps>(), {
 
 const emit = defineEmits<CollapsibleEmits>()
 const theme = useResolvedTheme(() => props.theme, null)
-const contentId = useFieldId(() => props.id, 'as-collapsible')
+const contentId = useFieldId(() => props.id, 'gb-collapsible')
 
 const internal = ref(props.defaultOpen)
 const isOpen = computed(() => props.open ?? internal.value)
@@ -51,38 +51,38 @@ function toggle(): void {
 
 <template>
   <section
-    class="as-collapsible"
+    class="gb-collapsible"
     :class="[
-      theme && `as-collapsible--${theme}`,
+      theme && `gb-collapsible--${theme}`,
       {
-        'as-collapsible--open': isOpen,
-        'as-collapsible--flat': props.flat,
-        'as-collapsible--disabled': props.disabled,
+        'gb-collapsible--open': isOpen,
+        'gb-collapsible--flat': props.flat,
+        'gb-collapsible--disabled': props.disabled,
       },
     ]"
   >
-    <div class="as-collapsible__header">
-      <component :is="`h${props.headingLevel}`" class="as-collapsible__heading">
+    <div class="gb-collapsible__header">
+      <component :is="`h${props.headingLevel}`" class="gb-collapsible__heading">
         <button
           type="button"
-          class="as-collapsible__trigger"
+          class="gb-collapsible__trigger"
           :aria-expanded="isOpen"
           :aria-controls="contentId"
           :disabled="props.disabled"
           @click="toggle"
         >
-          <span class="as-collapsible__title">{{ props.title }}</span>
-          <span v-if="hasBadge" class="as-collapsible__badge">{{ props.badge }}</span>
-          <GBIcon class="as-collapsible__chevron" :icon="ICONS.chevronDown" :size="20" />
+          <span class="gb-collapsible__title">{{ props.title }}</span>
+          <span v-if="hasBadge" class="gb-collapsible__badge">{{ props.badge }}</span>
+          <GBIcon class="gb-collapsible__chevron" :icon="ICONS.chevronDown" :size="20" />
         </button>
       </component>
-      <div v-if="$slots.actions" class="as-collapsible__actions">
+      <div v-if="$slots.actions" class="gb-collapsible__actions">
         <slot name="actions" />
       </div>
     </div>
     <!-- Rejilla de 0fr a 1fr: anima la altura sin medirla. -->
-    <div :id="contentId" class="as-collapsible__panel" :inert="!isOpen || undefined">
-      <div class="as-collapsible__content">
+    <div :id="contentId" class="gb-collapsible__panel" :inert="!isOpen || undefined">
+      <div class="gb-collapsible__content">
         <slot />
       </div>
     </div>
@@ -90,7 +90,7 @@ function toggle(): void {
 </template>
 
 <style scoped>
-.as-collapsible {
+.gb-collapsible {
   border: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
   border-radius: var(--as-radius, 10px);
   background: var(--as-color-surface, light-dark(#ffffff, #1e293b));
@@ -99,33 +99,33 @@ function toggle(): void {
   font-size: var(--as-font-size-sm, 0.875rem);
 }
 
-.as-collapsible--dark {
+.gb-collapsible--dark {
   color-scheme: dark;
 }
 
-.as-collapsible--light {
+.gb-collapsible--light {
   color-scheme: light;
 }
 
-.as-collapsible--flat {
+.gb-collapsible--flat {
   border: none;
   border-radius: 0;
   background: transparent;
 }
 
-.as-collapsible__header {
+.gb-collapsible__header {
   display: flex;
   align-items: center;
 }
 
-.as-collapsible__heading {
+.gb-collapsible__heading {
   flex: 1;
   min-width: 0;
   margin: 0;
   font-size: inherit;
 }
 
-.as-collapsible__trigger {
+.gb-collapsible__trigger {
   display: flex;
   gap: var(--as-space-2, 8px);
   align-items: center;
@@ -141,25 +141,25 @@ function toggle(): void {
   cursor: pointer;
 }
 
-.as-collapsible--flat .as-collapsible__trigger {
+.gb-collapsible--flat .gb-collapsible__trigger {
   padding-inline: 0;
 }
 
-.as-collapsible__trigger:hover:not(:disabled) {
+.gb-collapsible__trigger:hover:not(:disabled) {
   background: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
 }
 
-.as-collapsible__trigger:focus-visible {
+.gb-collapsible__trigger:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-collapsible__trigger:disabled {
+.gb-collapsible__trigger:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.as-collapsible__title {
+.gb-collapsible__title {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -167,7 +167,7 @@ function toggle(): void {
   white-space: nowrap;
 }
 
-.as-collapsible__badge {
+.gb-collapsible__badge {
   min-width: 20px;
   padding: 0 6px;
   box-sizing: border-box;
@@ -180,47 +180,47 @@ function toggle(): void {
   font-variant-numeric: tabular-nums;
 }
 
-.as-collapsible__chevron {
+.gb-collapsible__chevron {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
   transition: transform 0.2s ease;
 }
 
-.as-collapsible--open .as-collapsible__chevron {
+.gb-collapsible--open .gb-collapsible__chevron {
   transform: rotate(180deg);
 }
 
-.as-collapsible__actions {
+.gb-collapsible__actions {
   display: flex;
   gap: var(--as-space-1, 4px);
   padding-right: var(--as-space-2, 8px);
 }
 
-.as-collapsible__panel {
+.gb-collapsible__panel {
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows 0.2s ease;
 }
 
-.as-collapsible--open .as-collapsible__panel {
+.gb-collapsible--open .gb-collapsible__panel {
   grid-template-rows: 1fr;
 }
 
-.as-collapsible__content {
+.gb-collapsible__content {
   min-height: 0;
   overflow: hidden;
 }
 
-.as-collapsible--open .as-collapsible__content {
+.gb-collapsible--open .gb-collapsible__content {
   padding: 0 var(--as-space-2, 8px) var(--as-space-2, 8px);
 }
 
-.as-collapsible--flat.as-collapsible--open .as-collapsible__content {
+.gb-collapsible--flat.gb-collapsible--open .gb-collapsible__content {
   padding-inline: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-collapsible__panel,
-  .as-collapsible__chevron {
+  .gb-collapsible__panel,
+  .gb-collapsible__chevron {
     transition: none;
   }
 }

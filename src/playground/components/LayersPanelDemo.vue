@@ -64,7 +64,7 @@ function onAction({ node, action }: { node: TreeNode; action: string }): void {
 
 <template>
   <div class="layers-demo">
-    <aside class="layers-demo__panel" :class="props.theme && `as-${props.theme}`">
+    <aside class="layers-demo__panel" :class="props.theme && `gb-${props.theme}`">
       <GBAppPanelHeader title="Capas" />
       <div class="layers-demo__groups">
         <GBCollapsible title="Zonas" :badge="zones.length" :theme="props.theme">

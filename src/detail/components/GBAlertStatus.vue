@@ -60,9 +60,9 @@ const title = computed(
 
 <template>
   <GBCard :title="title" :loading="props.loading" :skeleton-lines="1" :theme="props.theme">
-    <div class="as-alert-status">
+    <div class="gb-alert-status">
       <GBStatusBadge :level="level" size="lg" />
-      <p v-if="props.showValue && reference" class="as-alert-status__value">
+      <p v-if="props.showValue && reference" class="gb-alert-status__value">
         {{
           format.t('detail.referenceValue', {
             value: format.value(reference.point[1], reference.series.unit),
@@ -76,7 +76,7 @@ const title = computed(
 </template>
 
 <style scoped>
-.as-alert-status {
+.gb-alert-status {
   display: flex;
   flex-direction: column;
   gap: var(--as-space-2, 8px);
@@ -85,7 +85,7 @@ const title = computed(
   min-height: 64px;
 }
 
-.as-alert-status__value {
+.gb-alert-status__value {
   margin: 0;
   font-size: var(--as-font-size-xs, 0.75rem);
   font-variant-numeric: tabular-nums;

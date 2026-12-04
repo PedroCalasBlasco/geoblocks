@@ -236,7 +236,7 @@ function disableLeafletInteractions(map: L.Map): void {
 }
 
 /** Id fijo de la fuente `raster-dem` que respalda la prop `terrain`. */
-const TERRAIN_SOURCE_ID = 'as-map-terrain-dem'
+const TERRAIN_SOURCE_ID = 'gb-map-terrain-dem'
 
 function waitForMaplibreStyleLoaded(map: MapLibreMap): Promise<void> {
   if (map.isStyleLoaded()) return Promise.resolve()
@@ -659,17 +659,17 @@ defineExpose({
 </script>
 
 <template>
-  <div class="as-map-container">
-    <div ref="containerEl" class="as-map-container__surface" />
-    <div v-if="loadError" class="as-map-container__error">{{ loadError }}</div>
-    <div class="as-map-container__overlay">
+  <div class="gb-map-container">
+    <div ref="containerEl" class="gb-map-container__surface" />
+    <div v-if="loadError" class="gb-map-container__error">{{ loadError }}</div>
+    <div class="gb-map-container__overlay">
       <slot />
     </div>
   </div>
 </template>
 
 <style scoped>
-.as-map-container {
+.gb-map-container {
   position: relative;
   width: 100%;
   height: 100%;
@@ -677,14 +677,14 @@ defineExpose({
   background-color: var(--as-color-surface-muted, #f1f5f9);
 }
 
-.as-map-container__surface {
+.gb-map-container__surface {
   position: absolute;
   inset: 0;
   /*
    * Leaflet asigna z-index explícitos a sus panes internos (teselas,
    * marcadores, popups, controles nativos: 200-800). Sin un z-index propio
    * aquí, este contenedor no crea su propio contexto de apilamiento y esos
-   * valores "se escapan", compitiendo directamente con `.as-map-container__overlay`
+   * valores "se escapan", compitiendo directamente con `.gb-map-container__overlay`
    * (nuestros widgets) y pintando por encima. Fijar z-index:0 contiene a
    * Leaflet dentro de este contexto; MapLibre (un único <canvas>, sin panes
    * con z-index) no lo necesita, pero no le afecta.
@@ -692,7 +692,7 @@ defineExpose({
   z-index: 0;
 }
 
-.as-map-container__error {
+.gb-map-container__error {
   position: absolute;
   inset: 0;
   display: flex;
@@ -706,7 +706,7 @@ defineExpose({
   background-color: var(--as-color-surface, #fff);
 }
 
-.as-map-container__overlay {
+.gb-map-container__overlay {
   position: absolute;
   inset: 0;
   /* Debe pintarse siempre por encima del contexto de apilamiento del mapa. */
@@ -714,7 +714,7 @@ defineExpose({
   pointer-events: none;
 }
 
-.as-map-container__overlay :deep(> *) {
+.gb-map-container__overlay :deep(> *) {
   pointer-events: auto;
 }
 </style>

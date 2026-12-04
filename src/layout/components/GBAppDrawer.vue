@@ -30,13 +30,13 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
 
 <template>
   <div
-    class="as-app-drawer"
-    :class="[`as-app-drawer--${props.mode}`, { 'as-app-drawer--open': props.open }]"
+    class="gb-app-drawer"
+    :class="[`gb-app-drawer--${props.mode}`, { 'gb-app-drawer--open': props.open }]"
     :style="{ '--as-app-drawer-width': `${props.width}px` }"
   >
     <aside
       :id="props.id"
-      class="as-app-drawer__panel"
+      class="gb-app-drawer__panel"
       :aria-label="props.label"
       :inert="!props.open || undefined"
     >
@@ -46,7 +46,7 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
 </template>
 
 <style scoped>
-.as-app-drawer {
+.gb-app-drawer {
   position: relative;
   flex: none;
   width: 0;
@@ -54,12 +54,12 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
   transition: width var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
 }
 
-.as-app-drawer--open {
+.gb-app-drawer--open {
   width: var(--as-app-drawer-width);
 }
 
 /* El contenido mide siempre lo mismo y se descubre al ensancharse el marco. */
-.as-app-drawer__panel {
+.gb-app-drawer__panel {
   position: absolute;
   top: 0;
   right: 0;
@@ -76,17 +76,17 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
  * se recorta por el borde del marco, así no asoma por debajo de la barra de
  * iconos. El recorte deja ver la sombra a la derecha.
  */
-.as-app-drawer--overlay {
+.gb-app-drawer--overlay {
   z-index: 1;
   overflow: visible;
   transition: none;
 }
 
-.as-app-drawer--overlay.as-app-drawer--open {
+.gb-app-drawer--overlay.gb-app-drawer--open {
   width: 0;
 }
 
-.as-app-drawer--overlay .as-app-drawer__panel {
+.gb-app-drawer--overlay .gb-app-drawer__panel {
   right: auto;
   left: 0;
   box-shadow: var(--as-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.2));
@@ -97,14 +97,14 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
     clip-path var(--as-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
 }
 
-.as-app-drawer--overlay.as-app-drawer--open .as-app-drawer__panel {
+.gb-app-drawer--overlay.gb-app-drawer--open .gb-app-drawer__panel {
   transform: none;
   clip-path: inset(0 -40px 0 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-app-drawer,
-  .as-app-drawer--overlay .as-app-drawer__panel {
+  .gb-app-drawer,
+  .gb-app-drawer--overlay .gb-app-drawer__panel {
     transition: none;
   }
 }

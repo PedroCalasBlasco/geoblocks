@@ -115,7 +115,7 @@ describe('toChartJsConfigs', () => {
 
   it('la banda son dos datasets: el superior rellena hasta el inferior', () => {
     const band = configs[1].data.datasets.filter((d: Any) =>
-      d.asId.startsWith('discharge-eps-p10-p90'),
+      d.gbId.startsWith('discharge-eps-p10-p90'),
     )
     expect(band.map((d: Any) => d.fill)).toEqual([false, '-1'])
   })
@@ -187,7 +187,7 @@ describe('equivalencia entre motores', () => {
       (s: Any) => !s.id.startsWith('__') && !s.id.endsWith('__low'),
     )
     const chartjs = (toChartJsConfigs(spec) as Any[]).flatMap((c) =>
-      c.data.datasets.filter((d: Any) => !d.asId.endsWith('__low')),
+      c.data.datasets.filter((d: Any) => !d.gbId.endsWith('__low')),
     )
     const apex = (toApexOptions(spec, [140, 260], 'g') as Any[]).flatMap((o) => o.series)
     expect(echarts).toHaveLength(spec.series.length)

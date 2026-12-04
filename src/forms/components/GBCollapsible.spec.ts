@@ -23,7 +23,7 @@ describe('GBCollapsible', () => {
     })
     await wrapper.find('button').trigger('click')
     expect(wrapper.find('button').attributes('aria-expanded')).toBe('false')
-    expect(wrapper.find('.as-collapsible__panel').attributes('inert')).toBeDefined()
+    expect(wrapper.find('.gb-collapsible__panel').attributes('inert')).toBeDefined()
     expect(wrapper.find('.contenido').exists()).toBe(true)
     expect(wrapper.emitted('update:open')).toEqual([[false]])
   })
@@ -47,11 +47,11 @@ describe('GBCollapsible', () => {
       props: { title: 'Capas', badge: 3, headingLevel: 2, disabled: true },
       slots: { actions: '<button class="accion">Todo</button>' },
     })
-    expect(wrapper.find('h2 .as-collapsible__badge').text()).toBe('3')
+    expect(wrapper.find('h2 .gb-collapsible__badge').text()).toBe('3')
     expect(wrapper.find('.accion').exists()).toBe(true)
     await wrapper.find('h2 button').trigger('click')
     expect(wrapper.emitted('update:open')).toBeUndefined()
     await wrapper.setProps({ badge: 0 })
-    expect(wrapper.find('.as-collapsible__badge').exists()).toBe(false)
+    expect(wrapper.find('.gb-collapsible__badge').exists()).toBe(false)
   })
 })

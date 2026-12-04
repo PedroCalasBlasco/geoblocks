@@ -31,7 +31,7 @@ type ViewMode = 'gallery' | 'composer' | 'tokens'
 const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'tokens']
 
 // La vista (y, en la galería, el componente) va en el hash para poder enlazar
-// directamente a ella: `#tokens`, `#composer`, `#gallery/as-hydrograph-chart`.
+// directamente a ella: `#tokens`, `#composer`, `#gallery/gb-hydrograph-chart`.
 const [hashView, hashEntry] = window.location.hash.slice(1).split('/')
 const viewMode = ref<ViewMode>(VIEW_MODES.find((view) => view === hashView) ?? 'gallery')
 const activeId = ref<string>(
@@ -125,7 +125,7 @@ const code = computed(
 </script>
 
 <template>
-  <div class="pg-app" :class="{ 'as-dark': resolvedMode === 'dark' }">
+  <div class="pg-app" :class="{ 'gb-dark': resolvedMode === 'dark' }">
     <nav class="pg-view-switch" aria-label="Modo del playground">
       <button
         type="button"
@@ -219,7 +219,7 @@ const code = computed(
               <div v-else class="pg-preview__stage">
                 <!--
                   `:key="activeId"` fuerza a Vue a desmontar/remontar en vez de
-                  parchear en sitio: varias entradas (todas las de "as-map" y
+                  parchear en sitio: varias entradas (todas las de "gb-map" y
                   "layers") comparten el mismo componente `GBMap`, así que sin
                   key, cambiar entre ellas reutiliza la MISMA instancia viva y
                   le empuja un salto brusco de center/zoom/layers por props

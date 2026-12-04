@@ -51,25 +51,25 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
 
 <template>
   <div
-    class="as-slider"
-    :class="[theme && `as-slider--${theme}`, { 'as-slider--disabled': props.disabled }]"
+    class="gb-slider"
+    :class="[theme && `gb-slider--${theme}`, { 'gb-slider--disabled': props.disabled }]"
   >
-    <div class="as-slider__header">
+    <div class="gb-slider__header">
       <label
         :for="id"
-        class="as-slider__label"
-        :class="{ 'as-slider__label--hidden': props.hideLabel }"
+        class="gb-slider__label"
+        :class="{ 'gb-slider__label--hidden': props.hideLabel }"
       >
         {{ props.label }}
       </label>
       <!-- Ya lo anuncia aria-valuetext: a la vista, nada más. -->
-      <output v-if="props.showValue" class="as-slider__value" :for="id" aria-hidden="true">
+      <output v-if="props.showValue" class="gb-slider__value" :for="id" aria-hidden="true">
         {{ valueText }}
       </output>
     </div>
     <input
       :id="id"
-      class="as-slider__input"
+      class="gb-slider__input"
       type="range"
       :style="{ '--as-slider-fill': fill }"
       :value="props.modelValue"
@@ -88,7 +88,7 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
 </template>
 
 <style scoped>
-.as-slider {
+.gb-slider {
   --as-slider-thumb: 16px;
   display: flex;
   flex-direction: column;
@@ -98,24 +98,24 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
   color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-slider--dark {
+.gb-slider--dark {
   color-scheme: dark;
 }
 
-.as-slider--light {
+.gb-slider--light {
   color-scheme: light;
 }
 
-.as-slider--disabled {
+.gb-slider--disabled {
   opacity: 0.5;
 }
 
 /* Vacía si la etiqueta está oculta y no se muestra el valor: no ocupa sitio. */
-.as-slider__header:not(:has(.as-slider__value, .as-slider__label:not(.as-slider__label--hidden))) {
+.gb-slider__header:not(:has(.gb-slider__value, .gb-slider__label:not(.gb-slider__label--hidden))) {
   height: 0;
 }
 
-.as-slider__header {
+.gb-slider__header {
   display: flex;
   position: relative;
   gap: var(--as-space-2, 8px);
@@ -123,12 +123,12 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
   justify-content: space-between;
 }
 
-.as-slider__label {
+.gb-slider__label {
   font-weight: var(--as-font-weight-medium, 500);
 }
 
 /* Oculta a la vista pero no a los lectores de pantalla. */
-.as-slider__label--hidden {
+.gb-slider__label--hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -137,14 +137,14 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
   white-space: nowrap;
 }
 
-.as-slider__value {
+.gb-slider__value {
   margin-left: auto;
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
   font-size: var(--as-font-size-xs, 0.75rem);
   font-variant-numeric: tabular-nums;
 }
 
-.as-slider__input {
+.gb-slider__input {
   width: 100%;
   height: var(--as-slider-thumb);
   margin: 0;
@@ -153,12 +153,12 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
   appearance: none;
 }
 
-.as-slider__input:disabled {
+.gb-slider__input:disabled {
   cursor: not-allowed;
 }
 
 /* El carril, con la parte recorrida en el color principal (Chromium/WebKit y Firefox). */
-.as-slider__input::-webkit-slider-runnable-track {
+.gb-slider__input::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: var(--as-radius-full, 9999px);
   background: linear-gradient(
@@ -168,19 +168,19 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
   );
 }
 
-.as-slider__input::-moz-range-track {
+.gb-slider__input::-moz-range-track {
   height: 4px;
   border-radius: var(--as-radius-full, 9999px);
   background: var(--as-color-border, light-dark(#cbd5e1, #475569));
 }
 
-.as-slider__input::-moz-range-progress {
+.gb-slider__input::-moz-range-progress {
   height: 4px;
   border-radius: var(--as-radius-full, 9999px);
   background: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-slider__input::-webkit-slider-thumb {
+.gb-slider__input::-webkit-slider-thumb {
   width: var(--as-slider-thumb);
   height: var(--as-slider-thumb);
   margin-top: calc((4px - var(--as-slider-thumb)) / 2);
@@ -190,7 +190,7 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
   appearance: none;
 }
 
-.as-slider__input::-moz-range-thumb {
+.gb-slider__input::-moz-range-thumb {
   box-sizing: border-box;
   width: var(--as-slider-thumb);
   height: var(--as-slider-thumb);
@@ -199,15 +199,15 @@ const read = (event: Event): number => Number((event.target as HTMLInputElement)
   background: var(--as-color-surface, light-dark(#ffffff, #1e293b));
 }
 
-.as-slider__input:focus-visible {
+.gb-slider__input:focus-visible {
   outline: none;
 }
 
-.as-slider__input:focus-visible::-webkit-slider-thumb {
+.gb-slider__input:focus-visible::-webkit-slider-thumb {
   box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-slider__input:focus-visible::-moz-range-thumb {
+.gb-slider__input:focus-visible::-moz-range-thumb {
   box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 </style>

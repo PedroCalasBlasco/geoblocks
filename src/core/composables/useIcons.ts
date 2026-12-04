@@ -1,7 +1,7 @@
 import { inject, provide, type InjectionKey } from 'vue'
 import type { IconResolver } from '@/core/types/icon'
 
-const ICONS_KEY: InjectionKey<IconResolver> = Symbol('as-icons')
+const ICONS_KEY: InjectionKey<IconResolver> = Symbol('gb-icons')
 
 /**
  * Registra cómo se traducen los **nombres** de icono (`'mdi:layers'`,

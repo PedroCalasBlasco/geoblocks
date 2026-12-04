@@ -52,7 +52,7 @@ const inputProps = computed(() => ({ ...props, label: props.label ?? t('layout.s
 <template>
   <GBSearchInput
     v-bind="inputProps"
-    class="as-app-search"
+    class="gb-app-search"
     @update:model-value="emit('update:modelValue', $event)"
     @select="emit('select', $event)"
     @submit="emit('submit', $event)"
@@ -62,13 +62,13 @@ const inputProps = computed(() => ({ ...props, label: props.label ?? t('layout.s
 </template>
 
 <style scoped>
-.as-app-search {
+.gb-app-search {
   width: 100%;
   max-width: 560px;
 }
 
 /* Píldora sobre el color corporativo, como en los visores SAIH. */
-.as-app-search :deep(.as-control-box) {
+.gb-app-search :deep(.gb-control-box) {
   height: 40px;
   border-color: transparent;
   border-radius: var(--as-radius-full, 9999px);

@@ -82,19 +82,19 @@ const items = computed(() => {
     :empty-text="format.t(props.mode === 'forecast' ? 'detail.noForecast' : 'detail.noObserved')"
     :theme="props.theme"
   >
-    <ul v-if="items.length" class="as-threshold-summary">
-      <li v-for="item in items" :key="item.id" class="as-threshold-summary__item">
+    <ul v-if="items.length" class="gb-threshold-summary">
+      <li v-for="item in items" :key="item.id" class="gb-threshold-summary__item">
         <span
-          class="as-threshold-summary__dot"
-          :class="`as-threshold-summary__dot--${item.level}`"
+          class="gb-threshold-summary__dot"
+          :class="`gb-threshold-summary__dot--${item.level}`"
           aria-hidden="true"
         />
         <span>{{ item.text }}</span>
       </li>
     </ul>
-    <p v-else class="as-threshold-summary__none">
+    <p v-else class="gb-threshold-summary__none">
       <span
-        class="as-threshold-summary__dot as-threshold-summary__dot--normal"
+        class="gb-threshold-summary__dot gb-threshold-summary__dot--normal"
         aria-hidden="true"
       />
       {{
@@ -107,7 +107,7 @@ const items = computed(() => {
 </template>
 
 <style scoped>
-.as-threshold-summary {
+.gb-threshold-summary {
   display: flex;
   flex-direction: column;
   gap: var(--as-space-3, 12px);
@@ -116,8 +116,8 @@ const items = computed(() => {
   list-style: none;
 }
 
-.as-threshold-summary__item,
-.as-threshold-summary__none {
+.gb-threshold-summary__item,
+.gb-threshold-summary__none {
   display: flex;
   gap: var(--as-space-3, 12px);
   align-items: flex-start;
@@ -125,7 +125,7 @@ const items = computed(() => {
   line-height: 1.35;
 }
 
-.as-threshold-summary__dot {
+.gb-threshold-summary__dot {
   flex: none;
   width: 10px;
   height: 10px;
@@ -134,19 +134,19 @@ const items = computed(() => {
 }
 
 /* Variante -strong: los puntos son marcas sobre la superficie (≥ 3:1). */
-.as-threshold-summary__dot--normal {
+.gb-threshold-summary__dot--normal {
   background-color: var(--as-alert-normal-strong, #43a047);
 }
 
-.as-threshold-summary__dot--amarillo {
+.gb-threshold-summary__dot--amarillo {
   background-color: var(--as-alert-amarillo-strong, light-dark(#b28f09, #ffd54f));
 }
 
-.as-threshold-summary__dot--naranja {
+.gb-threshold-summary__dot--naranja {
   background-color: var(--as-alert-naranja-strong, light-dark(#dc7b09, #fb8c00));
 }
 
-.as-threshold-summary__dot--rojo {
+.gb-threshold-summary__dot--rojo {
   background-color: var(--as-alert-rojo-strong, light-dark(#d32f2f, #e53935));
 }
 </style>

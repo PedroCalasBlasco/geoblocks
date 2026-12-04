@@ -78,7 +78,7 @@ describe('GBHydrographChart', () => {
   it('por defecto mide 420 px y muestra "Ahora"; now: false lo quita', async () => {
     const wrapper = mount(GBHydrographChart, { props: { discharge: props.discharge } })
     await flushPromises()
-    expect(wrapper.find('.as-chart').attributes('style')).toContain('height: 420px')
+    expect(wrapper.find('.gb-chart').attributes('style')).toContain('height: 420px')
     expect(specOf().annotations.x).toHaveLength(1)
     mount(GBHydrographChart, { props: { ...props, now: false } })
     await flushPromises()
@@ -188,7 +188,7 @@ describe('GBHydrographChart · acciones propias de la barra', () => {
     (engine.update.mock.calls.at(-1)?.[0] ??
       engine.mount.mock.calls.at(-1)![0]) as ResolvedChartSpec
   const toolButtons = (wrapper: ReturnType<typeof mount>) =>
-    wrapper.findAll('.as-chart__toolbar button').map((b) => b.attributes('aria-label'))
+    wrapper.findAll('.gb-chart__toolbar button').map((b) => b.attributes('aria-label'))
 
   async function mountChart(extra: Partial<HydrographProps> = {}) {
     const wrapper = mount(GBHydrographChart, {
@@ -204,7 +204,7 @@ describe('GBHydrographChart · acciones propias de la barra', () => {
     expect(toolButtons(wrapper)).toEqual(['Previsiones', 'Ocultar percentiles', 'Enfocar umbral'])
     // Sin barra (por defecto), ninguna.
     const plain = mount(GBHydrographChart, { props })
-    expect(plain.find('.as-chart__toolbar').exists()).toBe(false)
+    expect(plain.find('.gb-chart__toolbar').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -214,7 +214,7 @@ describe('GBHydrographChart · acciones propias de la barra', () => {
       discharge: { observed: props.discharge!.observed },
     })
     // Sin previsiones ni percentiles, ni selector ni botón de percentiles.
-    expect(wrapper.find('.as-chart__toolbar').exists()).toBe(false)
+    expect(wrapper.find('.gb-chart__toolbar').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -357,7 +357,7 @@ describe('GBHydrographChart · embalse (entrada, salida, volumen y nivel)', () =
     const wrapper = mount(GBHydrographChart, { props: reservoir, attachTo: document.body })
     await flushPromises()
     const buttons = wrapper
-      .findAll('.as-chart__toolbar button')
+      .findAll('.gb-chart__toolbar button')
       .map((b) => b.attributes('aria-label'))
     expect(buttons).toEqual(['Previsiones', 'Ocultar percentiles'])
     const ids = () =>

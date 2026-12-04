@@ -27,11 +27,11 @@ const { t } = useLocale()
 </script>
 
 <template>
-  <div class="as-app-panel-header">
-    <h2 class="as-app-panel-header__title">{{ props.title }}</h2>
+  <div class="gb-app-panel-header">
+    <h2 class="gb-app-panel-header__title">{{ props.title }}</h2>
     <button
       type="button"
-      class="as-app-panel-header__close"
+      class="gb-app-panel-header__close"
       :aria-label="props.closeLabel ?? t('layout.closePanel')"
       :title="props.closeLabel ?? t('layout.closePanel')"
       @click="emit('close')"
@@ -42,7 +42,7 @@ const { t } = useLocale()
 </template>
 
 <style scoped>
-.as-app-panel-header {
+.gb-app-panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -50,7 +50,7 @@ const { t } = useLocale()
   padding: var(--as-space-4, 16px);
 }
 
-.as-app-panel-header__title {
+.gb-app-panel-header__title {
   margin: 0;
   font-size: var(--as-font-size-xl, 1.5rem);
   font-weight: var(--as-font-weight-bold, 700);
@@ -58,7 +58,7 @@ const { t } = useLocale()
   color: var(--as-app-panel-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-app-panel-header__close {
+.gb-app-panel-header__close {
   display: grid;
   place-items: center;
   flex: none;
@@ -72,7 +72,7 @@ const { t } = useLocale()
   cursor: pointer;
 }
 
-.as-app-panel-header__close:focus-visible {
+.gb-app-panel-header__close:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
 }

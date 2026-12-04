@@ -150,26 +150,26 @@ const playPauseIconPath = computed(() =>
 
 <template>
   <div
-    class="as-time-controls"
-    :class="[`as-time-controls--${props.position}`, `as-time-controls--${resolvedTheme}`]"
+    class="gb-time-controls"
+    :class="[`gb-time-controls--${props.position}`, `gb-time-controls--${resolvedTheme}`]"
     :style="[accentStyle, widthStyle]"
   >
-    <div class="as-time-controls__header">
-      <span class="as-time-controls__title">
+    <div class="gb-time-controls__header">
+      <span class="gb-time-controls__title">
         <span
           v-if="props.accentColor"
-          class="as-time-controls__accent-dot"
+          class="gb-time-controls__accent-dot"
           :style="{ backgroundColor: props.accentColor }"
           aria-hidden="true"
         />
-        <span class="as-time-controls__date">{{ formattedDate }}</span>
+        <span class="gb-time-controls__date">{{ formattedDate }}</span>
       </span>
-      <span class="as-time-controls__hour">{{ formattedHour }}</span>
+      <span class="gb-time-controls__hour">{{ formattedHour }}</span>
     </div>
 
-    <div class="as-time-controls__row">
+    <div class="gb-time-controls__row">
       <GBIconButton
-        class="as-time-controls__button"
+        class="gb-time-controls__button"
         size="sm"
         :label="t('time.previous')"
         :disabled="props.currentTimeIndex <= 0"
@@ -194,7 +194,7 @@ const playPauseIconPath = computed(() =>
       </GBIconButton>
 
       <GBIconButton
-        class="as-time-controls__button"
+        class="gb-time-controls__button"
         size="sm"
         :label="props.isPlaying ? t('time.pause') : t('time.play')"
         @click="togglePlay"
@@ -218,7 +218,7 @@ const playPauseIconPath = computed(() =>
       </GBIconButton>
 
       <GBIconButton
-        class="as-time-controls__button"
+        class="gb-time-controls__button"
         size="sm"
         :label="t('time.next')"
         :disabled="props.currentTimeIndex >= props.timeline.length - 1"
@@ -244,7 +244,7 @@ const playPauseIconPath = computed(() =>
 
       <input
         type="range"
-        class="as-time-controls__slider"
+        class="gb-time-controls__slider"
         min="0"
         :max="Math.max(props.timeline.length - 1, 0)"
         step="1"
@@ -257,7 +257,7 @@ const playPauseIconPath = computed(() =>
       />
     </div>
 
-    <div class="as-time-controls__range">
+    <div class="gb-time-controls__range">
       <span>{{ startLabel }}</span>
       <span>{{ endLabel }}</span>
     </div>
@@ -265,7 +265,7 @@ const playPauseIconPath = computed(() =>
 </template>
 
 <style scoped>
-.as-time-controls {
+.gb-time-controls {
   /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -290,41 +290,41 @@ const playPauseIconPath = computed(() =>
   box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
-.as-time-controls--bottom {
+.gb-time-controls--bottom {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
 }
 
-.as-time-controls--top {
+.gb-time-controls--top {
   top: 20px;
   left: 50%;
   transform: translateX(-50%);
 }
 
-.as-time-controls--left {
+.gb-time-controls--left {
   left: 20px;
   top: 50%;
   transform: translateY(-50%);
   width: min(480px, 90%);
 }
 
-.as-time-controls--right {
+.gb-time-controls--right {
   right: 20px;
   top: 50%;
   transform: translateY(-50%);
   width: min(480px, 90%);
 }
 
-.as-time-controls--dark {
+.gb-time-controls--dark {
   color-scheme: dark;
 }
 
-.as-time-controls--light {
+.gb-time-controls--light {
   color-scheme: light;
 }
 
-.as-time-controls__header {
+.gb-time-controls__header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -332,14 +332,14 @@ const playPauseIconPath = computed(() =>
   gap: calc(var(--as-spacing-unit, 4px) * 2);
 }
 
-.as-time-controls__title {
+.gb-time-controls__title {
   display: flex;
   align-items: center;
   gap: calc(var(--as-spacing-unit, 4px) * 1.5);
   min-width: 0;
 }
 
-.as-time-controls__accent-dot {
+.gb-time-controls__accent-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -347,17 +347,17 @@ const playPauseIconPath = computed(() =>
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 
-.as-time-controls__date {
+.gb-time-controls__date {
   font-size: 1.05rem;
   font-weight: 600;
 }
 
-.as-time-controls__hour {
+.gb-time-controls__hour {
   font-size: 0.85rem;
   opacity: 0.75;
 }
 
-.as-time-controls__row {
+.gb-time-controls__row {
   display: flex;
   align-items: center;
   gap: calc(var(--as-spacing-unit, 4px) * 1.5);
@@ -365,29 +365,29 @@ const playPauseIconPath = computed(() =>
 
 /* GBIconButton (ghost, sm): color y deshabilitado de la primitiva; ancho,
    hover y foco como antes de usarla, para no cambiar el aspecto del control. */
-.as-time-controls__row .as-time-controls__button {
+.gb-time-controls__row .gb-time-controls__button {
   width: auto;
   min-width: 28px;
   padding: 0 calc(var(--as-spacing-unit, 4px) * 2);
 }
 
-.as-time-controls__row .as-time-controls__button:not(:disabled):hover {
+.gb-time-controls__row .gb-time-controls__button:not(:disabled):hover {
   background-color: var(--as-color-surface-muted, #f1f5f9);
 }
 
 /* El anillo de foco de los widgets del mapa (pegado al botón), no el separado de GBButton. */
-.as-time-controls__row .as-time-controls__button:focus-visible {
+.gb-time-controls__row .gb-time-controls__button:focus-visible {
   box-shadow: var(--as-focus-ring, 0 0 0 2px #2563eb);
 }
 
-.as-time-controls__slider {
+.gb-time-controls__slider {
   flex: 1;
   margin: 0 calc(var(--as-spacing-unit, 4px) * 2);
   accent-color: var(--as-color-primary, #2563eb);
   cursor: pointer;
 }
 
-.as-time-controls__range {
+.gb-time-controls__range {
   display: flex;
   justify-content: space-between;
   margin-top: calc(var(--as-spacing-unit, 4px) * 1.5);

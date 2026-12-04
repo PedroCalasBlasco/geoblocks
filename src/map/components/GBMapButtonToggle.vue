@@ -66,8 +66,8 @@ const offsetStyle = computed(() => {
 
 <template>
   <div
-    class="as-button-toggle"
-    :class="[`as-button-toggle--${props.position}`, `as-button-toggle--${resolvedTheme}`]"
+    class="gb-button-toggle"
+    :class="[`gb-button-toggle--${props.position}`, `gb-button-toggle--${resolvedTheme}`]"
     :style="offsetStyle"
     role="group"
   >
@@ -75,8 +75,8 @@ const offsetStyle = computed(() => {
       v-for="option in props.options"
       :key="option.value"
       type="button"
-      class="as-button-toggle__btn"
-      :class="{ 'as-button-toggle__btn--active': option.value === activeValue }"
+      class="gb-button-toggle__btn"
+      :class="{ 'gb-button-toggle__btn--active': option.value === activeValue }"
       :style="
         option.value === activeValue
           ? { backgroundColor: props.accentColor, color: '#ffffff' }
@@ -92,7 +92,7 @@ const offsetStyle = computed(() => {
 </template>
 
 <style scoped>
-.as-button-toggle {
+.gb-button-toggle {
   /* Colores de overlay sobre el mapa: tokens --as-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -113,15 +113,15 @@ const offsetStyle = computed(() => {
   box-shadow: var(--as-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 }
 
-.as-button-toggle--dark {
+.gb-button-toggle--dark {
   color-scheme: dark;
 }
 
-.as-button-toggle--light {
+.gb-button-toggle--light {
   color-scheme: light;
 }
 
-.as-button-toggle__btn {
+.gb-button-toggle__btn {
   padding: 6px 14px;
   border: none;
   border-left: 1px solid var(--as-color-border);
@@ -134,21 +134,21 @@ const offsetStyle = computed(() => {
   cursor: pointer;
 }
 
-.as-button-toggle__btn:first-child {
+.gb-button-toggle__btn:first-child {
   border-left: none;
 }
 
-.as-button-toggle__btn:disabled {
+.gb-button-toggle__btn:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.as-button-toggle__btn:focus-visible {
+.gb-button-toggle__btn:focus-visible {
   outline: none;
   box-shadow: inset var(--as-focus-ring, 0 0 0 2px #2563eb);
 }
 
-.as-button-toggle__btn--active {
+.gb-button-toggle__btn--active {
   font-weight: 600;
 }
 </style>

@@ -12,23 +12,23 @@ describe('GBAppDrawer', () => {
       props: { open: true, width: 300, label: 'Capas', id: 'panel' },
       slots: { default: '<p class="contenido">Capas</p>' },
     })
-    expect(wrapper.classes()).toContain('as-app-drawer--open')
+    expect(wrapper.classes()).toContain('gb-app-drawer--open')
     expect(wrapper.attributes('style')).toContain('--as-app-drawer-width: 300px')
     const panel = wrapper.find('aside')
     expect(panel.attributes()).toMatchObject({ id: 'panel', 'aria-label': 'Capas' })
     expect(panel.attributes('inert')).toBeUndefined()
     await wrapper.setProps({ open: false })
-    expect(wrapper.classes()).not.toContain('as-app-drawer--open')
+    expect(wrapper.classes()).not.toContain('gb-app-drawer--open')
     expect(panel.attributes('inert')).toBeDefined()
     expect(wrapper.find('.contenido').exists()).toBe(true)
   })
 
   it("empuja por defecto; con mode 'overlay', tapa el contenido", async () => {
     const wrapper = mount(GBAppDrawer, { props: { open: true } })
-    expect(wrapper.classes()).toContain('as-app-drawer--push')
+    expect(wrapper.classes()).toContain('gb-app-drawer--push')
     await wrapper.setProps({ mode: 'overlay' })
-    expect(wrapper.classes()).toContain('as-app-drawer--overlay')
-    expect(wrapper.classes()).not.toContain('as-app-drawer--push')
+    expect(wrapper.classes()).toContain('gb-app-drawer--overlay')
+    expect(wrapper.classes()).not.toContain('gb-app-drawer--push')
     await wrapper.setProps({ open: false })
     expect(wrapper.find('aside').attributes('inert')).toBeDefined()
   })
@@ -75,10 +75,10 @@ describe('GBAppDetailPanel', () => {
 
     it('sin width ocupa todo desde offset; con width, se pega a la derecha', async () => {
       const wrapper = mountSized()
-      expect(wrapper.classes()).not.toContain('as-app-detail-panel--sized')
+      expect(wrapper.classes()).not.toContain('gb-app-detail-panel--sized')
       expect(wrapper.find('[role="separator"]').exists()).toBe(false)
       await wrapper.setProps({ width: 480 })
-      expect(wrapper.classes()).toContain('as-app-detail-panel--sized')
+      expect(wrapper.classes()).toContain('gb-app-detail-panel--sized')
       expect(wrapper.attributes('style')).toContain('--as-app-detail-width: 480px')
     })
 
@@ -91,14 +91,14 @@ describe('GBAppDetailPanel', () => {
         tabindex: '0',
       })
       await resizer.trigger('pointerdown', { button: 0 })
-      expect(wrapper.classes()).toContain('as-app-detail-panel--resizing')
+      expect(wrapper.classes()).toContain('gb-app-detail-panel--resizing')
       await resizer.trigger('pointermove', { clientX: 400 })
       await resizer.trigger('pointermove', { clientX: 900 })
       await resizer.trigger('pointermove', { clientX: 0 })
       await resizer.trigger('pointerup')
       // 1000 − 400; el mínimo (320); lo disponible desde offset (900).
       expect(wrapper.emitted('update:width')).toEqual([[600], [320], [900]])
-      expect(wrapper.classes()).not.toContain('as-app-detail-panel--resizing')
+      expect(wrapper.classes()).not.toContain('gb-app-detail-panel--resizing')
       // Sin v-model también funciona: el ancho se queda en el panel.
       expect(wrapper.attributes('style')).toContain('--as-app-detail-width: 900px')
       await resizer.trigger('pointermove', { clientX: 500 })
@@ -121,7 +121,7 @@ describe('GBAppDetailPanel', () => {
         [undefined],
         [undefined],
       ])
-      expect(wrapper.classes()).not.toContain('as-app-detail-panel--sized')
+      expect(wrapper.classes()).not.toContain('gb-app-detail-panel--sized')
     })
   })
 })
@@ -135,7 +135,7 @@ describe('GBAppBottomSheet', () => {
       'aria-expanded': 'false',
     })
     await handle.trigger('click')
-    expect(wrapper.classes()).toContain('as-app-bottom-sheet--expanded')
+    expect(wrapper.classes()).toContain('gb-app-bottom-sheet--expanded')
     expect(handle.attributes('aria-label')).toBe('Reducir panel')
     expect(wrapper.emitted('update:expanded')).toEqual([[true]])
   })
@@ -145,9 +145,9 @@ describe('GBAppBottomSheet', () => {
       props: { open: true, expanded: true, height: '50%' },
     })
     expect(wrapper.attributes('style')).toContain('--as-app-bottom-sheet-height: 50%')
-    expect(wrapper.classes()).toContain('as-app-bottom-sheet--expanded')
+    expect(wrapper.classes()).toContain('gb-app-bottom-sheet--expanded')
     await wrapper.setProps({ open: false })
-    expect(wrapper.classes()).not.toContain('as-app-bottom-sheet--expanded')
+    expect(wrapper.classes()).not.toContain('gb-app-bottom-sheet--expanded')
     expect(wrapper.emitted('update:expanded')).toEqual([[false]])
     expect(wrapper.attributes('inert')).toBeDefined()
   })
@@ -164,7 +164,7 @@ describe('GBAppMobileMenu', () => {
     const wrapper = mount(GBAppMobileMenu, {
       props: { open: true, sections, activeSection: 'avisos', id: 'menu' },
     })
-    const items = wrapper.findAll('.as-app-mobile-menu__item')
+    const items = wrapper.findAll('.gb-app-mobile-menu__item')
     expect(items.map((item) => item.text())).toEqual(['Capas', 'Avisos'])
     expect(items.map((item) => item.attributes('aria-pressed'))).toEqual(['false', 'true'])
     expect(wrapper.find('nav').attributes()).toMatchObject({
@@ -190,13 +190,13 @@ describe('GBAppMobileMenu', () => {
         ] satisfies AppSection[],
       },
     })
-    const items = wrapper.findAll('.as-app-mobile-menu__item')
-    expect(items.map((item) => item.find('.as-app-mobile-menu__text').text())).toEqual([
+    const items = wrapper.findAll('.gb-app-mobile-menu__item')
+    expect(items.map((item) => item.find('.gb-app-mobile-menu__text').text())).toEqual([
       'Avisos',
       'Simulaciones Sin permisos',
       'Ajustes',
     ])
-    expect(items[0]!.find('.as-app-mobile-menu__badge').text()).toBe('2')
+    expect(items[0]!.find('.gb-app-mobile-menu__badge').text()).toBe('2')
     expect(items[0]!.attributes('aria-label')).toBe('Avisos (2)')
     expect(items[1]!.attributes('aria-disabled')).toBe('true')
     await items[1]!.trigger('click')
@@ -205,15 +205,15 @@ describe('GBAppMobileMenu', () => {
 
   it('elegir emite select; tocar fuera emite update:open false', async () => {
     const wrapper = mount(GBAppMobileMenu, { props: { open: true, sections } })
-    await wrapper.findAll('.as-app-mobile-menu__item')[0]!.trigger('click')
+    await wrapper.findAll('.gb-app-mobile-menu__item')[0]!.trigger('click')
     expect(wrapper.emitted('select')).toEqual([['capas']])
-    await wrapper.find('.as-app-mobile-menu__backdrop').trigger('click')
+    await wrapper.find('.gb-app-mobile-menu__backdrop').trigger('click')
     expect(wrapper.emitted('update:open')).toEqual([[false]])
   })
 
   it('cerrado: sin fondo e inerte', () => {
     const wrapper = mount(GBAppMobileMenu, { props: { open: false, sections } })
-    expect(wrapper.find('.as-app-mobile-menu__backdrop').exists()).toBe(false)
+    expect(wrapper.find('.gb-app-mobile-menu__backdrop').exists()).toBe(false)
     expect(wrapper.find('nav').attributes('inert')).toBeDefined()
   })
 })

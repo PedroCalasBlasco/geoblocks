@@ -77,8 +77,8 @@ describe('GBValueMatrix', () => {
   it('cada celda lleva su nivel: color, title y texto para lectores de pantalla', () => {
     const wrapper = mountMatrix()
     const [first, second] = rowCells(wrapper, 0)
-    expect(first!.classes()).toContain('as-value-matrix__cell--normal')
-    expect(second!.classes()).toContain('as-value-matrix__cell--naranja')
+    expect(first!.classes()).toContain('gb-value-matrix__cell--normal')
+    expect(second!.classes()).toContain('gb-value-matrix__cell--naranja')
     expect(second!.attributes('title')).toBe('Naranja')
     expect(second!.text().replace(/\s+/g, ' ')).toBe('85 , nivel naranja')
   })
@@ -93,13 +93,13 @@ describe('GBValueMatrix', () => {
     const wrapper = mountMatrix({ days: 0.5 })
     expect(wrapper.findAll('thead th')).toHaveLength(3)
     expect(
-      wrapper.findAll('.as-value-matrix__legend li').map((li) => li.text().replace(/\s+/g, ' ')),
+      wrapper.findAll('.gb-value-matrix__legend li').map((li) => li.text().replace(/\s+/g, ' ')),
     ).toEqual(['Amarillo desde 40 m³/s', 'Naranja desde 70 m³/s', 'Rojo desde 90 m³/s'])
   })
 
   it('sin datos, el texto vacío', () => {
     const wrapper = mountMatrix({ series: [{ id: 'x', label: 'X', data: [] }] })
-    expect(wrapper.find('.as-card__empty').exists()).toBe(true)
+    expect(wrapper.find('.gb-card__empty').exists()).toBe(true)
   })
 })
 
@@ -145,7 +145,7 @@ describe('GBThresholdLegend', () => {
     expect(partial.findAll('button')[2]!.attributes('disabled')).toBeDefined()
     expect(partial.findAll('button')[2]!.text().replace(/\s+/g, ' ')).toBe('Rojo —')
     const none = mountLegend({ thresholds: {} })
-    expect(none.find('.as-card__empty').text().replace(/\s+/g, ' ')).toBe(
+    expect(none.find('.gb-card__empty').text().replace(/\s+/g, ' ')).toBe(
       'No hay umbrales definidos',
     )
   })

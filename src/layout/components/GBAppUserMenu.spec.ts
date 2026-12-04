@@ -22,9 +22,9 @@ describe('GBAppUserMenu', () => {
     expect(trigger.attributes('aria-label')).toBe('Menú de usuario')
     expect(trigger.text()).toBe('AP')
     await open(wrapper)
-    expect(wrapper.find('.as-app-user-menu__header').text()).toContain('Ana Pérez')
-    expect(wrapper.find('.as-app-user-menu__header').text()).toContain('ana@ejemplo.es')
-    expect(wrapper.find('.as-menu__header').attributes('role')).toBe('presentation')
+    expect(wrapper.find('.gb-app-user-menu__header').text()).toContain('Ana Pérez')
+    expect(wrapper.find('.gb-app-user-menu__header').text()).toContain('ana@ejemplo.es')
+    expect(wrapper.find('.gb-menu__header').attributes('role')).toBe('presentation')
   })
 
   it('sin nombre, las iniciales salen del correo; con foto, la foto', () => {
@@ -34,7 +34,7 @@ describe('GBAppUserMenu', () => {
         .text(),
     ).toBe('LG')
     const photo = mount(GBAppUserMenu, { props: { user: { name: 'Ana', avatar: '/ana.jpg' } } })
-    expect(photo.find('.as-app-user-menu__avatar img').attributes('src')).toBe('/ana.jpg')
+    expect(photo.find('.gb-app-user-menu__avatar img').attributes('src')).toBe('/ana.jpg')
   })
 
   it('opciones por defecto: tema oscuro, idiomas y cerrar sesión', async () => {

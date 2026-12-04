@@ -73,7 +73,7 @@ const emit = defineEmits<PrecipitationEmits>()
 const { t } = useLocale()
 
 /** Id interno del botón de los acumulados (no choca con los del proyecto). */
-const CUMULATIVE = '__as-cumulative'
+const CUMULATIVE = '__gb-cumulative'
 
 // Funciona sin que el proyecto haga nada: el estado vive aquí y se emite
 // para `v-model`; si el proyecto lo controla, la prop manda.

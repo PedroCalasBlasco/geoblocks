@@ -13,9 +13,9 @@
  * ── Claro / oscuro ─────────────────────────────────────────────────────────
  * Cada color se declara una sola vez con `light-dark(claro, oscuro)`, que
  * elige según el `color-scheme` del elemento donde se usa:
- * - sin clase (o `.as-light`): claro;
- * - `.as-dark`: oscuro;
- * - `.as-theme-auto`: sigue la preferencia del sistema operativo.
+ * - sin clase (o `.gb-light`): claro;
+ * - `.gb-dark`: oscuro;
+ * - `.gb-theme-auto`: sigue la preferencia del sistema operativo.
  * Requiere navegadores de 2024 en adelante (Chrome/Edge 123, Firefox 120,
  * Safari 17.5).
  *
@@ -32,15 +32,15 @@
 
 /* Sin clase, `light-dark()` ya resuelve a claro: no se fija `color-scheme`
    en :root para no pisar el que declare el propio proyecto. */
-.as-light {
+.gb-light {
   color-scheme: light;
 }
 
-.as-dark {
+.gb-dark {
   color-scheme: dark;
 }
 
-.as-theme-auto {
+.gb-theme-auto {
   color-scheme: light dark;
 }
 

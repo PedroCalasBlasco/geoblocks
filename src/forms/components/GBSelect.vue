@@ -372,7 +372,7 @@ defineExpose({
   <GBFormField
     :id="id"
     v-slot="{ describedBy, invalid }"
-    class="as-select"
+    class="gb-select"
     :label="props.label"
     :hint="props.hint"
     :error="props.error"
@@ -381,32 +381,32 @@ defineExpose({
     :size="props.size"
     :theme="props.theme"
   >
-    <div ref="root" class="as-select__anchor">
+    <div ref="root" class="gb-select__anchor">
       <div
-        class="as-control-box as-select__box"
+        class="gb-control-box gb-select__box"
         :class="[
-          `as-control-box--${props.size}`,
+          `gb-control-box--${props.size}`,
           {
-            'as-control-box--invalid': invalid,
-            'as-control-box--disabled': props.disabled,
-            'as-select__box--open': isOpen,
-            'as-select__box--chips': props.multiple && selectedOptions.length > 0,
+            'gb-control-box--invalid': invalid,
+            'gb-control-box--disabled': props.disabled,
+            'gb-select__box--open': isOpen,
+            'gb-select__box--chips': props.multiple && selectedOptions.length > 0,
           },
         ]"
         @click="onBoxClick"
       >
         <ul
           v-if="props.multiple && selectedOptions.length"
-          class="as-select__chips"
+          class="gb-select__chips"
           aria-hidden="true"
         >
-          <li v-for="option in visibleChips" :key="option.value" class="as-select__chip">
+          <li v-for="option in visibleChips" :key="option.value" class="gb-select__chip">
             <slot name="chip" :option="option" :remove="() => remove(option.value)">
-              <span class="as-select__chip-label">{{ option.label }}</span>
+              <span class="gb-select__chip-label">{{ option.label }}</span>
               <button
                 v-if="!props.disabled"
                 type="button"
-                class="as-select__chip-remove"
+                class="gb-select__chip-remove"
                 tabindex="-1"
                 :title="t('forms.removeOption', { label: option.label })"
                 @mousedown.prevent
@@ -418,7 +418,7 @@ defineExpose({
           </li>
           <li
             v-if="hiddenChips"
-            class="as-select__chip"
+            class="gb-select__chip"
             :title="t('forms.moreSelected', { count: hiddenChips })"
           >
             +{{ hiddenChips }}
@@ -429,7 +429,7 @@ defineExpose({
           v-if="props.searchable"
           :id="id"
           ref="combobox"
-          class="as-select__combobox as-select__input"
+          class="gb-select__combobox gb-select__input"
           type="text"
           role="combobox"
           autocomplete="off"
@@ -455,7 +455,7 @@ defineExpose({
           v-else
           :id="id"
           ref="combobox"
-          class="as-select__combobox"
+          class="gb-select__combobox"
           role="combobox"
           :tabindex="props.disabled ? -1 : 0"
           :aria-labelledby="props.label ? labelId : undefined"
@@ -470,33 +470,33 @@ defineExpose({
           @keydown="onKeydown"
         >
           <template v-if="!selectedOptions.length">
-            <span class="as-control-box__placeholder">{{ placeholderText }}</span>
+            <span class="gb-control-box__placeholder">{{ placeholderText }}</span>
           </template>
           <template v-else-if="!props.multiple">{{ singleLabel }}</template>
         </div>
 
         <!-- Los chips son solo visuales: lo elegido se anuncia desde aquí. -->
-        <span v-if="selectionId" :id="selectionId" class="as-control-box__sr-only">
+        <span v-if="selectionId" :id="selectionId" class="gb-control-box__sr-only">
           {{ selectedOptions.map((option) => option.label).join(', ') }}
         </span>
         <button
           v-if="showClear"
           type="button"
-          class="as-control-box__button"
+          class="gb-control-box__button"
           :aria-label="t('forms.clear')"
           :title="t('forms.clear')"
           @click="clear"
         >
           <GBIcon :path="ICONS.close" :size="16" />
         </button>
-        <GBIcon class="as-control-box__icon as-select__chevron" :path="ICONS.chevronDown" />
+        <GBIcon class="gb-control-box__icon gb-select__chevron" :path="ICONS.chevronDown" />
       </div>
 
       <ul
         v-show="isOpen"
         :id="listboxId"
-        class="as-listbox"
-        :class="`as-listbox--${placement}`"
+        class="gb-listbox"
+        :class="`gb-listbox--${placement}`"
         role="listbox"
         :aria-labelledby="props.label ? labelId : undefined"
         :aria-label="props.label ? undefined : t('forms.options')"
@@ -505,14 +505,14 @@ defineExpose({
       >
         <li v-for="section in sections" :key="section.key" role="presentation">
           <ul
-            class="as-listbox__group"
+            class="gb-listbox__group"
             :role="section.label ? 'group' : 'presentation'"
             :aria-labelledby="section.label ? `${listboxId}-${section.key}` : undefined"
           >
             <li
               v-if="section.label"
               :id="`${listboxId}-${section.key}`"
-              class="as-listbox__group-label"
+              class="gb-listbox__group-label"
               role="presentation"
             >
               {{ section.label }}
@@ -521,11 +521,11 @@ defineExpose({
               v-for="{ option, index } in section.options"
               :id="optionId(index)"
               :key="option.value"
-              class="as-listbox__option"
+              class="gb-listbox__option"
               :class="{
-                'as-listbox__option--active': index === activeIndex,
-                'as-listbox__option--selected': isSelected(option.value),
-                'as-listbox__option--disabled': option.disabled,
+                'gb-listbox__option--active': index === activeIndex,
+                'gb-listbox__option--selected': isSelected(option.value),
+                'gb-listbox__option--disabled': option.disabled,
               }"
               role="option"
               :aria-selected="isSelected(option.value)"
@@ -539,24 +539,24 @@ defineExpose({
                 :selected="isSelected(option.value)"
                 :active="index === activeIndex"
               >
-                <span v-if="props.multiple" class="as-select__check" aria-hidden="true">
+                <span v-if="props.multiple" class="gb-select__check" aria-hidden="true">
                   <GBIcon v-if="isSelected(option.value)" :path="ICONS.check" size="100%" />
                 </span>
                 <GBIcon
                   v-if="option.icon"
-                  class="as-listbox__option-icon"
+                  class="gb-listbox__option-icon"
                   :icon="option.icon"
                   :size="18"
                 />
-                <span class="as-listbox__option-text">
+                <span class="gb-listbox__option-text">
                   {{ option.label }}
-                  <small v-if="option.description" class="as-listbox__description">
+                  <small v-if="option.description" class="gb-listbox__description">
                     {{ option.description }}
                   </small>
                 </span>
                 <GBIcon
                   v-if="!props.multiple && isSelected(option.value)"
-                  class="as-select__tick"
+                  class="gb-select__tick"
                   :path="ICONS.check"
                   :size="18"
                 />
@@ -564,7 +564,7 @@ defineExpose({
             </li>
           </ul>
         </li>
-        <li v-if="!visible.length" class="as-listbox__empty" role="presentation">
+        <li v-if="!visible.length" class="gb-listbox__empty" role="presentation">
           <slot name="empty">{{ props.noOptionsText ?? t('forms.noOptions') }}</slot>
         </li>
       </ul>
@@ -576,23 +576,23 @@ defineExpose({
 <style scoped src="../styles/listbox.css"></style>
 
 <style scoped>
-.as-select__anchor {
+.gb-select__anchor {
   position: relative;
 }
 
-.as-select__box:not(.as-control-box--disabled) {
+.gb-select__box:not(.gb-control-box--disabled) {
   cursor: pointer;
 }
 
 /* Con chips el marco crece en alto en vez de recortarlos. */
-.as-select__box--chips {
+.gb-select__box--chips {
   flex-wrap: wrap;
   height: auto;
   min-height: var(--as-control-height);
   padding-block: 3px;
 }
 
-.as-select__combobox {
+.gb-select__combobox {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -601,11 +601,11 @@ defineExpose({
   outline: none;
 }
 
-.as-select__box--chips .as-select__combobox {
+.gb-select__box--chips .gb-select__combobox {
   min-width: 4em;
 }
 
-.as-select__input {
+.gb-select__input {
   height: 100%;
   min-height: 1.5em;
   padding: 0;
@@ -616,34 +616,34 @@ defineExpose({
   cursor: inherit;
 }
 
-.as-select__input::placeholder {
+.gb-select__input::placeholder {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
   opacity: 1;
 }
 
 /* Con una opción elegida, el placeholder es esa opción: se ve como texto normal. */
-.as-select__input:not(:focus)::placeholder {
+.gb-select__input:not(:focus)::placeholder {
   color: inherit;
 }
 
-.as-select__chevron {
+.gb-select__chevron {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
   transition: transform 0.15s;
 }
 
-.as-select__box--open .as-select__chevron {
+.gb-select__box--open .gb-select__chevron {
   transform: rotate(180deg);
 }
 
 /* ── Chips ─────────────────────────────────────────────────────────── */
-.as-select__chips {
+.gb-select__chips {
   display: contents;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.as-select__chip {
+.gb-select__chip {
   display: inline-flex;
   gap: 2px;
   align-items: center;
@@ -656,16 +656,16 @@ defineExpose({
   white-space: nowrap;
 }
 
-.as-select__chip:last-child:not(:has(button)) {
+.gb-select__chip:last-child:not(:has(button)) {
   padding-right: 8px;
 }
 
-.as-select__chip-label {
+.gb-select__chip-label {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.as-select__chip-remove {
+.gb-select__chip-remove {
   display: grid;
   place-items: center;
   width: 18px;
@@ -678,15 +678,15 @@ defineExpose({
   cursor: pointer;
 }
 
-.as-select__chip-remove:hover {
+.gb-select__chip-remove:hover {
   color: var(--as-color-text, light-dark(#0f172a, #f1f5f9));
 }
 
-.as-select__tick {
+.gb-select__tick {
   color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
-.as-select__check {
+.gb-select__check {
   display: grid;
   flex: none;
   box-sizing: border-box;
@@ -698,13 +698,13 @@ defineExpose({
   color: var(--as-color-primary-contrast, light-dark(#ffffff, #0f172a));
 }
 
-.as-listbox__option--selected .as-select__check {
+.gb-listbox__option--selected .gb-select__check {
   border-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
   background-color: var(--as-color-primary, light-dark(#2563eb, #60a5fa));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-select__chevron {
+  .gb-select__chevron {
     transition: none;
   }
 }

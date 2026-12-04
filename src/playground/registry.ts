@@ -644,7 +644,7 @@ function formatCenter([lat, lng]: [number, number]): string {
 
 export const registry: RegistryEntry[] = [
   {
-    id: 'as-map',
+    id: 'gb-map',
     name: 'GBMap',
     category: 'mapping',
     description:
@@ -762,7 +762,7 @@ export const registry: RegistryEntry[] = [
       }) as LiveBindings,
   },
   {
-    id: 'as-map-terrain',
+    id: 'gb-map-terrain',
     name: 'GBMap: terreno 3D',
     category: 'mapping',
     description:
@@ -1188,7 +1188,7 @@ export const registry: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-chart',
+    id: 'gb-chart',
     name: 'GBChart',
     category: 'charts',
     description:
@@ -1218,7 +1218,7 @@ export const registry: RegistryEntry[] = [
     bindings: chartBindings,
   },
   {
-    id: 'as-hydrograph-chart',
+    id: 'gb-hydrograph-chart',
     name: 'GBHydrographChart',
     category: 'charts',
     description:
@@ -1297,7 +1297,7 @@ export const registry: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-precipitation-chart',
+    id: 'gb-precipitation-chart',
     name: 'GBPrecipitationChart',
     category: 'charts',
     description:
@@ -1858,7 +1858,7 @@ export const registry: RegistryEntry[] = [
       'Servidor GeoServer público de demostración (ahocevar.com): polígonos reales de los estados de EE. UU. (`topp:states`), limitado a 50 features. Este ejemplo concreto no pasa `editable: true`, así que no emite `feature-selected` (pruébalo en el "Compositor sobre mapa" añadiendo `editable: true` a la config si quieres verlo). Depende de un servidor de terceros — si está caído, verás `layer-error`. Si el servidor es GeoServer (como en este ejemplo), en vez de construir `url`/`typeName` a mano puedes usar el helper `geoServerLayer({ url, workspace, layer, mode: \'wfs\' })` — es justo como se construyó el ejemplo "GeoServer: topp:states" de las capas de ejemplo del compositor.',
   }),
   {
-    id: 'as-hydrograph-toolbar',
+    id: 'gb-hydrograph-toolbar',
     name: 'GBHydrographChart: barra a medida',
     category: 'charts',
     description:
@@ -1913,7 +1913,7 @@ export const registry: RegistryEntry[] = [
     }),
   },
   {
-    id: 'as-app-shell',
+    id: 'gb-app-shell',
     name: 'GBAppShell',
     category: 'layout',
     description:

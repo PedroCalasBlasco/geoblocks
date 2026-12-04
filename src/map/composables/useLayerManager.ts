@@ -48,7 +48,7 @@ type BooleanCapabilityKey = Exclude<keyof LayerCapabilities, 'timeRange'>
  * un pequeño pub/sub tipado (`on`/`off`) para que quien lo use decida qué
  * hacer con cada evento (p. ej. reenviarlo como `emit` de su propio componente).
  *
- * @param mapInstance - Normalmente `asMapRef.value?.mapInstanceRef` (ver `GBMap.vue`).
+ * @param mapInstance - Normalmente `gbMapRef.value?.mapInstanceRef` (ver `GBMap.vue`).
  * @param mapLibrary - El mismo motor con el que se creó ese mapa (`GBMap`'s `mapLibrary`).
  *
  * @example

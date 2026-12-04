@@ -6,7 +6,7 @@ export interface AppShellContext {
   mobile: ComputedRef<boolean>
 }
 
-const APP_SHELL_KEY: InjectionKey<AppShellContext> = Symbol('as-app-shell')
+const APP_SHELL_KEY: InjectionKey<AppShellContext> = Symbol('gb-app-shell')
 
 /** Lo llama `GBAppShell` para que `GBAppBrand`, `GBAppSearch`... sepan si está en móvil. */
 export function provideAppShellContext(context: AppShellContext): void {

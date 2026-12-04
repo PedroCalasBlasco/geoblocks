@@ -129,36 +129,36 @@ const legend = computed(() =>
     </template>
 
     <div
-      class="as-value-matrix__scroll"
+      class="gb-value-matrix__scroll"
       role="region"
       tabindex="0"
       :aria-label="format.t('detail.matrixRegion', { title })"
     >
-      <table class="as-value-matrix">
-        <caption class="as-value-matrix__sr-only">
+      <table class="gb-value-matrix">
+        <caption class="gb-value-matrix__sr-only">
           {{
             title
           }}
         </caption>
         <thead>
           <tr>
-            <th scope="col" class="as-value-matrix__corner">{{ format.t('detail.series') }}</th>
+            <th scope="col" class="gb-value-matrix__corner">{{ format.t('detail.series') }}</th>
             <th v-for="start in columns" :key="start" scope="col">{{ header(start) }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in rows" :key="row.series.id">
-            <th scope="row" class="as-value-matrix__series">
+            <th scope="row" class="gb-value-matrix__series">
               {{ row.series.label }}
-              <span v-if="row.series.unit" class="as-value-matrix__unit"
+              <span v-if="row.series.unit" class="gb-value-matrix__unit"
                 >({{ row.series.unit }})</span
               >
             </th>
             <template v-for="start in columns" :key="start">
               <td
                 v-if="cell(row, start)"
-                class="as-value-matrix__cell"
-                :class="`as-value-matrix__cell--${cell(row, start)!.level}`"
+                class="gb-value-matrix__cell"
+                :class="`gb-value-matrix__cell--${cell(row, start)!.level}`"
                 :title="
                   cell(row, start)!.level === 'normal'
                     ? undefined
@@ -166,7 +166,7 @@ const legend = computed(() =>
                 "
               >
                 {{ cell(row, start)!.text }}
-                <span v-if="cell(row, start)!.level !== 'normal'" class="as-value-matrix__sr-only">
+                <span v-if="cell(row, start)!.level !== 'normal'" class="gb-value-matrix__sr-only">
                   ,
                   {{
                     format.t('detail.levelName', {
@@ -175,14 +175,14 @@ const legend = computed(() =>
                   }}
                 </span>
               </td>
-              <td v-else class="as-value-matrix__cell as-value-matrix__cell--missing">—</td>
+              <td v-else class="gb-value-matrix__cell gb-value-matrix__cell--missing">—</td>
             </template>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <ul v-if="legend.length" class="as-value-matrix__legend">
+    <ul v-if="legend.length" class="gb-value-matrix__legend">
       <li v-for="item in legend" :key="item.level">
         <GBStatusBadge :level="item.level" size="sm" />
         {{ item.text }}
@@ -192,17 +192,17 @@ const legend = computed(() =>
 </template>
 
 <style scoped>
-.as-value-matrix__scroll {
+.gb-value-matrix__scroll {
   overflow-x: auto;
   border-radius: var(--as-radius-sm, 4px);
 }
 
-.as-value-matrix__scroll:focus-visible {
+.gb-value-matrix__scroll:focus-visible {
   outline: none;
   box-shadow: var(--as-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
 }
 
-.as-value-matrix {
+.gb-value-matrix {
   width: max-content;
   min-width: 100%;
   border-collapse: separate;
@@ -211,8 +211,8 @@ const legend = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 
-.as-value-matrix th,
-.as-value-matrix td {
+.gb-value-matrix th,
+.gb-value-matrix td {
   height: 30px;
   padding: 4px 8px;
   border-right: 1px solid var(--as-color-border, light-dark(#cbd5e1, #475569));
@@ -221,33 +221,33 @@ const legend = computed(() =>
   white-space: nowrap;
 }
 
-.as-value-matrix thead th {
+.gb-value-matrix thead th {
   background-color: var(--as-color-surface-muted, light-dark(#f1f5f9, #334155));
   font-weight: var(--as-font-weight-semibold, 600);
 }
 
 /* La columna de series queda fija al desplazar en horizontal. */
-.as-value-matrix__corner,
-.as-value-matrix__series {
+.gb-value-matrix__corner,
+.gb-value-matrix__series {
   position: sticky;
   left: 0;
   z-index: 1;
   text-align: left !important;
 }
 
-.as-value-matrix__series {
+.gb-value-matrix__series {
   background-color: var(--as-color-surface, light-dark(#ffffff, #1e293b));
   font-weight: var(--as-font-weight-semibold, 600);
 }
 
-.as-value-matrix__unit {
+.gb-value-matrix__unit {
   font-weight: var(--as-font-weight-regular, 400);
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
 /* Tinte del nivel sobre la superficie, al 40 %: el texto normal sigue por encima de 4.5:1
    en los dos temas (el amarillo en oscuro es el más justo, ~4.8:1). */
-.as-value-matrix__cell--amarillo {
+.gb-value-matrix__cell--amarillo {
   background-color: color-mix(
     in srgb,
     var(--as-alert-amarillo, #ffd54f) 40%,
@@ -255,7 +255,7 @@ const legend = computed(() =>
   );
 }
 
-.as-value-matrix__cell--naranja {
+.gb-value-matrix__cell--naranja {
   background-color: color-mix(
     in srgb,
     var(--as-alert-naranja, #fb8c00) 40%,
@@ -263,7 +263,7 @@ const legend = computed(() =>
   );
 }
 
-.as-value-matrix__cell--rojo {
+.gb-value-matrix__cell--rojo {
   background-color: color-mix(
     in srgb,
     var(--as-alert-rojo, #d32f2f) 40%,
@@ -272,11 +272,11 @@ const legend = computed(() =>
   font-weight: var(--as-font-weight-semibold, 600);
 }
 
-.as-value-matrix__cell--missing {
+.gb-value-matrix__cell--missing {
   color: var(--as-color-text-muted, light-dark(#64748b, #94a3b8));
 }
 
-.as-value-matrix__legend {
+.gb-value-matrix__legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--as-space-2, 8px) var(--as-space-4, 16px);
@@ -286,13 +286,13 @@ const legend = computed(() =>
   list-style: none;
 }
 
-.as-value-matrix__legend li {
+.gb-value-matrix__legend li {
   display: flex;
   gap: var(--as-space-2, 8px);
   align-items: center;
 }
 
-.as-value-matrix__sr-only {
+.gb-value-matrix__sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
