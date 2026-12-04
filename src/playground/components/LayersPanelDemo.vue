@@ -1,67 +1,3 @@
-<script setup lang="ts">
-import { computed, ref } from 'vue'
-import GBCollapsible from '@/forms/components/GBCollapsible.vue'
-import GBTreeList from '@/forms/components/GBTreeList.vue'
-import type { TreeNode } from '@/forms/types/TreeListProps'
-import GBAppPanelHeader from '@/layout/components/GBAppPanelHeader.vue'
-import GBMap from '@/map/components/GBMap.vue'
-import { PANEL_STATION_TREE, PANEL_ZONE_TREE, panelLayers } from '../utils/treeListExample'
-
-/**
- * Ejemplo combinado: un panel lateral (como el de una sección de
- * `GBAppShell`) con `GBCollapsible` + `GBTreeList` que enciende capas de
- * `GBMap`. Zonas con selección única, estaciones con selección múltiple y
- * opacidad, y eventos pasados que se "cargan" al desplegarlos.
- */
-const props = withDefaults(defineProps<{ dense?: boolean; theme?: 'light' | 'dark' }>(), {
-  dense: false,
-  theme: undefined,
-})
-const emit = defineEmits<{ log: [name: string, payload?: unknown] }>()
-
-const zones = ref<string[]>(['subcuencas'])
-const stations = ref<string[]>(['AR', 'E'])
-const opacities = ref<Record<string, number>>({ E: 0.6 })
-const scenario = ref<string[]>([])
-
-const layers = computed(() => panelLayers([...zones.value, ...stations.value], opacities.value))
-
-/** Eventos: se piden al desplegar el grupo (aquí, un retardo simulado). */
-const events = ref<TreeNode[]>([])
-const loadingEvents = ref(false)
-const eventsTree = computed<TreeNode[]>(() => [
-  {
-    id: 'eventos',
-    label: 'Eventos pasados',
-    children: events.value,
-    emptyText: loadingEvents.value ? 'Cargando eventos…' : 'No hay eventos guardados',
-  },
-])
-
-function loadEvents(node: TreeNode): void {
-  emit('log', 'expand', node.id)
-  if (node.id !== 'eventos' || events.value.length || loadingEvents.value) return
-  loadingEvents.value = true
-  setTimeout(() => {
-    events.value = [
-      { id: 'ev-2023', label: 'Avenida de diciembre de 2023', description: 'Tajo en Toledo' },
-      { id: 'ev-2021', label: 'Borrasca Filomena', description: 'Enero de 2021' },
-    ].map((event) => ({
-      ...event,
-      actions: [
-        { id: 'borrar', label: `Borrar ${event.label}`, icon: 'mdi:delete-outline', danger: true },
-      ],
-    }))
-    loadingEvents.value = false
-  }, 900)
-}
-
-function onAction({ node, action }: { node: TreeNode; action: string }): void {
-  emit('log', 'node-action', { node: node.id, action })
-  if (action === 'borrar') events.value = events.value.filter((event) => event.id !== node.id)
-}
-</script>
-
 <template>
   <div class="layers-demo">
     <aside class="layers-demo__panel" :class="props.theme && `gb-${props.theme}`">
@@ -99,7 +35,7 @@ function onAction({ node, action }: { node: TreeNode; action: string }): void {
             :dense="props.dense"
             :theme="props.theme"
             @expand="loadEvents"
-            @node-action="onAction"
+            @node-action="handleAction"
           />
         </GBCollapsible>
       </div>
@@ -113,6 +49,70 @@ function onAction({ node, action }: { node: TreeNode; action: string }): void {
     />
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import GBCollapsible from '@/forms/components/GBCollapsible.vue'
+import GBTreeList from '@/forms/components/GBTreeList.vue'
+import type { TreeNode } from '@/forms/types/TreeListProps'
+import GBAppPanelHeader from '@/layout/components/GBAppPanelHeader.vue'
+import GBMap from '@/map/components/GBMap.vue'
+import { PANEL_STATION_TREE, PANEL_ZONE_TREE, panelLayers } from '../utils/treeListExample'
+
+/**
+ * Ejemplo combinado: un panel lateral (como el de una sección de
+ * `GBAppShell`) con `GBCollapsible` + `GBTreeList` que enciende capas de
+ * `GBMap`. Zonas con selección única, estaciones con selección múltiple y
+ * opacidad, y eventos pasados que se "cargan" al desplegarlos.
+ */
+const props = withDefaults(defineProps<{ dense?: boolean; theme?: 'light' | 'dark' }>(), {
+  dense: false,
+  theme: undefined,
+})
+const emit = defineEmits<{ log: [name: string, payload?: unknown] }>()
+
+const zones = ref<string[]>(['subcuencas'])
+const stations = ref<string[]>(['AR', 'E'])
+const opacities = ref<Record<string, number>>({ E: 0.6 })
+const scenario = ref<string[]>([])
+
+/** Eventos: se piden al desplegar el grupo (aquí, un retardo simulado). */
+const events = ref<TreeNode[]>([])
+const isLoadingEvents = ref(false)
+
+const layers = computed(() => panelLayers([...zones.value, ...stations.value], opacities.value))
+const eventsTree = computed<TreeNode[]>(() => [
+  {
+    id: 'eventos',
+    label: 'Eventos pasados',
+    children: events.value,
+    emptyText: isLoadingEvents.value ? 'Cargando eventos…' : 'No hay eventos guardados',
+  },
+])
+
+function loadEvents(node: TreeNode): void {
+  emit('log', 'expand', node.id)
+  if (node.id !== 'eventos' || events.value.length || isLoadingEvents.value) return
+  isLoadingEvents.value = true
+  setTimeout(() => {
+    events.value = [
+      { id: 'ev-2023', label: 'Avenida de diciembre de 2023', description: 'Tajo en Toledo' },
+      { id: 'ev-2021', label: 'Borrasca Filomena', description: 'Enero de 2021' },
+    ].map((event) => ({
+      ...event,
+      actions: [
+        { id: 'borrar', label: `Borrar ${event.label}`, icon: 'mdi:delete-outline', danger: true },
+      ],
+    }))
+    isLoadingEvents.value = false
+  }, 900)
+}
+
+function handleAction({ node, action }: { node: TreeNode; action: string }): void {
+  emit('log', 'node-action', { node: node.id, action })
+  if (action === 'borrar') events.value = events.value.filter((event) => event.id !== node.id)
+}
+</script>
 
 <style scoped>
 .layers-demo {

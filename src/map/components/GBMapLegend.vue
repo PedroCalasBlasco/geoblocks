@@ -1,93 +1,3 @@
-<script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useLocale } from '@/core/composables/useLocale'
-import { useResolvedTheme } from '@/core/composables/useTheme'
-import type { LegendProps } from '@/map/types/LegendProps'
-import type { LayerConfig } from '@/map/types/layers'
-import type { LegendItem, LegendRamp } from '@/map/types/legend'
-import { generateLegend, getLegendCapabilities } from '@/map/legend'
-
-/**
- * Leyenda de las capas dinámicas del mapa: por cada capa de `layers` genera
- * su leyenda con el adapter correspondiente (`src/map/legend/`), y la muestra
- * como una lista de símbolos, una imagen ya renderizada por el servidor
- * (WMS `GetLegendGraphic`) o un degradado continuo (p. ej. un COG con
- * `colorScale`), según lo que devuelva ese adapter.
- *
- * Es un componente **controlado** y agnóstico del motor de mapas: no lee el
- * mapa ni sus capas ya renderizadas, recibe `layers` como prop — el mismo
- * array que ya tienes en la prop `layers` de `GBMap`. Las capas sin leyenda
- * generable (Tiles/WMTS, un COG sin `colorScale`...) no aparecen.
- *
- * @example
- * ```vue
- * <GBMap :layers="layers">
- *   <GBMapLegend :layers="layers" />
- * </GBMap>
- * ```
- */
-const props = withDefaults(defineProps<LegendProps>(), {
-  title: undefined,
-  collapsible: true,
-  position: 'bottom-right',
-  offset: 20,
-  theme: undefined,
-})
-
-/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
-const resolvedTheme = useResolvedTheme(() => props.theme)
-
-/** Textos en el idioma de `provideLocale` (español por defecto). */
-const { t } = useLocale()
-
-interface LegendSection {
-  layerId: string
-  layerName: string
-  result: LegendItem[] | LegendRamp
-}
-
-const sections = ref<LegendSection[]>([])
-const collapsed = ref(false)
-
-async function resolveSections(layers: LayerConfig[]): Promise<void> {
-  const candidates = layers.filter((layer) => getLegendCapabilities(layer).canGenerateLegend)
-  const resolved = await Promise.all(
-    candidates.map(async (layer) => ({
-      layerId: layer.id,
-      layerName: layer.name,
-      result: await generateLegend(layer),
-    })),
-  )
-  sections.value = resolved.filter(
-    (section) => !Array.isArray(section.result) || section.result.length > 0,
-  )
-}
-
-watch(
-  () => props.layers,
-  (layers) => void resolveSections(layers),
-  { immediate: true, deep: true },
-)
-
-function isRamp(result: LegendItem[] | LegendRamp): result is LegendRamp {
-  return !Array.isArray(result)
-}
-
-/** Degradado CSS a partir de las muestras de una `LegendRamp` — mismos colores que pinta la propia capa. */
-function rampGradient(ramp: LegendRamp): string {
-  const stops = ramp.steps.map(
-    (step, index) => `${step.color} ${(index / (ramp.steps.length - 1)) * 100}%`,
-  )
-  return `linear-gradient(to right, ${stops.join(', ')})`
-}
-
-const offsetStyle = computed(() => {
-  const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
-  const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
-  return { [vertical]: resolved, [horizontal]: resolved }
-})
-</script>
-
 <template>
   <div
     class="gb-legend"
@@ -100,15 +10,15 @@ const offsetStyle = computed(() => {
         v-if="props.collapsible"
         type="button"
         class="gb-legend__toggle"
-        :aria-label="collapsed ? t('legend.expand') : t('legend.collapse')"
-        :aria-expanded="!collapsed"
-        @click="collapsed = !collapsed"
+        :aria-label="isCollapsed ? t('legend.expand') : t('legend.collapse')"
+        :aria-expanded="!isCollapsed"
+        @click="isCollapsed = !isCollapsed"
       >
-        {{ collapsed ? '▸' : '▾' }}
+        {{ isCollapsed ? '▸' : '▾' }}
       </button>
     </div>
 
-    <div v-if="!collapsed" class="gb-legend__body">
+    <div v-if="!isCollapsed" class="gb-legend__body">
       <p v-if="sections.length === 0" class="gb-legend__empty">{{ t('legend.empty') }}</p>
 
       <section v-for="section in sections" :key="section.layerId" class="gb-legend__section">
@@ -146,6 +56,96 @@ const offsetStyle = computed(() => {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useLocale } from '@/core/composables/useLocale'
+import { useResolvedTheme } from '@/core/composables/useTheme'
+import type { LegendProps } from '@/map/types/LegendProps'
+import type { LayerConfig } from '@/map/types/layers'
+import type { LegendItem, LegendRamp } from '@/map/types/legend'
+import { generateLegend, getLegendCapabilities } from '@/map/legend'
+
+/**
+ * Leyenda de las capas dinámicas del mapa: por cada capa de `layers` genera
+ * su leyenda con el adapter correspondiente (`src/map/legend/`), y la muestra
+ * como una lista de símbolos, una imagen ya renderizada por el servidor
+ * (WMS `GetLegendGraphic`) o un degradado continuo (p. ej. un COG con
+ * `colorScale`), según lo que devuelva ese adapter.
+ *
+ * Es un componente **controlado** y agnóstico del motor de mapas: no lee el
+ * mapa ni sus capas ya renderizadas, recibe `layers` como prop — el mismo
+ * array que ya tienes en la prop `layers` de `GBMap`. Las capas sin leyenda
+ * generable (Tiles/WMTS, un COG sin `colorScale`...) no aparecen.
+ *
+ * @example
+ * ```vue
+ * <GBMap :layers="layers">
+ *   <GBMapLegend :layers="layers" />
+ * </GBMap>
+ * ```
+ */
+interface LegendSection {
+  layerId: string
+  layerName: string
+  result: LegendItem[] | LegendRamp
+}
+
+const props = withDefaults(defineProps<LegendProps>(), {
+  title: undefined,
+  collapsible: true,
+  position: 'bottom-right',
+  offset: 20,
+  theme: undefined,
+})
+
+/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
+const resolvedTheme = useResolvedTheme(() => props.theme)
+
+/** Textos en el idioma de `provideLocale` (español por defecto). */
+const { t } = useLocale()
+
+const sections = ref<LegendSection[]>([])
+const isCollapsed = ref(false)
+
+const offsetStyle = computed(() => {
+  const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
+  const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
+  return { [vertical]: resolved, [horizontal]: resolved }
+})
+
+watch(
+  () => props.layers,
+  (layers) => void resolveSections(layers),
+  { immediate: true, deep: true },
+)
+
+async function resolveSections(layers: LayerConfig[]): Promise<void> {
+  const candidates = layers.filter((layer) => getLegendCapabilities(layer).canGenerateLegend)
+  const resolved = await Promise.all(
+    candidates.map(async (layer) => ({
+      layerId: layer.id,
+      layerName: layer.name,
+      result: await generateLegend(layer),
+    })),
+  )
+  sections.value = resolved.filter(
+    (section) => !Array.isArray(section.result) || section.result.length > 0,
+  )
+}
+
+function isRamp(result: LegendItem[] | LegendRamp): result is LegendRamp {
+  return !Array.isArray(result)
+}
+
+/** Degradado CSS a partir de las muestras de una `LegendRamp` — mismos colores que pinta la propia capa. */
+function rampGradient(ramp: LegendRamp): string {
+  const stops = ramp.steps.map(
+    (step, index) => `${step.color} ${(index / (ramp.steps.length - 1)) * 100}%`,
+  )
+  return `linear-gradient(to right, ${stops.join(', ')})`
+}
+</script>
 
 <style scoped>
 .gb-legend {

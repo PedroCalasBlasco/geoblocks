@@ -1,153 +1,3 @@
-<script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
-import { useLocale } from '@/core/composables/useLocale'
-import GBIconButton from '@/forms/components/GBIconButton.vue'
-import { useResolvedTheme } from '@/core/composables/useTheme'
-import type { TimelineEmits, TimelineProps } from '@/map/types/TimelineProps'
-
-/**
- * Control de reproducción de una línea de tiempo: play/pause, paso a paso y
- * slider, con la cabecera mostrando el instante actual.
- *
- * Es un componente **controlado** y agnóstico de cualquier fuente de datos o
- * store: recibe la línea de tiempo ya calculada y `currentTimeIndex`/`isPlaying`
- * se usan con `v-model` — el proyecto consumidor decide qué hacer en cada paso
- * (p. ej. actualizar los parámetros de una capa temporal en su propio store).
- * El propio widget no sabe nada de capas ni de mapas.
- *
- * @example
- * ```vue
- * <GBMapTimeControls
- *   :timeline="timeline"
- *   v-model:current-time-index="index"
- *   v-model:is-playing="playing"
- *   :accent-color="colorScale(dataAt(index))"
- *   width="900px"
- *   @time-changed="(date) => setLayerTime(date)"
- * />
- * ```
- */
-const props = withDefaults(defineProps<TimelineProps>(), {
-  stepMs: 2000,
-  position: 'bottom',
-  theme: undefined,
-  accentColor: undefined,
-  width: undefined,
-})
-
-/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
-const resolvedTheme = useResolvedTheme(() => props.theme)
-
-/** Textos y formatos en el idioma de `provideLocale` (español por defecto). */
-const { t, formatDate } = useLocale()
-
-/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
-const accentStyle = computed(() =>
-  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
-)
-
-/** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
-const widthStyle = computed(() => {
-  if (props.width === undefined || props.width === '') return undefined
-  return { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
-})
-
-const emit = defineEmits<TimelineEmits>()
-
-const isUserSliding = ref(false)
-let intervalId: number | null = null
-
-const currentTime = computed<Date | undefined>(() => props.timeline[props.currentTimeIndex])
-
-const formattedDate = computed(() =>
-  currentTime.value ? formatDate(currentTime.value, { pattern: 'd MMM yyyy' }) : '',
-)
-const formattedHour = computed(() =>
-  currentTime.value ? formatDate(currentTime.value, { pattern: 'HH:mm' }) : '',
-)
-
-const startLabel = computed(() =>
-  props.timeline.length > 0
-    ? formatDate(props.timeline[0] as Date, { pattern: 'd MMM HH:mm' })
-    : '',
-)
-const endLabel = computed(() =>
-  props.timeline.length > 0
-    ? formatDate(props.timeline[props.timeline.length - 1] as Date, { pattern: 'd MMM HH:mm' })
-    : '',
-)
-
-watch(currentTime, (time) => {
-  if (time) emit('time-changed', time)
-})
-
-function clearPlaybackInterval(): void {
-  if (intervalId !== null) {
-    window.clearInterval(intervalId)
-    intervalId = null
-  }
-}
-
-function startPlaybackInterval(): void {
-  clearPlaybackInterval()
-  intervalId = window.setInterval(() => {
-    if (props.timeline.length === 0) return
-    const next =
-      props.currentTimeIndex >= props.timeline.length - 1 ? 0 : props.currentTimeIndex + 1
-    emit('update:currentTimeIndex', next)
-  }, props.stepMs)
-}
-
-watch(
-  () => props.isPlaying,
-  (playing) => {
-    if (playing) {
-      startPlaybackInterval()
-    } else {
-      clearPlaybackInterval()
-    }
-  },
-  { immediate: true },
-)
-
-onUnmounted(clearPlaybackInterval)
-
-function togglePlay(): void {
-  emit('update:isPlaying', !props.isPlaying)
-}
-
-function stepForward(): void {
-  if (props.currentTimeIndex < props.timeline.length - 1) {
-    emit('update:currentTimeIndex', props.currentTimeIndex + 1)
-  }
-}
-
-function stepBack(): void {
-  if (props.currentTimeIndex > 0) {
-    emit('update:currentTimeIndex', props.currentTimeIndex - 1)
-  }
-}
-
-function onSliderInput(event: Event): void {
-  emit('update:currentTimeIndex', Number((event.target as HTMLInputElement).value))
-}
-
-function onSliderStart(): void {
-  isUserSliding.value = true
-  if (props.isPlaying) {
-    emit('update:isPlaying', false)
-  }
-}
-
-function onSliderEnd(): void {
-  isUserSliding.value = false
-}
-
-const playPauseIconPath = computed(() =>
-  props.isPlaying ? 'M6 4h4v16H6ZM14 4h4v16h-4Z' : 'M5 3l14 9-14 9V3Z',
-)
-</script>
-
 <template>
   <div
     class="gb-time-controls"
@@ -251,9 +101,9 @@ const playPauseIconPath = computed(() =>
         :value="props.currentTimeIndex"
         :aria-label="t('time.position')"
         :aria-valuetext="`${formattedDate} ${formattedHour}`"
-        @input="onSliderInput"
-        @pointerdown="onSliderStart"
-        @pointerup="onSliderEnd"
+        @input="handleSliderInput"
+        @pointerdown="handleSliderStart"
+        @pointerup="handleSliderEnd"
       />
     </div>
 
@@ -263,6 +113,157 @@ const playPauseIconPath = computed(() =>
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { useLocale } from '@/core/composables/useLocale'
+import GBIconButton from '@/forms/components/GBIconButton.vue'
+import { useResolvedTheme } from '@/core/composables/useTheme'
+import type { TimelineEmits, TimelineProps } from '@/map/types/TimelineProps'
+
+/**
+ * Control de reproducción de una línea de tiempo: play/pause, paso a paso y
+ * slider, con la cabecera mostrando el instante actual.
+ *
+ * Es un componente **controlado** y agnóstico de cualquier fuente de datos o
+ * store: recibe la línea de tiempo ya calculada y `currentTimeIndex`/`isPlaying`
+ * se usan con `v-model` — el proyecto consumidor decide qué hacer en cada paso
+ * (p. ej. actualizar los parámetros de una capa temporal en su propio store).
+ * El propio widget no sabe nada de capas ni de mapas.
+ *
+ * @example
+ * ```vue
+ * <GBMapTimeControls
+ *   :timeline="timeline"
+ *   v-model:current-time-index="index"
+ *   v-model:is-playing="playing"
+ *   :accent-color="colorScale(dataAt(index))"
+ *   width="900px"
+ *   @time-changed="(date) => setLayerTime(date)"
+ * />
+ * ```
+ */
+let intervalId: number | null = null
+
+const props = withDefaults(defineProps<TimelineProps>(), {
+  stepMs: 2000,
+  position: 'bottom',
+  theme: undefined,
+  accentColor: undefined,
+  width: undefined,
+})
+
+const emit = defineEmits<TimelineEmits>()
+
+/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
+const resolvedTheme = useResolvedTheme(() => props.theme)
+
+/** Textos y formatos en el idioma de `provideLocale` (español por defecto). */
+const { t, formatDate } = useLocale()
+
+const isUserSliding = ref(false)
+
+/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
+const accentStyle = computed(() =>
+  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
+)
+
+/** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
+const widthStyle = computed(() => {
+  if (props.width === undefined || props.width === '') return undefined
+  return { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
+})
+
+const currentTime = computed<Date | undefined>(() => props.timeline[props.currentTimeIndex])
+
+const formattedDate = computed(() =>
+  currentTime.value ? formatDate(currentTime.value, { pattern: 'd MMM yyyy' }) : '',
+)
+const formattedHour = computed(() =>
+  currentTime.value ? formatDate(currentTime.value, { pattern: 'HH:mm' }) : '',
+)
+
+const startLabel = computed(() =>
+  props.timeline.length > 0
+    ? formatDate(props.timeline[0] as Date, { pattern: 'd MMM HH:mm' })
+    : '',
+)
+const endLabel = computed(() =>
+  props.timeline.length > 0
+    ? formatDate(props.timeline[props.timeline.length - 1] as Date, { pattern: 'd MMM HH:mm' })
+    : '',
+)
+
+const playPauseIconPath = computed(() =>
+  props.isPlaying ? 'M6 4h4v16H6ZM14 4h4v16h-4Z' : 'M5 3l14 9-14 9V3Z',
+)
+
+watch(currentTime, (time) => {
+  if (time) emit('time-changed', time)
+})
+
+watch(
+  () => props.isPlaying,
+  (playing) => {
+    if (playing) {
+      startPlaybackInterval()
+    } else {
+      clearPlaybackInterval()
+    }
+  },
+  { immediate: true },
+)
+
+onUnmounted(clearPlaybackInterval)
+
+function clearPlaybackInterval(): void {
+  if (intervalId !== null) {
+    window.clearInterval(intervalId)
+    intervalId = null
+  }
+}
+
+function startPlaybackInterval(): void {
+  clearPlaybackInterval()
+  intervalId = window.setInterval(() => {
+    if (props.timeline.length === 0) return
+    const next =
+      props.currentTimeIndex >= props.timeline.length - 1 ? 0 : props.currentTimeIndex + 1
+    emit('update:currentTimeIndex', next)
+  }, props.stepMs)
+}
+
+function togglePlay(): void {
+  emit('update:isPlaying', !props.isPlaying)
+}
+
+function stepForward(): void {
+  if (props.currentTimeIndex < props.timeline.length - 1) {
+    emit('update:currentTimeIndex', props.currentTimeIndex + 1)
+  }
+}
+
+function stepBack(): void {
+  if (props.currentTimeIndex > 0) {
+    emit('update:currentTimeIndex', props.currentTimeIndex - 1)
+  }
+}
+
+function handleSliderInput(event: Event): void {
+  emit('update:currentTimeIndex', Number((event.target as HTMLInputElement).value))
+}
+
+function handleSliderStart(): void {
+  isUserSliding.value = true
+  if (props.isPlaying) {
+    emit('update:isPlaying', false)
+  }
+}
+
+function handleSliderEnd(): void {
+  isUserSliding.value = false
+}
+</script>
 
 <style scoped>
 .gb-time-controls {

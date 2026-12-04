@@ -1,3 +1,34 @@
+<template>
+  <svg
+    v-if="resolved && 'path' in resolved"
+    class="gb-icon"
+    :width="side"
+    :height="side"
+    viewBox="0 0 24 24"
+    focusable="false"
+    v-bind="a11y"
+  >
+    <path :d="resolved.path" fill="currentColor" />
+  </svg>
+  <component
+    :is="resolved.component"
+    v-else-if="resolved && 'component' in resolved"
+    v-bind="{ ...resolved.props, ...a11y }"
+    class="gb-icon"
+    :width="side"
+    :height="side"
+    :style="{ width: side, height: side }"
+  />
+  <i
+    v-else-if="resolved && 'class' in resolved"
+    class="gb-icon gb-icon--font"
+    :class="resolved.class"
+    :style="{ width: side, height: side, fontSize: side, lineHeight: side }"
+    v-bind="a11y"
+  />
+  <span v-else class="gb-icon" :style="{ width: side, height: side }" aria-hidden="true" />
+</template>
+
 <script lang="ts">
 /** Nombres ya avisados como sin resolver: un aviso por nombre en toda la aplicación. */
 const warned = new Set<string>()
@@ -66,37 +97,6 @@ const a11y = computed(() =>
   props.label ? { role: 'img', 'aria-label': props.label } : { 'aria-hidden': 'true' as const },
 )
 </script>
-
-<template>
-  <svg
-    v-if="resolved && 'path' in resolved"
-    class="gb-icon"
-    :width="side"
-    :height="side"
-    viewBox="0 0 24 24"
-    focusable="false"
-    v-bind="a11y"
-  >
-    <path :d="resolved.path" fill="currentColor" />
-  </svg>
-  <component
-    :is="resolved.component"
-    v-else-if="resolved && 'component' in resolved"
-    v-bind="{ ...resolved.props, ...a11y }"
-    class="gb-icon"
-    :width="side"
-    :height="side"
-    :style="{ width: side, height: side }"
-  />
-  <i
-    v-else-if="resolved && 'class' in resolved"
-    class="gb-icon gb-icon--font"
-    :class="resolved.class"
-    :style="{ width: side, height: side, fontSize: side, lineHeight: side }"
-    v-bind="a11y"
-  />
-  <span v-else class="gb-icon" :style="{ width: side, height: side }" aria-hidden="true" />
-</template>
 
 <style scoped>
 .gb-icon {

@@ -1,180 +1,3 @@
-<script setup lang="ts">
-import { computed, ref } from 'vue'
-import { defined } from '@/core/utils/defined'
-import MapCanvas from './MapCanvas.vue'
-import FeatureSeriesPanel from './FeatureSeriesPanel.vue'
-import { nearestTimeIndex } from '@/core/utils/time'
-import WidgetPanel from './WidgetPanel.vue'
-import type { LogEntry } from './EventLog.vue'
-import { widgetRegistry, getWidgetEntry } from '../utils/widgetRegistry'
-import { LAYER_TYPE_LABELS, layerExamples } from '../utils/layerExamples'
-import { basemapExamples } from '../utils/basemapExamples'
-import type { MapLibraryOption, WidgetPlacement } from '@/playground/types'
-import type { WidgetPosition } from '@/core/types/common'
-import type {
-  FeatureSelectedEvent,
-  LayerCapabilities,
-  LayerConfig,
-  LayerLoadedEvent,
-} from '@/map/types/layers'
-import type { LayerCapabilityName } from '@/map/components/GBMap.vue'
-
-/**
- * Compositor de widgets sobre un mapa: permite elegir el motor de mapas,
- * añadir instancias de widgets del registro (`widgetRegistry.ts`) en una
- * esquina concreta, y editar sus props en vivo — todo sobre `GBMap` a
- * través de `MapCanvas`. Es el "contenedor principal" del playground de
- * composición, independiente de la galería de un solo componente.
- *
- * También deja activar/desactivar capas dinámicas de ejemplo (una por cada
- * tipo — GeoJSON, TopoJSON, KML, WMS, WFS, Tiles, WMTS, COG, MVT — más una de GeoServer
- * construida con el helper `geoServerLayer()`; ver `layerExamples.ts`) para
- * probar el sistema de capas de `GBMap` (`useLayerManager`) en el mismo sitio.
- */
-const mapLibrary = ref<MapLibraryOption>('leaflet')
-
-// ── Serie temporal de la feature seleccionada (ver FeatureSeriesPanel) ──
-const chartLibrary = ref<'echarts' | 'chartjs' | 'apexcharts'>('echarts')
-const selectedFeature = ref<FeatureSelectedEvent | null>(null)
-/** Los mismos instantes que usan los controles de tiempo colocados, para poder enlazarlos. */
-const timeline = (getWidgetEntry('time-controls')?.staticProps?.().timeline ?? []) as Date[]
-/** Los primeros controles de tiempo colocados (si hay): su instante se enlaza con la gráfica. */
-const timeControls = computed(() =>
-  placements.value.find((placement) => placement.widgetType === 'time-controls'),
-)
-const currentTime = computed(() => {
-  const index = timeControls.value?.props.currentTimeIndex
-  return typeof index === 'number' ? timeline[index] : undefined
-})
-function onFeatureSelected(event: FeatureSelectedEvent): void {
-  selectedFeature.value = event
-  onLogEvent('GBMap', 'feature-selected', { layerId: event.layerId, properties: event.properties })
-}
-/** Clic en la gráfica → mover los controles de tiempo al instante más cercano. */
-function onChartTimeSelect(time: Date): void {
-  onLogEvent('GBChart', 'time-select', time)
-  if (timeControls.value)
-    timeControls.value.props.currentTimeIndex = nearestTimeIndex(timeline, time)
-}
-const placements = ref<WidgetPlacement[]>([])
-const selectedId = ref<string | null>(null)
-const eventLog = ref<LogEntry[]>([])
-let nextLogId = 0
-
-/** Basemap activo real del mapa (coloca un `GBMapBasemapsSelector` para cambiarlo). */
-const activeBasemap = ref<string>(defined(basemapExamples[0]).id)
-
-function onBasemapChanged(id: string): void {
-  activeBasemap.value = id
-  onLogEvent('GBMap', 'update:basemap', id)
-}
-
-/** Estado en vivo de cada capa de ejemplo activada (se rellena con los eventos de `GBMap`). */
-interface LayerStatus {
-  state: 'loading' | 'loaded' | 'error'
-  capabilities?: LayerCapabilities
-  error?: string
-}
-const activeLayerIds = ref<Set<string>>(new Set())
-const layerStatus = ref<Record<string, LayerStatus>>({})
-
-const activeLayers = computed<LayerConfig[]>(() =>
-  layerExamples
-    .filter((example) => activeLayerIds.value.has(example.config.id))
-    .map((example) => example.config),
-)
-
-function toggleLayerExample(id: string): void {
-  const next = new Set(activeLayerIds.value)
-  if (next.has(id)) {
-    next.delete(id)
-    delete layerStatus.value[id]
-  } else {
-    next.add(id)
-    layerStatus.value[id] = { state: 'loading' }
-  }
-  activeLayerIds.value = next
-}
-
-function onLayerLoaded(event: LayerLoadedEvent): void {
-  layerStatus.value[event.layerId] = event.error
-    ? { state: 'error', error: event.error.message }
-    : { state: 'loaded', capabilities: event.capabilities }
-  onLogEvent('GBMap', 'layer-loaded', event)
-}
-
-function onLayerError(event: { layerId: string; error: Error }): void {
-  layerStatus.value[event.layerId] = { state: 'error', error: event.error.message }
-  onLogEvent('GBMap', 'layer-error', event)
-}
-
-function onLayerUnloaded(event: { layerId: string }): void {
-  delete layerStatus.value[event.layerId]
-  onLogEvent('GBMap', 'layer-unloaded', event)
-}
-
-function onCapabilityDetected(event: { layerId: string; capability: LayerCapabilityName }): void {
-  onLogEvent('GBMap', 'capability-detected', event)
-}
-
-const widgetTypeToAdd = ref<string>(defined(widgetRegistry[0]).id)
-const positionToAdd = ref<WidgetPosition>('top-left')
-
-const positions: WidgetPosition[] = [
-  'top-left',
-  'top-center',
-  'top-right',
-  'bottom-left',
-  'bottom-center',
-  'bottom-right',
-]
-
-function addWidget(): void {
-  const entry = getWidgetEntry(widgetTypeToAdd.value)
-  if (!entry) return
-
-  const placement: WidgetPlacement = {
-    instanceId: crypto.randomUUID(),
-    widgetType: entry.id,
-    position: positionToAdd.value,
-    props: Object.fromEntries(
-      entry.propsSchema
-        .filter((field) => !field.docOnly)
-        .map((field) => [field.key, field.default]),
-    ),
-  }
-
-  placements.value = [...placements.value, placement]
-  selectedId.value = placement.instanceId
-}
-
-function removeWidget(instanceId: string): void {
-  placements.value = placements.value.filter((placement) => placement.instanceId !== instanceId)
-  if (selectedId.value === instanceId) selectedId.value = null
-}
-
-function selectWidget(instanceId: string): void {
-  selectedId.value = instanceId
-}
-
-function updateProp(instanceId: string, key: string, value: unknown): void {
-  const placement = placements.value.find((item) => item.instanceId === instanceId)
-  if (placement) placement.props[key] = value
-}
-
-function onLogEvent(widgetLabel: string, name: string, payload: unknown): void {
-  eventLog.value = [
-    {
-      id: nextLogId++,
-      name: `${widgetLabel} → ${name}`,
-      payload,
-      time: new Date().toLocaleTimeString('es-ES'),
-    },
-    ...eventLog.value,
-  ].slice(0, 20)
-}
-</script>
-
 <template>
   <div class="widget-playground">
     <aside class="widget-playground__left" aria-label="Configuración del compositor">
@@ -286,13 +109,13 @@ function onLogEvent(widgetLabel: string, name: string, payload: unknown): void {
           :basemaps="basemapExamples"
           :basemap="activeBasemap"
           @select="selectWidget"
-          @log-event="onLogEvent"
-          @layer-loaded="onLayerLoaded"
-          @layer-error="onLayerError"
-          @layer-unloaded="onLayerUnloaded"
-          @capability-detected="onCapabilityDetected"
-          @update:basemap="onBasemapChanged"
-          @feature-selected="onFeatureSelected"
+          @log-event="handleLogEvent"
+          @layer-loaded="handleLayerLoaded"
+          @layer-error="handleLayerError"
+          @layer-unloaded="handleLayerUnloaded"
+          @capability-detected="handleCapabilityDetected"
+          @update:basemap="handleBasemapChanged"
+          @feature-selected="handleFeatureSelected"
         />
       </div>
       <FeatureSeriesPanel
@@ -300,7 +123,7 @@ function onLogEvent(widgetLabel: string, name: string, payload: unknown): void {
         :timeline="timeline"
         :current-time="currentTime"
         :chart-library="chartLibrary"
-        @time-select="onChartTimeSelect"
+        @time-select="handleChartTimeSelect"
       />
     </main>
 
@@ -315,6 +138,192 @@ function onLogEvent(widgetLabel: string, name: string, payload: unknown): void {
     />
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { defined } from '@/core/utils/defined'
+import MapCanvas from './MapCanvas.vue'
+import FeatureSeriesPanel from './FeatureSeriesPanel.vue'
+import { nearestTimeIndex } from '@/core/utils/time'
+import WidgetPanel from './WidgetPanel.vue'
+import type { LogEntry } from './EventLog.vue'
+import { widgetRegistry, getWidgetEntry } from '../utils/widgetRegistry'
+import { LAYER_TYPE_LABELS, layerExamples } from '../utils/layerExamples'
+import { basemapExamples } from '../utils/basemapExamples'
+import type { MapLibraryOption, WidgetPlacement } from '@/playground/types'
+import type { WidgetPosition } from '@/core/types/common'
+import type {
+  FeatureSelectedEvent,
+  LayerCapabilities,
+  LayerConfig,
+  LayerLoadedEvent,
+} from '@/map/types/layers'
+import type { LayerCapabilityName } from '@/map/components/GBMap.vue'
+
+/**
+ * Compositor de widgets sobre un mapa: permite elegir el motor de mapas,
+ * añadir instancias de widgets del registro (`widgetRegistry.ts`) en una
+ * esquina concreta, y editar sus props en vivo — todo sobre `GBMap` a
+ * través de `MapCanvas`. Es el "contenedor principal" del playground de
+ * composición, independiente de la galería de un solo componente.
+ *
+ * También deja activar/desactivar capas dinámicas de ejemplo (una por cada
+ * tipo — GeoJSON, TopoJSON, KML, WMS, WFS, Tiles, WMTS, COG, MVT — más una de GeoServer
+ * construida con el helper `geoServerLayer()`; ver `layerExamples.ts`) para
+ * probar el sistema de capas de `GBMap` (`useLayerManager`) en el mismo sitio.
+ */
+/** Los mismos instantes que usan los controles de tiempo colocados, para poder enlazarlos. */
+const timeline = (getWidgetEntry('time-controls')?.staticProps?.().timeline ?? []) as Date[]
+let nextLogId = 0
+
+/** Estado en vivo de cada capa de ejemplo activada (se rellena con los eventos de `GBMap`). */
+interface LayerStatus {
+  state: 'loading' | 'loaded' | 'error'
+  capabilities?: LayerCapabilities
+  error?: string
+}
+
+const positions: WidgetPosition[] = [
+  'top-left',
+  'top-center',
+  'top-right',
+  'bottom-left',
+  'bottom-center',
+  'bottom-right',
+]
+
+const mapLibrary = ref<MapLibraryOption>('leaflet')
+
+// ── Serie temporal de la feature seleccionada (ver FeatureSeriesPanel) ──
+const chartLibrary = ref<'echarts' | 'chartjs' | 'apexcharts'>('echarts')
+const selectedFeature = ref<FeatureSelectedEvent | null>(null)
+const placements = ref<WidgetPlacement[]>([])
+const selectedId = ref<string | null>(null)
+const eventLog = ref<LogEntry[]>([])
+
+/** Basemap activo real del mapa (coloca un `GBMapBasemapsSelector` para cambiarlo). */
+const activeBasemap = ref<string>(defined(basemapExamples[0]).id)
+const activeLayerIds = ref<Set<string>>(new Set())
+const layerStatus = ref<Record<string, LayerStatus>>({})
+
+const widgetTypeToAdd = ref<string>(defined(widgetRegistry[0]).id)
+const positionToAdd = ref<WidgetPosition>('top-left')
+
+/** Los primeros controles de tiempo colocados (si hay): su instante se enlaza con la gráfica. */
+const timeControls = computed(() =>
+  placements.value.find((placement) => placement.widgetType === 'time-controls'),
+)
+const currentTime = computed(() => {
+  const index = timeControls.value?.props.currentTimeIndex
+  return typeof index === 'number' ? timeline[index] : undefined
+})
+
+const activeLayers = computed<LayerConfig[]>(() =>
+  layerExamples
+    .filter((example) => activeLayerIds.value.has(example.config.id))
+    .map((example) => example.config),
+)
+
+function handleFeatureSelected(event: FeatureSelectedEvent): void {
+  selectedFeature.value = event
+  handleLogEvent('GBMap', 'feature-selected', {
+    layerId: event.layerId,
+    properties: event.properties,
+  })
+}
+/** Clic en la gráfica → mover los controles de tiempo al instante más cercano. */
+function handleChartTimeSelect(time: Date): void {
+  handleLogEvent('GBChart', 'time-select', time)
+  if (timeControls.value)
+    timeControls.value.props.currentTimeIndex = nearestTimeIndex(timeline, time)
+}
+
+function handleBasemapChanged(id: string): void {
+  activeBasemap.value = id
+  handleLogEvent('GBMap', 'update:basemap', id)
+}
+
+function toggleLayerExample(id: string): void {
+  const next = new Set(activeLayerIds.value)
+  if (next.has(id)) {
+    next.delete(id)
+    delete layerStatus.value[id]
+  } else {
+    next.add(id)
+    layerStatus.value[id] = { state: 'loading' }
+  }
+  activeLayerIds.value = next
+}
+
+function handleLayerLoaded(event: LayerLoadedEvent): void {
+  layerStatus.value[event.layerId] = event.error
+    ? { state: 'error', error: event.error.message }
+    : { state: 'loaded', capabilities: event.capabilities }
+  handleLogEvent('GBMap', 'layer-loaded', event)
+}
+
+function handleLayerError(event: { layerId: string; error: Error }): void {
+  layerStatus.value[event.layerId] = { state: 'error', error: event.error.message }
+  handleLogEvent('GBMap', 'layer-error', event)
+}
+
+function handleLayerUnloaded(event: { layerId: string }): void {
+  delete layerStatus.value[event.layerId]
+  handleLogEvent('GBMap', 'layer-unloaded', event)
+}
+
+function handleCapabilityDetected(event: {
+  layerId: string
+  capability: LayerCapabilityName
+}): void {
+  handleLogEvent('GBMap', 'capability-detected', event)
+}
+
+function addWidget(): void {
+  const entry = getWidgetEntry(widgetTypeToAdd.value)
+  if (!entry) return
+
+  const placement: WidgetPlacement = {
+    instanceId: crypto.randomUUID(),
+    widgetType: entry.id,
+    position: positionToAdd.value,
+    props: Object.fromEntries(
+      entry.propsSchema
+        .filter((field) => !field.docOnly)
+        .map((field) => [field.key, field.default]),
+    ),
+  }
+
+  placements.value = [...placements.value, placement]
+  selectedId.value = placement.instanceId
+}
+
+function removeWidget(instanceId: string): void {
+  placements.value = placements.value.filter((placement) => placement.instanceId !== instanceId)
+  if (selectedId.value === instanceId) selectedId.value = null
+}
+
+function selectWidget(instanceId: string): void {
+  selectedId.value = instanceId
+}
+
+function updateProp(instanceId: string, key: string, value: unknown): void {
+  const placement = placements.value.find((item) => item.instanceId === instanceId)
+  if (placement) placement.props[key] = value
+}
+
+function handleLogEvent(widgetLabel: string, name: string, payload: unknown): void {
+  eventLog.value = [
+    {
+      id: nextLogId++,
+      name: `${widgetLabel} → ${name}`,
+      payload,
+      time: new Date().toLocaleTimeString('es-ES'),
+    },
+    ...eventLog.value,
+  ].slice(0, 20)
+}
+</script>
 
 <style scoped>
 .widget-playground {

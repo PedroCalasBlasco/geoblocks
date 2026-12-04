@@ -1,3 +1,17 @@
+<template>
+  <header
+    class="gb-app-top-bar"
+    :class="`gb-app-top-bar--${props.position}`"
+    :style="{ height: `${props.height}px` }"
+  >
+    <slot name="start" />
+    <div v-if="$slots.brand" class="gb-app-top-bar__brand"><slot name="brand" /></div>
+    <div v-if="$slots.search" class="gb-app-top-bar__search"><slot name="search" /></div>
+    <div class="gb-app-top-bar__spacer" />
+    <div v-if="$slots.actions" class="gb-app-top-bar__actions"><slot name="actions" /></div>
+  </header>
+</template>
+
 <script setup lang="ts">
 import type { AppTopBarProps } from '@/layout/types/AppTopBarProps'
 
@@ -33,20 +47,6 @@ defineSlots<{
   actions?: () => unknown
 }>()
 </script>
-
-<template>
-  <header
-    class="gb-app-top-bar"
-    :class="`gb-app-top-bar--${props.position}`"
-    :style="{ height: `${props.height}px` }"
-  >
-    <slot name="start" />
-    <div v-if="$slots.brand" class="gb-app-top-bar__brand"><slot name="brand" /></div>
-    <div v-if="$slots.search" class="gb-app-top-bar__search"><slot name="search" /></div>
-    <div class="gb-app-top-bar__spacer" />
-    <div v-if="$slots.actions" class="gb-app-top-bar__actions"><slot name="actions" /></div>
-  </header>
-</template>
 
 <style scoped>
 .gb-app-top-bar {

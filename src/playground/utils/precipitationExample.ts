@@ -19,12 +19,15 @@ import { EXAMPLE_NOW } from './chartExamples'
 type Values = Record<string, unknown>
 
 const MINUTE = 60_000
-const at = (minutes: number): Date => new Date(EXAMPLE_NOW.getTime() + minutes * MINUTE)
+function at(minutes: number): Date {
+  return new Date(EXAMPLE_NOW.getTime() + minutes * MINUTE)
+}
 
 /** Lluvia en ráfagas (mm/h), determinista: un frente hace 30 h y otro dentro de 20 h. */
 function rainRate(hours: number): number {
-  const burst = (center: number, width: number, peak: number): number =>
-    peak * Math.exp(-(((hours - center) / width) ** 2))
+  function burst(center: number, width: number, peak: number): number {
+    return peak * Math.exp(-(((hours - center) / width) ** 2))
+  }
   const value =
     (burst(-30, 4, 9) + burst(-8, 3, 4) + burst(20, 6, 7) + burst(70, 10, 3)) *
     (0.65 + 0.35 * Math.abs(Math.sin(hours * 1.3)))
@@ -46,10 +49,9 @@ function sample(
 }
 
 /** mm caídos en el intervalo de `stepMinutes` que termina en cada instante. */
-const depth =
-  (stepMinutes: number, factor = 1) =>
-  (hours: number) =>
-    Math.round(rainRate(hours) * factor * (stepMinutes / 60) * 100) / 100
+function depth(stepMinutes: number, factor = 1) {
+  return (hours: number) => Math.round(rainRate(hours) * factor * (stepMinutes / 60) * 100) / 100
+}
 
 /** Telemetría: intensidad (mm/h) cada 10 min, últimas 48 h. */
 export const DEMO_TELEMETRY = sample(-48 * 60, 0, 10, rainRate)
@@ -169,8 +171,9 @@ export const PRECIPITATION_FIELDS: PropField[] = [
 ]
 
 /** Ids de las previsiones visibles según el formulario. */
-const visibleForecasts = (values: Values): ('WRF' | 'ECMWF')[] =>
-  FORECASTS.filter((forecast) => values[`show${forecast.id}`]).map((forecast) => forecast.id)
+function visibleForecasts(values: Values): ('WRF' | 'ECMWF')[] {
+  return FORECASTS.filter((forecast) => values[`show${forecast.id}`]).map((forecast) => forecast.id)
+}
 
 /** Las series del ejemplo según el formulario: dos observados y dos previsiones. */
 export function precipitationSeries(values: Values): PrecipitationSeries[] {

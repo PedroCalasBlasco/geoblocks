@@ -1,3 +1,30 @@
+<template>
+  <GBCard
+    :title="props.title ?? format.t('detail.thresholds')"
+    :loading="props.loading"
+    :skeleton-lines="1"
+    :empty="!hasThresholds(props.thresholds)"
+    :empty-text="format.t('detail.noThresholds')"
+    :theme="props.theme"
+  >
+    <ul class="gb-threshold-legend">
+      <li v-for="item in items" :key="item.level">
+        <button
+          type="button"
+          class="gb-threshold-legend__item"
+          :aria-pressed="props.selected === item.level"
+          :disabled="item.value == null"
+          :title="item.hint"
+          @click="toggle(item.level)"
+        >
+          <GBStatusBadge :level="item.level" size="sm" />
+          <span class="gb-threshold-legend__value">{{ item.text }}</span>
+        </button>
+      </li>
+    </ul>
+  </GBCard>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useMeasureFormat } from '@/detail/composables/useMeasureFormat'
@@ -54,33 +81,6 @@ function toggle(level: ExceededLevel): void {
   emit('update:selected', props.selected === level ? null : level)
 }
 </script>
-
-<template>
-  <GBCard
-    :title="props.title ?? format.t('detail.thresholds')"
-    :loading="props.loading"
-    :skeleton-lines="1"
-    :empty="!hasThresholds(props.thresholds)"
-    :empty-text="format.t('detail.noThresholds')"
-    :theme="props.theme"
-  >
-    <ul class="gb-threshold-legend">
-      <li v-for="item in items" :key="item.level">
-        <button
-          type="button"
-          class="gb-threshold-legend__item"
-          :aria-pressed="props.selected === item.level"
-          :disabled="item.value == null"
-          :title="item.hint"
-          @click="toggle(item.level)"
-        >
-          <GBStatusBadge :level="item.level" size="sm" />
-          <span class="gb-threshold-legend__value">{{ item.text }}</span>
-        </button>
-      </li>
-    </ul>
-  </GBCard>
-</template>
 
 <style scoped>
 .gb-threshold-legend {

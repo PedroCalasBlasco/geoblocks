@@ -1,3 +1,20 @@
+<template>
+  <div
+    class="gb-app-drawer"
+    :class="[`gb-app-drawer--${props.mode}`, { 'gb-app-drawer--open': props.open }]"
+    :style="{ '--gb-app-drawer-width': `${props.width}px` }"
+  >
+    <aside
+      :id="props.id"
+      class="gb-app-drawer__panel"
+      :aria-label="props.label"
+      :inert="!props.open || undefined"
+    >
+      <slot />
+    </aside>
+  </div>
+</template>
+
 <script setup lang="ts">
 import type { AppDrawerProps } from '@/layout/types/AppPanelsProps'
 
@@ -27,23 +44,6 @@ const props = withDefaults(defineProps<AppDrawerProps>(), {
   id: undefined,
 })
 </script>
-
-<template>
-  <div
-    class="gb-app-drawer"
-    :class="[`gb-app-drawer--${props.mode}`, { 'gb-app-drawer--open': props.open }]"
-    :style="{ '--gb-app-drawer-width': `${props.width}px` }"
-  >
-    <aside
-      :id="props.id"
-      class="gb-app-drawer__panel"
-      :aria-label="props.label"
-      :inert="!props.open || undefined"
-    >
-      <slot />
-    </aside>
-  </div>
-</template>
 
 <style scoped>
 .gb-app-drawer {

@@ -50,21 +50,29 @@ export function readTokens(element: Element = document.documentElement): ThemeTo
   probe.style.display = 'none'
   element.appendChild(probe)
 
-  const has = (name: string): boolean => root.getPropertyValue(`--gb-${name}`).trim() !== ''
-  const raw = (name: string): string => root.getPropertyValue(`--gb-${name}`).trim()
-  const viaProbe = (property: 'color' | 'boxShadow' | 'paddingLeft') => (name: string) => {
-    if (!has(name)) return ''
-    probe.style[property] = `var(--gb-${name})`
-    return getComputedStyle(probe)[property]
+  function has(name: string): boolean {
+    return root.getPropertyValue(`--gb-${name}`).trim() !== ''
+  }
+  function raw(name: string): string {
+    return root.getPropertyValue(`--gb-${name}`).trim()
+  }
+  function viaProbe(property: 'color' | 'boxShadow' | 'paddingLeft') {
+    return (name: string) => {
+      if (!has(name)) return ''
+      probe.style[property] = `var(--gb-${name})`
+      return getComputedStyle(probe)[property]
+    }
   }
   const color = viaProbe('color')
   const shadow = viaProbe('boxShadow')
   const length = viaProbe('paddingLeft')
-  const alert = (level: AlertLevel): AlertTokens => ({
-    fill: color(`alert-${level}`),
-    text: color(`alert-${level}-text`),
-    strong: color(`alert-${level}-strong`),
-  })
+  function alert(level: AlertLevel): AlertTokens {
+    return {
+      fill: color(`alert-${level}`),
+      text: color(`alert-${level}-text`),
+      strong: color(`alert-${level}-strong`),
+    }
+  }
 
   try {
     return {

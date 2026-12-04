@@ -1,40 +1,3 @@
-<script setup lang="ts">
-import { computed } from 'vue'
-import GBIcon from '@/core/components/GBIcon.vue'
-import { hasBadge, orderedSections, sectionLabel } from '@/layout/utils/sections'
-import { useLocale } from '@/core/composables/useLocale'
-import type { AppMobileMenuEmits, AppMobileMenuProps } from '@/layout/types/AppPanelsProps'
-
-/**
- * Menú de secciones del móvil (el `mobile-navigation-menu` de los visores
- * SAIH): sube desde abajo, encima de la barra, con el color corporativo, y
- * un fondo transparente que lo cierra al tocar fuera (`v-model:open`).
- * Cada sección es un botón con `aria-pressed` si es la abierta.
- *
- * Emite `select` con la sección elegida; quien lo usa decide si se cierra
- * (`GBAppShell` lo cierra y abre la sección). Cerrado, es inerte.
- *
- * @example
- * ```vue
- * <GBAppMobileMenu
- *   v-model:open="menu"
- *   :sections="secciones"
- *   :active-section="seccion"
- *   @select="(id) => { menu = false; seccion = id }"
- * />
- * ```
- */
-const props = withDefaults(defineProps<AppMobileMenuProps>(), {
-  activeSection: null,
-  id: undefined,
-})
-
-const emit = defineEmits<AppMobileMenuEmits>()
-const { t } = useLocale()
-/** Visibles, con las de abajo (ajustes, mapas base...) al final, como en la barra de iconos. */
-const visibleSections = computed(() => orderedSections(props.sections))
-</script>
-
 <template>
   <div v-if="props.open" class="gb-app-mobile-menu__backdrop" @click="emit('update:open', false)" />
   <nav
@@ -77,6 +40,43 @@ const visibleSections = computed(() => orderedSections(props.sections))
     </ul>
   </nav>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import GBIcon from '@/core/components/GBIcon.vue'
+import { hasBadge, orderedSections, sectionLabel } from '@/layout/utils/sections'
+import { useLocale } from '@/core/composables/useLocale'
+import type { AppMobileMenuEmits, AppMobileMenuProps } from '@/layout/types/AppPanelsProps'
+
+/**
+ * Menú de secciones del móvil (el `mobile-navigation-menu` de los visores
+ * SAIH): sube desde abajo, encima de la barra, con el color corporativo, y
+ * un fondo transparente que lo cierra al tocar fuera (`v-model:open`).
+ * Cada sección es un botón con `aria-pressed` si es la abierta.
+ *
+ * Emite `select` con la sección elegida; quien lo usa decide si se cierra
+ * (`GBAppShell` lo cierra y abre la sección). Cerrado, es inerte.
+ *
+ * @example
+ * ```vue
+ * <GBAppMobileMenu
+ *   v-model:open="menu"
+ *   :sections="secciones"
+ *   :active-section="seccion"
+ *   @select="(id) => { menu = false; seccion = id }"
+ * />
+ * ```
+ */
+const props = withDefaults(defineProps<AppMobileMenuProps>(), {
+  activeSection: null,
+  id: undefined,
+})
+
+const emit = defineEmits<AppMobileMenuEmits>()
+const { t } = useLocale()
+/** Visibles, con las de abajo (ajustes, mapas base...) al final, como en la barra de iconos. */
+const visibleSections = computed(() => orderedSections(props.sections))
+</script>
 
 <style scoped>
 .gb-app-mobile-menu__backdrop {

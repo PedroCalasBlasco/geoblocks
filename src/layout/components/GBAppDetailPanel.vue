@@ -1,3 +1,49 @@
+<template>
+  <aside
+    ref="panel"
+    class="gb-app-detail-panel"
+    :class="{
+      'gb-app-detail-panel--open': props.open,
+      'gb-app-detail-panel--sized': currentWidth !== undefined,
+      'gb-app-detail-panel--resizing': isResizing,
+    }"
+    :style="style"
+    :aria-label="props.label ?? t('layout.detail')"
+    :inert="!props.open || undefined"
+  >
+    <div
+      v-if="props.resizable"
+      class="gb-app-detail-panel__resizer"
+      role="separator"
+      aria-orientation="vertical"
+      tabindex="0"
+      :aria-label="t('layout.resizeDetail')"
+      :title="t('layout.resizeDetail')"
+      :aria-valuenow="currentWidth"
+      :aria-valuemin="props.minWidth"
+      @pointerdown="handlePointerDown"
+      @pointermove="handlePointerMove"
+      @pointerup="handlePointerUp"
+      @pointercancel="handlePointerUp"
+      @dblclick="setWidth(undefined)"
+      @keydown="handleKeydown"
+    />
+    <div class="gb-app-detail-panel__body">
+      <button
+        v-if="props.closeButton"
+        type="button"
+        class="gb-app-detail-panel__close"
+        :aria-label="props.closeLabel ?? t('layout.closeDetail')"
+        :title="props.closeLabel ?? t('layout.closeDetail')"
+        @click="emit('close')"
+      >
+        <GBIcon :path="ICONS.close" />
+      </button>
+      <slot />
+    </div>
+  </aside>
+</template>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -25,6 +71,9 @@ import type { AppDetailPanelEmits, AppDetailPanelProps } from '@/layout/types/Ap
  * </GBAppDetailPanel>
  * ```
  */
+/** Paso de las flechas del teclado (con Mayús, ×4). */
+const KEY_STEP = 16
+
 const props = withDefaults(defineProps<AppDetailPanelProps>(), {
   offset: 0,
   label: undefined,
@@ -36,19 +85,23 @@ const props = withDefaults(defineProps<AppDetailPanelProps>(), {
 })
 
 const emit = defineEmits<AppDetailPanelEmits>()
-const { t } = useLocale()
 
-/** Paso de las flechas del teclado (con Mayús, ×4). */
-const KEY_STEP = 16
+const { t } = useLocale()
 
 const panel = ref<HTMLElement | null>(null)
 // El ancho vive aquí también: el asa funciona aunque el proyecto no enlace `v-model:width`.
 const currentWidth = ref(props.width)
+const isResizing = ref(false)
+
+const style = computed(() => ({
+  '--gb-app-detail-offset': `${props.offset}px`,
+  '--gb-app-detail-width': currentWidth.value === undefined ? undefined : `${currentWidth.value}px`,
+}))
+
 watch(
   () => props.width,
   (width) => (currentWidth.value = width),
 )
-const resizing = ref(false)
 
 /** Ancho disponible: del `offset` al borde derecho del contenedor. */
 function available(): number {
@@ -67,24 +120,26 @@ function setWidth(width: number | undefined): void {
 }
 
 /** Ancho que se ve ahora (sin `width`, todo lo disponible). */
-const shownWidth = (): number => Math.min(currentWidth.value ?? Infinity, available())
+function shownWidth(): number {
+  return Math.min(currentWidth.value ?? Infinity, available())
+}
 
-function onPointerDown(event: PointerEvent): void {
+function handlePointerDown(event: PointerEvent): void {
   if (event.button !== 0) return
   event.preventDefault()
   ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
-  resizing.value = true
+  isResizing.value = true
 }
-function onPointerMove(event: PointerEvent): void {
-  if (!resizing.value) return
+function handlePointerMove(event: PointerEvent): void {
+  if (!isResizing.value) return
   const right = panel.value?.parentElement?.getBoundingClientRect().right ?? 0
   setWidth(right - event.clientX)
 }
-function onPointerUp(): void {
-  resizing.value = false
+function handlePointerUp(): void {
+  isResizing.value = false
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   const step = event.shiftKey ? KEY_STEP * 4 : KEY_STEP
   // El asa está a la izquierda: hacia la izquierda, más ancho.
   if (event.key === 'ArrowLeft') setWidth(shownWidth() + step)
@@ -94,58 +149,7 @@ function onKeydown(event: KeyboardEvent): void {
   else return
   event.preventDefault()
 }
-
-const style = computed(() => ({
-  '--gb-app-detail-offset': `${props.offset}px`,
-  '--gb-app-detail-width': currentWidth.value === undefined ? undefined : `${currentWidth.value}px`,
-}))
 </script>
-
-<template>
-  <aside
-    ref="panel"
-    class="gb-app-detail-panel"
-    :class="{
-      'gb-app-detail-panel--open': props.open,
-      'gb-app-detail-panel--sized': currentWidth !== undefined,
-      'gb-app-detail-panel--resizing': resizing,
-    }"
-    :style="style"
-    :aria-label="props.label ?? t('layout.detail')"
-    :inert="!props.open || undefined"
-  >
-    <div
-      v-if="props.resizable"
-      class="gb-app-detail-panel__resizer"
-      role="separator"
-      aria-orientation="vertical"
-      tabindex="0"
-      :aria-label="t('layout.resizeDetail')"
-      :title="t('layout.resizeDetail')"
-      :aria-valuenow="currentWidth"
-      :aria-valuemin="props.minWidth"
-      @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
-      @dblclick="setWidth(undefined)"
-      @keydown="onKeydown"
-    />
-    <div class="gb-app-detail-panel__body">
-      <button
-        v-if="props.closeButton"
-        type="button"
-        class="gb-app-detail-panel__close"
-        :aria-label="props.closeLabel ?? t('layout.closeDetail')"
-        :title="props.closeLabel ?? t('layout.closeDetail')"
-        @click="emit('close')"
-      >
-        <GBIcon :path="ICONS.close" />
-      </button>
-      <slot />
-    </div>
-  </aside>
-</template>
 
 <style scoped>
 .gb-app-detail-panel {

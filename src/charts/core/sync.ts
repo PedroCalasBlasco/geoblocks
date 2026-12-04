@@ -32,7 +32,7 @@ export function joinSyncGroup(
    * Aplica `action` a los demás miembros. Un fallo en uno no puede romper al
    * que avisa (el aviso se hace dentro de su evento de ratón) ni a los demás.
    */
-  const notifyOthers = (action: (other: SyncMember) => void): void => {
+  function notifyOthers(action: (other: SyncMember) => void): void {
     for (const other of members) {
       if (other === member) continue
       try {

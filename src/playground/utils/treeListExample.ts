@@ -107,7 +107,9 @@ function collection(geometries: object[], name: string): GeoJsonFeatureCollectio
 /** Puntos pseudoaleatorios (siempre los mismos) dentro de la cuenca del Tajo. */
 function points(count: number, seed: number): [number, number][] {
   let state = seed
-  const next = (): number => (state = (state * 9301 + 49297) % 233280) / 233280
+  function next(): number {
+    return (state = (state * 9301 + 49297) % 233280) / 233280
+  }
   return Array.from({ length: count }, () => [-6.6 + next() * 5, 39.2 + next() * 1.8])
 }
 
@@ -119,37 +121,41 @@ interface PanelLayer {
   fill: number
 }
 
-const zone = (
+function zone(
   id: string,
   label: string,
   color: string,
   boxes: [number, number, number, number][],
-): PanelLayer => ({
-  node: { id, label, swatch: color },
-  data: collection(
-    boxes.map((b) => box(...b)),
-    label,
-  ),
-  color,
-  fill: 0.25,
-})
+): PanelLayer {
+  return {
+    node: { id, label, swatch: color },
+    data: collection(
+      boxes.map((b) => box(...b)),
+      label,
+    ),
+    color,
+    fill: 0.25,
+  }
+}
 
-const stations = (
+function stations(
   id: string,
   label: string,
   color: string,
   sides: number,
   count: number,
   seed: number,
-): PanelLayer => ({
-  node: { id, label, swatch: color, badge: count, opacity: true },
-  data: collection(
-    points(count, seed).map((point) => mark(point, sides)),
-    label,
-  ),
-  color,
-  fill: 0.85,
-})
+): PanelLayer {
+  return {
+    node: { id, label, swatch: color, badge: count, opacity: true },
+    data: collection(
+      points(count, seed).map((point) => mark(point, sides)),
+      label,
+    ),
+    color,
+    fill: 0.85,
+  }
+}
 
 /** Zonas: excluyentes entre sí (selección única). */
 export const PANEL_ZONES: PanelLayer[] = [

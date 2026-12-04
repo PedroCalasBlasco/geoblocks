@@ -1,3 +1,35 @@
+<template>
+  <header class="gb-detail-header" :class="{ 'gb-detail-header--sticky': props.sticky }">
+    <div class="gb-detail-header__titles">
+      <h2 class="gb-detail-header__title">
+        {{ props.loading ? t('detail.loading') : props.title }}
+      </h2>
+      <p v-if="props.subtitle && !props.loading" class="gb-detail-header__subtitle">
+        {{ props.subtitle }}
+      </p>
+    </div>
+
+    <div v-if="$slots.default" class="gb-detail-header__center"><slot /></div>
+
+    <ul v-if="props.tags.length && !props.loading" class="gb-detail-header__tags">
+      <li v-for="tag in props.tags" :key="tag.label" class="gb-detail-header__tag">
+        <GBIcon v-if="tag.icon" :icon="tag.icon" :size="14" />
+        {{ tag.label }}
+      </li>
+    </ul>
+
+    <div v-if="$slots.actions" class="gb-detail-header__actions"><slot name="actions" /></div>
+
+    <GBIconButton
+      v-if="props.closable"
+      class="gb-detail-header__close"
+      :icon="ICONS.close"
+      :label="props.closeLabel ?? t('detail.close')"
+      @click="emit('close')"
+    />
+  </header>
+</template>
+
 <script setup lang="ts">
 import GBIcon from '@/core/components/GBIcon.vue'
 import { ICONS } from '@/core/icons/icons'
@@ -31,38 +63,6 @@ const props = withDefaults(defineProps<DetailHeaderProps>(), {
 const emit = defineEmits<DetailHeaderEmits>()
 const { t } = useLocale()
 </script>
-
-<template>
-  <header class="gb-detail-header" :class="{ 'gb-detail-header--sticky': props.sticky }">
-    <div class="gb-detail-header__titles">
-      <h2 class="gb-detail-header__title">
-        {{ props.loading ? t('detail.loading') : props.title }}
-      </h2>
-      <p v-if="props.subtitle && !props.loading" class="gb-detail-header__subtitle">
-        {{ props.subtitle }}
-      </p>
-    </div>
-
-    <div v-if="$slots.default" class="gb-detail-header__center"><slot /></div>
-
-    <ul v-if="props.tags.length && !props.loading" class="gb-detail-header__tags">
-      <li v-for="tag in props.tags" :key="tag.label" class="gb-detail-header__tag">
-        <GBIcon v-if="tag.icon" :icon="tag.icon" :size="14" />
-        {{ tag.label }}
-      </li>
-    </ul>
-
-    <div v-if="$slots.actions" class="gb-detail-header__actions"><slot name="actions" /></div>
-
-    <GBIconButton
-      v-if="props.closable"
-      class="gb-detail-header__close"
-      :icon="ICONS.close"
-      :label="props.closeLabel ?? t('detail.close')"
-      @click="emit('close')"
-    />
-  </header>
-</template>
 
 <style scoped>
 .gb-detail-header {

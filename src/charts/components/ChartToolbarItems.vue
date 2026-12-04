@@ -1,108 +1,3 @@
-<script setup lang="ts">
-import { useLocale } from '@/core/composables/useLocale'
-import GBButton from '@/forms/components/GBButton.vue'
-import GBIconButton from '@/forms/components/GBIconButton.vue'
-import GBMenu from '@/forms/components/GBMenu.vue'
-import type { MenuEntry, MenuItem } from '@/forms/types/MenuProps'
-import type {
-  ChartToolbarActionEvent,
-  ChartToolbarChangeEvent,
-  ChartToolbarItem,
-  ChartToolbarMenu,
-  ChartToolbarSelect,
-} from '@/charts/types/chart'
-
-/**
- * Elementos propios de la barra de herramientas de una gráfica (interno del
- * dominio): botones, selectores, menús, etiquetas y datos destacados, a
- * partir de `toolbar.items`. Son controlados: emiten la acción o el valor
- * nuevo y la gráfica lo reenvía como `toolbar-action` / `toolbar-change`.
- */
-const props = defineProps<{ items: ChartToolbarItem[] }>()
-const emit = defineEmits<{
-  action: [event: ChartToolbarActionEvent]
-  change: [event: ChartToolbarChangeEvent]
-}>()
-
-const { t, formatNumber, formatUnit } = useLocale()
-const SELECT_ALL = '__gb-select-all'
-
-const selected = (item: ChartToolbarSelect): string[] =>
-  Array.isArray(item.value) ? item.value : [item.value]
-
-/** Opciones elegibles (no deshabilitadas) de un selector. */
-const enabledValues = (item: ChartToolbarSelect): string[] =>
-  item.options.filter((option) => !option.disabled).map((option) => option.value)
-
-function selectEntries(item: ChartToolbarSelect): MenuEntry[] {
-  const values = selected(item)
-  const options: MenuEntry[] = item.options.map((option) => ({
-    id: option.value,
-    label: option.label,
-    disabled: option.disabled,
-    type: item.multiple ? 'checkbox' : 'radio',
-    checked: values.includes(option.value),
-  }))
-  if (!item.multiple || !item.selectAll) return options
-  const enabled = enabledValues(item)
-  return [
-    {
-      id: SELECT_ALL,
-      label: t('chart.selectAll'),
-      type: 'checkbox',
-      checked: enabled.length > 0 && enabled.every((value) => values.includes(value)),
-    },
-    { type: 'separator', id: `${SELECT_ALL}-separator` },
-    ...options,
-  ]
-}
-
-function selectBadge(item: ChartToolbarSelect): string | number | undefined {
-  if (!item.showCount) return undefined
-  if (item.multiple) return selected(item).length
-  return item.options.find((option) => option.value === item.value)?.label
-}
-
-function onSelect(item: ChartToolbarSelect, entry: MenuItem): void {
-  const values = selected(item)
-  if (!item.multiple) {
-    emit('change', { id: item.id, value: entry.id })
-    return
-  }
-  let next: string[]
-  if (entry.id === SELECT_ALL) {
-    const enabled = enabledValues(item)
-    const allOn = enabled.every((value) => values.includes(value))
-    next = allOn
-      ? values.filter((value) => !enabled.includes(value))
-      : [...new Set([...values, ...enabled])]
-  } else {
-    next = values.includes(entry.id)
-      ? values.filter((value) => value !== entry.id)
-      : [...values, entry.id]
-  }
-  // Mismo orden que las opciones, para que el valor no dependa del orden de los clics.
-  emit('change', {
-    id: item.id,
-    value: item.options.map((o) => o.value).filter((value) => next.includes(value)),
-  })
-}
-
-function menuEntries(item: ChartToolbarMenu): MenuEntry[] {
-  return item.items.map((entry) =>
-    entry.pressed === undefined
-      ? { ...entry, type: 'action' as const }
-      : { ...entry, type: 'checkbox' as const, checked: entry.pressed },
-  )
-}
-
-const isMenuActive = (item: ChartToolbarMenu): boolean => item.items.some((entry) => entry.pressed)
-
-function formatValue(value: number | null, unit?: string): string {
-  return unit ? formatUnit(value, unit) : formatNumber(value)
-}
-</script>
-
 <template>
   <template v-for="item in props.items" :key="item.id">
     <template v-if="item.type === 'button'">
@@ -140,7 +35,7 @@ function formatValue(value: number | null, unit?: string): string {
       :disabled="item.disabled"
       :disabled-reason="item.disabledReason"
       :items="selectEntries(item)"
-      @select="onSelect(item, $event)"
+      @select="handleSelect(item, $event)"
     />
 
     <GBMenu
@@ -174,6 +69,116 @@ function formatValue(value: number | null, unit?: string): string {
     </span>
   </template>
 </template>
+
+<script setup lang="ts">
+import { useLocale } from '@/core/composables/useLocale'
+import GBButton from '@/forms/components/GBButton.vue'
+import GBIconButton from '@/forms/components/GBIconButton.vue'
+import GBMenu from '@/forms/components/GBMenu.vue'
+import type { MenuEntry, MenuItem } from '@/forms/types/MenuProps'
+import type {
+  ChartToolbarActionEvent,
+  ChartToolbarChangeEvent,
+  ChartToolbarItem,
+  ChartToolbarMenu,
+  ChartToolbarSelect,
+} from '@/charts/types/chart'
+
+/**
+ * Elementos propios de la barra de herramientas de una gráfica (interno del
+ * dominio): botones, selectores, menús, etiquetas y datos destacados, a
+ * partir de `toolbar.items`. Son controlados: emiten la acción o el valor
+ * nuevo y la gráfica lo reenvía como `toolbar-action` / `toolbar-change`.
+ */
+const SELECT_ALL = '__gb-select-all'
+
+const props = defineProps<{ items: ChartToolbarItem[] }>()
+const emit = defineEmits<{
+  action: [event: ChartToolbarActionEvent]
+  change: [event: ChartToolbarChangeEvent]
+}>()
+
+const { t, formatNumber, formatUnit } = useLocale()
+
+function selected(item: ChartToolbarSelect): string[] {
+  return Array.isArray(item.value) ? item.value : [item.value]
+}
+
+/** Opciones elegibles (no deshabilitadas) de un selector. */
+function enabledValues(item: ChartToolbarSelect): string[] {
+  return item.options.filter((option) => !option.disabled).map((option) => option.value)
+}
+
+function selectEntries(item: ChartToolbarSelect): MenuEntry[] {
+  const values = selected(item)
+  const options: MenuEntry[] = item.options.map((option) => ({
+    id: option.value,
+    label: option.label,
+    disabled: option.disabled,
+    type: item.multiple ? 'checkbox' : 'radio',
+    checked: values.includes(option.value),
+  }))
+  if (!item.multiple || !item.selectAll) return options
+  const enabled = enabledValues(item)
+  return [
+    {
+      id: SELECT_ALL,
+      label: t('chart.selectAll'),
+      type: 'checkbox',
+      checked: enabled.length > 0 && enabled.every((value) => values.includes(value)),
+    },
+    { type: 'separator', id: `${SELECT_ALL}-separator` },
+    ...options,
+  ]
+}
+
+function selectBadge(item: ChartToolbarSelect): string | number | undefined {
+  if (!item.showCount) return undefined
+  if (item.multiple) return selected(item).length
+  return item.options.find((option) => option.value === item.value)?.label
+}
+
+function handleSelect(item: ChartToolbarSelect, entry: MenuItem): void {
+  const values = selected(item)
+  if (!item.multiple) {
+    emit('change', { id: item.id, value: entry.id })
+    return
+  }
+  let next: string[]
+  if (entry.id === SELECT_ALL) {
+    const enabled = enabledValues(item)
+    const allOn = enabled.every((value) => values.includes(value))
+    next = allOn
+      ? values.filter((value) => !enabled.includes(value))
+      : [...new Set([...values, ...enabled])]
+  } else {
+    next = values.includes(entry.id)
+      ? values.filter((value) => value !== entry.id)
+      : [...values, entry.id]
+  }
+  // Mismo orden que las opciones, para que el valor no dependa del orden de los clics.
+  emit('change', {
+    id: item.id,
+    value: item.options.map((o) => o.value).filter((value) => next.includes(value)),
+  })
+}
+
+function menuEntries(item: ChartToolbarMenu): MenuEntry[] {
+  return item.items.map((entry) =>
+    entry.pressed === undefined
+      ? { ...entry, type: 'action' as const }
+      : { ...entry, type: 'checkbox' as const, checked: entry.pressed },
+  )
+}
+
+function isMenuActive(item: ChartToolbarMenu): boolean {
+  return item.items.some((entry) => entry.pressed)
+}
+
+function formatValue(value: number | null, unit?: string): string {
+  return unit ? formatUnit(value, unit) : formatNumber(value)
+}
+</script>
 
 <style scoped>
 .gb-chart-tools__slot {

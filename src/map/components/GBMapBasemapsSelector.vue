@@ -1,83 +1,3 @@
-<script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useLocale } from '@/core/composables/useLocale'
-import { useResolvedTheme } from '@/core/composables/useTheme'
-import { useClickOutside } from '@/core/composables/useClickOutside'
-import type { BasemapOption } from '@/map/components/GBMap.vue'
-import type {
-  BasemapsSelectorEmits,
-  BasemapsSelectorProps,
-} from '@/map/types/BasemapsSelectorProps'
-
-/**
- * Selector de basemap: un recuadro con la miniatura del basemap activo que,
- * al hacer click, despliega un menú con un recuadro por cada uno de los
- * demás `basemaps`. Elegir uno cambia el basemap y cierra el menú.
- *
- * Es un componente **controlado** y agnóstico del motor de mapas: recibe
- * `basemaps` (mismo formato que la prop homónima de `GBMap`) y `basemap` se
- * usa con `v-model` — normalmente pasado tal cual a la prop `basemap` de
- * `GBMap`. El propio widget no sabe nada de Leaflet ni de MapLibre.
- *
- * @example
- * ```vue
- * <GBMap :basemaps="basemaps" v-model:basemap="basemap">
- *   <GBMapBasemapsSelector :basemaps="basemaps" v-model:basemap="basemap" />
- * </GBMap>
- * ```
- */
-const props = withDefaults(defineProps<BasemapsSelectorProps>(), {
-  basemap: undefined,
-  position: 'bottom-right',
-  offset: 20,
-  theme: undefined,
-})
-
-/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
-const resolvedTheme = useResolvedTheme(() => props.theme)
-
-/** Textos en el idioma de `provideLocale` (español por defecto). */
-const { t } = useLocale()
-
-const emit = defineEmits<BasemapsSelectorEmits>()
-
-const isOpen = ref(false)
-const rootEl = ref<HTMLElement | null>(null)
-
-const activeBasemap = computed<BasemapOption | undefined>(
-  () => props.basemaps.find((option) => option.id === props.basemap) ?? props.basemaps[0],
-)
-
-/** El resto de `basemaps`, para el menú (el activo ya se muestra en el recuadro cerrado). */
-const otherBasemaps = computed<BasemapOption[]>(() =>
-  props.basemaps.filter((option) => option.id !== activeBasemap.value?.id),
-)
-
-function initials(name: string | undefined): string {
-  return (name ?? '?').trim().charAt(0).toUpperCase() || '?'
-}
-
-function toggleOpen(): void {
-  if (otherBasemaps.value.length === 0) return
-  isOpen.value = !isOpen.value
-}
-
-function select(id: string): void {
-  isOpen.value = false
-  emit('update:basemap', id)
-}
-
-useClickOutside(rootEl, () => {
-  isOpen.value = false
-})
-
-const offsetStyle = computed(() => {
-  const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
-  const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
-  return { [vertical]: resolved, [horizontal]: resolved }
-})
-</script>
-
 <template>
   <div
     ref="rootEl"
@@ -140,6 +60,86 @@ const offsetStyle = computed(() => {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useLocale } from '@/core/composables/useLocale'
+import { useResolvedTheme } from '@/core/composables/useTheme'
+import { useClickOutside } from '@/core/composables/useClickOutside'
+import type { BasemapOption } from '@/map/components/GBMap.vue'
+import type {
+  BasemapsSelectorEmits,
+  BasemapsSelectorProps,
+} from '@/map/types/BasemapsSelectorProps'
+
+/**
+ * Selector de basemap: un recuadro con la miniatura del basemap activo que,
+ * al hacer click, despliega un menú con un recuadro por cada uno de los
+ * demás `basemaps`. Elegir uno cambia el basemap y cierra el menú.
+ *
+ * Es un componente **controlado** y agnóstico del motor de mapas: recibe
+ * `basemaps` (mismo formato que la prop homónima de `GBMap`) y `basemap` se
+ * usa con `v-model` — normalmente pasado tal cual a la prop `basemap` de
+ * `GBMap`. El propio widget no sabe nada de Leaflet ni de MapLibre.
+ *
+ * @example
+ * ```vue
+ * <GBMap :basemaps="basemaps" v-model:basemap="basemap">
+ *   <GBMapBasemapsSelector :basemaps="basemaps" v-model:basemap="basemap" />
+ * </GBMap>
+ * ```
+ */
+const props = withDefaults(defineProps<BasemapsSelectorProps>(), {
+  basemap: undefined,
+  position: 'bottom-right',
+  offset: 20,
+  theme: undefined,
+})
+
+const emit = defineEmits<BasemapsSelectorEmits>()
+
+/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
+const resolvedTheme = useResolvedTheme(() => props.theme)
+
+/** Textos en el idioma de `provideLocale` (español por defecto). */
+const { t } = useLocale()
+
+const isOpen = ref(false)
+const rootEl = ref<HTMLElement | null>(null)
+
+useClickOutside(rootEl, () => {
+  isOpen.value = false
+})
+
+const activeBasemap = computed<BasemapOption | undefined>(
+  () => props.basemaps.find((option) => option.id === props.basemap) ?? props.basemaps[0],
+)
+
+/** El resto de `basemaps`, para el menú (el activo ya se muestra en el recuadro cerrado). */
+const otherBasemaps = computed<BasemapOption[]>(() =>
+  props.basemaps.filter((option) => option.id !== activeBasemap.value?.id),
+)
+
+const offsetStyle = computed(() => {
+  const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
+  const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
+  return { [vertical]: resolved, [horizontal]: resolved }
+})
+
+function initials(name: string | undefined): string {
+  return (name ?? '?').trim().charAt(0).toUpperCase() || '?'
+}
+
+function toggleOpen(): void {
+  if (otherBasemaps.value.length === 0) return
+  isOpen.value = !isOpen.value
+}
+
+function select(id: string): void {
+  isOpen.value = false
+  emit('update:basemap', id)
+}
+</script>
 
 <style scoped>
 .gb-basemaps-selector {

@@ -118,8 +118,9 @@ const PLAYGROUND_ONLY = new Set(CHART_SERIES_FIELDS.map((field) => field.key))
 const OPTIONAL_TEXTS = new Set(['fileName', 'ariaLabel', 'description'])
 
 /** El selector del tooltip ('true' | 'time' | 'false') como el valor de la prop. */
-const tooltipProp = (value: unknown): boolean | 'time' =>
-  value === 'time' ? 'time' : value !== 'false'
+function tooltipProp(value: unknown): boolean | 'time' {
+  return value === 'time' ? 'time' : value !== 'false'
+}
 
 /** Quita los controles que solo existen en el playground y los textos opcionales vacíos. */
 function componentProps(values: Values, playgroundOnly: Set<string> = PLAYGROUND_ONLY): Values {
@@ -176,8 +177,9 @@ function commonAttributes(values: Values): string[] {
   return attributes
 }
 
-const indent = (lines: string[], spaces: number): string[] =>
-  lines.map((line) => ' '.repeat(spaces) + line)
+function indent(lines: string[], spaces: number): string[] {
+  return lines.map((line) => ' '.repeat(spaces) + line)
+}
 
 export function chartToSnippet(values: Values): string {
   const { series, yAxes } = chartModel(values)
@@ -599,27 +601,30 @@ export function hydrographToProps(values: Values): Values {
 }
 
 export function hydrographToSnippet(values: Values): string {
-  const observed = (name: string, values_: string, style: string): string =>
-    `{ id: 'saih', name: '${name}', values: ${values_}, style: ${style} },`
+  function observed(name: string, values_: string, style: string): string {
+    return `{ id: 'saih', name: '${name}', values: ${values_}, style: ${style} },`
+  }
   const forecasts = (['harmonie', 'eps'] as const).map(
     (id) =>
       `{ id: '${id}', name: '${values[`${id}Name`]}', values: ${id}${id === 'eps' ? ', percentiles' : ''}, style: ${styleSnippet(values, id)}${id === 'eps' ? `, bandStyle: ${bandStyleSnippet(values)}` : ''} },`,
   )
   /** Una variable con su lista de observados y, si las hay, sus previsiones. */
-  const variable = (
+  function variable(
     prop: string,
     observedLines: string[],
     forecastLines: string[] = [],
     extra = '',
-  ): string[] => [
-    `  :${prop}="{`,
-    '    observed: [',
-    ...indent(observedLines, 6),
-    '    ],',
-    ...(forecastLines.length ? ['    forecasts: [', ...indent(forecastLines, 6), '    ],'] : []),
-    ...(extra ? [`    ${extra}`] : []),
-    '  }"',
-  ]
+  ): string[] {
+    return [
+      `  :${prop}="{`,
+      '    observed: [',
+      ...indent(observedLines, 6),
+      '    ],',
+      ...(forecastLines.length ? ['    forecasts: [', ...indent(forecastLines, 6), '    ],'] : []),
+      ...(extra ? [`    ${extra}`] : []),
+      '  }"',
+    ]
+  }
   const attributes = commonAttributes(values)
   if (values.magnitude === 'level') attributes.push('magnitude="level"')
   if (values.precipitationLayout === 'overlay') attributes.push('precipitation-layout="overlay"')

@@ -1,3 +1,32 @@
+<template>
+  <GBCard
+    :title="props.title ?? format.t('detail.observedSummary')"
+    :loading="props.loading"
+    :skeleton-lines="4"
+    :empty="!rows.length"
+    :empty-text="format.t('detail.noObserved')"
+    :theme="props.theme"
+  >
+    <template v-if="props.series.length > 1" #actions>
+      <SegmentedControl
+        :label="format.t('detail.series')"
+        :options="options"
+        :model-value="current?.series.id"
+        @update:model-value="emit('update:active', $event)"
+      />
+    </template>
+    <dl class="gb-observed-summary">
+      <div v-for="row in rows" :key="row.key" class="gb-observed-summary__row">
+        <dt class="gb-observed-summary__label">{{ row.label }}</dt>
+        <dd class="gb-observed-summary__value">
+          <GBStatusBadge v-if="row.level" :level="row.level" :label="row.value" />
+          <template v-else>{{ row.text }}</template>
+        </dd>
+      </div>
+    </dl>
+  </GBCard>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useMeasureFormat } from '@/detail/composables/useMeasureFormat'
@@ -79,35 +108,6 @@ const rows = computed(() => {
   ]
 })
 </script>
-
-<template>
-  <GBCard
-    :title="props.title ?? format.t('detail.observedSummary')"
-    :loading="props.loading"
-    :skeleton-lines="4"
-    :empty="!rows.length"
-    :empty-text="format.t('detail.noObserved')"
-    :theme="props.theme"
-  >
-    <template v-if="props.series.length > 1" #actions>
-      <SegmentedControl
-        :label="format.t('detail.series')"
-        :options="options"
-        :model-value="current?.series.id"
-        @update:model-value="emit('update:active', $event)"
-      />
-    </template>
-    <dl class="gb-observed-summary">
-      <div v-for="row in rows" :key="row.key" class="gb-observed-summary__row">
-        <dt class="gb-observed-summary__label">{{ row.label }}</dt>
-        <dd class="gb-observed-summary__value">
-          <GBStatusBadge v-if="row.level" :level="row.level" :label="row.value" />
-          <template v-else>{{ row.text }}</template>
-        </dd>
-      </div>
-    </dl>
-  </GBCard>
-</template>
 
 <style scoped>
 .gb-observed-summary {

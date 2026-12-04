@@ -1,3 +1,22 @@
+<template>
+  <GBHydrographChart
+    :chart-library="props.chartLibrary"
+    :theme="props.theme"
+    :discharge="exampleDischarge"
+    :precipitation="precipitation"
+    :thresholds="exampleThresholds"
+    :now="EXAMPLE_NOW"
+    :toolbar="{ items }"
+    zoom
+    file-name="embalse"
+    @toolbar-action="handleAction"
+    @toolbar-change="handleChange"
+    @update:visible-forecasts="emit('update:visibleForecasts', $event)"
+    @update:bands="emit('update:bands', $event)"
+    @threshold-focus="emit('threshold-focus', $event)"
+  />
+</template>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { defined } from '@/core/utils/defined'
@@ -25,6 +44,9 @@ import {
  * y las acciones propias del hidrograma (previsiones, percentiles y enfocar
  * umbral) más las descargas.
  */
+/** Simulaciones de ejemplo: la más reciente y dos anteriores, cada 6 h. */
+const SIMULATIONS = [0, 6, 12].map((hours) => new Date(EXAMPLE_NOW.getTime() - hours * 3_600_000))
+
 const props = defineProps<{ chartLibrary?: ChartLibrary; theme?: 'light' | 'dark' }>()
 const emit = defineEmits<{
   'toolbar-action': [event: ChartToolbarActionEvent]
@@ -36,8 +58,6 @@ const emit = defineEmits<{
 
 const { formatDate } = useLocale()
 
-/** Simulaciones de ejemplo: la más reciente y dos anteriores, cada 6 h. */
-const SIMULATIONS = [0, 6, 12].map((hours) => new Date(EXAMPLE_NOW.getTime() - hours * 3_600_000))
 const simulation = ref(0)
 const rainSource = ref('harmonie')
 
@@ -93,32 +113,13 @@ const precipitation = computed(() => ({
   forecasts: (examplePrecipitation.forecasts ?? []).filter((f) => f.id === rainSource.value),
 }))
 
-function onAction(event: ChartToolbarActionEvent): void {
+function handleAction(event: ChartToolbarActionEvent): void {
   if (event.id === 'simulacion') simulation.value = (simulation.value + 1) % SIMULATIONS.length
   emit('toolbar-action', event)
 }
 
-function onChange(event: ChartToolbarChangeEvent): void {
+function handleChange(event: ChartToolbarChangeEvent): void {
   if (event.id === 'lluvia') rainSource.value = event.value as string
   emit('toolbar-change', event)
 }
 </script>
-
-<template>
-  <GBHydrographChart
-    :chart-library="props.chartLibrary"
-    :theme="props.theme"
-    :discharge="exampleDischarge"
-    :precipitation="precipitation"
-    :thresholds="exampleThresholds"
-    :now="EXAMPLE_NOW"
-    :toolbar="{ items }"
-    zoom
-    file-name="embalse"
-    @toolbar-action="onAction"
-    @toolbar-change="onChange"
-    @update:visible-forecasts="emit('update:visibleForecasts', $event)"
-    @update:bands="emit('update:bands', $event)"
-    @threshold-focus="emit('threshold-focus', $event)"
-  />
-</template>

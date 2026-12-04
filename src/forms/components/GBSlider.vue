@@ -1,3 +1,41 @@
+<template>
+  <div
+    class="gb-slider"
+    :class="[theme && `gb-slider--${theme}`, { 'gb-slider--disabled': props.disabled }]"
+  >
+    <div class="gb-slider__header">
+      <label
+        :for="id"
+        class="gb-slider__label"
+        :class="{ 'gb-slider__label--hidden': props.hideLabel }"
+      >
+        {{ props.label }}
+      </label>
+      <!-- Ya lo anuncia aria-valuetext: a la vista, nada más. -->
+      <output v-if="props.showValue" class="gb-slider__value" :for="id" aria-hidden="true">
+        {{ valueText }}
+      </output>
+    </div>
+    <input
+      :id="id"
+      class="gb-slider__input"
+      type="range"
+      :style="{ '--gb-slider-fill': fill }"
+      :value="props.modelValue"
+      :min="props.min"
+      :max="props.max"
+      :step="props.step"
+      :disabled="props.disabled"
+      :tabindex="props.focusable ? undefined : -1"
+      :aria-valuetext="valueText"
+      :aria-describedby="describedByOf(id, props.hint, undefined)"
+      @input="emit('update:modelValue', read($event))"
+      @change="emit('change', read($event))"
+    />
+    <FieldMessages :id="id" :hint="props.hint" />
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useFieldId } from '@/core/composables/useFieldId'
@@ -46,46 +84,10 @@ const fill = computed(() => {
   return `${Math.min(100, Math.max(0, ratio * 100))}%`
 })
 
-const read = (event: Event): number => Number((event.target as HTMLInputElement).value)
+function read(event: Event): number {
+  return Number((event.target as HTMLInputElement).value)
+}
 </script>
-
-<template>
-  <div
-    class="gb-slider"
-    :class="[theme && `gb-slider--${theme}`, { 'gb-slider--disabled': props.disabled }]"
-  >
-    <div class="gb-slider__header">
-      <label
-        :for="id"
-        class="gb-slider__label"
-        :class="{ 'gb-slider__label--hidden': props.hideLabel }"
-      >
-        {{ props.label }}
-      </label>
-      <!-- Ya lo anuncia aria-valuetext: a la vista, nada más. -->
-      <output v-if="props.showValue" class="gb-slider__value" :for="id" aria-hidden="true">
-        {{ valueText }}
-      </output>
-    </div>
-    <input
-      :id="id"
-      class="gb-slider__input"
-      type="range"
-      :style="{ '--gb-slider-fill': fill }"
-      :value="props.modelValue"
-      :min="props.min"
-      :max="props.max"
-      :step="props.step"
-      :disabled="props.disabled"
-      :tabindex="props.focusable ? undefined : -1"
-      :aria-valuetext="valueText"
-      :aria-describedby="describedByOf(id, props.hint, undefined)"
-      @input="emit('update:modelValue', read($event))"
-      @change="emit('change', read($event))"
-    />
-    <FieldMessages :id="id" :hint="props.hint" />
-  </div>
-</template>
 
 <style scoped>
 .gb-slider {

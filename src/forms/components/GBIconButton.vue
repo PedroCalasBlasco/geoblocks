@@ -1,3 +1,23 @@
+<template>
+  <GBButton
+    class="gb-icon-button"
+    :class="{ 'gb-icon-button--pressed': props.pressed }"
+    :variant="props.variant"
+    :size="props.size"
+    :type="props.type"
+    :icon="props.icon"
+    :loading="props.loading"
+    :disabled="props.disabled"
+    :theme="props.theme"
+    :aria-label="props.label"
+    :title="props.label"
+    :aria-pressed="props.pressed"
+    @click="handleClick"
+  >
+    <template v-if="$slots.icon" #icon><slot name="icon" /></template>
+  </GBButton>
+</template>
+
 <script setup lang="ts">
 import type { IconButtonEmits, IconButtonProps } from '@/forms/types/IconButtonProps'
 import GBButton from './GBButton.vue'
@@ -28,31 +48,11 @@ const props = withDefaults(defineProps<IconButtonProps>(), {
 
 const emit = defineEmits<IconButtonEmits>()
 
-function onClick(event: MouseEvent): void {
+function handleClick(event: MouseEvent): void {
   emit('click', event)
   if (props.pressed !== undefined) emit('update:pressed', !props.pressed)
 }
 </script>
-
-<template>
-  <GBButton
-    class="gb-icon-button"
-    :class="{ 'gb-icon-button--pressed': props.pressed }"
-    :variant="props.variant"
-    :size="props.size"
-    :type="props.type"
-    :icon="props.icon"
-    :loading="props.loading"
-    :disabled="props.disabled"
-    :theme="props.theme"
-    :aria-label="props.label"
-    :title="props.label"
-    :aria-pressed="props.pressed"
-    @click="onClick"
-  >
-    <template v-if="$slots.icon" #icon><slot name="icon" /></template>
-  </GBButton>
-</template>
 
 <style scoped>
 /* Doble clase: gana a la variante de GBButton sea cual sea el orden de las hojas. */

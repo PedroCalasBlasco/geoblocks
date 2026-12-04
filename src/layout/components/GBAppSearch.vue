@@ -1,3 +1,15 @@
+<template>
+  <GBSearchInput
+    v-bind="inputProps"
+    class="gb-app-search"
+    @update:model-value="emit('update:modelValue', $event)"
+    @select="emit('select', $event)"
+    @submit="emit('submit', $event)"
+    @error="emit('error', $event)"
+    @suggestion-action="emit('suggestion-action', $event)"
+  />
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -48,18 +60,6 @@ const emit = defineEmits<SearchInputEmits>()
 const { t } = useLocale()
 const inputProps = computed(() => ({ ...props, label: props.label ?? t('layout.search') }))
 </script>
-
-<template>
-  <GBSearchInput
-    v-bind="inputProps"
-    class="gb-app-search"
-    @update:model-value="emit('update:modelValue', $event)"
-    @select="emit('select', $event)"
-    @submit="emit('submit', $event)"
-    @error="emit('error', $event)"
-    @suggestion-action="emit('suggestion-action', $event)"
-  />
-</template>
 
 <style scoped>
 .gb-app-search {

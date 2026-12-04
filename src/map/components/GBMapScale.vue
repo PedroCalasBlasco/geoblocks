@@ -1,3 +1,38 @@
+<template>
+  <div
+    class="gb-scale"
+    :class="[`gb-scale--${props.position}`, `gb-scale--${resolvedTheme}`]"
+    :style="offsetStyle"
+  >
+    <div v-if="props.mode === 'bar'" class="gb-scale__ruler">
+      <!-- La regla mide exactamente `bar.widthPx`: es la distancia que representa. -->
+      <div class="gb-scale__ruler-track" :style="{ width: `${bar.widthPx}px` }">
+        <span
+          v-for="segment in SEGMENT_COUNT"
+          :key="segment"
+          class="gb-scale__ruler-segment"
+          :class="{ 'gb-scale__ruler-segment--alt': segment % 2 === 0 }"
+        />
+      </div>
+      <div v-if="visibleTicks.single" class="gb-scale__ruler-label-single">
+        {{ visibleTicks.single }}
+      </div>
+      <div v-else class="gb-scale__ruler-labels" :style="{ width: `${bar.widthPx}px` }">
+        <span
+          v-for="tick in visibleTicks.items"
+          :key="tick.index"
+          class="gb-scale__ruler-label"
+          :class="`gb-scale__ruler-label--${tick.align}`"
+          :style="{ left: tick.left }"
+        >
+          {{ tick.text }}
+        </span>
+      </div>
+    </div>
+    <div v-else class="gb-scale__ratio">{{ ratioLabel }}</div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -32,6 +67,9 @@ import {
  * </GBMap>
  * ```
  */
+/** Número de segmentos (y de marcas intermedias) de la regla graduada. */
+const SEGMENT_COUNT = 4
+
 const props = withDefaults(defineProps<ScaleProps>(), {
   mode: 'bar',
   units: 'metric',
@@ -46,9 +84,6 @@ const resolvedTheme = useResolvedTheme(() => props.theme)
 
 /** Números en el idioma de `provideLocale` (español por defecto). */
 const { formatNumber } = useLocale()
-
-/** Número de segmentos (y de marcas intermedias) de la regla graduada. */
-const SEGMENT_COUNT = 4
 
 const metersPerPx = computed(() => metersPerPixel(props.center[0], props.zoom))
 
@@ -94,41 +129,6 @@ const offsetStyle = computed(() => {
   return { [vertical]: resolved, [horizontal]: resolved }
 })
 </script>
-
-<template>
-  <div
-    class="gb-scale"
-    :class="[`gb-scale--${props.position}`, `gb-scale--${resolvedTheme}`]"
-    :style="offsetStyle"
-  >
-    <div v-if="props.mode === 'bar'" class="gb-scale__ruler">
-      <!-- La regla mide exactamente `bar.widthPx`: es la distancia que representa. -->
-      <div class="gb-scale__ruler-track" :style="{ width: `${bar.widthPx}px` }">
-        <span
-          v-for="segment in SEGMENT_COUNT"
-          :key="segment"
-          class="gb-scale__ruler-segment"
-          :class="{ 'gb-scale__ruler-segment--alt': segment % 2 === 0 }"
-        />
-      </div>
-      <div v-if="visibleTicks.single" class="gb-scale__ruler-label-single">
-        {{ visibleTicks.single }}
-      </div>
-      <div v-else class="gb-scale__ruler-labels" :style="{ width: `${bar.widthPx}px` }">
-        <span
-          v-for="tick in visibleTicks.items"
-          :key="tick.index"
-          class="gb-scale__ruler-label"
-          :class="`gb-scale__ruler-label--${tick.align}`"
-          :style="{ left: tick.left }"
-        >
-          {{ tick.text }}
-        </span>
-      </div>
-    </div>
-    <div v-else class="gb-scale__ratio">{{ ratioLabel }}</div>
-  </div>
-</template>
 
 <style scoped>
 .gb-scale {

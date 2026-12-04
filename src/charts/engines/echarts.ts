@@ -525,7 +525,7 @@ export const echartsEngine: ChartEngine = {
 
     /** Primer panel (px), para colocar el tooltip de `showCursor` sin leer la opción del gráfico. */
     let firstGrid = { top: 0, height: 0 }
-    const render = (): void => {
+    function render(): void {
       drawLegend()
       chart.resize()
       const option = toEChartsOption(spec, chart.getHeight())

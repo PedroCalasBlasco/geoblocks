@@ -1,32 +1,32 @@
-<script setup lang="ts">
-import { ref } from 'vue'
-
-const props = defineProps<{ code: string }>()
-
-const copied = ref(false)
-
-async function copyCode(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(props.code)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 1500)
-  } catch {
-    copied.value = false
-  }
-}
-</script>
-
 <template>
   <div class="pg-code-preview">
     <div class="pg-code-preview__toolbar">
       <span>Código</span>
       <button type="button" class="pg-code-preview__copy" @click="copyCode">
-        {{ copied ? 'Copiado ✓' : 'Copiar' }}
+        {{ isCopied ? 'Copiado ✓' : 'Copiar' }}
       </button>
     </div>
     <pre class="pg-code-preview__pre"><code>{{ props.code }}</code></pre>
   </div>
 </template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const props = defineProps<{ code: string }>()
+
+const isCopied = ref(false)
+
+async function copyCode(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(props.code)
+    isCopied.value = true
+    setTimeout(() => (isCopied.value = false), 1500)
+  } catch {
+    isCopied.value = false
+  }
+}
+</script>
 
 <style scoped>
 .pg-code-preview {

@@ -1,3 +1,72 @@
+<template>
+  <div class="gb-calendar">
+    <div class="gb-calendar__header">
+      <button
+        type="button"
+        class="gb-calendar__nav"
+        :aria-label="t('dates.previousMonth')"
+        :title="t('dates.previousMonth')"
+        @click="emit('update:focused', addMonths(props.focused, -1))"
+      >
+        <GBIcon :path="ICONS.chevronLeft" :size="20" />
+      </button>
+      <h2 :id="titleId" class="gb-calendar__title" aria-live="polite">{{ title }}</h2>
+      <button
+        type="button"
+        class="gb-calendar__nav"
+        :aria-label="t('dates.nextMonth')"
+        :title="t('dates.nextMonth')"
+        @click="emit('update:focused', addMonths(props.focused, 1))"
+      >
+        <GBIcon :path="ICONS.chevronRight" :size="20" />
+      </button>
+    </div>
+
+    <table
+      ref="grid"
+      class="gb-calendar__grid"
+      role="grid"
+      :aria-labelledby="titleId"
+      @keydown="handleKeydown"
+      @mouseleave="hovered = null"
+    >
+      <thead>
+        <tr>
+          <th v-for="weekday in weekdays" :key="weekday.long" scope="col" :abbr="weekday.long">
+            <span aria-hidden="true">{{ weekday.short }}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="week in weeks" :key="week[0]!.getTime()">
+          <td
+            v-for="day in week"
+            :key="day.getTime()"
+            class="gb-calendar__day"
+            :class="{
+              'gb-calendar__day--outside': !isSameMonth(day, props.focused),
+              'gb-calendar__day--today': isSameDay(day, today),
+              'gb-calendar__day--selected': isSelected(day),
+              'gb-calendar__day--in-range': inRange(day),
+              'gb-calendar__day--edge': isEdge(day),
+              'gb-calendar__day--disabled': isDayDisabled(day, props.min, props.max),
+            }"
+            :tabindex="isSameDay(day, props.focused) ? 0 : -1"
+            :aria-label="label(day)"
+            :aria-selected="isSelected(day)"
+            :aria-disabled="isDayDisabled(day, props.min, props.max) || undefined"
+            :aria-current="isSameDay(day, today) ? 'date' : undefined"
+            @click="choose(day)"
+            @mouseenter="hovered = day"
+          >
+            {{ day.getDate() }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import {
@@ -25,6 +94,8 @@ import { calendarWeeks, isDayDisabled } from '@/forms/utils/dates'
  * Controlado: el mes visible es el del día enfocado (`focused`), y tanto
  * moverse como elegir se emiten al padre (`GBDatePicker`, `GBDateRangePicker`).
  */
+const today = startOfDay(new Date())
+
 const props = defineProps<{
   /** Día enfocado: decide el mes que se ve. */
   focused: Date
@@ -44,6 +115,7 @@ const emit = defineEmits<{
 
 const { t, formatDate, dateFnsLocale } = useLocale()
 const titleId = useFieldId(() => undefined, 'gb-calendar')
+
 const grid = ref<HTMLTableElement | null>(null)
 /** Día bajo el ratón: previsualiza el periodo mientras falta el fin. */
 const hovered = ref<Date | null>(null)
@@ -51,7 +123,6 @@ const hovered = ref<Date | null>(null)
 const weekStartsOn = computed(() => dateFnsLocale.value?.options?.weekStartsOn ?? 1)
 const weeks = computed(() => calendarWeeks(props.focused, weekStartsOn.value))
 const title = computed(() => formatDate(props.focused, { month: 'long', year: 'numeric' }))
-const today = startOfDay(new Date())
 
 const weekdays = computed(() =>
   (weeks.value[0] ?? []).map((day) => ({
@@ -65,6 +136,8 @@ const previewEnd = computed(() => {
   if (!props.rangeStart || props.rangeEnd) return props.rangeEnd ?? null
   return hovered.value ?? props.focused
 })
+
+defineExpose({ focusActive })
 
 function inRange(day: Date): boolean {
   const start = props.rangeStart
@@ -109,7 +182,7 @@ function moveTo(day: Date): void {
   void nextTick(focusActive)
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   const day = props.focused
   const options = { weekStartsOn: weekStartsOn.value }
   const moves: Record<string, () => Date> = {
@@ -136,78 +209,7 @@ function onKeydown(event: KeyboardEvent): void {
 function focusActive(): void {
   grid.value?.querySelector<HTMLElement>('td[tabindex="0"]')?.focus()
 }
-
-defineExpose({ focusActive })
 </script>
-
-<template>
-  <div class="gb-calendar">
-    <div class="gb-calendar__header">
-      <button
-        type="button"
-        class="gb-calendar__nav"
-        :aria-label="t('dates.previousMonth')"
-        :title="t('dates.previousMonth')"
-        @click="emit('update:focused', addMonths(props.focused, -1))"
-      >
-        <GBIcon :path="ICONS.chevronLeft" :size="20" />
-      </button>
-      <h2 :id="titleId" class="gb-calendar__title" aria-live="polite">{{ title }}</h2>
-      <button
-        type="button"
-        class="gb-calendar__nav"
-        :aria-label="t('dates.nextMonth')"
-        :title="t('dates.nextMonth')"
-        @click="emit('update:focused', addMonths(props.focused, 1))"
-      >
-        <GBIcon :path="ICONS.chevronRight" :size="20" />
-      </button>
-    </div>
-
-    <table
-      ref="grid"
-      class="gb-calendar__grid"
-      role="grid"
-      :aria-labelledby="titleId"
-      @keydown="onKeydown"
-      @mouseleave="hovered = null"
-    >
-      <thead>
-        <tr>
-          <th v-for="weekday in weekdays" :key="weekday.long" scope="col" :abbr="weekday.long">
-            <span aria-hidden="true">{{ weekday.short }}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="week in weeks" :key="week[0]!.getTime()">
-          <td
-            v-for="day in week"
-            :key="day.getTime()"
-            class="gb-calendar__day"
-            :class="{
-              'gb-calendar__day--outside': !isSameMonth(day, props.focused),
-              'gb-calendar__day--today': isSameDay(day, today),
-              'gb-calendar__day--selected': isSelected(day),
-              'gb-calendar__day--in-range': inRange(day),
-              'gb-calendar__day--edge': isEdge(day),
-              'gb-calendar__day--disabled': isDayDisabled(day, props.min, props.max),
-            }"
-            :tabindex="isSameDay(day, props.focused) ? 0 : -1"
-            :aria-label="label(day)"
-            :aria-selected="isSelected(day)"
-            :aria-disabled="isDayDisabled(day, props.min, props.max) || undefined"
-            :aria-current="isSameDay(day, today) ? 'date' : undefined"
-            @click="choose(day)"
-            @mouseenter="hovered = day"
-          >
-            {{ day.getDate() }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</template>
 
 <style scoped>
 .gb-calendar {

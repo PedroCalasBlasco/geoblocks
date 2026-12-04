@@ -280,11 +280,12 @@ export function resolveSpec(
     index,
     fraction: (panel.weight ?? 1) / totalWeight,
   }))
-  const panelIndexOf = (id: string | undefined): number =>
-    Math.max(
+  function panelIndexOf(id: string | undefined): number {
+    return Math.max(
       panels.findIndex((panel) => panel.id === id),
       0,
     )
+  }
 
   // ── Ejes Y ──
   const axisInputs = props.yAxes?.length ? props.yAxes : [{ id: 'y' }]
@@ -334,11 +335,12 @@ export function resolveSpec(
             ),
     }
   })
-  const axisIndexOf = (id: string | undefined): number =>
-    Math.max(
+  function axisIndexOf(id: string | undefined): number {
+    return Math.max(
       yAxes.findIndex((axis) => axis.id === id),
       0,
     )
+  }
 
   const maxAxesPerSide = { left: 0, right: 0 }
   for (const [key, count] of slotsUsed) {
@@ -350,8 +352,9 @@ export function resolveSpec(
   // Sobre superficies oscuras, los rellenos translúcidos se ven mucho menos:
   // se refuerza su opacidad para que bandas y barras previstas sigan leyéndose.
   const darkSurface = isDarkColor(tokens.colorSurface)
-  const fillOpacity = (opacity: number): number =>
-    darkSurface && opacity < 1 ? Math.min(opacity * 1.6, 1) : opacity
+  function fillOpacity(opacity: number): number {
+    return darkSurface && opacity < 1 ? Math.min(opacity * 1.6, 1) : opacity
+  }
   let paletteIndex = 0
   let patternIndex = 0
   const series: ResolvedSeries[] = props.series.map((input) => {
@@ -498,7 +501,7 @@ export function resolveSpec(
   let xMin: number | undefined
   let xMax: number | undefined
   if (xType !== 'category') {
-    const xs = function* (): Generator<number, void, undefined> {
+    function* xs(): Generator<number, void, undefined> {
       for (const s of series) {
         for (const [x] of s.points) yield x as number
         for (const [x] of s.ranges) yield x as number
@@ -512,12 +515,13 @@ export function resolveSpec(
   const legendSeries = series.filter((s) => s.legend)
   // Con valores en la leyenda, la leyenda se muestra aunque haya una sola serie.
   const legendOption = props.legend ?? (legendSeries.length >= 2 || Boolean(props.legendValues))
-  const formatX = (x: number | string, format: Parameters<SpecLocale['formatDate']>[1]): string =>
-    xType === 'time' && typeof x === 'number'
+  function formatX(x: number | string, format: Parameters<SpecLocale['formatDate']>[1]): string {
+    return xType === 'time' && typeof x === 'number'
       ? locale.formatDate(x, format)
       : xType === 'value' && typeof x === 'number'
         ? locale.formatNumber(x)
         : String(x)
+  }
 
   return {
     library: props.chartLibrary ?? 'echarts',

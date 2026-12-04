@@ -30,20 +30,23 @@ const PRECIPITATION_AXIS = 'precipitation'
 const DISCHARGE_AXIS = 'discharge'
 
 /** Las series observadas de una variable que tienen puntos. */
-const observedList = (variable: HydroVariable | undefined): HydroObserved[] =>
-  (variable?.observed ?? []).filter((entry) => entry.values?.length)
+function observedList(variable: HydroVariable | undefined): HydroObserved[] {
+  return (variable?.observed ?? []).filter((entry) => entry.values?.length)
+}
 
 /** Id de la serie de un observado: `<variable>-observed-<id>`. */
-const observedSeriesId = (key: string, entry: HydroObserved): string =>
-  `${key}-observed-${entry.id}`
+function observedSeriesId(key: string, entry: HydroObserved): string {
+  return `${key}-observed-${entry.id}`
+}
 
 /**
  * Color por defecto del observado número `index` de una variable: el 1.º
  * lleva el de la variable; los siguientes, colores del final de la paleta
  * (lejos de las fuentes de previsión, que empiezan por el 2.º).
  */
-const observedColorAt = (index: number, base: string): string =>
-  index === 0 ? base : `var(--gb-data-cat-${8 - ((index - 1) % 4)})`
+function observedColorAt(index: number, base: string): string {
+  return index === 0 ? base : `var(--gb-data-cat-${8 - ((index - 1) % 4)})`
+}
 
 /** Máximo del eje de precipitación superpuesta: las barras ocupan ~el 40 % del alto. */
 function overlayMax(precipitation: HydroVariable): number | undefined {
@@ -131,15 +134,17 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
       [...(discharge?.forecasts ?? []), ...(precipitation?.forecasts ?? [])].map((f) => f.id),
     ),
   ]
-  const colorOf = (forecast: HydroForecast): string =>
-    forecast.style?.color ?? `var(--gb-data-cat-${(sourceIds.indexOf(forecast.id) % 7) + 2})`
+  function colorOf(forecast: HydroForecast): string {
+    return forecast.style?.color ?? `var(--gb-data-cat-${(sourceIds.indexOf(forecast.id) % 7) + 2})`
+  }
   const observedColor = 'var(--gb-data-cat-1)'
   // La lluvia va en su propia línea de la leyenda, con su título; y sus series
   // se llaman "Precipitación · <nombre>" en el tooltip, la tabla y el CSV, para
   // no confundirse con las del caudal (y ocultarse por separado).
   const precipitationLabel = precipitation?.label ?? t('hydrograph.precipitation')
-  const precipitationName = (name: string): string =>
-    t('hydrograph.variableForecast', { variable: precipitationLabel, source: name })
+  function precipitationName(name: string): string {
+    return t('hydrograph.variableForecast', { variable: precipitationLabel, source: name })
+  }
 
   // ── Variables en línea y sus ejes ──
   // El eje de caudal existe si hay caudal, entrada o salida (o si no hay nada más: siempre hay uno).
@@ -193,7 +198,7 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
   // Ejes del panel principal: el primero a la izquierda; volumen y nivel, al
   // lado que tenga menos (a igualdad, a la derecha). La lluvia superpuesta ocupa la derecha.
   const sides = { left: 0, right: hasPrecipitation && overlay ? 1 : 0 }
-  const place = (first: boolean): 'left' | 'right' => {
+  function place(first: boolean): 'left' | 'right' {
     const side = first ? 'left' : sides.left < sides.right ? 'left' : 'right'
     sides[side] += 1
     return side
@@ -287,16 +292,17 @@ export function buildHydrograph(props: HydrographProps, t: LocaleContext['t']): 
    * Nombre y color de una previsión: en caudal, los de su fuente; en el
    * resto, "Variable · Fuente" y el color de la variable (si no trae uno).
    */
-  const forecastStyle = (
+  function forecastStyle(
     line: LineVariable,
     forecast: HydroForecast,
-  ): { name: string; color: string } =>
-    line.key === 'discharge'
+  ): { name: string; color: string } {
+    return line.key === 'discharge'
       ? { name: forecast.name, color: colorOf(forecast) }
       : {
           name: t('hydrograph.variableForecast', { variable: line.label, source: forecast.name }),
           color: forecast.style?.color ?? line.color,
         }
+  }
 
   // Bandas antes que las líneas, para que queden por debajo.
   for (const line of lineVariables) {

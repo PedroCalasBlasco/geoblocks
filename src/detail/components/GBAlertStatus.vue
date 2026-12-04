@@ -1,3 +1,20 @@
+<template>
+  <GBCard :title="title" :loading="props.loading" :skeleton-lines="1" :theme="props.theme">
+    <div class="gb-alert-status">
+      <GBStatusBadge :level="level" size="lg" />
+      <p v-if="props.showValue && reference" class="gb-alert-status__value">
+        {{
+          format.t('detail.referenceValue', {
+            value: format.value(reference.point[1], reference.series.unit),
+            date: format.dateTimeShort(reference.point[0]),
+          })
+        }}
+        <template v-if="props.series.length > 1">({{ reference.series.label }})</template>
+      </p>
+    </div>
+  </GBCard>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { AlertLevel } from '@/core/types/theme'
@@ -57,23 +74,6 @@ const title = computed(
   () => props.title ?? format.t(props.mode === 'max' ? 'detail.alertMax' : 'detail.alertLatest'),
 )
 </script>
-
-<template>
-  <GBCard :title="title" :loading="props.loading" :skeleton-lines="1" :theme="props.theme">
-    <div class="gb-alert-status">
-      <GBStatusBadge :level="level" size="lg" />
-      <p v-if="props.showValue && reference" class="gb-alert-status__value">
-        {{
-          format.t('detail.referenceValue', {
-            value: format.value(reference.point[1], reference.series.unit),
-            date: format.dateTimeShort(reference.point[0]),
-          })
-        }}
-        <template v-if="props.series.length > 1">({{ reference.series.label }})</template>
-      </p>
-    </div>
-  </GBCard>
-</template>
 
 <style scoped>
 .gb-alert-status {

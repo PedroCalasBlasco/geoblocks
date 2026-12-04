@@ -1,49 +1,3 @@
-<script setup lang="ts">
-import { computed } from 'vue'
-import { registry, type RegistryEntry } from '../registry'
-import { COMPONENT_CATEGORIES } from '../propTypes'
-import type { LayerKind } from '@/map/types/layers'
-
-const props = defineProps<{ activeId: string }>()
-const emit = defineEmits<{ select: [id: string] }>()
-
-/** Subgrupos dentro de la categoría 'layers': vectoriales antes que ráster. */
-const LAYER_KIND_LABELS: Record<LayerKind, string> = {
-  vector: 'Vectoriales',
-  raster: 'Ráster',
-}
-
-interface Subgroup {
-  key: string
-  /** `null` = sin subtítulo visible (categorías que no se subdividen). */
-  label: string | null
-  items: RegistryEntry[]
-}
-
-/**
- * Cada categoría se divide en subgrupos: para 'layers', por `layerKind`
- * (vector/raster, ver `src/map/types/layers.ts`); para el resto, un único
- * subgrupo sin subtítulo. Así, cuando se añadan más tipos de capa, solo hace
- * falta que declaren su `layerKind` para encajar en el sitio correcto.
- */
-const grouped = computed(() =>
-  COMPONENT_CATEGORIES.map((category) => {
-    const items = registry.filter((entry) => entry.category === category.key)
-    const subgroups: Subgroup[] =
-      category.key === 'layers'
-        ? (['vector', 'raster'] as const)
-            .map((kind) => ({
-              key: kind,
-              label: LAYER_KIND_LABELS[kind],
-              items: items.filter((entry) => entry.layerKind === kind),
-            }))
-            .filter((subgroup) => subgroup.items.length > 0)
-        : [{ key: 'all', label: null, items }].filter((subgroup) => subgroup.items.length > 0)
-    return { key: category.key, label: category.label, subgroups }
-  }),
-)
-</script>
-
 <template>
   <nav class="pg-sidebar" aria-label="Selector de componentes">
     <div class="pg-sidebar__brand">
@@ -73,6 +27,52 @@ const grouped = computed(() =>
     </div>
   </nav>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { registry, type RegistryEntry } from '../registry'
+import { COMPONENT_CATEGORIES } from '../propTypes'
+import type { LayerKind } from '@/map/types/layers'
+
+/** Subgrupos dentro de la categoría 'layers': vectoriales antes que ráster. */
+const LAYER_KIND_LABELS: Record<LayerKind, string> = {
+  vector: 'Vectoriales',
+  raster: 'Ráster',
+}
+
+interface Subgroup {
+  key: string
+  /** `null` = sin subtítulo visible (categorías que no se subdividen). */
+  label: string | null
+  items: RegistryEntry[]
+}
+
+const props = defineProps<{ activeId: string }>()
+const emit = defineEmits<{ select: [id: string] }>()
+
+/**
+ * Cada categoría se divide en subgrupos: para 'layers', por `layerKind`
+ * (vector/raster, ver `src/map/types/layers.ts`); para el resto, un único
+ * subgrupo sin subtítulo. Así, cuando se añadan más tipos de capa, solo hace
+ * falta que declaren su `layerKind` para encajar en el sitio correcto.
+ */
+const grouped = computed(() =>
+  COMPONENT_CATEGORIES.map((category) => {
+    const items = registry.filter((entry) => entry.category === category.key)
+    const subgroups: Subgroup[] =
+      category.key === 'layers'
+        ? (['vector', 'raster'] as const)
+            .map((kind) => ({
+              key: kind,
+              label: LAYER_KIND_LABELS[kind],
+              items: items.filter((entry) => entry.layerKind === kind),
+            }))
+            .filter((subgroup) => subgroup.items.length > 0)
+        : [{ key: 'all', label: null, items }].filter((subgroup) => subgroup.items.length > 0)
+    return { key: category.key, label: category.label, subgroups }
+  }),
+)
+</script>
 
 <style scoped>
 .pg-sidebar {

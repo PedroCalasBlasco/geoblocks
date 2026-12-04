@@ -217,15 +217,17 @@ El código existente se está adaptando a estas normas por fases; cada una pasa 
 **Orden dentro de `<script setup>`**, con las funciones al final (el hoisting de `function` permite usarlas antes en `watch`, hooks o `defineExpose`):
 
 1. Imports: vue → librerías → componentes → composables → tipos → utils
-2. Tipos locales
+2. Tipos y constantes locales (también los `let` no reactivos)
 3. `withDefaults(defineProps())`, `defineEmits`, `defineModel`
-4. Composables
+4. Composables (y sus suscripciones, p. ej. `layerManager.on(...)`)
 5. Estado (`ref`, `reactive`, `shallowRef`)
 6. `computed`
 7. `watch` / `watchEffect`
 8. Lifecycle hooks (`onMounted`, `onBeforeUnmount`…)
 9. `defineExpose`
 10. Funciones
+
+Si un composable necesita un ref o una `computed` (p. ej. `useClickOutside(root, ...)`), va justo después de lo que necesita: el orden nunca puede usar algo antes de declararlo.
 
 ### Nombres
 

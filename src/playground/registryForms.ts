@@ -82,11 +82,13 @@ function fieldFields(label: string): PropField[] {
   ]
 }
 
-const MODEL_EVENT = (payload: string, description = 'Nuevo valor (para v-model).'): EventDoc => ({
-  name: 'update:modelValue',
-  payload,
-  description,
-})
+function MODEL_EVENT(payload: string, description = 'Nuevo valor (para v-model).'): EventDoc {
+  return {
+    name: 'update:modelValue',
+    payload,
+    description,
+  }
+}
 
 /** Bindings que devuelven el valor emitido al estado del preview (v-model) y lo registran. */
 function modelBindings(eventName = 'update:modelValue', key = 'modelValue') {

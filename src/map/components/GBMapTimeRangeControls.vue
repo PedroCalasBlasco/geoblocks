@@ -1,146 +1,3 @@
-<script setup lang="ts">
-import { computed, watch } from 'vue'
-import { useLocale } from '@/core/composables/useLocale'
-import GBIconButton from '@/forms/components/GBIconButton.vue'
-import { useResolvedTheme } from '@/core/composables/useTheme'
-import type { TimeRangeEmits, TimeRangeProps } from '@/map/types/TimeRangeProps'
-
-/**
- * Control de selección de un **rango** de tiempo dentro de una línea
- * temporal: dos manejadores (inicio/fin) sobre un slider doble y botones de
- * ajuste fino ±1 paso para cada extremo.
- *
- * Es un componente **controlado** y agnóstico de cualquier fuente de datos o
- * store: recibe la línea de tiempo ya calculada y `currentRange` se usa con
- * `v-model` — el proyecto consumidor decide qué hacer con el rango
- * resultante (p. ej. actualizar los parámetros `from`/`to` de una capa
- * temporal en su propio store). El propio widget no sabe nada de capas ni de
- * mapas, y no tiene reproducción automática (a diferencia de `GBMapTimeControls`).
- *
- * Hermano de `GBMapTimeControls` (que selecciona un único instante en vez de
- * un rango): comparte el mismo lenguaje visual y la misma filosofía de props.
- *
- * @example
- * ```vue
- * <GBMapTimeRangeControls
- *   :timeline="timeline"
- *   v-model:current-range="range"
- *   @range-changed="({ start, end }) => setLayerRange(start, end)"
- * />
- * ```
- */
-const props = withDefaults(defineProps<TimeRangeProps>(), {
-  position: 'bottom',
-  theme: undefined,
-  accentColor: undefined,
-  width: undefined,
-})
-
-/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
-const resolvedTheme = useResolvedTheme(() => props.theme)
-
-/** Textos y formatos en el idioma de `provideLocale` (español por defecto). */
-const { t, formatDate } = useLocale()
-
-const emit = defineEmits<TimeRangeEmits>()
-
-const startIndex = computed(() => props.currentRange[0])
-const endIndex = computed(() => props.currentRange[1])
-const maxIndex = computed(() => Math.max(props.timeline.length - 1, 0))
-
-const startTime = computed<Date | undefined>(() => props.timeline[startIndex.value])
-const endTime = computed<Date | undefined>(() => props.timeline[endIndex.value])
-
-const formattedStartDate = computed(() =>
-  startTime.value ? formatDate(startTime.value, { pattern: 'd MMM yyyy' }) : '',
-)
-const formattedStartHour = computed(() =>
-  startTime.value ? formatDate(startTime.value, { pattern: 'HH:mm' }) : '',
-)
-const formattedEndDate = computed(() =>
-  endTime.value ? formatDate(endTime.value, { pattern: 'd MMM yyyy' }) : '',
-)
-const formattedEndHour = computed(() =>
-  endTime.value ? formatDate(endTime.value, { pattern: 'HH:mm' }) : '',
-)
-
-const startLabel = computed(() =>
-  props.timeline.length > 0
-    ? formatDate(props.timeline[0] as Date, { pattern: 'd MMM HH:mm' })
-    : '',
-)
-const endLabel = computed(() =>
-  props.timeline.length > 0
-    ? formatDate(props.timeline[props.timeline.length - 1] as Date, { pattern: 'd MMM HH:mm' })
-    : '',
-)
-
-watch(
-  () => [startTime.value?.getTime(), endTime.value?.getTime()],
-  () => {
-    if (startTime.value && endTime.value) {
-      emit('range-changed', { start: startTime.value, end: endTime.value })
-    }
-  },
-)
-
-function setRange(next: [number, number]): void {
-  emit('update:currentRange', next)
-}
-
-const isFromBackDisabled = computed(() => props.timeline.length === 0 || startIndex.value <= 0)
-const isFromForwardDisabled = computed(
-  () => props.timeline.length === 0 || startIndex.value >= endIndex.value,
-)
-const isToBackDisabled = computed(
-  () => props.timeline.length === 0 || endIndex.value <= startIndex.value,
-)
-const isToForwardDisabled = computed(
-  () => props.timeline.length === 0 || endIndex.value >= maxIndex.value,
-)
-
-function stepFromBack(): void {
-  if (!isFromBackDisabled.value) setRange([startIndex.value - 1, endIndex.value])
-}
-function stepFromForward(): void {
-  if (!isFromForwardDisabled.value) setRange([startIndex.value + 1, endIndex.value])
-}
-function stepToBack(): void {
-  if (!isToBackDisabled.value) setRange([startIndex.value, endIndex.value - 1])
-}
-function stepToForward(): void {
-  if (!isToForwardDisabled.value) setRange([startIndex.value, endIndex.value + 1])
-}
-
-function onStartInput(event: Event): void {
-  const value = Number((event.target as HTMLInputElement).value)
-  setRange([Math.min(value, endIndex.value), endIndex.value])
-}
-function onEndInput(event: Event): void {
-  const value = Number((event.target as HTMLInputElement).value)
-  setRange([startIndex.value, Math.max(value, startIndex.value)])
-}
-
-/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
-const accentStyle = computed(() =>
-  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
-)
-
-/** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
-const widthStyle = computed(() => {
-  if (props.width === undefined || props.width === '') return undefined
-  return { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
-})
-
-/** Posición/ancho de la barra que resalta el rango seleccionado sobre el track del slider. */
-const fillStyle = computed(() => {
-  if (maxIndex.value === 0) return { left: '0%', width: '100%' }
-  const startPct = (startIndex.value / maxIndex.value) * 100
-  const endPct = (endIndex.value / maxIndex.value) * 100
-  return { left: `${startPct}%`, width: `${endPct - startPct}%` }
-})
-</script>
-
 <template>
   <div
     class="gb-time-range-controls"
@@ -231,7 +88,7 @@ const fillStyle = computed(() => {
           :value="startIndex"
           :aria-label="t('timeRange.start')"
           :aria-valuetext="`${formattedStartDate} ${formattedStartHour}`"
-          @input="onStartInput"
+          @input="handleStartInput"
         />
         <input
           type="range"
@@ -242,7 +99,7 @@ const fillStyle = computed(() => {
           :value="endIndex"
           :aria-label="t('timeRange.end')"
           :aria-valuetext="`${formattedEndDate} ${formattedEndHour}`"
-          @input="onEndInput"
+          @input="handleEndInput"
         />
       </div>
 
@@ -304,6 +161,149 @@ const fillStyle = computed(() => {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, watch } from 'vue'
+import { useLocale } from '@/core/composables/useLocale'
+import GBIconButton from '@/forms/components/GBIconButton.vue'
+import { useResolvedTheme } from '@/core/composables/useTheme'
+import type { TimeRangeEmits, TimeRangeProps } from '@/map/types/TimeRangeProps'
+
+/**
+ * Control de selección de un **rango** de tiempo dentro de una línea
+ * temporal: dos manejadores (inicio/fin) sobre un slider doble y botones de
+ * ajuste fino ±1 paso para cada extremo.
+ *
+ * Es un componente **controlado** y agnóstico de cualquier fuente de datos o
+ * store: recibe la línea de tiempo ya calculada y `currentRange` se usa con
+ * `v-model` — el proyecto consumidor decide qué hacer con el rango
+ * resultante (p. ej. actualizar los parámetros `from`/`to` de una capa
+ * temporal en su propio store). El propio widget no sabe nada de capas ni de
+ * mapas, y no tiene reproducción automática (a diferencia de `GBMapTimeControls`).
+ *
+ * Hermano de `GBMapTimeControls` (que selecciona un único instante en vez de
+ * un rango): comparte el mismo lenguaje visual y la misma filosofía de props.
+ *
+ * @example
+ * ```vue
+ * <GBMapTimeRangeControls
+ *   :timeline="timeline"
+ *   v-model:current-range="range"
+ *   @range-changed="({ start, end }) => setLayerRange(start, end)"
+ * />
+ * ```
+ */
+const props = withDefaults(defineProps<TimeRangeProps>(), {
+  position: 'bottom',
+  theme: undefined,
+  accentColor: undefined,
+  width: undefined,
+})
+
+const emit = defineEmits<TimeRangeEmits>()
+
+/** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
+const resolvedTheme = useResolvedTheme(() => props.theme)
+
+/** Textos y formatos en el idioma de `provideLocale` (español por defecto). */
+const { t, formatDate } = useLocale()
+
+const startIndex = computed(() => props.currentRange[0])
+const endIndex = computed(() => props.currentRange[1])
+const maxIndex = computed(() => Math.max(props.timeline.length - 1, 0))
+
+const startTime = computed<Date | undefined>(() => props.timeline[startIndex.value])
+const endTime = computed<Date | undefined>(() => props.timeline[endIndex.value])
+
+const formattedStartDate = computed(() =>
+  startTime.value ? formatDate(startTime.value, { pattern: 'd MMM yyyy' }) : '',
+)
+const formattedStartHour = computed(() =>
+  startTime.value ? formatDate(startTime.value, { pattern: 'HH:mm' }) : '',
+)
+const formattedEndDate = computed(() =>
+  endTime.value ? formatDate(endTime.value, { pattern: 'd MMM yyyy' }) : '',
+)
+const formattedEndHour = computed(() =>
+  endTime.value ? formatDate(endTime.value, { pattern: 'HH:mm' }) : '',
+)
+
+const startLabel = computed(() =>
+  props.timeline.length > 0
+    ? formatDate(props.timeline[0] as Date, { pattern: 'd MMM HH:mm' })
+    : '',
+)
+const endLabel = computed(() =>
+  props.timeline.length > 0
+    ? formatDate(props.timeline[props.timeline.length - 1] as Date, { pattern: 'd MMM HH:mm' })
+    : '',
+)
+
+const isFromBackDisabled = computed(() => props.timeline.length === 0 || startIndex.value <= 0)
+const isFromForwardDisabled = computed(
+  () => props.timeline.length === 0 || startIndex.value >= endIndex.value,
+)
+const isToBackDisabled = computed(
+  () => props.timeline.length === 0 || endIndex.value <= startIndex.value,
+)
+const isToForwardDisabled = computed(
+  () => props.timeline.length === 0 || endIndex.value >= maxIndex.value,
+)
+
+/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
+const accentStyle = computed(() =>
+  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
+)
+
+/** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
+const widthStyle = computed(() => {
+  if (props.width === undefined || props.width === '') return undefined
+  return { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
+})
+
+/** Posición/ancho de la barra que resalta el rango seleccionado sobre el track del slider. */
+const fillStyle = computed(() => {
+  if (maxIndex.value === 0) return { left: '0%', width: '100%' }
+  const startPct = (startIndex.value / maxIndex.value) * 100
+  const endPct = (endIndex.value / maxIndex.value) * 100
+  return { left: `${startPct}%`, width: `${endPct - startPct}%` }
+})
+
+watch(
+  () => [startTime.value?.getTime(), endTime.value?.getTime()],
+  () => {
+    if (startTime.value && endTime.value) {
+      emit('range-changed', { start: startTime.value, end: endTime.value })
+    }
+  },
+)
+
+function setRange(next: [number, number]): void {
+  emit('update:currentRange', next)
+}
+
+function stepFromBack(): void {
+  if (!isFromBackDisabled.value) setRange([startIndex.value - 1, endIndex.value])
+}
+function stepFromForward(): void {
+  if (!isFromForwardDisabled.value) setRange([startIndex.value + 1, endIndex.value])
+}
+function stepToBack(): void {
+  if (!isToBackDisabled.value) setRange([startIndex.value, endIndex.value - 1])
+}
+function stepToForward(): void {
+  if (!isToForwardDisabled.value) setRange([startIndex.value, endIndex.value + 1])
+}
+
+function handleStartInput(event: Event): void {
+  const value = Number((event.target as HTMLInputElement).value)
+  setRange([Math.min(value, endIndex.value), endIndex.value])
+}
+function handleEndInput(event: Event): void {
+  const value = Number((event.target as HTMLInputElement).value)
+  setRange([startIndex.value, Math.max(value, startIndex.value)])
+}
+</script>
 
 <style scoped>
 .gb-time-range-controls {

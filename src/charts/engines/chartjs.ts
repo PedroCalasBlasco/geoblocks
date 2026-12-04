@@ -71,12 +71,15 @@ function fill(series: ResolvedSeries): string | CanvasPattern | ReturnType<typeo
 
 function datasetsFor(series: ResolvedSeries): Dataset[] {
   const common = { gbId: series.id, label: series.name, yAxisID: series.yAxis }
-  const toXY = (
+  function toXY(
     points: [number | string, number | null][],
-  ): { x: string | number; y: number | null }[] => points.map(([x, y]) => ({ x, y }))
+  ): { x: string | number; y: number | null }[] {
+    return points.map(([x, y]) => ({ x, y }))
+  }
   if (series.type === 'range') {
-    const valid = (low: number | null, high: number | null): boolean =>
-      low !== null && high !== null
+    function valid(low: number | null, high: number | null): boolean {
+      return low !== null && high !== null
+    }
     return [
       {
         ...common,
@@ -159,8 +162,9 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
 
   return spec.panels.map((panel) => {
     const axes = spec.yAxes.filter((axis) => axis.panelIndex === panel.index)
-    const sideCount = (side: 'left' | 'right'): number =>
-      axes.filter((axis) => axis.position === side).length
+    function sideCount(side: 'left' | 'right'): number {
+      return axes.filter((axis) => axis.position === side).length
+    }
     const scales: Record<string, unknown> = {
       x: {
         type:
@@ -397,7 +401,7 @@ export const chartjsEngine: ChartEngine = {
       },
     }
 
-    const xValueAt = (chart: ChartInstance, pixelX: number): string | number | null => {
+    function xValueAt(chart: ChartInstance, pixelX: number): string | number | null {
       const value = defined(chart.scales.x, 'escala X').getValueForPixel(pixelX)
       if (spec.xAxis.type === 'category') {
         const labels = (chart.data.labels ?? []) as string[]
@@ -405,8 +409,9 @@ export const chartjsEngine: ChartEngine = {
       }
       return value ?? null
     }
-    const toChartX = (value: number | string): ChartX =>
-      spec.xAxis.type === 'time' && typeof value === 'number' ? new Date(value) : value
+    function toChartX(value: number | string): ChartX {
+      return spec.xAxis.type === 'time' && typeof value === 'number' ? new Date(value) : value
+    }
 
     function applyVisibility(): void {
       for (const chart of charts) {
@@ -420,7 +425,9 @@ export const chartjsEngine: ChartEngine = {
 
     let setLegendValues: (x: number | string | null) => void = () => {}
     /** ¿Hay que seguir el cursor? (tooltip o valores en la leyenda). */
-    const tracksHover = (): boolean => Boolean(spec.tooltip || (spec.legend && spec.legend.values))
+    function tracksHover(): boolean {
+      return Boolean(spec.tooltip || (spec.legend && spec.legend.values))
+    }
 
     function drawLegend(): void {
       setLegendValues = renderLegend(element, frame.legend, spec, hidden, (name) => {
@@ -523,7 +530,7 @@ export const chartjsEngine: ChartEngine = {
         }
         const zoom = options.plugins.zoom as Record<string, Record<string, unknown>>
         if (spec.zoom) {
-          const sync = ({ chart }: { chart: ChartInstance }): void => {
+          function sync({ chart }: { chart: ChartInstance }): void {
             const { min, max } = defined(chart.scales.x, 'escala X')
             charts
               .filter((other) => other !== chart)

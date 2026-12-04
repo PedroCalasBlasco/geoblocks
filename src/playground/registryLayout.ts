@@ -29,8 +29,9 @@ import {
 type Values = Record<string, unknown>
 
 /** Valores del editor → props: `''` es "sin prop"; `piece` elige la pieza a mostrar. */
-const withoutEmpty = (values: Values): Values =>
-  Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''))
+function withoutEmpty(values: Values): Values {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''))
+}
 
 const SECTION_FIELD: PropField = {
   key: 'activeSection',

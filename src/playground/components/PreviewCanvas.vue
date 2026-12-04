@@ -1,43 +1,3 @@
-<script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-
-/**
- * Lienzo neutro para previsualizar componentes que no van sobre un mapa
- * (gráficas, tablas, layout...). Se redimensiona arrastrando su esquina o
- * con los anchos predefinidos, para probar el comportamiento responsive, y
- * muestra el ancho real en todo momento.
- */
-
-const PRESETS = [
-  { label: 'Móvil', width: '375px' },
-  { label: 'Tableta', width: '768px' },
-  { label: 'Escritorio', width: '1280px' },
-  { label: 'Completo', width: '100%' },
-] as const
-
-const frame = ref<HTMLElement | null>(null)
-const width = ref<string>('100%')
-const measuredWidth = ref(0)
-
-function applyPreset(preset: string): void {
-  width.value = preset
-  // Si el usuario había arrastrado la esquina, el navegador fijó su propio
-  // ancho inline: se limpia para que mande el preset.
-  if (frame.value) frame.value.style.width = preset
-}
-
-let observer: ResizeObserver | undefined
-onMounted(() => {
-  if (!frame.value) return
-  observer = new ResizeObserver(([entry]) => {
-    if (!entry) return
-    measuredWidth.value = Math.round(entry.borderBoxSize[0]?.inlineSize ?? 0)
-  })
-  observer.observe(frame.value)
-})
-onBeforeUnmount(() => observer?.disconnect())
-</script>
-
 <template>
   <div class="pg-canvas">
     <div class="pg-canvas__toolbar" role="group" aria-label="Ancho del lienzo">
@@ -62,6 +22,46 @@ onBeforeUnmount(() => observer?.disconnect())
     <p class="pg-canvas__hint">Arrastra la esquina inferior derecha para cambiar el ancho.</p>
   </div>
 </template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
+/**
+ * Lienzo neutro para previsualizar componentes que no van sobre un mapa
+ * (gráficas, tablas, layout...). Se redimensiona arrastrando su esquina o
+ * con los anchos predefinidos, para probar el comportamiento responsive, y
+ * muestra el ancho real en todo momento.
+ */
+let observer: ResizeObserver | undefined
+
+const PRESETS = [
+  { label: 'Móvil', width: '375px' },
+  { label: 'Tableta', width: '768px' },
+  { label: 'Escritorio', width: '1280px' },
+  { label: 'Completo', width: '100%' },
+] as const
+
+const frame = ref<HTMLElement | null>(null)
+const width = ref<string>('100%')
+const measuredWidth = ref(0)
+
+onMounted(() => {
+  if (!frame.value) return
+  observer = new ResizeObserver(([entry]) => {
+    if (!entry) return
+    measuredWidth.value = Math.round(entry.borderBoxSize[0]?.inlineSize ?? 0)
+  })
+  observer.observe(frame.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
+
+function applyPreset(preset: string): void {
+  width.value = preset
+  // Si el usuario había arrastrado la esquina, el navegador fijó su propio
+  // ancho inline: se limpia para que mande el preset.
+  if (frame.value) frame.value.style.width = preset
+}
+</script>
 
 <style scoped>
 .pg-canvas {

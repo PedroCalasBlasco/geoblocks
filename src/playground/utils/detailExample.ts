@@ -18,11 +18,12 @@ export function toAlertThresholds(thresholds: HydroThreshold[]): AlertThresholds
 
 export const DEMO_THRESHOLDS = toAlertThresholds(exampleThresholds)
 
-const forecast = (id: string): HydroForecast =>
-  defined(
+function forecast(id: string): HydroForecast {
+  return defined(
     exampleDischarge.forecasts?.find((f) => f.id === id),
     'previsión de ejemplo',
   )
+}
 
 export const DEMO_OBSERVED: MeasureSeries = {
   id: 'observado',
@@ -46,11 +47,12 @@ export const DEMO_PERCENTILES: MeasureSeries[] = (['p10', 'p25', 'p75', 'p90'] a
 )
 
 /** Embalse: caudal de entrada, de salida (laminado) y volumen, con sus propios umbrales. */
-const scale = (data: TimePoint[], factor: number, offset = 0): TimePoint[] =>
-  data.map(([date, value]) => [
+function scale(data: TimePoint[], factor: number, offset = 0): TimePoint[] {
+  return data.map(([date, value]) => [
     date,
     value == null ? null : Math.round((value * factor + offset) * 10) / 10,
   ])
+}
 
 export const DEMO_RESERVOIR: MeasureSeries[] = [
   { id: 'entrada', label: 'Entrada', unit: 'm³/s', data: DEMO_OBSERVED.data },

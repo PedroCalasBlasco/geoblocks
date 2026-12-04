@@ -1,3 +1,37 @@
+<template>
+  <section class="feature-series" aria-label="Serie temporal de la feature seleccionada">
+    <p v-if="!props.feature" class="feature-series__hint">
+      Activa una capa vectorial (p. ej. "GeoJSON" en Capas de ejemplo) y pulsa una de sus features
+      para ver aquí su serie temporal. Si colocas unos <strong>Controles de tiempo</strong>, la
+      gráfica marca su instante y, al hacer clic en ella, lo mueve.
+    </p>
+    <template v-else>
+      <h3 class="feature-series__title">
+        {{ title }}
+        <span class="feature-series__layer">{{ props.feature.layerId }}</span>
+      </h3>
+      <GBChart
+        :chart-library="props.chartLibrary"
+        :series="flowSeries"
+        :y-axes="[{ id: 'y', label: 'Caudal', unit: 'm³/s' }]"
+        :current-time="props.currentTime"
+        sync-group="feature"
+        :height="200"
+        @time-select="handleTimeSelect"
+      />
+      <GBChart
+        :chart-library="props.chartLibrary"
+        :series="rainSeries"
+        :y-axes="[{ id: 'y', label: 'Precipitación', unit: 'mm' }]"
+        :current-time="props.currentTime"
+        sync-group="feature"
+        :height="150"
+        @time-select="handleTimeSelect"
+      />
+    </template>
+  </section>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import GBChart from '@/charts/components/GBChart.vue'
@@ -74,44 +108,10 @@ const rainSeries = computed<ChartSeries[]>(() => [
   },
 ])
 
-function onTimeSelect(event: { time: Date }): void {
+function handleTimeSelect(event: { time: Date }): void {
   emit('time-select', event.time)
 }
 </script>
-
-<template>
-  <section class="feature-series" aria-label="Serie temporal de la feature seleccionada">
-    <p v-if="!props.feature" class="feature-series__hint">
-      Activa una capa vectorial (p. ej. "GeoJSON" en Capas de ejemplo) y pulsa una de sus features
-      para ver aquí su serie temporal. Si colocas unos <strong>Controles de tiempo</strong>, la
-      gráfica marca su instante y, al hacer clic en ella, lo mueve.
-    </p>
-    <template v-else>
-      <h3 class="feature-series__title">
-        {{ title }}
-        <span class="feature-series__layer">{{ props.feature.layerId }}</span>
-      </h3>
-      <GBChart
-        :chart-library="props.chartLibrary"
-        :series="flowSeries"
-        :y-axes="[{ id: 'y', label: 'Caudal', unit: 'm³/s' }]"
-        :current-time="props.currentTime"
-        sync-group="feature"
-        :height="200"
-        @time-select="onTimeSelect"
-      />
-      <GBChart
-        :chart-library="props.chartLibrary"
-        :series="rainSeries"
-        :y-axes="[{ id: 'y', label: 'Precipitación', unit: 'mm' }]"
-        :current-time="props.currentTime"
-        sync-group="feature"
-        :height="150"
-        @time-select="onTimeSelect"
-      />
-    </template>
-  </section>
-</template>
 
 <style scoped>
 .feature-series {

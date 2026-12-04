@@ -1,3 +1,20 @@
+<template>
+  <div class="pg-event-log">
+    <p v-if="props.entries.length === 0" class="pg-event-log__empty">
+      Interactúa con el componente para ver aquí los eventos emitidos.
+    </p>
+    <ul v-else class="pg-event-log__list">
+      <li v-for="entry in props.entries" :key="entry.id" class="pg-event-log__item">
+        <span class="pg-event-log__time">{{ entry.time }}</span>
+        <code class="pg-event-log__name">{{ entry.name }}</code>
+        <span v-if="entry.payload !== undefined" class="pg-event-log__payload">
+          {{ safeStringify(entry.payload) }}
+        </span>
+      </li>
+    </ul>
+  </div>
+</template>
+
 <script setup lang="ts">
 export interface LogEntry {
   /** Identificador único y creciente: sirve de `:key` estable aunque se repitan nombre y hora. */
@@ -23,23 +40,6 @@ function safeStringify(value: unknown): string {
   }
 }
 </script>
-
-<template>
-  <div class="pg-event-log">
-    <p v-if="props.entries.length === 0" class="pg-event-log__empty">
-      Interactúa con el componente para ver aquí los eventos emitidos.
-    </p>
-    <ul v-else class="pg-event-log__list">
-      <li v-for="entry in props.entries" :key="entry.id" class="pg-event-log__item">
-        <span class="pg-event-log__time">{{ entry.time }}</span>
-        <code class="pg-event-log__name">{{ entry.name }}</code>
-        <span v-if="entry.payload !== undefined" class="pg-event-log__payload">
-          {{ safeStringify(entry.payload) }}
-        </span>
-      </li>
-    </ul>
-  </div>
-</template>
 
 <style scoped>
 .pg-event-log {

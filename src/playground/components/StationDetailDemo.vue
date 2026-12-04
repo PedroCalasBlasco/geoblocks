@@ -1,48 +1,3 @@
-<script setup lang="ts">
-import { computed, ref } from 'vue'
-import GBHydrographChart from '@/charts/components/GBHydrographChart.vue'
-import GBCard from '@/detail/components/GBCard.vue'
-import GBDetailHeader from '@/detail/components/GBDetailHeader.vue'
-import GBAlertStatus from '@/detail/components/GBAlertStatus.vue'
-import GBObservedSummary from '@/detail/components/GBObservedSummary.vue'
-import GBThresholdSummary from '@/detail/components/GBThresholdSummary.vue'
-import GBValueMatrix from '@/detail/components/GBValueMatrix.vue'
-import GBThresholdLegend from '@/detail/components/GBThresholdLegend.vue'
-import type { AggregateKind, ExceededLevel } from '@/detail/types/hydro'
-import { exampleDischarge, examplePrecipitation, exampleThresholds } from '../utils/chartExamples'
-import {
-  DEMO_FORECASTS,
-  DEMO_OBSERVED,
-  DEMO_PERCENTILES,
-  DEMO_TAGS,
-  DEMO_THRESHOLDS,
-} from '../utils/detailExample'
-
-/**
- * Ficha de estación de ejemplo para el playground: la cabecera, las tarjetas
- * del dominio `detail` y el hidrograma.
- * Pulsar un umbral de la leyenda lo resalta en el hidrograma.
- */
-const props = defineProps<{ loading?: boolean; theme?: 'light' | 'dark' }>()
-const emit = defineEmits<{
-  close: []
-  'update:selectedThreshold': [level: ExceededLevel | null]
-}>()
-
-const selected = ref<ExceededLevel | null>(null)
-const aggregate = ref<AggregateKind>('max')
-
-function select(level: ExceededLevel | null): void {
-  selected.value = level
-  emit('update:selectedThreshold', level)
-}
-
-/** Con un umbral resaltado, el hidrograma solo dibuja ese. */
-const chartThresholds = computed(() =>
-  selected.value ? exampleThresholds.filter((t) => t.level === selected.value) : exampleThresholds,
-)
-</script>
-
 <template>
   <article class="demo-station">
     <GBDetailHeader
@@ -113,6 +68,51 @@ const chartThresholds = computed(() =>
     </div>
   </article>
 </template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import GBHydrographChart from '@/charts/components/GBHydrographChart.vue'
+import GBCard from '@/detail/components/GBCard.vue'
+import GBDetailHeader from '@/detail/components/GBDetailHeader.vue'
+import GBAlertStatus from '@/detail/components/GBAlertStatus.vue'
+import GBObservedSummary from '@/detail/components/GBObservedSummary.vue'
+import GBThresholdSummary from '@/detail/components/GBThresholdSummary.vue'
+import GBValueMatrix from '@/detail/components/GBValueMatrix.vue'
+import GBThresholdLegend from '@/detail/components/GBThresholdLegend.vue'
+import type { AggregateKind, ExceededLevel } from '@/detail/types/hydro'
+import { exampleDischarge, examplePrecipitation, exampleThresholds } from '../utils/chartExamples'
+import {
+  DEMO_FORECASTS,
+  DEMO_OBSERVED,
+  DEMO_PERCENTILES,
+  DEMO_TAGS,
+  DEMO_THRESHOLDS,
+} from '../utils/detailExample'
+
+/**
+ * Ficha de estación de ejemplo para el playground: la cabecera, las tarjetas
+ * del dominio `detail` y el hidrograma.
+ * Pulsar un umbral de la leyenda lo resalta en el hidrograma.
+ */
+const props = defineProps<{ loading?: boolean; theme?: 'light' | 'dark' }>()
+const emit = defineEmits<{
+  close: []
+  'update:selectedThreshold': [level: ExceededLevel | null]
+}>()
+
+const selected = ref<ExceededLevel | null>(null)
+const aggregate = ref<AggregateKind>('max')
+
+/** Con un umbral resaltado, el hidrograma solo dibuja ese. */
+const chartThresholds = computed(() =>
+  selected.value ? exampleThresholds.filter((t) => t.level === selected.value) : exampleThresholds,
+)
+
+function select(level: ExceededLevel | null): void {
+  selected.value = level
+  emit('update:selectedThreshold', level)
+}
+</script>
 
 <style scoped>
 .demo-station {

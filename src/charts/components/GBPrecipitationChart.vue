@@ -1,3 +1,21 @@
+<template>
+  <GBChart
+    ref="chart"
+    v-bind="chartProps"
+    @point-click="emit('point-click', $event)"
+    @x-click="emit('x-click', $event)"
+    @range-change="emit('range-change', $event)"
+    @ready="emit('ready', $event)"
+    @time-select="emit('time-select', $event)"
+    @update:current-time="emit('update:currentTime', $event)"
+    @toolbar-action="handleToolbarAction"
+    @toolbar-change="emit('toolbar-change', $event)"
+  >
+    <template v-if="$slots['toolbar-start']" #toolbar-start><slot name="toolbar-start" /></template>
+    <template v-if="$slots['toolbar-end']" #toolbar-end><slot name="toolbar-end" /></template>
+  </GBChart>
+</template>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ICONS } from '@/core/icons/icons'
@@ -37,6 +55,9 @@ import GBChart from './GBChart.vue'
  * />
  * ```
  */
+/** Id interno del botón de los acumulados (no choca con los del proyecto). */
+const CUMULATIVE = '__gb-cumulative'
+
 const props = withDefaults(defineProps<PrecipitationProps>(), {
   chartLibrary: 'echarts',
   rate: 'intensity',
@@ -70,18 +91,24 @@ const props = withDefaults(defineProps<PrecipitationProps>(), {
 })
 
 const emit = defineEmits<PrecipitationEmits>()
-const { t } = useLocale()
 
-/** Id interno del botón de los acumulados (no choca con los del proyecto). */
-const CUMULATIVE = '__gb-cumulative'
+const { t } = useLocale()
 
 // Funciona sin que el proyecto haga nada: el estado vive aquí y se emite
 // para `v-model`; si el proyecto lo controla, la prop manda.
 const showCumulative = ref(props.showCumulative ?? true)
-watch(
-  () => props.showCumulative,
-  (value) => (showCumulative.value = value ?? true),
-)
+const chart = ref<InstanceType<typeof GBChart> | null>(null)
+
+/** Los mismos métodos que `GBChart` (exportar imagen y datos, pantalla completa...). */
+const exposed: ChartExposed = {
+  exportImage: (format) => chart.value?.exportImage(format) ?? Promise.resolve(''),
+  exportData: (options) => chart.value?.exportData(options) ?? '',
+  download: (format) => chart.value?.download(format) ?? Promise.resolve(),
+  toggleFullscreen: () => chart.value?.toggleFullscreen() ?? Promise.resolve(),
+  resetZoom: () => chart.value?.resetZoom(),
+  getInstance: () => chart.value?.getInstance(),
+  refresh: () => chart.value?.refresh(),
+}
 
 const hasCumulative = computed(() => props.series.some((series) => series.cumulative))
 
@@ -115,7 +142,21 @@ const chartToolbar = computed<boolean | ChartToolbarConfig | undefined>(() => {
   return { ...rest, items: [...(rest.items ?? []), ...builtIn] }
 })
 
-function onToolbarAction(event: ChartToolbarActionEvent): void {
+const chartProps = computed(() =>
+  buildPrecipitation(
+    { ...props, showCumulative: showCumulative.value, toolbar: chartToolbar.value },
+    t,
+  ),
+)
+
+watch(
+  () => props.showCumulative,
+  (value) => (showCumulative.value = value ?? true),
+)
+
+defineExpose(exposed)
+
+function handleToolbarAction(event: ChartToolbarActionEvent): void {
   if (event.id === CUMULATIVE) {
     showCumulative.value = !showCumulative.value
     emit('update:showCumulative', showCumulative.value)
@@ -123,42 +164,4 @@ function onToolbarAction(event: ChartToolbarActionEvent): void {
     emit('toolbar-action', event)
   }
 }
-
-const chartProps = computed(() =>
-  buildPrecipitation(
-    { ...props, showCumulative: showCumulative.value, toolbar: chartToolbar.value },
-    t,
-  ),
-)
-const chart = ref<InstanceType<typeof GBChart> | null>(null)
-
-/** Los mismos métodos que `GBChart` (exportar imagen y datos, pantalla completa...). */
-const exposed: ChartExposed = {
-  exportImage: (format) => chart.value?.exportImage(format) ?? Promise.resolve(''),
-  exportData: (options) => chart.value?.exportData(options) ?? '',
-  download: (format) => chart.value?.download(format) ?? Promise.resolve(),
-  toggleFullscreen: () => chart.value?.toggleFullscreen() ?? Promise.resolve(),
-  resetZoom: () => chart.value?.resetZoom(),
-  getInstance: () => chart.value?.getInstance(),
-  refresh: () => chart.value?.refresh(),
-}
-defineExpose(exposed)
 </script>
-
-<template>
-  <GBChart
-    ref="chart"
-    v-bind="chartProps"
-    @point-click="emit('point-click', $event)"
-    @x-click="emit('x-click', $event)"
-    @range-change="emit('range-change', $event)"
-    @ready="emit('ready', $event)"
-    @time-select="emit('time-select', $event)"
-    @update:current-time="emit('update:currentTime', $event)"
-    @toolbar-action="onToolbarAction"
-    @toolbar-change="emit('toolbar-change', $event)"
-  >
-    <template v-if="$slots['toolbar-start']" #toolbar-start><slot name="toolbar-start" /></template>
-    <template v-if="$slots['toolbar-end']" #toolbar-end><slot name="toolbar-end" /></template>
-  </GBChart>
-</template>

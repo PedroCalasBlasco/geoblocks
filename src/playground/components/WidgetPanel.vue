@@ -1,56 +1,3 @@
-<script setup lang="ts">
-import { computed } from 'vue'
-import PropsEditor from './PropsEditor.vue'
-import CodePreview from './CodePreview.vue'
-import EventLog, { type LogEntry } from './EventLog.vue'
-import { getWidgetEntry } from '../utils/widgetRegistry'
-import { buildSnippet } from '../propTypes'
-import type { WidgetPlacement } from '@/playground/types'
-
-/**
- * Panel derecho del compositor: lista los widgets colocados sobre el mapa
- * (para seleccionarlos/eliminarlos) y, para el seleccionado, muestra su
- * editor de props en vivo, el código Vue generado y el monitor de eventos.
- */
-const props = defineProps<{
-  placements: WidgetPlacement[]
-  selectedId: string | null
-  eventLog: LogEntry[]
-}>()
-
-const emit = defineEmits<{
-  select: [instanceId: string]
-  remove: [instanceId: string]
-  'update-prop': [instanceId: string, key: string, value: unknown]
-}>()
-
-const selectedPlacement = computed(
-  () => props.placements.find((placement) => placement.instanceId === props.selectedId) ?? null,
-)
-
-const selectedEntry = computed(() =>
-  selectedPlacement.value ? getWidgetEntry(selectedPlacement.value.widgetType) : undefined,
-)
-
-const editableProps = computed<Record<string, string | number | boolean>>(
-  () => (selectedPlacement.value?.props as Record<string, string | number | boolean>) ?? {},
-)
-
-const code = computed(() => {
-  if (!selectedPlacement.value || !selectedEntry.value) return ''
-  return buildSnippet(
-    selectedEntry.value.componentName,
-    selectedEntry.value.propsSchema,
-    editableProps.value,
-  )
-})
-
-function handleUpdateField(key: string, value: unknown): void {
-  if (!selectedPlacement.value) return
-  emit('update-prop', selectedPlacement.value.instanceId, key, value)
-}
-</script>
-
 <template>
   <aside class="widget-panel" aria-label="Panel de widgets colocados">
     <section class="widget-panel__section">
@@ -106,6 +53,59 @@ function handleUpdateField(key: string, value: unknown): void {
     </p>
   </aside>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import PropsEditor from './PropsEditor.vue'
+import CodePreview from './CodePreview.vue'
+import EventLog, { type LogEntry } from './EventLog.vue'
+import { getWidgetEntry } from '../utils/widgetRegistry'
+import { buildSnippet } from '../propTypes'
+import type { WidgetPlacement } from '@/playground/types'
+
+/**
+ * Panel derecho del compositor: lista los widgets colocados sobre el mapa
+ * (para seleccionarlos/eliminarlos) y, para el seleccionado, muestra su
+ * editor de props en vivo, el código Vue generado y el monitor de eventos.
+ */
+const props = defineProps<{
+  placements: WidgetPlacement[]
+  selectedId: string | null
+  eventLog: LogEntry[]
+}>()
+
+const emit = defineEmits<{
+  select: [instanceId: string]
+  remove: [instanceId: string]
+  'update-prop': [instanceId: string, key: string, value: unknown]
+}>()
+
+const selectedPlacement = computed(
+  () => props.placements.find((placement) => placement.instanceId === props.selectedId) ?? null,
+)
+
+const selectedEntry = computed(() =>
+  selectedPlacement.value ? getWidgetEntry(selectedPlacement.value.widgetType) : undefined,
+)
+
+const editableProps = computed<Record<string, string | number | boolean>>(
+  () => (selectedPlacement.value?.props as Record<string, string | number | boolean>) ?? {},
+)
+
+const code = computed(() => {
+  if (!selectedPlacement.value || !selectedEntry.value) return ''
+  return buildSnippet(
+    selectedEntry.value.componentName,
+    selectedEntry.value.propsSchema,
+    editableProps.value,
+  )
+})
+
+function handleUpdateField(key: string, value: unknown): void {
+  if (!selectedPlacement.value) return
+  emit('update-prop', selectedPlacement.value.instanceId, key, value)
+}
+</script>
 
 <style scoped>
 .widget-panel {

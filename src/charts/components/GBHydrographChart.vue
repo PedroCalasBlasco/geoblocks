@@ -1,3 +1,21 @@
+<template>
+  <GBChart
+    ref="chart"
+    v-bind="chartProps"
+    @point-click="emit('point-click', $event)"
+    @x-click="emit('x-click', $event)"
+    @range-change="emit('range-change', $event)"
+    @ready="emit('ready', $event)"
+    @time-select="emit('time-select', $event)"
+    @update:current-time="emit('update:currentTime', $event)"
+    @toolbar-action="handleToolbarAction"
+    @toolbar-change="handleToolbarChange"
+  >
+    <template v-if="$slots['toolbar-start']" #toolbar-start><slot name="toolbar-start" /></template>
+    <template v-if="$slots['toolbar-end']" #toolbar-end><slot name="toolbar-end" /></template>
+  </GBChart>
+</template>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ICONS } from '@/core/icons/icons'
@@ -44,6 +62,12 @@ import GBChart from './GBChart.vue'
  * />
  * ```
  */
+const DEFAULT_BANDS: HydroBand[] = ['p10-p90', 'p25-p75']
+/** Ids internos de las acciones propias en la barra (no chocan con los del proyecto). */
+const FOCUS = '__gb-focus-threshold'
+const FORECASTS = '__gb-forecasts'
+const BANDS = '__gb-bands'
+
 const props = withDefaults(defineProps<HydrographProps>(), {
   chartLibrary: 'echarts',
   discharge: undefined,
@@ -91,11 +115,24 @@ const emit = defineEmits<HydrographEmits>()
 
 const { t } = useLocale()
 
-const DEFAULT_BANDS: HydroBand[] = ['p10-p90', 'p25-p75']
-/** Ids internos de las acciones propias en la barra (no chocan con los del proyecto). */
-const FOCUS = '__gb-focus-threshold'
-const FORECASTS = '__gb-forecasts'
-const BANDS = '__gb-bands'
+const focusIndex = ref(-1)
+
+const bands = ref<HydroBand[]>(props.bands ?? DEFAULT_BANDS)
+/** Últimas bandas visibles, para volver a ellas al mostrar los percentiles. */
+let lastBands = bands.value.length ? bands.value : DEFAULT_BANDS
+const visible = ref<string[] | undefined>(props.visibleForecasts)
+const chart = ref<InstanceType<typeof GBChart> | null>(null)
+
+/** Los mismos métodos que `GBChart` (exportar imagen y datos, pantalla completa...). */
+const exposed: ChartExposed = {
+  exportImage: (format) => chart.value?.exportImage(format) ?? Promise.resolve(''),
+  exportData: (options) => chart.value?.exportData(options) ?? '',
+  download: (format) => chart.value?.download(format) ?? Promise.resolve(),
+  toggleFullscreen: () => chart.value?.toggleFullscreen() ?? Promise.resolve(),
+  resetZoom: () => chart.value?.resetZoom(),
+  getInstance: () => chart.value?.getInstance(),
+  refresh: () => chart.value?.refresh(),
+}
 
 // ── Estado de las acciones propias ──
 // Funcionan sin que el proyecto haga nada: el estado vive aquí y se emite
@@ -103,17 +140,7 @@ const BANDS = '__gb-bands'
 const sortedThresholds = computed(() =>
   [...(props.thresholds ?? [])].sort((a, b) => a.value - b.value),
 )
-const focusIndex = ref(-1)
-watch(sortedThresholds, () => (focusIndex.value = -1))
 const focusedThreshold = computed(() => sortedThresholds.value[focusIndex.value] ?? null)
-
-const bands = ref<HydroBand[]>(props.bands ?? DEFAULT_BANDS)
-watch(
-  () => props.bands,
-  (value) => (bands.value = value ?? DEFAULT_BANDS),
-)
-/** Últimas bandas visibles, para volver a ellas al mostrar los percentiles. */
-let lastBands = bands.value.length ? bands.value : DEFAULT_BANDS
 
 /** Variables en línea (todas menos la precipitación). */
 const lineVariables = computed(() =>
@@ -134,11 +161,6 @@ const sources = computed(() => {
   ]
   return [...new Map(all.map((f) => [f.id, f.name])).entries()].map(([id, name]) => ({ id, name }))
 })
-const visible = ref<string[] | undefined>(props.visibleForecasts)
-watch(
-  () => props.visibleForecasts,
-  (value) => (visible.value = value),
-)
 const visibleIds = computed(() => visible.value ?? sources.value.map((s) => s.id))
 
 const hasPercentiles = computed(() =>
@@ -146,28 +168,6 @@ const hasPercentiles = computed(() =>
     .flatMap((variable) => variable.forecasts ?? [])
     .some((f) => f.percentiles && Object.values(f.percentiles).some((p) => p?.length)),
 )
-
-/**
- * Previsiones filtradas por las visibles. En caudal y lluvia (`sourceColor`),
- * con el color fijado antes de filtrar: el color sigue a la fuente, no a su
- * posición (ocultar una no repinta las demás). En el resto de variables, sus
- * previsiones toman el color de la variable, que no depende del filtro.
- */
-function filterForecasts(
-  variable: HydroVariable | undefined,
-  sourceColor = false,
-): HydroVariable | undefined {
-  if (!variable?.forecasts) return variable
-  const ids = sources.value.map((s) => s.id)
-  const colorOf = (f: HydroForecast): string =>
-    f.style?.color ?? `var(--gb-data-cat-${(ids.indexOf(f.id) % 7) + 2})`
-  return {
-    ...variable,
-    forecasts: variable.forecasts
-      .filter((f) => visibleIds.value.includes(f.id))
-      .map((f) => (sourceColor ? { ...f, style: { ...f.style, color: colorOf(f) } } : f)),
-  }
-}
 
 // ── Barra ──
 const toolbarConfig = computed(() =>
@@ -237,29 +237,6 @@ const chartToolbar = computed<boolean | ChartToolbarConfig | undefined>(() => {
   return { ...rest, items: [...(rest.items ?? []), ...builtInItems.value] }
 })
 
-function onToolbarAction(event: ChartToolbarActionEvent): void {
-  if (event.id === FOCUS) {
-    const next = focusIndex.value + 1
-    focusIndex.value = next < sortedThresholds.value.length ? next : -1
-    emit('threshold-focus', focusedThreshold.value)
-  } else if (event.id === BANDS) {
-    if (bands.value.length) lastBands = bands.value
-    bands.value = bands.value.length ? [] : lastBands
-    emit('update:bands', bands.value)
-  } else {
-    emit('toolbar-action', event)
-  }
-}
-
-function onToolbarChange(event: ChartToolbarChangeEvent): void {
-  if (event.id === FORECASTS) {
-    visible.value = event.value as string[]
-    emit('update:visibleForecasts', visible.value)
-  } else {
-    emit('toolbar-change', event)
-  }
-}
-
 const chartProps = computed(() =>
   buildHydrograph(
     {
@@ -277,35 +254,62 @@ const chartProps = computed(() =>
     t,
   ),
 )
-const chart = ref<InstanceType<typeof GBChart> | null>(null)
 
-/** Los mismos métodos que `GBChart` (exportar imagen y datos, pantalla completa...). */
-const exposed: ChartExposed = {
-  exportImage: (format) => chart.value?.exportImage(format) ?? Promise.resolve(''),
-  exportData: (options) => chart.value?.exportData(options) ?? '',
-  download: (format) => chart.value?.download(format) ?? Promise.resolve(),
-  toggleFullscreen: () => chart.value?.toggleFullscreen() ?? Promise.resolve(),
-  resetZoom: () => chart.value?.resetZoom(),
-  getInstance: () => chart.value?.getInstance(),
-  refresh: () => chart.value?.refresh(),
-}
+watch(sortedThresholds, () => (focusIndex.value = -1))
+watch(
+  () => props.bands,
+  (value) => (bands.value = value ?? DEFAULT_BANDS),
+)
+watch(
+  () => props.visibleForecasts,
+  (value) => (visible.value = value),
+)
+
 defineExpose(exposed)
-</script>
 
-<template>
-  <GBChart
-    ref="chart"
-    v-bind="chartProps"
-    @point-click="emit('point-click', $event)"
-    @x-click="emit('x-click', $event)"
-    @range-change="emit('range-change', $event)"
-    @ready="emit('ready', $event)"
-    @time-select="emit('time-select', $event)"
-    @update:current-time="emit('update:currentTime', $event)"
-    @toolbar-action="onToolbarAction"
-    @toolbar-change="onToolbarChange"
-  >
-    <template v-if="$slots['toolbar-start']" #toolbar-start><slot name="toolbar-start" /></template>
-    <template v-if="$slots['toolbar-end']" #toolbar-end><slot name="toolbar-end" /></template>
-  </GBChart>
-</template>
+/**
+ * Previsiones filtradas por las visibles. En caudal y lluvia (`sourceColor`),
+ * con el color fijado antes de filtrar: el color sigue a la fuente, no a su
+ * posición (ocultar una no repinta las demás). En el resto de variables, sus
+ * previsiones toman el color de la variable, que no depende del filtro.
+ */
+function filterForecasts(
+  variable: HydroVariable | undefined,
+  sourceColor = false,
+): HydroVariable | undefined {
+  if (!variable?.forecasts) return variable
+  const ids = sources.value.map((s) => s.id)
+  function colorOf(f: HydroForecast): string {
+    return f.style?.color ?? `var(--gb-data-cat-${(ids.indexOf(f.id) % 7) + 2})`
+  }
+  return {
+    ...variable,
+    forecasts: variable.forecasts
+      .filter((f) => visibleIds.value.includes(f.id))
+      .map((f) => (sourceColor ? { ...f, style: { ...f.style, color: colorOf(f) } } : f)),
+  }
+}
+
+function handleToolbarAction(event: ChartToolbarActionEvent): void {
+  if (event.id === FOCUS) {
+    const next = focusIndex.value + 1
+    focusIndex.value = next < sortedThresholds.value.length ? next : -1
+    emit('threshold-focus', focusedThreshold.value)
+  } else if (event.id === BANDS) {
+    if (bands.value.length) lastBands = bands.value
+    bands.value = bands.value.length ? [] : lastBands
+    emit('update:bands', bands.value)
+  } else {
+    emit('toolbar-action', event)
+  }
+}
+
+function handleToolbarChange(event: ChartToolbarChangeEvent): void {
+  if (event.id === FORECASTS) {
+    visible.value = event.value as string[]
+    emit('update:visibleForecasts', visible.value)
+  } else {
+    emit('toolbar-change', event)
+  }
+}
+</script>

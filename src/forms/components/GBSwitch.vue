@@ -1,3 +1,37 @@
+<template>
+  <div
+    class="gb-switch"
+    :class="[
+      `gb-switch--${props.size}`,
+      theme && `gb-switch--${theme}`,
+      {
+        'gb-switch--on': props.modelValue,
+        'gb-switch--disabled': props.disabled,
+        'gb-switch--label-start': props.labelPosition === 'start',
+      },
+    ]"
+  >
+    <div class="gb-switch__row">
+      <button
+        :id="id"
+        class="gb-switch__track"
+        type="button"
+        role="switch"
+        :aria-checked="props.modelValue"
+        :disabled="props.disabled"
+        :aria-describedby="describedByOf(id, props.hint, undefined)"
+        @click="toggle"
+      >
+        <span class="gb-switch__thumb" />
+      </button>
+      <label v-if="$slots.default || props.label" class="gb-switch__label" :for="id">
+        <slot>{{ props.label }}</slot>
+      </label>
+    </div>
+    <FieldMessages :id="id" :hint="props.hint" />
+  </div>
+</template>
+
 <script setup lang="ts">
 import { useFieldId } from '@/core/composables/useFieldId'
 import { useResolvedTheme } from '@/core/composables/useTheme'
@@ -37,40 +71,6 @@ function toggle(): void {
   if (!props.disabled) emit('update:modelValue', !props.modelValue)
 }
 </script>
-
-<template>
-  <div
-    class="gb-switch"
-    :class="[
-      `gb-switch--${props.size}`,
-      theme && `gb-switch--${theme}`,
-      {
-        'gb-switch--on': props.modelValue,
-        'gb-switch--disabled': props.disabled,
-        'gb-switch--label-start': props.labelPosition === 'start',
-      },
-    ]"
-  >
-    <div class="gb-switch__row">
-      <button
-        :id="id"
-        class="gb-switch__track"
-        type="button"
-        role="switch"
-        :aria-checked="props.modelValue"
-        :disabled="props.disabled"
-        :aria-describedby="describedByOf(id, props.hint, undefined)"
-        @click="toggle"
-      >
-        <span class="gb-switch__thumb" />
-      </button>
-      <label v-if="$slots.default || props.label" class="gb-switch__label" :for="id">
-        <slot>{{ props.label }}</slot>
-      </label>
-    </div>
-    <FieldMessages :id="id" :hint="props.hint" />
-  </div>
-</template>
 
 <style scoped>
 .gb-switch {

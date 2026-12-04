@@ -1,312 +1,3 @@
-<script lang="ts">
-/** Contador para ids únicos (`useId` llega en Vue 3.5 y la librería admite 3.4). */
-let instanceCount = 0
-</script>
-
-<script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useSlots } from 'vue'
-import { ICONS } from '@/core/icons/icons'
-import { useLocale } from '@/core/composables/useLocale'
-import { defined } from '@/core/utils/defined'
-import GBButton from '@/forms/components/GBButton.vue'
-import GBIconButton from '@/forms/components/GBIconButton.vue'
-import GBMenu from '@/forms/components/GBMenu.vue'
-import type { MenuItem } from '@/forms/types/MenuProps'
-import ChartToolbarItems from './ChartToolbarItems.vue'
-import { useChart } from '@/charts/core/useChart'
-import { chartDataTable } from '@/charts/core/data'
-import { chartAnnouncement, chartAriaLabel, chartDescription } from '@/charts/core/describe'
-import type {
-  ChartEmits,
-  ChartExposed,
-  ChartImageFormat,
-  ChartProps,
-  ChartToolbarItem,
-} from '@/charts/types/chart'
-
-/**
- * Gráfica cartesiana (líneas, barras, áreas, bandas y dispersión sobre un
- * eje X temporal, numérico o de categorías), con el mismo API para tres
- * motores: ECharts (por defecto), Chart.js y ApexCharts. Igual que `GBMap`
- * con Leaflet/MapLibre, el motor se elige con `chart-library` y se carga
- * bajo demanda; ninguno es dependencia obligatoria.
- *
- * Todo se ajusta por props: de 1 a 4 ejes Y, paneles apilados con el eje X
- * compartido, umbrales e instantes como anotaciones, línea "ahora",
- * tooltip, leyenda, zoom y barra de herramientas (PNG, SVG, CSV, pantalla
- * completa). Colores, textos y formatos salen de los tokens del tema y del
- * idioma activo (`provideTheme` / `provideLocale`).
- *
- * Accesible sin configurar nada: nombre y descripción generados (tipo,
- * series, rangos), recorrido con el teclado (flechas, Inicio/Fin, Intro),
- * tabla de datos para lectores de pantalla y tramas opcionales (`patterns`).
- *
- * @example
- * ```vue
- * <GBChart
- *   :series="[{ id: 'q', name: 'Caudal', type: 'line', data: caudal }]"
- *   :y-axes="[{ id: 'q', unit: 'm³/s', label: 'Caudal' }]"
- *   :annotations="{ y: [{ value: 120, label: 'Umbral rojo', level: 'rojo' }] }"
- *   now
- *   toolbar
- * />
- * ```
- */
-const props = withDefaults(defineProps<ChartProps>(), {
-  chartLibrary: 'echarts',
-  xAxis: undefined,
-  yAxes: undefined,
-  panels: undefined,
-  annotations: undefined,
-  now: false,
-  currentTime: undefined,
-  syncGroup: undefined,
-  tooltip: true,
-  legend: undefined,
-  legendValues: false,
-  zoom: false,
-  toolbar: undefined,
-  fileName: undefined,
-  patterns: false,
-  height: 320,
-  animation: true,
-  loading: false,
-  emptyText: undefined,
-  error: undefined,
-  theme: undefined,
-  ariaLabel: undefined,
-  description: undefined,
-  dataTable: true,
-  nativeOptions: undefined,
-})
-
-const emit = defineEmits<ChartEmits>()
-
-const { t, intlLocale } = useLocale()
-const root = ref<HTMLElement | null>(null)
-const canvas = ref<HTMLElement | null>(null)
-const {
-  spec,
-  theme,
-  loadError,
-  refresh,
-  exportImage,
-  exportData,
-  getInstance,
-  resetZoom,
-  moveCursor,
-  selectX,
-} = useChart(props, root, canvas, emit)
-
-const id = `gb-chart-${++instanceCount}`
-
-// ── Pantalla completa ──
-const fullscreenSupported = ref(false)
-const isFullscreen = ref(false)
-const onFullscreenChange = (): void => {
-  isFullscreen.value = Boolean(root.value) && document.fullscreenElement === root.value
-}
-onMounted(() => {
-  fullscreenSupported.value = Boolean(document.fullscreenEnabled)
-  document.addEventListener('fullscreenchange', onFullscreenChange)
-})
-onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscreenChange))
-
-async function toggleFullscreen(): Promise<void> {
-  if (isFullscreen.value) await document.exitFullscreen()
-  else await root.value?.requestFullscreen()
-}
-
-// ── Barra de herramientas ──
-const slots = useSlots()
-
-/** Acciones visibles (por defecto, solo "Restablecer zoom" con zoom) y elementos propios. */
-const toolbarActions = computed(() => {
-  const hasZoom = Boolean(props.zoom)
-  const none = {
-    png: false,
-    svg: false,
-    csv: false,
-    resetZoom: false,
-    fullscreen: false,
-    downloadMenu: true,
-    items: [] as ChartToolbarItem[],
-  }
-  if (props.toolbar === false) return none
-  if (props.toolbar === undefined) return { ...none, resetZoom: hasZoom }
-  const config = props.toolbar === true ? {} : props.toolbar
-  return {
-    png: config.png ?? config.download ?? true,
-    svg: config.svg ?? true,
-    csv: config.csv ?? true,
-    resetZoom: (config.resetZoom ?? true) && hasZoom,
-    fullscreen: (config.fullscreen ?? true) && fullscreenSupported.value,
-    downloadMenu: config.downloadMenu ?? true,
-    items: config.items ?? [],
-  }
-})
-const hasDownloads = computed(
-  () => toolbarActions.value.png || toolbarActions.value.svg || toolbarActions.value.csv,
-)
-/** Descargas visibles, como opciones del menú (o un botón cada una con `downloadMenu: false`). */
-const downloadItems = computed<MenuItem[]>(() =>
-  (
-    [
-      ['png', t('chart.downloadPng')],
-      ['svg', t('chart.downloadSvg')],
-      ['csv', t('chart.downloadCsv')],
-    ] as const
-  )
-    .filter(([format]) => toolbarActions.value[format])
-    .map(([id, label]) => ({ id, label })),
-)
-const showToolbar = computed(
-  () =>
-    props.toolbar !== false &&
-    (toolbarActions.value.resetZoom ||
-      hasDownloads.value ||
-      toolbarActions.value.fullscreen ||
-      toolbarActions.value.items.length > 0 ||
-      Boolean(slots['toolbar-start'] || slots['toolbar-end'])),
-)
-
-async function download(format: ChartImageFormat | 'csv'): Promise<void> {
-  let url: string
-  if (format === 'csv') {
-    // Con BOM: sin él, Excel abre el UTF-8 como ANSI y estropea tildes y "m³/s".
-    const blob = new Blob(['﻿', exportData()], { type: 'text/csv;charset=utf-8' })
-    url = URL.createObjectURL(blob)
-  } else {
-    url = await exportImage(format)
-  }
-  if (!url) return
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `${props.fileName ?? t('chart.fileName')}.${format}`
-  link.click()
-  if (format === 'csv') setTimeout(() => URL.revokeObjectURL(url))
-}
-
-// ── Estado ──
-const isEmpty = computed(() => props.series.every((series) => series.data.length === 0))
-const message = computed(() => {
-  if (props.error) return props.error
-  if (loadError.value) return loadError.value
-  if (props.loading) return t('chart.loading')
-  if (isEmpty.value) return props.emptyText ?? t('chart.empty')
-  return null
-})
-const heightStyle = computed(() => {
-  if (isFullscreen.value) return '100%'
-  return typeof props.height === 'number' ? `${props.height}px` : props.height
-})
-
-// ── Accesibilidad ──
-const label = computed(() => props.ariaLabel ?? chartAriaLabel(props.series, intlLocale.value, t))
-const description = computed(
-  () => props.description ?? (spec.value ? chartDescription(spec.value, t) : ''),
-)
-/** Todos los datos en filas: base de la tabla alternativa y del recorrido con el teclado. */
-const dataModel = computed(() => (spec.value ? chartDataTable(spec.value, t) : null))
-
-/** Con muchos puntos, la tabla se recorta: un lector de pantalla no recorre 10 000 filas. */
-const MAX_TABLE_ROWS = 500
-const table = computed(() => {
-  const model = dataModel.value
-  const current = spec.value
-  if (!props.dataTable || !model || !current || !model.rows.length) return null
-  return {
-    caption: t('chart.dataTable', { label: label.value }),
-    truncated:
-      model.rows.length > MAX_TABLE_ROWS
-        ? t('chart.dataTruncated', { shown: MAX_TABLE_ROWS, total: model.rows.length })
-        : null,
-    headers: [
-      model.xLabel,
-      ...model.columns.map((column) =>
-        column.unit ? `${column.label} (${column.unit})` : column.label,
-      ),
-    ],
-    rows: model.rows.slice(0, MAX_TABLE_ROWS).map((row) => ({
-      key: String(row.x),
-      x: current.xAxis.formatTooltip(row.x),
-      values: row.values.map((value, index) =>
-        defined(
-          current.yAxes[defined(model.columns[index], 'columna').yAxisIndex],
-          'eje Y de la columna',
-        ).formatValue(value),
-      ),
-    })),
-  }
-})
-
-// Teclado: las flechas recorren los valores de X, como si se moviera el ratón.
-const cursorIndex = ref<number | null>(null)
-const announcement = ref('')
-const PAGE = 10
-
-function onKeydown(event: KeyboardEvent): void {
-  const xs = dataModel.value?.rows.map((row) => row.x) ?? []
-  if (!xs.length || !spec.value) return
-  const last = xs.length - 1
-  const current = cursorIndex.value
-  let next: number
-  switch (event.key) {
-    case 'ArrowRight':
-      next = current === null ? 0 : Math.min(current + 1, last)
-      break
-    case 'ArrowLeft':
-      next = current === null ? last : Math.max(current - 1, 0)
-      break
-    case 'PageDown':
-      next = Math.min((current ?? -1) + PAGE, last)
-      break
-    case 'PageUp':
-      next = Math.max((current ?? last + 1) - PAGE, 0)
-      break
-    case 'Home':
-      next = 0
-      break
-    case 'End':
-      next = last
-      break
-    case 'Enter':
-    case ' ':
-      event.preventDefault()
-      if (current !== null) selectX(defined(xs[current]))
-      return
-    case 'Escape':
-      clearCursor()
-      return
-    default:
-      return
-  }
-  event.preventDefault()
-  cursorIndex.value = next
-  const x = defined(xs[next])
-  moveCursor(x)
-  announcement.value = chartAnnouncement(spec.value, x, t)
-}
-
-function clearCursor(): void {
-  if (cursorIndex.value === null) return
-  cursorIndex.value = null
-  announcement.value = ''
-  moveCursor(null)
-}
-
-const exposed: ChartExposed = {
-  exportImage,
-  exportData,
-  download,
-  toggleFullscreen,
-  resetZoom,
-  getInstance,
-  refresh,
-}
-defineExpose(exposed)
-</script>
-
 <template>
   <div
     ref="root"
@@ -380,7 +71,7 @@ defineExpose(exposed)
       :tabindex="message ? undefined : 0"
       :aria-label="message ? undefined : t('chart.plotArea')"
       :aria-describedby="message ? undefined : `${id}-keys`"
-      @keydown="onKeydown"
+      @keydown="handleKeydown"
       @blur="clearCursor"
     >
       <div ref="canvas" class="gb-chart__canvas" :class="{ 'gb-chart__canvas--hidden': message }" />
@@ -424,6 +115,320 @@ defineExpose(exposed)
     </div>
   </div>
 </template>
+
+<script lang="ts">
+/** Contador para ids únicos (`useId` llega en Vue 3.5 y la librería admite 3.4). */
+let instanceCount = 0
+</script>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, useSlots } from 'vue'
+import { ICONS } from '@/core/icons/icons'
+import { useLocale } from '@/core/composables/useLocale'
+import { defined } from '@/core/utils/defined'
+import GBButton from '@/forms/components/GBButton.vue'
+import GBIconButton from '@/forms/components/GBIconButton.vue'
+import GBMenu from '@/forms/components/GBMenu.vue'
+import type { MenuItem } from '@/forms/types/MenuProps'
+import ChartToolbarItems from './ChartToolbarItems.vue'
+import { useChart } from '@/charts/core/useChart'
+import { chartDataTable } from '@/charts/core/data'
+import { chartAnnouncement, chartAriaLabel, chartDescription } from '@/charts/core/describe'
+import type {
+  ChartEmits,
+  ChartExposed,
+  ChartImageFormat,
+  ChartProps,
+  ChartToolbarItem,
+} from '@/charts/types/chart'
+
+/**
+ * Gráfica cartesiana (líneas, barras, áreas, bandas y dispersión sobre un
+ * eje X temporal, numérico o de categorías), con el mismo API para tres
+ * motores: ECharts (por defecto), Chart.js y ApexCharts. Igual que `GBMap`
+ * con Leaflet/MapLibre, el motor se elige con `chart-library` y se carga
+ * bajo demanda; ninguno es dependencia obligatoria.
+ *
+ * Todo se ajusta por props: de 1 a 4 ejes Y, paneles apilados con el eje X
+ * compartido, umbrales e instantes como anotaciones, línea "ahora",
+ * tooltip, leyenda, zoom y barra de herramientas (PNG, SVG, CSV, pantalla
+ * completa). Colores, textos y formatos salen de los tokens del tema y del
+ * idioma activo (`provideTheme` / `provideLocale`).
+ *
+ * Accesible sin configurar nada: nombre y descripción generados (tipo,
+ * series, rangos), recorrido con el teclado (flechas, Inicio/Fin, Intro),
+ * tabla de datos para lectores de pantalla y tramas opcionales (`patterns`).
+ *
+ * @example
+ * ```vue
+ * <GBChart
+ *   :series="[{ id: 'q', name: 'Caudal', type: 'line', data: caudal }]"
+ *   :y-axes="[{ id: 'q', unit: 'm³/s', label: 'Caudal' }]"
+ *   :annotations="{ y: [{ value: 120, label: 'Umbral rojo', level: 'rojo' }] }"
+ *   now
+ *   toolbar
+ * />
+ * ```
+ */
+const id = `gb-chart-${++instanceCount}`
+
+/** Con muchos puntos, la tabla se recorta: un lector de pantalla no recorre 10 000 filas. */
+const MAX_TABLE_ROWS = 500
+const PAGE = 10
+
+const props = withDefaults(defineProps<ChartProps>(), {
+  chartLibrary: 'echarts',
+  xAxis: undefined,
+  yAxes: undefined,
+  panels: undefined,
+  annotations: undefined,
+  now: false,
+  currentTime: undefined,
+  syncGroup: undefined,
+  tooltip: true,
+  legend: undefined,
+  legendValues: false,
+  zoom: false,
+  toolbar: undefined,
+  fileName: undefined,
+  patterns: false,
+  height: 320,
+  animation: true,
+  loading: false,
+  emptyText: undefined,
+  error: undefined,
+  theme: undefined,
+  ariaLabel: undefined,
+  description: undefined,
+  dataTable: true,
+  nativeOptions: undefined,
+})
+
+const emit = defineEmits<ChartEmits>()
+
+const { t, intlLocale } = useLocale()
+
+// ── Barra de herramientas ──
+const slots = useSlots()
+
+const root = ref<HTMLElement | null>(null)
+const canvas = ref<HTMLElement | null>(null)
+
+const {
+  spec,
+  theme,
+  loadError,
+  refresh,
+  exportImage,
+  exportData,
+  getInstance,
+  resetZoom,
+  moveCursor,
+  selectX,
+} = useChart(props, root, canvas, emit)
+
+// ── Pantalla completa ──
+const isFullscreenSupported = ref(false)
+const isFullscreen = ref(false)
+
+// Teclado: las flechas recorren los valores de X, como si se moviera el ratón.
+const cursorIndex = ref<number | null>(null)
+const announcement = ref('')
+
+const exposed: ChartExposed = {
+  exportImage,
+  exportData,
+  download,
+  toggleFullscreen,
+  resetZoom,
+  getInstance,
+  refresh,
+}
+
+/** Acciones visibles (por defecto, solo "Restablecer zoom" con zoom) y elementos propios. */
+const toolbarActions = computed(() => {
+  const hasZoom = Boolean(props.zoom)
+  const none = {
+    png: false,
+    svg: false,
+    csv: false,
+    resetZoom: false,
+    fullscreen: false,
+    downloadMenu: true,
+    items: [] as ChartToolbarItem[],
+  }
+  if (props.toolbar === false) return none
+  if (props.toolbar === undefined) return { ...none, resetZoom: hasZoom }
+  const config = props.toolbar === true ? {} : props.toolbar
+  return {
+    png: config.png ?? config.download ?? true,
+    svg: config.svg ?? true,
+    csv: config.csv ?? true,
+    resetZoom: (config.resetZoom ?? true) && hasZoom,
+    fullscreen: (config.fullscreen ?? true) && isFullscreenSupported.value,
+    downloadMenu: config.downloadMenu ?? true,
+    items: config.items ?? [],
+  }
+})
+const hasDownloads = computed(
+  () => toolbarActions.value.png || toolbarActions.value.svg || toolbarActions.value.csv,
+)
+/** Descargas visibles, como opciones del menú (o un botón cada una con `downloadMenu: false`). */
+const downloadItems = computed<MenuItem[]>(() =>
+  (
+    [
+      ['png', t('chart.downloadPng')],
+      ['svg', t('chart.downloadSvg')],
+      ['csv', t('chart.downloadCsv')],
+    ] as const
+  )
+    .filter(([format]) => toolbarActions.value[format])
+    .map(([id, label]) => ({ id, label })),
+)
+const showToolbar = computed(
+  () =>
+    props.toolbar !== false &&
+    (toolbarActions.value.resetZoom ||
+      hasDownloads.value ||
+      toolbarActions.value.fullscreen ||
+      toolbarActions.value.items.length > 0 ||
+      Boolean(slots['toolbar-start'] || slots['toolbar-end'])),
+)
+
+// ── Estado ──
+const isEmpty = computed(() => props.series.every((series) => series.data.length === 0))
+const message = computed(() => {
+  if (props.error) return props.error
+  if (loadError.value) return loadError.value
+  if (props.loading) return t('chart.loading')
+  if (isEmpty.value) return props.emptyText ?? t('chart.empty')
+  return null
+})
+const heightStyle = computed(() => {
+  if (isFullscreen.value) return '100%'
+  return typeof props.height === 'number' ? `${props.height}px` : props.height
+})
+
+// ── Accesibilidad ──
+const label = computed(() => props.ariaLabel ?? chartAriaLabel(props.series, intlLocale.value, t))
+const description = computed(
+  () => props.description ?? (spec.value ? chartDescription(spec.value, t) : ''),
+)
+/** Todos los datos en filas: base de la tabla alternativa y del recorrido con el teclado. */
+const dataModel = computed(() => (spec.value ? chartDataTable(spec.value, t) : null))
+const table = computed(() => {
+  const model = dataModel.value
+  const current = spec.value
+  if (!props.dataTable || !model || !current || !model.rows.length) return null
+  return {
+    caption: t('chart.dataTable', { label: label.value }),
+    truncated:
+      model.rows.length > MAX_TABLE_ROWS
+        ? t('chart.dataTruncated', { shown: MAX_TABLE_ROWS, total: model.rows.length })
+        : null,
+    headers: [
+      model.xLabel,
+      ...model.columns.map((column) =>
+        column.unit ? `${column.label} (${column.unit})` : column.label,
+      ),
+    ],
+    rows: model.rows.slice(0, MAX_TABLE_ROWS).map((row) => ({
+      key: String(row.x),
+      x: current.xAxis.formatTooltip(row.x),
+      values: row.values.map((value, index) =>
+        defined(
+          current.yAxes[defined(model.columns[index], 'columna').yAxisIndex],
+          'eje Y de la columna',
+        ).formatValue(value),
+      ),
+    })),
+  }
+})
+
+onMounted(() => {
+  isFullscreenSupported.value = Boolean(document.fullscreenEnabled)
+  document.addEventListener('fullscreenchange', handleFullscreenChange)
+})
+onBeforeUnmount(() => document.removeEventListener('fullscreenchange', handleFullscreenChange))
+
+defineExpose(exposed)
+
+function handleFullscreenChange(): void {
+  isFullscreen.value = Boolean(root.value) && document.fullscreenElement === root.value
+}
+
+async function toggleFullscreen(): Promise<void> {
+  if (isFullscreen.value) await document.exitFullscreen()
+  else await root.value?.requestFullscreen()
+}
+
+async function download(format: ChartImageFormat | 'csv'): Promise<void> {
+  let url: string
+  if (format === 'csv') {
+    // Con BOM: sin él, Excel abre el UTF-8 como ANSI y estropea tildes y "m³/s".
+    const blob = new Blob(['﻿', exportData()], { type: 'text/csv;charset=utf-8' })
+    url = URL.createObjectURL(blob)
+  } else {
+    url = await exportImage(format)
+  }
+  if (!url) return
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${props.fileName ?? t('chart.fileName')}.${format}`
+  link.click()
+  if (format === 'csv') setTimeout(() => URL.revokeObjectURL(url))
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  const xs = dataModel.value?.rows.map((row) => row.x) ?? []
+  if (!xs.length || !spec.value) return
+  const last = xs.length - 1
+  const current = cursorIndex.value
+  let next: number
+  switch (event.key) {
+    case 'ArrowRight':
+      next = current === null ? 0 : Math.min(current + 1, last)
+      break
+    case 'ArrowLeft':
+      next = current === null ? last : Math.max(current - 1, 0)
+      break
+    case 'PageDown':
+      next = Math.min((current ?? -1) + PAGE, last)
+      break
+    case 'PageUp':
+      next = Math.max((current ?? last + 1) - PAGE, 0)
+      break
+    case 'Home':
+      next = 0
+      break
+    case 'End':
+      next = last
+      break
+    case 'Enter':
+    case ' ':
+      event.preventDefault()
+      if (current !== null) selectX(defined(xs[current]))
+      return
+    case 'Escape':
+      clearCursor()
+      return
+    default:
+      return
+  }
+  event.preventDefault()
+  cursorIndex.value = next
+  const x = defined(xs[next])
+  moveCursor(x)
+  announcement.value = chartAnnouncement(spec.value, x, t)
+}
+
+function clearCursor(): void {
+  if (cursorIndex.value === null) return
+  cursorIndex.value = null
+  announcement.value = ''
+  moveCursor(null)
+}
+</script>
 
 <style scoped>
 .gb-chart {

@@ -57,7 +57,9 @@ function displayPoints(
 }
 
 /** Color por defecto de la serie número `index`: la paleta categórica en orden (sin ciclar más de 8). */
-const paletteColor = (index: number): string => `var(--gb-data-cat-${(index % 8) + 1})`
+function paletteColor(index: number): string {
+  return `var(--gb-data-cat-${(index % 8) + 1})`
+}
 
 /** Último punto de una serie anterior a `until` (sin incluirlo). */
 function lastPointBefore(points: readonly HydroPoint[], until: Date): HydroPoint | undefined {
@@ -69,8 +71,9 @@ function lastPointBefore(points: readonly HydroPoint[], until: Date): HydroPoint
   return last
 }
 
-const cumulativeConfig = (series: PrecipitationSeries): PrecipitationCumulative | null =>
-  series.cumulative ? (series.cumulative === true ? {} : series.cumulative) : null
+function cumulativeConfig(series: PrecipitationSeries): PrecipitationCumulative | null {
+  return series.cumulative ? (series.cumulative === true ? {} : series.cumulative) : null
+}
 
 /**
  * Construye los props de `GBChart` para una gráfica de precipitación.

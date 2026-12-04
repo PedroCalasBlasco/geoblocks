@@ -1,3 +1,31 @@
+<template>
+  <fieldset class="gb-time-fields" :disabled="props.disabled || !props.date">
+    <legend class="gb-time-fields__legend">{{ props.legend }}</legend>
+    <GBInput
+      class="gb-time-fields__field"
+      type="number"
+      size="sm"
+      :model-value="hours"
+      :min="0"
+      :max="23"
+      :aria-label="t('dates.hours')"
+      @update:model-value="update('hours', $event)"
+    />
+    <span aria-hidden="true">:</span>
+    <GBInput
+      class="gb-time-fields__field"
+      type="number"
+      size="sm"
+      :model-value="minutes"
+      :min="0"
+      :max="59"
+      :step="props.minuteStep"
+      :aria-label="t('dates.minutes')"
+      @update:model-value="update('minutes', $event)"
+    />
+  </fieldset>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { setHours, setMinutes } from 'date-fns'
@@ -33,34 +61,6 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
   emit('update', part === 'hours' ? setHours(props.date, clamped) : setMinutes(props.date, clamped))
 }
 </script>
-
-<template>
-  <fieldset class="gb-time-fields" :disabled="props.disabled || !props.date">
-    <legend class="gb-time-fields__legend">{{ props.legend }}</legend>
-    <GBInput
-      class="gb-time-fields__field"
-      type="number"
-      size="sm"
-      :model-value="hours"
-      :min="0"
-      :max="23"
-      :aria-label="t('dates.hours')"
-      @update:model-value="update('hours', $event)"
-    />
-    <span aria-hidden="true">:</span>
-    <GBInput
-      class="gb-time-fields__field"
-      type="number"
-      size="sm"
-      :model-value="minutes"
-      :min="0"
-      :max="59"
-      :step="props.minuteStep"
-      :aria-label="t('dates.minutes')"
-      @update:model-value="update('minutes', $event)"
-    />
-  </fieldset>
-</template>
 
 <style scoped>
 .gb-time-fields {

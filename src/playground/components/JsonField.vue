@@ -1,3 +1,22 @@
+<template>
+  <div class="pg-json-field">
+    <textarea
+      :id="props.id"
+      class="pg-json-field__text"
+      :class="{ 'pg-json-field__text--invalid': error }"
+      :value="text"
+      rows="12"
+      spellcheck="false"
+      :aria-invalid="Boolean(error)"
+      :aria-describedby="error ? `${props.id}-error` : undefined"
+      @input="handleInput"
+    />
+    <p v-if="error" :id="`${props.id}-error`" class="pg-json-field__error" role="alert">
+      JSON no válido: {{ error }}. Se mantiene el último valor correcto.
+    </p>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
@@ -7,8 +26,6 @@ import { ref, watch } from 'vue'
  */
 const props = defineProps<{ id: string; value: unknown }>()
 const emit = defineEmits<{ change: [value: unknown] }>()
-
-const format = (value: unknown): string => JSON.stringify(value ?? null, null, 2)
 
 const text = ref(format(props.value))
 const error = ref('')
@@ -31,7 +48,11 @@ watch(
   },
 )
 
-function onInput(event: Event): void {
+function format(value: unknown): string {
+  return JSON.stringify(value ?? null, null, 2)
+}
+
+function handleInput(event: Event): void {
   text.value = (event.target as HTMLTextAreaElement).value
   try {
     const parsed: unknown = JSON.parse(text.value)
@@ -42,25 +63,6 @@ function onInput(event: Event): void {
   }
 }
 </script>
-
-<template>
-  <div class="pg-json-field">
-    <textarea
-      :id="props.id"
-      class="pg-json-field__text"
-      :class="{ 'pg-json-field__text--invalid': error }"
-      :value="text"
-      rows="12"
-      spellcheck="false"
-      :aria-invalid="Boolean(error)"
-      :aria-describedby="error ? `${props.id}-error` : undefined"
-      @input="onInput"
-    />
-    <p v-if="error" :id="`${props.id}-error`" class="pg-json-field__error" role="alert">
-      JSON no válido: {{ error }}. Se mantiene el último valor correcto.
-    </p>
-  </div>
-</template>
 
 <style scoped>
 .pg-json-field {

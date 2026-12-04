@@ -1,3 +1,37 @@
+<template>
+  <GBMap
+    v-model:center="liveCenter"
+    v-model:zoom="liveZoom"
+    class="map-canvas"
+    :map-library="props.mapLibrary"
+    :layers="props.layers"
+    :basemaps="props.basemaps"
+    :basemap="props.basemap"
+    @layer-loaded="(event) => emit('layer-loaded', event)"
+    @layer-error="(event) => emit('layer-error', event)"
+    @layer-unloaded="(event) => emit('layer-unloaded', event)"
+    @capability-detected="(event) => emit('capability-detected', event)"
+    @update:basemap="(id) => emit('update:basemap', id)"
+    @feature-selected="(event) => emit('feature-selected', event)"
+  >
+    <div
+      v-for="placement in props.placements"
+      :key="placement.instanceId"
+      class="map-canvas__slot"
+      :class="[
+        `map-canvas__slot--${placement.position}`,
+        { 'map-canvas__slot--selected': placement.instanceId === props.selectedId },
+      ]"
+      @click="emit('select', placement.instanceId)"
+    >
+      <component
+        :is="getWidgetEntry(placement.widgetType)?.component"
+        v-bind="resolvePlacementProps(placement)"
+      />
+    </div>
+  </GBMap>
+</template>
+
 <script setup lang="ts">
 import { ref } from 'vue'
 import GBMap, { type LayerCapabilityName, type BasemapOption } from '@/map/components/GBMap.vue'
@@ -98,40 +132,6 @@ function resolvePlacementProps(placement: WidgetPlacement): Record<string, unkno
   return merged
 }
 </script>
-
-<template>
-  <GBMap
-    v-model:center="liveCenter"
-    v-model:zoom="liveZoom"
-    class="map-canvas"
-    :map-library="props.mapLibrary"
-    :layers="props.layers"
-    :basemaps="props.basemaps"
-    :basemap="props.basemap"
-    @layer-loaded="(event) => emit('layer-loaded', event)"
-    @layer-error="(event) => emit('layer-error', event)"
-    @layer-unloaded="(event) => emit('layer-unloaded', event)"
-    @capability-detected="(event) => emit('capability-detected', event)"
-    @update:basemap="(id) => emit('update:basemap', id)"
-    @feature-selected="(event) => emit('feature-selected', event)"
-  >
-    <div
-      v-for="placement in props.placements"
-      :key="placement.instanceId"
-      class="map-canvas__slot"
-      :class="[
-        `map-canvas__slot--${placement.position}`,
-        { 'map-canvas__slot--selected': placement.instanceId === props.selectedId },
-      ]"
-      @click="emit('select', placement.instanceId)"
-    >
-      <component
-        :is="getWidgetEntry(placement.widgetType)?.component"
-        v-bind="resolvePlacementProps(placement)"
-      />
-    </div>
-  </GBMap>
-</template>
 
 <style scoped>
 .map-canvas {

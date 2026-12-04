@@ -53,6 +53,8 @@ export default [
       'vue/require-default-prop': 'off',
       // `style="..."` estático va a una clase; `:style` se permite para valores calculados.
       'vue/no-static-inline-styles': 'error',
+      // Normas de código: el HTML primero.
+      'vue/block-order': ['error', { order: ['template', 'script', 'style'] }],
       '@typescript-eslint/no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
@@ -82,6 +84,9 @@ export default [
     files: ['src/**/*.{ts,vue}'],
     ignores: ['**/*.spec.ts', '**/*.fixtures.ts'],
     rules: {
+      // `function f() {}`, nunca `const f = () => {}`. Los callbacks en línea no cuentan, y una
+      // variable con tipo explícito (`let onReady: () => void = () => {}`) guarda una función, no la declara.
+      'func-style': ['error', 'declaration', { allowTypeAnnotation: true }],
       // Donde el valor está garantizado pero TypeScript no lo sabe, `defined()` de core/utils.
       '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/explicit-function-return-type': [

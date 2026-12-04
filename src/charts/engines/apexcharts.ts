@@ -64,8 +64,9 @@ export function toApexOptions(
       s.pattern ? patternDataUrl(s.pattern.kind, s.pattern, 2) : null,
     )
     const axes = spec.yAxes.filter((axis) => axis.panelIndex === panel.index)
-    const sideCount = (side: 'left' | 'right'): number =>
-      axes.filter((axis) => axis.position === side).length
+    function sideCount(side: 'left' | 'right'): number {
+      return axes.filter((axis) => axis.position === side).length
+    }
     const hasRange = panelSeries.some((s) => s.type === 'range')
 
     // Apex empareja series y ejes por nombre: se usa el id (único); los nombres
@@ -98,7 +99,7 @@ export function toApexOptions(
     // incluirlos, redondeando a un valor "bonito" (como en ECharts).
     // Escala de cada eje, explícita y "bonita": la comparten todas las series del
     // eje (ver más abajo), así que tiene que ser la misma en todas sus entradas.
-    const extent = (axisId: string): { min?: number; max?: number } => {
+    function extent(axisId: string): { min?: number; max?: number } {
       const axis = defined(
         axes.find((a) => a.id === axisId),
         'eje Y',
@@ -174,7 +175,9 @@ export function toApexOptions(
       }
     })
     /** Índice en `yaxis` del eje `axisId` (la entrada de su primera serie). */
-    const axisIndexInPanel = (axisId: string): number => firstSeriesOfAxis.get(axisId) ?? 0
+    function axisIndexInPanel(axisId: string): number {
+      return firstSeriesOfAxis.get(axisId) ?? 0
+    }
 
     const xAnnotations = spec.annotations.x.map((a) => ({
       x: a.kind === 'range' ? a.from : a.value,
@@ -374,15 +377,22 @@ export function toApexOptions(
 
 /** Nombres de meses y días del idioma activo, en el formato de locale de Apex. */
 function apexLocale(intl: string): Options {
-  const names = (
+  function names(
     count: number,
     date: (i: number) => Date,
     options: Intl.DateTimeFormatOptions,
-  ): string[] =>
-    Array.from({ length: count }, (_, i) => new Intl.DateTimeFormat(intl, options).format(date(i)))
-  const month = (i: number): Date => new Date(2026, i, 1)
+  ): string[] {
+    return Array.from({ length: count }, (_, i) =>
+      new Intl.DateTimeFormat(intl, options).format(date(i)),
+    )
+  }
+  function month(i: number): Date {
+    return new Date(2026, i, 1)
+  }
   // 4/1/2026 fue domingo: Apex empieza la semana en domingo.
-  const day = (i: number): Date => new Date(2026, 0, 4 + i)
+  function day(i: number): Date {
+    return new Date(2026, 0, 4 + i)
+  }
   return {
     name: 'gb',
     options: {
@@ -442,8 +452,9 @@ export const apexchartsEngine: ChartEngine = {
         setVisibility(name, !nowHidden)
       })
     }
-    const toChartX = (value: number | string): ChartX =>
-      spec.xAxis.type === 'time' && typeof value === 'number' ? new Date(value) : value
+    function toChartX(value: number | string): ChartX {
+      return spec.xAxis.type === 'time' && typeof value === 'number' ? new Date(value) : value
+    }
 
     async function build(): Promise<void> {
       charts.forEach((chart) => chart.destroy())

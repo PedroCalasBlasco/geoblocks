@@ -1,125 +1,3 @@
-<script setup lang="ts">
-import { computed } from 'vue'
-import { useLocale } from '@/core/composables/useLocale'
-import { useMeasureFormat } from '@/detail/composables/useMeasureFormat'
-import type { ValueMatrixEmits, ValueMatrixProps } from '@/detail/types/HydroCardsProps'
-import type { AlertLevel } from '@/core/types/theme'
-import type { AggregateKind } from '@/detail/types/hydro'
-import {
-  EXCEEDED_LEVELS,
-  aggregateByInterval,
-  alertLevelOf,
-  hasThresholds,
-} from '@/detail/utils/hydro'
-import GBCard from './GBCard.vue'
-import GBStatusBadge from './GBStatusBadge.vue'
-import SegmentedControl from './SegmentedControl.vue'
-
-/**
- * Tabla de valores por intervalo (6 h por defecto) durante `days` días: una
- * fila por serie (observado, cada modelo, cada percentil...) y una columna
- * por intervalo, con el mínimo, la media o el máximo de cada uno según el
- * selector de la cabecera (`v-model:aggregate`). Las celdas se tiñen con el
- * color de su nivel de aviso, que también va en el texto para los lectores
- * de pantalla y en una leyenda bajo la tabla.
- *
- * La primera columna queda fija al desplazar en horizontal; la zona de la
- * tabla se puede enfocar para desplazarla con las flechas.
- *
- * @example
- * ```vue
- * <GBValueMatrix :series="[observado, harmonie, eps]" :thresholds="umbrales" v-model:aggregate="agregado" />
- * ```
- */
-const props = withDefaults(defineProps<ValueMatrixProps>(), {
-  title: undefined,
-  theme: undefined,
-  thresholds: undefined,
-  interval: 6 * 3_600_000,
-  days: 7,
-  aggregate: 'mean',
-})
-
-const emit = defineEmits<ValueMatrixEmits>()
-const format = useMeasureFormat()
-const { formatNumber, formatDate } = useLocale()
-
-const rows = computed(() =>
-  props.series
-    .map((series) => ({
-      series,
-      cells: new Map(aggregateByInterval(series.data, props.interval).map((a) => [+a.start, a])),
-    }))
-    .filter((row) => row.cells.size > 0),
-)
-
-/** Inicios de intervalo con datos en alguna fila, durante `days` días desde el primero. */
-const columns = computed(() => {
-  const starts = [...new Set(rows.value.flatMap((row) => [...row.cells.keys()]))].sort(
-    (a, b) => a - b,
-  )
-  const first = starts[0]
-  if (first === undefined) return []
-  const limit = first + props.days * 24 * 3_600_000
-  return starts.filter((start) => start < limit)
-})
-
-const title = computed(
-  () =>
-    props.title ??
-    format.t('detail.matrixTitle', { hours: formatNumber(props.interval / 3_600_000) }),
-)
-
-const aggregateOptions = computed(() =>
-  (['min', 'mean', 'max'] as AggregateKind[]).map((kind) => ({
-    value: kind,
-    label: format.t(`detail.aggregate.${kind}`),
-  })),
-)
-
-function cell(
-  row: (typeof rows.value)[number],
-  start: number,
-): { text: string; level: AlertLevel } | null {
-  const aggregate = row.cells.get(start)
-  if (!aggregate) return null
-  const value = aggregate[props.aggregate]
-  return {
-    text: formatNumber(value, { maximumFractionDigits: 2 }),
-    level: alertLevelOf(value, row.series.thresholds ?? props.thresholds),
-  }
-}
-
-function header(start: number): string {
-  return formatDate(start, {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  })
-}
-
-const legend = computed(() =>
-  hasThresholds(props.thresholds)
-    ? EXCEEDED_LEVELS.slice()
-        .reverse()
-        .flatMap((level) => {
-          const value = props.thresholds?.[level]
-          if (value == null) return []
-          return [
-            {
-              level,
-              text: format.t('detail.thresholdFrom', {
-                value: format.value(value, props.series[0]?.unit),
-              }),
-            },
-          ]
-        })
-    : [],
-)
-</script>
-
 <template>
   <GBCard
     :title="title"
@@ -199,6 +77,129 @@ const legend = computed(() =>
     </ul>
   </GBCard>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useLocale } from '@/core/composables/useLocale'
+import { useMeasureFormat } from '@/detail/composables/useMeasureFormat'
+import type { ValueMatrixEmits, ValueMatrixProps } from '@/detail/types/HydroCardsProps'
+import type { AlertLevel } from '@/core/types/theme'
+import type { AggregateKind } from '@/detail/types/hydro'
+import {
+  EXCEEDED_LEVELS,
+  aggregateByInterval,
+  alertLevelOf,
+  hasThresholds,
+} from '@/detail/utils/hydro'
+import GBCard from './GBCard.vue'
+import GBStatusBadge from './GBStatusBadge.vue'
+import SegmentedControl from './SegmentedControl.vue'
+
+/**
+ * Tabla de valores por intervalo (6 h por defecto) durante `days` días: una
+ * fila por serie (observado, cada modelo, cada percentil...) y una columna
+ * por intervalo, con el mínimo, la media o el máximo de cada uno según el
+ * selector de la cabecera (`v-model:aggregate`). Las celdas se tiñen con el
+ * color de su nivel de aviso, que también va en el texto para los lectores
+ * de pantalla y en una leyenda bajo la tabla.
+ *
+ * La primera columna queda fija al desplazar en horizontal; la zona de la
+ * tabla se puede enfocar para desplazarla con las flechas.
+ *
+ * @example
+ * ```vue
+ * <GBValueMatrix :series="[observado, harmonie, eps]" :thresholds="umbrales" v-model:aggregate="agregado" />
+ * ```
+ */
+const props = withDefaults(defineProps<ValueMatrixProps>(), {
+  title: undefined,
+  theme: undefined,
+  thresholds: undefined,
+  interval: 6 * 3_600_000,
+  days: 7,
+  aggregate: 'mean',
+})
+
+const emit = defineEmits<ValueMatrixEmits>()
+
+const format = useMeasureFormat()
+const { formatNumber, formatDate } = useLocale()
+
+const rows = computed(() =>
+  props.series
+    .map((series) => ({
+      series,
+      cells: new Map(aggregateByInterval(series.data, props.interval).map((a) => [+a.start, a])),
+    }))
+    .filter((row) => row.cells.size > 0),
+)
+
+/** Inicios de intervalo con datos en alguna fila, durante `days` días desde el primero. */
+const columns = computed(() => {
+  const starts = [...new Set(rows.value.flatMap((row) => [...row.cells.keys()]))].sort(
+    (a, b) => a - b,
+  )
+  const first = starts[0]
+  if (first === undefined) return []
+  const limit = first + props.days * 24 * 3_600_000
+  return starts.filter((start) => start < limit)
+})
+
+const title = computed(
+  () =>
+    props.title ??
+    format.t('detail.matrixTitle', { hours: formatNumber(props.interval / 3_600_000) }),
+)
+
+const aggregateOptions = computed(() =>
+  (['min', 'mean', 'max'] as AggregateKind[]).map((kind) => ({
+    value: kind,
+    label: format.t(`detail.aggregate.${kind}`),
+  })),
+)
+
+const legend = computed(() =>
+  hasThresholds(props.thresholds)
+    ? EXCEEDED_LEVELS.slice()
+        .reverse()
+        .flatMap((level) => {
+          const value = props.thresholds?.[level]
+          if (value == null) return []
+          return [
+            {
+              level,
+              text: format.t('detail.thresholdFrom', {
+                value: format.value(value, props.series[0]?.unit),
+              }),
+            },
+          ]
+        })
+    : [],
+)
+
+function cell(
+  row: (typeof rows.value)[number],
+  start: number,
+): { text: string; level: AlertLevel } | null {
+  const aggregate = row.cells.get(start)
+  if (!aggregate) return null
+  const value = aggregate[props.aggregate]
+  return {
+    text: formatNumber(value, { maximumFractionDigits: 2 }),
+    level: alertLevelOf(value, row.series.thresholds ?? props.thresholds),
+  }
+}
+
+function header(start: number): string {
+  return formatDate(start, {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
+}
+</script>
 
 <style scoped>
 .gb-value-matrix__scroll {

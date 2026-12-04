@@ -1,3 +1,37 @@
+<template>
+  <GBMenu
+    class="gb-app-user-menu"
+    :label="props.label ?? t('layout.userMenu')"
+    icon-only
+    align="end"
+    :items="entries"
+    @select="handleSelect"
+  >
+    <template #trigger>
+      <span class="gb-app-user-menu__avatar" aria-hidden="true">
+        <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
+        <template v-else-if="initials">{{ initials }}</template>
+        <GBIcon v-else :path="ICONS.account" :size="22" />
+      </span>
+    </template>
+    <template v-if="props.user.name || props.user.email" #header>
+      <div class="gb-app-user-menu__header">
+        <span class="gb-app-user-menu__avatar gb-app-user-menu__avatar--large" aria-hidden="true">
+          <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
+          <template v-else-if="initials">{{ initials }}</template>
+          <GBIcon v-else :path="ICONS.account" :size="28" />
+        </span>
+        <span class="gb-app-user-menu__identity">
+          <strong v-if="props.user.name">{{ props.user.name }}</strong>
+          <span v-if="props.user.email" class="gb-app-user-menu__email">
+            {{ props.user.email }}
+          </span>
+        </span>
+      </div>
+    </template>
+  </GBMenu>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -30,6 +64,10 @@ import type { AppUserMenuEmits, AppUserMenuProps } from '@/layout/types/AppUserM
  * </GBAppShell>
  * ```
  */
+const THEME_ID = '__gb-dark-theme'
+const LOGOUT_ID = '__gb-logout'
+const LOCALE_PREFIX = '__gb-locale:'
+
 const props = withDefaults(defineProps<AppUserMenuProps>(), {
   user: () => ({}),
   theme: undefined,
@@ -46,13 +84,11 @@ const props = withDefaults(defineProps<AppUserMenuProps>(), {
 })
 
 const emit = defineEmits<AppUserMenuEmits>()
+
 const localeContext = useLocale()
-const { t } = localeContext
 const themeContext = useTheme()
 
-const THEME_ID = '__gb-dark-theme'
-const LOGOUT_ID = '__gb-logout'
-const LOCALE_PREFIX = '__gb-locale:'
+const { t } = localeContext
 
 const currentTheme = computed(() => props.theme ?? themeContext.resolvedMode.value)
 const currentLocale = computed(() => props.locale ?? localeContext.locale.value)
@@ -69,7 +105,7 @@ const initials = computed(() => {
 
 const entries = computed<MenuEntry[]>(() => {
   const result: MenuEntry[] = []
-  const separator = (id: string): void => {
+  function separator(id: string): void {
     if (result.length) result.push({ type: 'separator', id })
   }
   if (props.showTheme) {
@@ -102,7 +138,7 @@ const entries = computed<MenuEntry[]>(() => {
   return result
 })
 
-function onSelect(item: MenuItem): void {
+function handleSelect(item: MenuItem): void {
   if (item.id === THEME_ID) {
     const next = currentTheme.value === 'dark' ? 'light' : 'dark'
     if (props.theme === undefined) themeContext.setMode(next)
@@ -118,40 +154,6 @@ function onSelect(item: MenuItem): void {
   }
 }
 </script>
-
-<template>
-  <GBMenu
-    class="gb-app-user-menu"
-    :label="props.label ?? t('layout.userMenu')"
-    icon-only
-    align="end"
-    :items="entries"
-    @select="onSelect"
-  >
-    <template #trigger>
-      <span class="gb-app-user-menu__avatar" aria-hidden="true">
-        <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
-        <template v-else-if="initials">{{ initials }}</template>
-        <GBIcon v-else :path="ICONS.account" :size="22" />
-      </span>
-    </template>
-    <template v-if="props.user.name || props.user.email" #header>
-      <div class="gb-app-user-menu__header">
-        <span class="gb-app-user-menu__avatar gb-app-user-menu__avatar--large" aria-hidden="true">
-          <img v-if="props.user.avatar" :src="props.user.avatar" alt="" />
-          <template v-else-if="initials">{{ initials }}</template>
-          <GBIcon v-else :path="ICONS.account" :size="28" />
-        </span>
-        <span class="gb-app-user-menu__identity">
-          <strong v-if="props.user.name">{{ props.user.name }}</strong>
-          <span v-if="props.user.email" class="gb-app-user-menu__email">
-            {{ props.user.email }}
-          </span>
-        </span>
-      </div>
-    </template>
-  </GBMenu>
-</template>
 
 <style scoped>
 /* Botón redondo sobre la barra corporativa: el avatar ocupa todo el botón. */

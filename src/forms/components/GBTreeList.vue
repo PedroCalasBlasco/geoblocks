@@ -1,245 +1,3 @@
-<script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
-import GBIcon from '@/core/components/GBIcon.vue'
-import { ICONS } from '@/core/icons/icons'
-import { useFieldId } from '@/core/composables/useFieldId'
-import { useLocale } from '@/core/composables/useLocale'
-import { useResolvedTheme } from '@/core/composables/useTheme'
-import type {
-  TreeCheckState,
-  TreeListEmits,
-  TreeListProps,
-  TreeNode,
-} from '@/forms/types/TreeListProps'
-import {
-  checkState,
-  defaultExpandedIds,
-  isGroup,
-  toggleNode,
-  visibleRows,
-  type TreeRow,
-} from '@/forms/utils/tree'
-import GBIconButton from './GBIconButton.vue'
-import GBSlider from './GBSlider.vue'
-
-/**
- * Árbol con selección: capas de un mapa, estaciones por tipo, escenarios...
- * Los grupos se despliegan y, en `'multiple'`, su casilla marca o desmarca
- * todas sus hojas (y queda a medias si solo hay algunas). Las hojas pueden
- * llevar icono, muestra de color, contador, acciones y slider de opacidad.
- *
- * Controlado: `v-model` son los ids de las hojas seleccionadas;
- * `v-model:expanded` y `v-model:opacities` son opcionales (sin ellos, guarda
- * su propio estado). No sabe nada de mapas ni de stores: la lógica del
- * proyecto (p. ej. capas excluyentes entre grupos) va en el `set` de su `v-model`.
- *
- * Teclado (patrón *tree* de WAI-ARIA, un solo punto de tabulación):
- * ↑/↓ entre filas, → despliega o entra, ← pliega o sube al grupo,
- * Inicio/Fin, Espacio selecciona e Intro despliega un grupo o activa una hoja.
- * Tab desde una fila pasa a su slider y sus botones.
- *
- * @example
- * ```vue
- * <GBTreeList
- *   v-model="capasActivas"
- *   v-model:opacities="opacidades"
- *   :items="capas"
- *   label="Capas"
- *   @node-action="onAccion"
- * />
- * ```
- */
-const props = withDefaults(defineProps<TreeListProps>(), {
-  modelValue: undefined,
-  selection: 'multiple',
-  deselectable: true,
-  expanded: undefined,
-  opacities: undefined,
-  emptyText: undefined,
-  loading: false,
-  dense: false,
-  theme: undefined,
-})
-
-const emit = defineEmits<TreeListEmits>()
-const theme = useResolvedTheme(() => props.theme, null)
-const { t, formatNumber } = useLocale()
-const baseId = useFieldId(() => undefined, 'gb-tree')
-
-// Estado propio para lo que el proyecto no controle: la prop manda si existe.
-const internalSelected = ref<string[]>(props.modelValue ?? [])
-const internalExpanded = ref<string[]>(props.expanded ?? defaultExpandedIds(props.items))
-const internalOpacities = ref<Record<string, number>>(props.opacities ?? {})
-const selected = computed(() => props.modelValue ?? internalSelected.value)
-const expandedIds = computed(() => props.expanded ?? internalExpanded.value)
-const opacityOf = (id: string): number => (props.opacities ?? internalOpacities.value)[id] ?? 1
-
-const rows = computed(() => visibleRows(props.items, expandedIds.value))
-
-/** Fila con el foco itinerante (la única con tabindex 0). */
-const focusKey = ref<string | null>(null)
-const activeKey = computed(() => {
-  const keys = rows.value.map((row) => row.key)
-  return focusKey.value && keys.includes(focusKey.value) ? focusKey.value : (keys[0] ?? null)
-})
-const tree = ref<HTMLElement | null>(null)
-
-const rowId = (key: string): string => `${baseId.value}-${key.replace(/[^\w-]/g, '_')}`
-
-function stateOf(node: TreeNode): TreeCheckState {
-  return checkState(node, selected.value)
-}
-
-function isExpanded(node: TreeNode): boolean {
-  return isGroup(node) && expandedIds.value.includes(node.id)
-}
-
-/** Se puede marcar: ni deshabilitada ni cargando, y con algún modo de selección. */
-function canSelect(node: TreeNode): boolean {
-  if (props.selection === 'none' || node.disabled || node.loading) return false
-  return props.selection === 'multiple' || !isGroup(node)
-}
-
-const hasBadge = (node: TreeNode): boolean =>
-  node.badge !== undefined && node.badge !== '' && node.badge !== 0
-
-/** Slider de opacidad: en las hojas con `opacity` que estén seleccionadas. */
-const showsOpacity = (node: TreeNode): boolean =>
-  Boolean(node.opacity) && !isGroup(node) && selected.value.includes(node.id)
-
-function setSelected(ids: string[]): void {
-  internalSelected.value = ids
-  emit('update:modelValue', ids)
-}
-
-function setExpanded(node: TreeNode, open: boolean): void {
-  if (!isGroup(node) || isExpanded(node) === open) return
-  const ids = open
-    ? [...expandedIds.value, node.id]
-    : expandedIds.value.filter((id) => id !== node.id)
-  internalExpanded.value = ids
-  emit('update:expanded', ids)
-  if (open) emit('expand', node)
-}
-
-function toggleSelection(node: TreeNode): void {
-  if (!canSelect(node)) return
-  setSelected(toggleNode(node, selected.value, props.selection, props.deselectable))
-}
-
-/** Clic, Intro o Espacio sobre una hoja. */
-function activateLeaf(node: TreeNode): void {
-  emit('node-click', node)
-  toggleSelection(node)
-}
-
-function setOpacity(node: TreeNode, percent: number): void {
-  const next = { ...(props.opacities ?? internalOpacities.value), [node.id]: percent / 100 }
-  internalOpacities.value = next
-  emit('update:opacities', next)
-}
-
-function onRowClick(row: TreeRow): void {
-  focusKey.value = row.key
-  if (row.kind === 'empty') return
-  if (isGroup(row.node)) setExpanded(row.node, !isExpanded(row.node))
-  else activateLeaf(row.node)
-}
-
-function focusRow(key: string | undefined): void {
-  if (!key) return
-  focusKey.value = key
-  void nextTick(() => document.getElementById(rowId(key))?.focus())
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  // Solo las teclas pulsadas sobre una fila: el slider y los botones tienen las suyas.
-  const target = event.target as HTMLElement
-  if (target.getAttribute('role') !== 'treeitem') return
-  const index = rows.value.findIndex((row) => row.key === activeKey.value)
-  const row = rows.value[index]
-  if (!row) return
-  const node = row.kind === 'node' ? row.node : undefined
-  const handled = (): void => event.preventDefault()
-
-  switch (event.key) {
-    case 'ArrowDown':
-      handled()
-      focusRow(rows.value[index + 1]?.key)
-      break
-    case 'ArrowUp':
-      handled()
-      focusRow(rows.value[index - 1]?.key)
-      break
-    case 'Home':
-      handled()
-      focusRow(rows.value[0]?.key)
-      break
-    case 'End':
-      handled()
-      focusRow(rows.value.at(-1)?.key)
-      break
-    case 'ArrowRight':
-      handled()
-      if (!node || !isGroup(node)) break
-      if (!isExpanded(node)) setExpanded(node, true)
-      else focusRow(rows.value[index + 1]?.key)
-      break
-    case 'ArrowLeft':
-      handled()
-      if (node && isExpanded(node)) setExpanded(node, false)
-      else focusRow(row.parent)
-      break
-    case 'Enter':
-      handled()
-      if (!node) break
-      if (isGroup(node)) setExpanded(node, !isExpanded(node))
-      else activateLeaf(node)
-      break
-    case ' ':
-      handled()
-      if (!node) break
-      if (isGroup(node) && !canSelect(node)) setExpanded(node, !isExpanded(node))
-      else if (isGroup(node)) toggleSelection(node)
-      else activateLeaf(node)
-      break
-  }
-}
-
-// Si la fila enfocada desaparece (se plegó su grupo), el foco pasa a la que quede activa.
-watch(rows, () => {
-  if (focusKey.value && !rows.value.some((row) => row.key === focusKey.value)) {
-    const inside = tree.value?.contains(document.activeElement)
-    focusKey.value = activeKey.value
-    if (inside && activeKey.value) focusRow(activeKey.value)
-  }
-})
-
-/** `aria-checked` en 'multiple' (con `mixed`); `aria-selected` en las hojas de 'single'. */
-function ariaState(node: TreeNode): Record<string, string | undefined> {
-  if (props.selection === 'multiple') {
-    const state = stateOf(node)
-    return { 'aria-checked': state === 'mixed' ? 'mixed' : String(state === 'checked') }
-  }
-  if (props.selection === 'single' && !isGroup(node)) {
-    return { 'aria-selected': String(selected.value.includes(node.id)) }
-  }
-  return {}
-}
-
-function describedBy(row: TreeRow): string | undefined {
-  const node = row.node
-  const ids = [
-    node.description && `${rowId(row.key)}-desc`,
-    hasBadge(node) && `${rowId(row.key)}-badge`,
-    node.disabled && node.disabledReason && `${rowId(row.key)}-reason`,
-  ].filter(Boolean)
-  return ids.length ? ids.join(' ') : undefined
-}
-
-const percent = (value: number): string => `${formatNumber(value)} %`
-</script>
-
 <template>
   <div
     class="gb-tree-list"
@@ -258,7 +16,7 @@ const percent = (value: number): string => `${formatNumber(value)} %`
       role="tree"
       :aria-label="props.label"
       :aria-multiselectable="props.selection === 'multiple' || undefined"
-      @keydown="onKeydown"
+      @keydown="handleKeydown"
     >
       <template v-for="row in rows" :key="row.key">
         <li
@@ -272,7 +30,7 @@ const percent = (value: number): string => `${formatNumber(value)} %`
           :aria-setsize="row.size"
           :tabindex="row.key === activeKey ? 0 : -1"
           :style="{ '--gb-tree-level': row.level }"
-          @click="onRowClick(row)"
+          @click="handleRowClick(row)"
         >
           <span class="gb-tree-list__row">{{ row.node.emptyText }}</span>
         </li>
@@ -298,7 +56,7 @@ const percent = (value: number): string => `${formatNumber(value)} %`
           :title="row.node.disabled ? row.node.disabledReason : undefined"
           :tabindex="row.key === activeKey ? 0 : -1"
           :style="{ '--gb-tree-level': row.level }"
-          @click="onRowClick(row)"
+          @click="handleRowClick(row)"
           @focus="focusKey = row.key"
         >
           <div class="gb-tree-list__row">
@@ -418,6 +176,261 @@ const percent = (value: number): string => `${formatNumber(value)} %`
     </ul>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import GBIcon from '@/core/components/GBIcon.vue'
+import { ICONS } from '@/core/icons/icons'
+import { useFieldId } from '@/core/composables/useFieldId'
+import { useLocale } from '@/core/composables/useLocale'
+import { useResolvedTheme } from '@/core/composables/useTheme'
+import type {
+  TreeCheckState,
+  TreeListEmits,
+  TreeListProps,
+  TreeNode,
+} from '@/forms/types/TreeListProps'
+import {
+  checkState,
+  defaultExpandedIds,
+  isGroup,
+  toggleNode,
+  visibleRows,
+  type TreeRow,
+} from '@/forms/utils/tree'
+import GBIconButton from './GBIconButton.vue'
+import GBSlider from './GBSlider.vue'
+
+/**
+ * Árbol con selección: capas de un mapa, estaciones por tipo, escenarios...
+ * Los grupos se despliegan y, en `'multiple'`, su casilla marca o desmarca
+ * todas sus hojas (y queda a medias si solo hay algunas). Las hojas pueden
+ * llevar icono, muestra de color, contador, acciones y slider de opacidad.
+ *
+ * Controlado: `v-model` son los ids de las hojas seleccionadas;
+ * `v-model:expanded` y `v-model:opacities` son opcionales (sin ellos, guarda
+ * su propio estado). No sabe nada de mapas ni de stores: la lógica del
+ * proyecto (p. ej. capas excluyentes entre grupos) va en el `set` de su `v-model`.
+ *
+ * Teclado (patrón *tree* de WAI-ARIA, un solo punto de tabulación):
+ * ↑/↓ entre filas, → despliega o entra, ← pliega o sube al grupo,
+ * Inicio/Fin, Espacio selecciona e Intro despliega un grupo o activa una hoja.
+ * Tab desde una fila pasa a su slider y sus botones.
+ *
+ * @example
+ * ```vue
+ * <GBTreeList
+ *   v-model="capasActivas"
+ *   v-model:opacities="opacidades"
+ *   :items="capas"
+ *   label="Capas"
+ *   @node-action="onAccion"
+ * />
+ * ```
+ */
+const props = withDefaults(defineProps<TreeListProps>(), {
+  modelValue: undefined,
+  selection: 'multiple',
+  deselectable: true,
+  expanded: undefined,
+  opacities: undefined,
+  emptyText: undefined,
+  loading: false,
+  dense: false,
+  theme: undefined,
+})
+
+const emit = defineEmits<TreeListEmits>()
+
+const theme = useResolvedTheme(() => props.theme, null)
+const { t, formatNumber } = useLocale()
+const baseId = useFieldId(() => undefined, 'gb-tree')
+
+// Estado propio para lo que el proyecto no controle: la prop manda si existe.
+const internalSelected = ref<string[]>(props.modelValue ?? [])
+const internalExpanded = ref<string[]>(props.expanded ?? defaultExpandedIds(props.items))
+const internalOpacities = ref<Record<string, number>>(props.opacities ?? {})
+
+/** Fila con el foco itinerante (la única con tabindex 0). */
+const focusKey = ref<string | null>(null)
+const tree = ref<HTMLElement | null>(null)
+
+const selected = computed(() => props.modelValue ?? internalSelected.value)
+const expandedIds = computed(() => props.expanded ?? internalExpanded.value)
+
+const rows = computed(() => visibleRows(props.items, expandedIds.value))
+const activeKey = computed(() => {
+  const keys = rows.value.map((row) => row.key)
+  return focusKey.value && keys.includes(focusKey.value) ? focusKey.value : (keys[0] ?? null)
+})
+
+// Si la fila enfocada desaparece (se plegó su grupo), el foco pasa a la que quede activa.
+watch(rows, () => {
+  if (focusKey.value && !rows.value.some((row) => row.key === focusKey.value)) {
+    const inside = tree.value?.contains(document.activeElement)
+    focusKey.value = activeKey.value
+    if (inside && activeKey.value) focusRow(activeKey.value)
+  }
+})
+
+function opacityOf(id: string): number {
+  return (props.opacities ?? internalOpacities.value)[id] ?? 1
+}
+
+function rowId(key: string): string {
+  return `${baseId.value}-${key.replace(/[^\w-]/g, '_')}`
+}
+
+function stateOf(node: TreeNode): TreeCheckState {
+  return checkState(node, selected.value)
+}
+
+function isExpanded(node: TreeNode): boolean {
+  return isGroup(node) && expandedIds.value.includes(node.id)
+}
+
+/** Se puede marcar: ni deshabilitada ni cargando, y con algún modo de selección. */
+function canSelect(node: TreeNode): boolean {
+  if (props.selection === 'none' || node.disabled || node.loading) return false
+  return props.selection === 'multiple' || !isGroup(node)
+}
+
+function hasBadge(node: TreeNode): boolean {
+  return node.badge !== undefined && node.badge !== '' && node.badge !== 0
+}
+
+/** Slider de opacidad: en las hojas con `opacity` que estén seleccionadas. */
+function showsOpacity(node: TreeNode): boolean {
+  return Boolean(node.opacity) && !isGroup(node) && selected.value.includes(node.id)
+}
+
+function setSelected(ids: string[]): void {
+  internalSelected.value = ids
+  emit('update:modelValue', ids)
+}
+
+function setExpanded(node: TreeNode, open: boolean): void {
+  if (!isGroup(node) || isExpanded(node) === open) return
+  const ids = open
+    ? [...expandedIds.value, node.id]
+    : expandedIds.value.filter((id) => id !== node.id)
+  internalExpanded.value = ids
+  emit('update:expanded', ids)
+  if (open) emit('expand', node)
+}
+
+function toggleSelection(node: TreeNode): void {
+  if (!canSelect(node)) return
+  setSelected(toggleNode(node, selected.value, props.selection, props.deselectable))
+}
+
+/** Clic, Intro o Espacio sobre una hoja. */
+function activateLeaf(node: TreeNode): void {
+  emit('node-click', node)
+  toggleSelection(node)
+}
+
+function setOpacity(node: TreeNode, percent: number): void {
+  const next = { ...(props.opacities ?? internalOpacities.value), [node.id]: percent / 100 }
+  internalOpacities.value = next
+  emit('update:opacities', next)
+}
+
+function handleRowClick(row: TreeRow): void {
+  focusKey.value = row.key
+  if (row.kind === 'empty') return
+  if (isGroup(row.node)) setExpanded(row.node, !isExpanded(row.node))
+  else activateLeaf(row.node)
+}
+
+function focusRow(key: string | undefined): void {
+  if (!key) return
+  focusKey.value = key
+  void nextTick(() => document.getElementById(rowId(key))?.focus())
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  // Solo las teclas pulsadas sobre una fila: el slider y los botones tienen las suyas.
+  const target = event.target as HTMLElement
+  if (target.getAttribute('role') !== 'treeitem') return
+  const index = rows.value.findIndex((row) => row.key === activeKey.value)
+  const row = rows.value[index]
+  if (!row) return
+  const node = row.kind === 'node' ? row.node : undefined
+  function handled(): void {
+    return event.preventDefault()
+  }
+
+  switch (event.key) {
+    case 'ArrowDown':
+      handled()
+      focusRow(rows.value[index + 1]?.key)
+      break
+    case 'ArrowUp':
+      handled()
+      focusRow(rows.value[index - 1]?.key)
+      break
+    case 'Home':
+      handled()
+      focusRow(rows.value[0]?.key)
+      break
+    case 'End':
+      handled()
+      focusRow(rows.value.at(-1)?.key)
+      break
+    case 'ArrowRight':
+      handled()
+      if (!node || !isGroup(node)) break
+      if (!isExpanded(node)) setExpanded(node, true)
+      else focusRow(rows.value[index + 1]?.key)
+      break
+    case 'ArrowLeft':
+      handled()
+      if (node && isExpanded(node)) setExpanded(node, false)
+      else focusRow(row.parent)
+      break
+    case 'Enter':
+      handled()
+      if (!node) break
+      if (isGroup(node)) setExpanded(node, !isExpanded(node))
+      else activateLeaf(node)
+      break
+    case ' ':
+      handled()
+      if (!node) break
+      if (isGroup(node) && !canSelect(node)) setExpanded(node, !isExpanded(node))
+      else if (isGroup(node)) toggleSelection(node)
+      else activateLeaf(node)
+      break
+  }
+}
+
+/** `aria-checked` en 'multiple' (con `mixed`); `aria-selected` en las hojas de 'single'. */
+function ariaState(node: TreeNode): Record<string, string | undefined> {
+  if (props.selection === 'multiple') {
+    const state = stateOf(node)
+    return { 'aria-checked': state === 'mixed' ? 'mixed' : String(state === 'checked') }
+  }
+  if (props.selection === 'single' && !isGroup(node)) {
+    return { 'aria-selected': String(selected.value.includes(node.id)) }
+  }
+  return {}
+}
+
+function describedBy(row: TreeRow): string | undefined {
+  const node = row.node
+  const ids = [
+    node.description && `${rowId(row.key)}-desc`,
+    hasBadge(node) && `${rowId(row.key)}-badge`,
+    node.disabled && node.disabledReason && `${rowId(row.key)}-reason`,
+  ].filter(Boolean)
+  return ids.length ? ids.join(' ') : undefined
+}
+
+function percent(value: number): string {
+  return `${formatNumber(value)} %`
+}
+</script>
 
 <style scoped>
 .gb-tree-list {

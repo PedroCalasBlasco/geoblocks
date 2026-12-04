@@ -1,3 +1,48 @@
+<template>
+  <div
+    class="gb-checkbox"
+    :class="[
+      `gb-checkbox--${props.size}`,
+      theme && `gb-checkbox--${theme}`,
+      {
+        'gb-checkbox--checked': checked || props.indeterminate,
+        'gb-checkbox--disabled': props.disabled,
+        'gb-checkbox--invalid': isInvalid(props.error),
+      },
+    ]"
+  >
+    <label class="gb-checkbox__row">
+      <input
+        :id="id"
+        ref="input"
+        class="gb-checkbox__input"
+        type="checkbox"
+        :checked="checked"
+        :value="props.value"
+        :disabled="props.disabled"
+        :aria-required="props.required || undefined"
+        :aria-invalid="isInvalid(props.error) || undefined"
+        :aria-describedby="describedByOf(id, props.hint, props.error)"
+        @change="handleChange"
+      />
+      <span class="gb-checkbox__box" aria-hidden="true">
+        <GBIcon
+          v-if="checked || props.indeterminate"
+          :path="props.indeterminate ? ICONS.minus : ICONS.check"
+          size="100%"
+        />
+      </span>
+      <span v-if="$slots.default || props.label" class="gb-checkbox__label">
+        <slot>{{ props.label }}</slot>
+        <span v-if="props.required" class="gb-checkbox__required" aria-hidden="true">*</span>
+      </span>
+    </label>
+    <div class="gb-checkbox__messages">
+      <FieldMessages :id="id" :hint="props.hint" :error="props.error" />
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, nextTick, ref, watchEffect } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
@@ -52,7 +97,7 @@ watchEffect(
   { flush: 'post' },
 )
 
-function onChange(): void {
+function handleChange(): void {
   const list = props.modelValue
   if (Array.isArray(list) && props.value !== undefined) {
     const value = props.value
@@ -68,51 +113,6 @@ function onChange(): void {
   })
 }
 </script>
-
-<template>
-  <div
-    class="gb-checkbox"
-    :class="[
-      `gb-checkbox--${props.size}`,
-      theme && `gb-checkbox--${theme}`,
-      {
-        'gb-checkbox--checked': checked || props.indeterminate,
-        'gb-checkbox--disabled': props.disabled,
-        'gb-checkbox--invalid': isInvalid(props.error),
-      },
-    ]"
-  >
-    <label class="gb-checkbox__row">
-      <input
-        :id="id"
-        ref="input"
-        class="gb-checkbox__input"
-        type="checkbox"
-        :checked="checked"
-        :value="props.value"
-        :disabled="props.disabled"
-        :aria-required="props.required || undefined"
-        :aria-invalid="isInvalid(props.error) || undefined"
-        :aria-describedby="describedByOf(id, props.hint, props.error)"
-        @change="onChange"
-      />
-      <span class="gb-checkbox__box" aria-hidden="true">
-        <GBIcon
-          v-if="checked || props.indeterminate"
-          :path="props.indeterminate ? ICONS.minus : ICONS.check"
-          size="100%"
-        />
-      </span>
-      <span v-if="$slots.default || props.label" class="gb-checkbox__label">
-        <slot>{{ props.label }}</slot>
-        <span v-if="props.required" class="gb-checkbox__required" aria-hidden="true">*</span>
-      </span>
-    </label>
-    <div class="gb-checkbox__messages">
-      <FieldMessages :id="id" :hint="props.hint" :error="props.error" />
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gb-checkbox {

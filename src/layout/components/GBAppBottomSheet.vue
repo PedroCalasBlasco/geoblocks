@@ -1,3 +1,28 @@
+<template>
+  <aside
+    :id="props.id"
+    class="gb-app-bottom-sheet"
+    :class="{
+      'gb-app-bottom-sheet--open': props.open,
+      'gb-app-bottom-sheet--expanded': isExpanded,
+    }"
+    :style="{ '--gb-app-bottom-sheet-height': props.height }"
+    :aria-label="props.label"
+    :inert="!props.open || undefined"
+  >
+    <button
+      type="button"
+      class="gb-app-bottom-sheet__handle"
+      :aria-label="isExpanded ? t('layout.collapseSheet') : t('layout.expandSheet')"
+      :aria-expanded="isExpanded"
+      @click="setExpanded(!isExpanded)"
+    >
+      <span aria-hidden="true" />
+    </button>
+    <div class="gb-app-bottom-sheet__content"><slot /></div>
+  </aside>
+</template>
+
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -46,31 +71,6 @@ function setExpanded(value: boolean): void {
   emit('update:expanded', value)
 }
 </script>
-
-<template>
-  <aside
-    :id="props.id"
-    class="gb-app-bottom-sheet"
-    :class="{
-      'gb-app-bottom-sheet--open': props.open,
-      'gb-app-bottom-sheet--expanded': isExpanded,
-    }"
-    :style="{ '--gb-app-bottom-sheet-height': props.height }"
-    :aria-label="props.label"
-    :inert="!props.open || undefined"
-  >
-    <button
-      type="button"
-      class="gb-app-bottom-sheet__handle"
-      :aria-label="isExpanded ? t('layout.collapseSheet') : t('layout.expandSheet')"
-      :aria-expanded="isExpanded"
-      @click="setExpanded(!isExpanded)"
-    >
-      <span aria-hidden="true" />
-    </button>
-    <div class="gb-app-bottom-sheet__content"><slot /></div>
-  </aside>
-</template>
 
 <style scoped>
 .gb-app-bottom-sheet {

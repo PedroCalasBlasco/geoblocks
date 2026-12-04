@@ -1,38 +1,3 @@
-<script setup lang="ts">
-import { computed } from 'vue'
-import type { PropField } from '../propTypes'
-import type { RegistryEntry } from '../registry'
-
-const props = defineProps<{ entry: RegistryEntry }>()
-
-/** Props reales del componente (sin los controles que solo existen en el playground). */
-const componentProps = computed(() =>
-  props.entry.propsSchema.filter((field) => !field.playgroundOnly),
-)
-
-/**
- * Tipo a documentar, en partes: el declarado (`docType`) o, en un select, sus
- * opciones como unión de literales (`'a' | 'b'`), para ver todos los valores
- * posibles y no solo el de por defecto. La opción vacía del editor ("sin
- * valor") no es un valor. En partes para que una unión larga solo se parta
- * entre opciones, nunca en mitad de una.
- */
-function typeParts(field: PropField): string[] {
-  if (field.docType) return [field.docType]
-  if (field.type === 'select' && field.options?.length) {
-    return field.options
-      .filter((option) => option !== '')
-      .map((option) => (/^-?\d+(\.\d+)?$/.test(option) ? option : `'${option}'`))
-  }
-  return [field.type]
-}
-
-/** Los arrays y objetos (props JSON) son datos de ejemplo del editor, no un valor por defecto. */
-function defaultOf(field: PropField): string {
-  return field.default === '' || typeof field.default === 'object' ? '—' : String(field.default)
-}
-</script>
-
 <template>
   <div class="pg-docs">
     <span v-if="props.entry.layerKind" class="pg-docs__kind-badge">
@@ -167,6 +132,41 @@ function defaultOf(field: PropField): string {
     <p v-else class="pg-docs__empty">Este componente no emite eventos propios.</p>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { PropField } from '../propTypes'
+import type { RegistryEntry } from '../registry'
+
+const props = defineProps<{ entry: RegistryEntry }>()
+
+/** Props reales del componente (sin los controles que solo existen en el playground). */
+const componentProps = computed(() =>
+  props.entry.propsSchema.filter((field) => !field.playgroundOnly),
+)
+
+/**
+ * Tipo a documentar, en partes: el declarado (`docType`) o, en un select, sus
+ * opciones como unión de literales (`'a' | 'b'`), para ver todos los valores
+ * posibles y no solo el de por defecto. La opción vacía del editor ("sin
+ * valor") no es un valor. En partes para que una unión larga solo se parta
+ * entre opciones, nunca en mitad de una.
+ */
+function typeParts(field: PropField): string[] {
+  if (field.docType) return [field.docType]
+  if (field.type === 'select' && field.options?.length) {
+    return field.options
+      .filter((option) => option !== '')
+      .map((option) => (/^-?\d+(\.\d+)?$/.test(option) ? option : `'${option}'`))
+  }
+  return [field.type]
+}
+
+/** Los arrays y objetos (props JSON) son datos de ejemplo del editor, no un valor por defecto. */
+function defaultOf(field: PropField): string {
+  return field.default === '' || typeof field.default === 'object' ? '—' : String(field.default)
+}
+</script>
 
 <style scoped>
 .pg-docs {

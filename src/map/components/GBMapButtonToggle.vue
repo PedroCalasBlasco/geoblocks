@@ -1,3 +1,30 @@
+<template>
+  <div
+    class="gb-button-toggle"
+    :class="[`gb-button-toggle--${props.position}`, `gb-button-toggle--${resolvedTheme}`]"
+    :style="offsetStyle"
+    role="group"
+  >
+    <button
+      v-for="option in props.options"
+      :key="option.value"
+      type="button"
+      class="gb-button-toggle__btn"
+      :class="{ 'gb-button-toggle__btn--active': option.value === activeValue }"
+      :style="
+        option.value === activeValue
+          ? { backgroundColor: props.accentColor, color: '#ffffff' }
+          : undefined
+      "
+      :disabled="option.disabled"
+      :aria-pressed="option.value === activeValue"
+      @click="select(option)"
+    >
+      {{ option.label }}
+    </button>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useResolvedTheme } from '@/core/composables/useTheme'
@@ -41,10 +68,10 @@ const props = withDefaults(defineProps<ButtonToggleProps>(), {
   theme: undefined,
 })
 
+const emit = defineEmits<ButtonToggleEmits>()
+
 /** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
 const resolvedTheme = useResolvedTheme(() => props.theme)
-
-const emit = defineEmits<ButtonToggleEmits>()
 
 /** El `value` activo real: el que coincide con `modelValue`, o el primero si no coincide con ninguno (selección obligatoria). */
 const activeValue = computed(() => {
@@ -52,44 +79,17 @@ const activeValue = computed(() => {
   return (match ?? props.options[0])?.value
 })
 
-function select(option: ButtonToggleOption): void {
-  if (option.disabled || option.value === activeValue.value) return
-  emit('update:modelValue', option.value)
-}
-
 const offsetStyle = computed(() => {
   const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
   const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
   return { [vertical]: resolved, [horizontal]: resolved }
 })
-</script>
 
-<template>
-  <div
-    class="gb-button-toggle"
-    :class="[`gb-button-toggle--${props.position}`, `gb-button-toggle--${resolvedTheme}`]"
-    :style="offsetStyle"
-    role="group"
-  >
-    <button
-      v-for="option in props.options"
-      :key="option.value"
-      type="button"
-      class="gb-button-toggle__btn"
-      :class="{ 'gb-button-toggle__btn--active': option.value === activeValue }"
-      :style="
-        option.value === activeValue
-          ? { backgroundColor: props.accentColor, color: '#ffffff' }
-          : undefined
-      "
-      :disabled="option.disabled"
-      :aria-pressed="option.value === activeValue"
-      @click="select(option)"
-    >
-      {{ option.label }}
-    </button>
-  </div>
-</template>
+function select(option: ButtonToggleOption): void {
+  if (option.disabled || option.value === activeValue.value) return
+  emit('update:modelValue', option.value)
+}
+</script>
 
 <style scoped>
 .gb-button-toggle {
