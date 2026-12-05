@@ -42,17 +42,28 @@ export interface MaplibreEngineOptions {
 /**
  * Implementa el {@link MapEngine} de `GBMap` sobre un mapa de MapLibre GL JS.
  *
- * @param map - El mapa ya creado (su estilo puede no haber cargado aún).
+ * Hay que crearlo justo después de `new Map()`, antes de su evento `load`:
+ * los gráficos esperan a ese evento para añadir su fuente. No sirve
+ * preguntar `isStyleLoaded()`, que también da `false` mientras cargan
+ * teselas, y entonces se esperaría a un `load` que ya pasó.
+ *
+ * @param map - El mapa recién creado.
  * @param options - Si el mapa admite interacción.
  * @returns El motor.
  */
 export function createMaplibreEngine(map: MapLibreMap, options: MaplibreEngineOptions): MapEngine {
+  let isStyleReady = map.isStyleLoaded()
+  /** Gráficos pedidos antes de `load`: se pintan al llegar. */
   let pending: ResolvedGraphic[] | null = null
+  if (!isStyleReady) {
+    map.once('load', () => {
+      isStyleReady = true
+      if (pending) renderGraphics(pending)
+    })
+  }
 
   function renderGraphics(graphics: ResolvedGraphic[]): void {
-    if (!map.isStyleLoaded()) {
-      // La fuente solo se puede añadir con el estilo cargado: se pinta al terminar.
-      if (pending === null) map.once('load', () => renderGraphics(pending ?? []))
+    if (!isStyleReady) {
       pending = graphics
       return
     }
@@ -92,7 +103,7 @@ export function createMaplibreEngine(map: MapLibreMap, options: MaplibreEngineOp
     onPointer: (type, handler) => listenPointer(map, type, handler),
     destroy: () => {
       pending = null
-      removeGraphics(map)
+      if (isStyleReady) removeGraphics(map)
       map.getCanvas().style.cursor = ''
     },
   }
@@ -116,7 +127,8 @@ function flyTo(
   if ('center' in target) {
     const center: [number, number] = [target.center.lng, target.center.lat]
     const camera = { center, zoom: target.zoom ?? map.getZoom() }
-    if (options.animate) map.flyTo({ ...camera, duration: options.duration })
+    if (options.animate)
+      map.flyTo({ ...camera, ...withoutUndefined({ duration: options.duration }) })
     else map.jumpTo(camera)
     return
   }
@@ -127,10 +139,19 @@ function flyTo(
   ]
   map.fitBounds(bounds, {
     padding: target.padding ?? 0,
-    maxZoom: target.maxZoom,
     animate: options.animate,
-    duration: options.duration,
+    ...withoutUndefined({ maxZoom: target.maxZoom, duration: options.duration }),
   })
+}
+
+/**
+ * Quita las claves sin valor. MapLibre mezcla las opciones con las suyas por
+ * defecto, y un `maxZoom: undefined` explícito pisa el suyo y acaba en NaN.
+ */
+function withoutUndefined<T extends Record<string, unknown>>(values: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== undefined),
+  ) as Partial<T>
 }
 
 function toFeatureCollection(graphics: ResolvedGraphic[]): GeoJSON.FeatureCollection {
@@ -195,7 +216,6 @@ function raiseGraphics(map: MapLibreMap): void {
 }
 
 function removeGraphics(map: MapLibreMap): void {
-  if (!map.isStyleLoaded()) return
   for (const id of Object.values(GRAPHICS_LAYERS)) {
     if (map.getLayer(id)) map.removeLayer(id)
   }

@@ -58,6 +58,10 @@ function fakeMap({ styleLoaded = true } = {}) {
       loaded = true
       once.get('load')?.()
     },
+    /** Tras `load`, `isStyleLoaded()` vuelve a dar false mientras cargan teselas. */
+    startLoadingTiles: () => {
+      loaded = false
+    },
   }
 }
 
@@ -97,8 +101,19 @@ describe('createMaplibreEngine', () => {
           [-4, 40],
           [-3, 41],
         ],
-        { padding: 20, maxZoom: 16, animate: false, duration: undefined },
+        { padding: 20, maxZoom: 16, animate: false },
       )
+    })
+
+    it('leaves out the options without value, so MapLibre keeps its defaults', () => {
+      const { engine, fake } = engineFor()
+      engine.flyTo({ bounds: { north: 41, south: 40, east: -3, west: -4 } }, { animate: true })
+      expect(Object.keys(fake.map.fitBounds.mock.calls[0]?.[1] ?? {})).toEqual([
+        'padding',
+        'animate',
+      ])
+      engine.flyTo({ center: { lat: 41, lng: 2 } }, { animate: true })
+      expect(Object.keys(fake.map.flyTo.mock.calls[0]?.[0] ?? {})).toEqual(['center', 'zoom'])
     })
   })
 
@@ -144,6 +159,15 @@ describe('createMaplibreEngine', () => {
       expect(fake.sources.get('gb-graphics')?.spec).toMatchObject({
         data: { features: [{ id: 'locate:position' }] },
       })
+    })
+
+    it('paints right away after load even while tiles are loading', () => {
+      const fake = fakeMap({ styleLoaded: false })
+      const { engine } = engineFor(fake)
+      fake.finishLoading()
+      fake.startLoadingTiles()
+      engine.renderGraphics([GRAPHIC])
+      expect(fake.map.addSource).toHaveBeenCalledTimes(1)
     })
 
     it('raises its layers above layers added later', () => {
