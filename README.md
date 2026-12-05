@@ -1049,6 +1049,7 @@ import {
 formatUnit(12.4, 'm³/s') // "12,4 m³/s"  (también 'mm', 'hm³', 'm', 'km', 'm²', 'ha', 'km²', '%', '°C')
 formatLength(12_345) // "12,3 km"  (m o km según el tamaño)
 formatArea(25_000) // "2,5 ha"  (m², ha o km² según el tamaño)
+formatLength(20_000, { units: 'imperial' }) // "12,4 mi"  (ft o mi; formatArea: ft², ac o mi²)
 formatDate(fecha, 'datetime') // "18/10/2026, 06:00"  (presets, opciones de Intl o { pattern })
 formatDuration(5_400_000) // "1 h 30 min"
 formatNumber(12345.6) // "12.345,6"

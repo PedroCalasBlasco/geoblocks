@@ -200,6 +200,30 @@ describe('formatLength', () => {
   })
 })
 
+describe('formatLength in imperial units', () => {
+  it.each([
+    [0, `0${NBSP}ft`],
+    [100, `328${NBSP}ft`],
+    [1609, `5279${NBSP}ft`],
+    [1609.344, `1${NBSP}mi`],
+    [20_000, `12,4${NBSP}mi`],
+  ])('formats %f m as "%s"', (meters, expected) => {
+    expect(formatLength(meters, { units: 'imperial' })).toBe(expected)
+  })
+})
+
+describe('formatArea in imperial units', () => {
+  it.each([
+    [100, `1076${NBSP}ft²`],
+    [4046.8564224, `1${NBSP}ac`],
+    [100_000, `24,7${NBSP}ac`],
+    [2_589_988.110336, `1${NBSP}mi²`],
+    [10_000_000, `3,86${NBSP}mi²`],
+  ])('formats %f m² as "%s"', (squareMeters, expected) => {
+    expect(formatArea(squareMeters, { units: 'imperial' })).toBe(expected)
+  })
+})
+
 describe('formatArea', () => {
   it.each([
     [850.4, `850${NBSP}m²`],
