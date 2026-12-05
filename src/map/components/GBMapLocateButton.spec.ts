@@ -53,6 +53,29 @@ function lastGraphics(adapter: ReturnType<typeof fakeAdapter>) {
   return adapter.setGraphics.mock.calls.at(-1)?.[1] ?? []
 }
 
+/** Geolocation API simulada: guarda los callbacks de `watchPosition` para emitir posiciones. */
+function stubBrowser(quick: LocatedPosition) {
+  const watchers: PositionCallback[] = []
+  const geolocation = {
+    getCurrentPosition: vi.fn((ok: PositionCallback) => ok(toBrowser(quick))),
+    watchPosition: vi.fn((ok: PositionCallback) => watchers.push(ok)),
+    clearWatch: vi.fn(),
+  }
+  vi.stubGlobal('isSecureContext', true)
+  vi.stubGlobal('navigator', { geolocation })
+  return {
+    geolocation,
+    emit: (position: LocatedPosition) =>
+      watchers.forEach((watcher) => watcher(toBrowser(position))),
+  }
+}
+
+function toBrowser({ coordinates, accuracy }: LocatedPosition) {
+  return {
+    coords: { latitude: coordinates.lat, longitude: coordinates.lng, accuracy },
+  } as GeolocationPosition
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -60,9 +83,10 @@ afterEach(() => {
 
 describe('GBMapLocateButton', () => {
   describe('render', () => {
-    it('renders an enabled button named after its action, with an empty live region', () => {
+    it('renders an enabled, unpressed toggle with an empty live region', () => {
       const { wrapper, button } = mountButton()
-      expect(button().attributes('aria-label')).toBe('Ir a mi ubicación')
+      expect(button().attributes('aria-label')).toBe('Mi ubicación')
+      expect(button().attributes('aria-pressed')).toBe('false')
       expect(button().attributes('disabled')).toBeUndefined()
       expect(wrapper.get('[role="status"]').attributes('aria-live')).toBe('polite')
       expect(status(wrapper)).toBe('')
@@ -77,24 +101,32 @@ describe('GBMapLocateButton', () => {
     })
   })
 
-  describe('locating', () => {
-    it('shows a spinner and announces the search while waiting', async () => {
+  describe('activating', () => {
+    it('shows a spinner, is pressed and announces the search while waiting', async () => {
       const { wrapper, button } = mountButton({ locate: () => new Promise(() => {}) })
       await button().trigger('click')
+      expect(button().attributes('aria-pressed')).toBe('true')
       expect(button().attributes('aria-busy')).toBe('true')
       expect(wrapper.find('.gb-locate__spinner').exists()).toBe(true)
       expect(status(wrapper)).toBe('Buscando tu ubicación…')
     })
 
-    it('flies to fit the accuracy circle at most at zoom, and emits located', async () => {
-      const { wrapper, adapter, button } = mountButton({ zoom: 15 })
+    it('flies in 1.5 s to fit the accuracy circle at most at zoom, and emits located', async () => {
+      const { wrapper, adapter, button } = mountButton({ zoom: 15, follow: false })
       await button().trigger('click')
       await flushPromises()
       expect(wrapper.emitted('located')).toEqual([[MADRID]])
       expect(adapter.flyTo).toHaveBeenCalledWith(
         expect.objectContaining({ bounds: expect.any(Object), maxZoom: 15 }),
-        { animate: undefined },
+        { duration: 1500 },
       )
+    })
+
+    it('uses flyDuration for the flight', async () => {
+      const { adapter, button } = mountButton({ flyDuration: 800 })
+      await button().trigger('click')
+      await flushPromises()
+      expect(adapter.flyTo).toHaveBeenCalledWith(expect.any(Object), { duration: 800 })
     })
 
     it('jumps without animation with navigation goTo', async () => {
@@ -105,7 +137,7 @@ describe('GBMapLocateButton', () => {
     })
 
     it('draws the point and accuracy circle, and shows the radius', async () => {
-      const { wrapper, adapter, button } = mountButton({ accentColor: '#ff0000' })
+      const { wrapper, adapter, button } = mountButton({ accentColor: '#ff0000', follow: false })
       await button().trigger('click')
       await flushPromises()
       const graphics = lastGraphics(adapter)
@@ -123,56 +155,79 @@ describe('GBMapLocateButton', () => {
       expect(lastGraphics(adapter)).toHaveLength(1)
       expect(wrapper.find('.gb-locate__accuracy').exists()).toBe(false)
     })
+  })
 
-    it('ignores clicks while locating', async () => {
-      const locate = vi.fn(() => new Promise<LocatedPosition>(() => {}))
-      const { button } = mountButton({ locate })
+  describe('deactivating', () => {
+    it('turns off on the next click and removes the point and circle', async () => {
+      const { wrapper, adapter, button } = mountButton({ follow: false })
+      await button().trigger('click')
+      await flushPromises()
+      await button().trigger('click')
+      expect(lastGraphics(adapter)).toEqual([])
+      expect(button().attributes('aria-pressed')).toBe('false')
+      expect(wrapper.find('.gb-locate__accuracy').exists()).toBe(false)
+      expect(status(wrapper)).toBe('')
+      expect(wrapper.find('path').attributes('d')).toBe(ICONS.crosshairs)
+    })
+
+    it('cancels the search when clicked while locating', async () => {
+      let resolve: (position: LocatedPosition) => void = () => {}
+      const locate = vi.fn(() => new Promise<LocatedPosition>((done) => (resolve = done)))
+      const { wrapper, adapter, button } = mountButton({ locate })
       await button().trigger('click')
       await button().trigger('click')
-      expect(locate).toHaveBeenCalledTimes(1)
+      resolve(MADRID)
+      await flushPromises()
+      expect(wrapper.emitted('located')).toBeUndefined()
+      expect(adapter.flyTo).not.toHaveBeenCalled()
+      expect(button().attributes('aria-pressed')).toBe('false')
+    })
+
+    it('activates again after being turned off', async () => {
+      const { wrapper, locate, button } = mountButton({ follow: false })
+      for (let click = 0; click < 3; click++) {
+        await button().trigger('click')
+        await flushPromises()
+      }
+      expect(locate).toHaveBeenCalledTimes(2)
+      expect(wrapper.emitted('located')).toHaveLength(2)
     })
   })
 
   describe('following', () => {
-    it('follows on the second click and stops on the third', async () => {
+    it('follows while active, recentring on each position, until turned off', async () => {
       vi.useFakeTimers()
       const locate = vi.fn().mockResolvedValueOnce(MADRID).mockResolvedValue(TOLEDO)
       const { wrapper, adapter, button } = mountButton({ locate, followInterval: 1000 })
       await button().trigger('click')
       await flushPromises()
       adapter.finishFlight()
-      expect(button().attributes('aria-label')).toBe('Seguir mi ubicación')
-
-      await button().trigger('click')
-      await vi.advanceTimersByTimeAsync(0)
       expect(wrapper.emitted('update:following')).toEqual([[true]])
-      expect(button().attributes('aria-label')).toBe('Dejar de seguir mi ubicación')
       expect(button().classes()).toContain('gb-locate__button--following')
       expect(status(wrapper)).toBe('Siguiendo tu ubicación')
+
+      await vi.advanceTimersByTimeAsync(1000)
       // Al seguir, solo recentra: conserva el zoom que haya puesto el usuario.
       expect(adapter.flyTo).toHaveBeenLastCalledWith(
         { center: TOLEDO.coordinates },
-        {
-          animate: undefined,
-        },
+        { duration: 1500 },
       )
       expect(wrapper.emitted('located')).toEqual([[MADRID], [TOLEDO]])
 
       await button().trigger('click')
       expect(wrapper.emitted('update:following')).toEqual([[true], [false]])
-      expect(button().classes()).toContain('gb-locate__button--located')
+      expect(lastGraphics(adapter)).toEqual([])
       await vi.advanceTimersByTimeAsync(5000)
       expect(locate).toHaveBeenCalledTimes(2)
     })
 
-    it('moves the point but does not cut the first flight short while following', async () => {
+    it('moves the point but does not cut the first flight short', async () => {
       vi.useFakeTimers()
       const locate = vi.fn().mockResolvedValueOnce(MADRID).mockResolvedValue(TOLEDO)
       const { adapter, button } = mountButton({ locate, followInterval: 1000 })
       await button().trigger('click')
       await flushPromises()
-      await button().trigger('click')
-      await vi.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(1000)
       // El primer vuelo sigue en marcha: el punto ya está en Toledo, pero no se recentra.
       expect(adapter.flyTo).toHaveBeenCalledTimes(1)
       expect(lastGraphics(adapter).at(-1)?.geometry.coordinates).toEqual([-4.0273, 39.8628])
@@ -180,43 +235,90 @@ describe('GBMapLocateButton', () => {
       await vi.advanceTimersByTimeAsync(1000)
       expect(adapter.flyTo).toHaveBeenLastCalledWith(
         { center: TOLEDO.coordinates },
-        { animate: undefined },
+        { duration: 1500 },
       )
     })
 
-    it('stops waiting for the flight after a while without zoomend', async () => {
+    it('stops waiting for the flight shortly after flyDuration without zoomend', async () => {
       vi.useFakeTimers()
       const locate = vi.fn().mockResolvedValueOnce(MADRID).mockResolvedValue(TOLEDO)
       const { adapter, button } = mountButton({ locate, followInterval: 1000 })
       await button().trigger('click')
       await flushPromises()
-      await button().trigger('click')
-      await vi.advanceTimersByTimeAsync(5000)
+      await vi.advanceTimersByTimeAsync(2000)
+      // Las posiciones del segundo 1 y 2 llegan en pleno vuelo; a los 2,5 s se da por terminado.
+      expect(adapter.flyTo).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1000)
       expect(adapter.flyTo).toHaveBeenLastCalledWith(
         { center: TOLEDO.coordinates },
-        { animate: undefined },
+        { duration: 1500 },
       )
     })
 
-    it('relocates on every click when follow is off', async () => {
-      const { wrapper, locate, button } = mountButton({ follow: false })
+    it('keeps the point still without follow', async () => {
+      vi.useFakeTimers()
+      const { wrapper, locate, button } = mountButton({ follow: false, followInterval: 1000 })
       await button().trigger('click')
       await flushPromises()
-      expect(button().attributes('aria-label')).toBe('Ir a mi ubicación')
-      await button().trigger('click')
-      await flushPromises()
-      expect(locate).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(locate).toHaveBeenCalledTimes(1)
       expect(wrapper.emitted('update:following')).toBeUndefined()
+      expect(button().classes()).toContain('gb-locate__button--located')
     })
 
-    it('starts and stops following from v-model:following', async () => {
-      const { wrapper, button } = mountButton()
+    it('activates and turns off from v-model:following', async () => {
+      const { wrapper, adapter, button } = mountButton()
       await wrapper.setProps({ following: true })
       await flushPromises()
       expect(button().classes()).toContain('gb-locate__button--following')
       expect(wrapper.emitted('located')).toEqual([[MADRID]])
       await wrapper.setProps({ following: false })
-      expect(button().classes()).toContain('gb-locate__button--located')
+      expect(button().attributes('aria-pressed')).toBe('false')
+      expect(lastGraphics(adapter)).toEqual([])
+    })
+  })
+
+  describe('quick position, then refined', () => {
+    it('flies with the quick position and refines the point without flying again', async () => {
+      const browser = stubBrowser({ ...MADRID, accuracy: 800 })
+      const { wrapper, adapter, button } = mountButton({ locate: undefined, follow: false })
+      await button().trigger('click')
+      await flushPromises()
+      expect(browser.geolocation.getCurrentPosition).toHaveBeenCalledWith(
+        expect.any(Function),
+        expect.any(Function),
+        expect.objectContaining({ enableHighAccuracy: false }),
+      )
+      expect(wrapper.get('.gb-locate__accuracy').text()).toBe('± 800 m')
+
+      browser.emit({ ...MADRID, accuracy: 300 })
+      browser.emit({ ...MADRID, accuracy: 500 })
+      await flushPromises()
+      expect(wrapper.get('.gb-locate__accuracy').text()).toBe('± 300 m')
+      expect(wrapper.emitted('located')).toHaveLength(2)
+
+      browser.emit({ ...MADRID, accuracy: 15 })
+      expect(browser.geolocation.clearWatch).toHaveBeenCalled()
+      expect(adapter.flyTo).toHaveBeenCalledTimes(1)
+    })
+
+    it('stops refining after timeout', async () => {
+      vi.useFakeTimers()
+      const browser = stubBrowser({ ...MADRID, accuracy: 800 })
+      const { button } = mountButton({ locate: undefined, follow: false, timeout: 3000 })
+      await button().trigger('click')
+      await flushPromises()
+      expect(browser.geolocation.clearWatch).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(browser.geolocation.clearWatch).toHaveBeenCalled()
+    })
+
+    it('does not refine without highAccuracy', async () => {
+      const browser = stubBrowser(MADRID)
+      const { button } = mountButton({ locate: undefined, follow: false, highAccuracy: false })
+      await button().trigger('click')
+      await flushPromises()
+      expect(browser.geolocation.watchPosition).not.toHaveBeenCalled()
     })
   })
 
@@ -227,7 +329,9 @@ describe('GBMapLocateButton', () => {
       await button().trigger('click')
       await flushPromises()
       expect(wrapper.emitted('locate-error')).toEqual([[{ code: 'denied' }]])
+      expect(wrapper.emitted('update:following')).toEqual([[true], [false]])
       expect(status(wrapper)).toBe('No hay permiso para acceder a tu ubicación')
+      expect(button().attributes('aria-pressed')).toBe('false')
       expect(wrapper.find('path').attributes('d')).toBe(ICONS.crosshairsOff)
       expect(adapter.flyTo).not.toHaveBeenCalled()
 
@@ -268,22 +372,6 @@ describe('GBMapLocateButton', () => {
       const { button } = mountButton()
       expect(button().attributes('disabled')).toBeUndefined()
     })
-
-    it('uses the browser position in a secure context', async () => {
-      vi.stubGlobal('isSecureContext', true)
-      vi.stubGlobal('navigator', {
-        geolocation: {
-          getCurrentPosition: (ok: PositionCallback) =>
-            ok({ coords: { latitude: 1, longitude: 2, accuracy: 30 } } as GeolocationPosition),
-        },
-      })
-      const { wrapper, button } = mountButton({ locate: undefined })
-      await button().trigger('click')
-      await flushPromises()
-      expect(wrapper.emitted('located')).toEqual([
-        [{ coordinates: { lat: 1, lng: 2 }, accuracy: 30 }],
-      ])
-    })
   })
 
   it('removes its graphics on unmount', async () => {
@@ -294,14 +382,14 @@ describe('GBMapLocateButton', () => {
     expect(adapter.setGraphics).toHaveBeenLastCalledWith(expect.any(String), [])
   })
 
-  it('clear() stops and removes the point', async () => {
+  it('clear() turns it off and removes the point', async () => {
     const { wrapper, adapter, button } = mountButton()
     await button().trigger('click')
     await flushPromises()
     ;(wrapper.vm as unknown as { clear: () => void }).clear()
     await flushPromises()
     expect(lastGraphics(adapter)).toEqual([])
-    expect(button().attributes('aria-label')).toBe('Ir a mi ubicación')
+    expect(button().attributes('aria-pressed')).toBe('false')
   })
 
   describe('theme', () => {

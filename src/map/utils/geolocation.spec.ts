@@ -68,7 +68,7 @@ describe('createBrowserSource', () => {
     return geolocation
   }
 
-  it('resolves the current position with fresh, high-accuracy options', async () => {
+  it('resolves a quick current position: no high accuracy, recent positions allowed', async () => {
     const geolocation = stubGeolocation()
     geolocation.getCurrentPosition.mockImplementation((success: PositionCallback) =>
       success(browserPosition(40.4, -3.7, 15)),
@@ -81,7 +81,7 @@ describe('createBrowserSource', () => {
     expect(geolocation.getCurrentPosition).toHaveBeenCalledWith(
       expect.any(Function),
       expect.any(Function),
-      { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 },
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 30000 },
     )
   })
 
@@ -105,8 +105,19 @@ describe('createBrowserSource', () => {
     const success = geolocation.watchPosition.mock.calls[0]?.[0]
     success?.(browserPosition(1, 2, 3))
     expect(onPosition).toHaveBeenCalledWith({ coordinates: { lat: 1, lng: 2 }, accuracy: 3 })
+    expect(geolocation.watchPosition).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 },
+    )
     stop()
     expect(geolocation.clearWatch).toHaveBeenCalledWith(7)
+  })
+
+  it('refines only with high accuracy', () => {
+    expect(createBrowserSource({ timeout: 1, highAccuracy: true }).refines).toBe(true)
+    expect(createBrowserSource({ timeout: 1, highAccuracy: false }).refines).toBe(false)
+    expect(createPollingSource(async () => MADRID, 1).refines).toBe(false)
   })
 })
 
@@ -121,7 +132,9 @@ describe('createPollingSource', () => {
     const locate = vi.fn(async () => MADRID)
     const onPosition = vi.fn()
     const stop = createPollingSource(locate, 1000).watch(onPosition, vi.fn())
-    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(999)
+    expect(locate).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
     expect(onPosition).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(1000)
     expect(onPosition).toHaveBeenCalledTimes(2)
@@ -136,7 +149,7 @@ describe('createPollingSource', () => {
     const onPosition = vi.fn()
     const onError = vi.fn()
     const stop = createPollingSource(locate, 1000).watch(onPosition, onError)
-    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(1000)
     expect(onError).toHaveBeenCalledWith({ code: 'timeout' })
     await vi.advanceTimersByTimeAsync(1000)
     expect(onPosition).toHaveBeenCalledWith(MADRID)

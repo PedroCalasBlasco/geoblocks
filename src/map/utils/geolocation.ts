@@ -11,13 +11,24 @@ import { boundsOf, circleRing } from './geodesy'
  * o una función del proyecto ({@link createPollingSource}).
  */
 export interface PositionSource {
-  /** Una posición. Si falla, rechaza (ver {@link toLocateErrorCode}). */
+  /**
+   * Una posición, cuanto antes: la primera, para volar enseguida. Si falla,
+   * rechaza (ver {@link toLocateErrorCode}).
+   */
   current(): Promise<LocatedPosition>
-  /** Sigue la posición mientras cambia. Devuelve la función que deja de seguirla. */
+  /**
+   * Sigue la posición mientras cambia, con toda la precisión que se pidió.
+   * Devuelve la función que deja de seguirla.
+   */
   watch(
     onPosition: (position: LocatedPosition) => void,
     onError: (error: unknown) => void,
   ): () => void
+  /**
+   * Si `watch` da posiciones más precisas que `current`: entonces vale la
+   * pena afinar la primera posición aunque no se siga.
+   */
+  refines: boolean
 }
 
 /** Si el navegador puede dar la ubicación y, si no, por qué. */
@@ -39,6 +50,12 @@ const ERROR_CODES: readonly LocateErrorCode[] = [
   'insecure',
   'unsupported',
 ]
+
+/**
+ * Antigüedad máxima de la posición rápida, en ms. Una posición de hace unos
+ * segundos llega al instante y sirve para volar; luego se afina.
+ */
+const QUICK_MAXIMUM_AGE = 30_000
 
 /** Margen alrededor del círculo de precisión al encuadrarlo, en píxeles. */
 const LOCATION_PADDING = 40
@@ -85,28 +102,39 @@ export function toLocateErrorCode(error: unknown): LocateErrorCode {
   return known ?? 'unavailable'
 }
 
-/** Posiciones de la Geolocation API del navegador. */
+/**
+ * Posiciones de la Geolocation API del navegador, en dos pasos. La primera
+ * es rápida: sin alta precisión y admitiendo una posición reciente, porque
+ * con alta precisión el navegador espera al GPS (en Windows, al servicio de
+ * ubicación del sistema) y puede tardar muchos segundos. `watch` pide ya la
+ * precisión de `highAccuracy` y siempre posiciones nuevas.
+ */
 export function createBrowserSource(options: BrowserSourceOptions): PositionSource {
-  const positionOptions: PositionOptions = {
+  const quickOptions: PositionOptions = {
+    enableHighAccuracy: false,
+    timeout: options.timeout,
+    maximumAge: QUICK_MAXIMUM_AGE,
+  }
+  const watchOptions: PositionOptions = {
     enableHighAccuracy: options.highAccuracy,
     timeout: options.timeout,
-    // Siempre una posición nueva: una en caché podría ser de otro sitio.
     maximumAge: 0,
   }
   return {
+    refines: options.highAccuracy,
     current: () =>
       new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(
           (position) => resolve(toLocatedPosition(position)),
           reject,
-          positionOptions,
+          quickOptions,
         )
       }),
     watch(onPosition, onError) {
       const id = navigator.geolocation.watchPosition(
         (position) => onPosition(toLocatedPosition(position)),
         onError,
-        positionOptions,
+        watchOptions,
       )
       return () => navigator.geolocation.clearWatch(id)
     },
@@ -115,12 +143,15 @@ export function createBrowserSource(options: BrowserSourceOptions): PositionSour
 
 /**
  * Posiciones de una función del proyecto. Para seguir la posición la vuelve
- * a llamar cada `interval` ms, siempre tras terminar la anterior, para que
- * dos llamadas lentas no se solapen.
+ * a llamar cada `interval` ms (la primera vez también tras `interval`: la
+ * posición recién obtenida con `current` ya es la actual), siempre tras
+ * terminar la anterior, para que dos llamadas lentas no se solapen.
  */
 export function createPollingSource(locate: LocateFunction, interval: number): PositionSource {
   return {
     current: locate,
+    // La función del proyecto da siempre la misma precisión: no hay nada que afinar.
+    refines: false,
     watch(onPosition, onError) {
       let isStopped = false
       let timer: ReturnType<typeof setTimeout> | undefined
@@ -135,7 +166,7 @@ export function createPollingSource(locate: LocateFunction, interval: number): P
         if (!isStopped) timer = setTimeout(poll, interval)
       }
 
-      void poll()
+      timer = setTimeout(poll, interval)
       return () => {
         isStopped = true
         clearTimeout(timer)

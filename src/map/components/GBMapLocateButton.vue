@@ -11,6 +11,7 @@
       :class="`gb-locate__button--${status}`"
       :disabled="!isAvailable"
       :aria-label="buttonLabel"
+      :aria-pressed="isActive"
       :aria-describedby="statusId"
       :aria-busy="status === 'locating'"
       :title="statusText || buttonLabel"
@@ -48,6 +49,7 @@ import type {
   LocateErrorCode,
   LocateStatus,
 } from '@/map/types/LocateButtonProps'
+import type { FlyToOptions } from '@/map/types/map'
 import { ICONS } from '@/core/icons/icons'
 import { readTokenColor } from '@/core/utils/readTokens'
 import {
@@ -59,10 +61,14 @@ import {
 } from '@/map/utils/geolocation'
 
 /**
- * Botón "ir a mi ubicación": pide la posición al navegador (Geolocation
- * API), lleva el mapa hasta ella y la pinta con un punto y su círculo de
- * precisión. Con la ubicación ya encontrada, un segundo clic sigue la
- * posición mientras se mueve (si `follow`), y otro deja de seguirla.
+ * Botón "mi ubicación", de encendido y apagado. Al activarlo pide la
+ * posición al navegador (Geolocation API), lleva el mapa hasta ella y la
+ * pinta con un punto y su círculo de precisión; con `follow`, el punto
+ * sigue la posición mientras esté activo. Otro clic lo apaga y quita el
+ * punto y el círculo.
+ *
+ * Para no hacer esperar, vuela con la primera posición que dé el navegador
+ * (rápida, sin GPS) y la afina después en segundo plano.
  *
  * Es un componente **controlado**: avisa con `located` y `locate-error` y
  * expone el seguimiento con `v-model:following`. Habla con el mapa a través
@@ -87,10 +93,10 @@ const ICON_SIZE = 22
 /** Color del punto si el tema no define `--gb-color-primary`. */
 const FALLBACK_ACCENT = '#2563eb'
 /**
- * Tope de un vuelo: si no llega `zoomend` (MapLibre no lo lanza en un vuelo
- * sin cambio de zoom), se da por terminado a este tiempo.
+ * Margen sobre `flyDuration` para dar un vuelo por terminado si no llega
+ * `zoomend` (MapLibre no lo lanza en un vuelo sin cambio de zoom).
  */
-const FLIGHT_GUARD_MS = 5000
+const FLIGHT_GUARD_MARGIN_MS = 1000
 
 const STATUS_KEYS: Record<Exclude<LocateStatus, 'error' | 'located'>, MessageKey | null> = {
   idle: null,
@@ -109,6 +115,7 @@ const ERROR_KEYS: Record<LocateErrorCode, MessageKey> = {
 const props = withDefaults(defineProps<LocateButtonProps>(), {
   zoom: 16,
   navigation: 'flyTo',
+  flyDuration: 1500,
   follow: true,
   following: false,
   showAccuracy: true,
@@ -140,17 +147,21 @@ const { t, formatLength } = useLocale()
 const adapter = useMapAdapter(props.mapAdapter)
 adapter.on('zoomend', handleFlightEnd)
 const controller = useLocate(
-  () =>
-    props.locate
-      ? createPollingSource(props.locate, props.followInterval)
-      : createBrowserSource({ timeout: props.timeout, highAccuracy: props.highAccuracy }),
+  {
+    source: () =>
+      props.locate
+        ? createPollingSource(props.locate, props.followInterval)
+        : createBrowserSource({ timeout: props.timeout, highAccuracy: props.highAccuracy }),
+    follow: () => props.follow,
+    refineTime: () => props.timeout,
+  },
   {
     onPosition: handlePosition,
     onError: (code) => emit('locate-error', { code }),
     onFollowingChange: (isFollowing) => emit('update:following', isFollowing),
   },
 )
-const { status, position, errorCode, isFollowing } = controller
+const { status, position, errorCode, isFollowing, isActive } = controller
 
 const rootEl = ref<HTMLElement | null>(null)
 
@@ -179,12 +190,8 @@ const statusText = computed(() => {
   return key ? t(key) : ''
 })
 
-/** El nombre dice qué hará el siguiente clic. */
-const buttonLabel = computed(() => {
-  if (isFollowing.value) return t('locate.stopFollowing')
-  if (status.value === 'located' && props.follow) return t('locate.follow')
-  return t('locate.action')
-})
+/** Nombre fijo: si está activo lo dice `aria-pressed`. */
+const buttonLabel = computed(() => t('locate.action'))
 
 const icon = computed(() => {
   if (status.value === 'error') return ICONS.crosshairsOff
@@ -207,8 +214,8 @@ watch(
   () => props.following,
   (value) => {
     if (value === isFollowing.value) return
-    if (!value) controller.stopFollowing()
-    else if (props.follow && isAvailable.value) controller.startFollowing()
+    if (!value) controller.deactivate()
+    else if (props.follow && isAvailable.value) startFollowing()
   },
   { immediate: true },
 )
@@ -218,7 +225,8 @@ watch([position, () => props.showAccuracy, () => props.accentColor, resolvedThem
 watch(
   () => props.follow,
   (canFollow) => {
-    if (!canFollow) controller.stopFollowing()
+    if (canFollow) controller.startFollowing()
+    else controller.stopFollowing()
   },
 )
 
@@ -229,30 +237,28 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({
-  /** Pide la ubicación y vuela hasta ella, como el primer clic. */
-  locate: controller.locate,
-  /** Deja de seguir la posición y quita el punto del mapa. */
-  clear: controller.reset,
+  /** Activa el botón: busca la ubicación y vuela hasta ella, como un clic. */
+  locate: controller.activate,
+  /** Lo apaga: deja de seguir la posición y quita el punto del mapa. */
+  clear: controller.deactivate,
 })
 
 function handleClick(): void {
-  if (isFollowing.value) {
-    controller.stopFollowing()
-    return
-  }
-  if (status.value === 'locating') return
-  if (status.value === 'located' && props.follow) {
-    controller.startFollowing()
-    return
-  }
-  void controller.locate()
+  if (isActive.value) controller.deactivate()
+  else void controller.activate()
+}
+
+/** `v-model:following` a `true`: sigue la posición ya localizada o activa el botón. */
+function startFollowing(): void {
+  if (status.value === 'located') controller.startFollowing()
+  else if (!isActive.value) void controller.activate()
 }
 
 /**
- * La primera posición encuadra la ubicación; al seguir, las demás solo
- * recentran (con el zoom que haya puesto el usuario). Mientras dura el
- * primer vuelo no se recentra: lo cortaría a medio camino, a un zoom
- * intermedio. El punto sí se sigue moviendo.
+ * La primera posición encuadra la ubicación. Las demás (una posición más
+ * precisa o, al seguir, la nueva) mueven el punto; solo al seguir recentran
+ * el mapa, con el zoom que haya puesto el usuario. Mientras dura el primer
+ * vuelo no se recentra: lo cortaría a medio camino, a un zoom intermedio.
  */
 function handlePosition(located: LocatedPosition, isFirst: boolean): void {
   emit('located', located)
@@ -260,13 +266,15 @@ function handlePosition(located: LocatedPosition, isFirst: boolean): void {
     flyToLocation(located)
     return
   }
-  if (!isFlying) adapter.flyTo?.({ center: located.coordinates }, flightOptions())
+  if (isFollowing.value && !isFlying) {
+    adapter.flyTo?.({ center: located.coordinates }, flightOptions())
+  }
 }
 
 function flyToLocation(located: LocatedPosition): void {
   isFlying = true
   clearTimeout(flightTimer)
-  flightTimer = setTimeout(handleFlightEnd, FLIGHT_GUARD_MS)
+  flightTimer = setTimeout(handleFlightEnd, props.flyDuration + FLIGHT_GUARD_MARGIN_MS)
   adapter.flyTo?.(locationTarget(located, props.zoom), flightOptions())
 }
 
@@ -275,8 +283,8 @@ function handleFlightEnd(): void {
   clearTimeout(flightTimer)
 }
 
-function flightOptions(): { animate: false | undefined } {
-  return { animate: props.navigation === 'goTo' ? false : undefined }
+function flightOptions(): FlyToOptions {
+  return props.navigation === 'goTo' ? { animate: false } : { duration: props.flyDuration }
 }
 
 function drawPosition(): void {

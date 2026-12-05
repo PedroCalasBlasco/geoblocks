@@ -14,8 +14,8 @@ export type LocateNavigation = 'flyTo' | 'goTo'
  * En qué punto está el botón:
  * - `idle`: sin ubicación;
  * - `locating`: esperando al navegador (o a la función `locate`);
- * - `located`: ubicación encontrada y pintada;
- * - `following`: siguiendo la posición mientras se mueve;
+ * - `located`: ubicación encontrada y pintada (activo, sin seguir);
+ * - `following`: siguiendo la posición mientras se mueve (activo, con `follow`);
  * - `error`: no se pudo obtener (ver {@link LocateErrorCode}).
  */
 export type LocateStatus = 'idle' | 'locating' | 'located' | 'following' | 'error'
@@ -49,8 +49,8 @@ export type LocateFunction = () => Promise<LocatedPosition>
 /**
  * Props de `GBMapLocateButton`.
  *
- * Botón que lleva el mapa a la ubicación del usuario y la pinta con su
- * círculo de precisión. Habla con el mapa a través del `MapAdapter` que
+ * Botón de encendido y apagado que lleva el mapa a la ubicación del usuario
+ * y la pinta con su círculo de precisión; al apagarlo, la quita. Habla con el mapa a través del `MapAdapter` que
  * provee `GBMap` (o el de la prop `mapAdapter`), así que funciona igual con
  * Leaflet y con MapLibre.
  */
@@ -64,14 +64,21 @@ export interface LocateButtonProps {
   /** Animar el viaje (`'flyTo'`) o saltar sin animación (`'goTo'`). @default 'flyTo' */
   navigation?: LocateNavigation
   /**
-   * Permitir el seguimiento: con la ubicación ya encontrada, un segundo clic
-   * sigue la posición mientras se mueve. Sin él, cada clic vuelve a localizar.
+   * Duración del vuelo con `navigation: 'flyTo'`, en ms. Sin ella, los
+   * motores tardan 4-5 s en bajar de un zoom regional al de calle.
+   * @default 1500
+   */
+  flyDuration?: number
+  /**
+   * Seguir la posición mientras el botón está activo: el punto se mueve y el
+   * mapa se recentra. Sin él, el punto se queda donde se localizó.
    * @default true
    */
   follow?: boolean
   /**
-   * Si está siguiendo la posición. Úsalo con `v-model:following`; sin
-   * `v-model`, el botón lleva su propio estado.
+   * Si está siguiendo la posición. Úsalo con `v-model:following`: a `true`
+   * activa el botón (con `follow`) y a `false` lo apaga. Sin `v-model`, el
+   * botón lleva su propio estado.
    * @default false
    */
   following?: boolean
@@ -85,9 +92,15 @@ export interface LocateButtonProps {
   locate?: LocateFunction
   /** Cada cuánto se llama a `locate` mientras se sigue la posición, en ms. @default 5000 */
   followInterval?: number
-  /** Tiempo máximo de espera de una posición, en ms. @default 10000 */
+  /** Tiempo máximo de espera de una posición, y de afinarla sin seguir, en ms. @default 10000 */
   timeout?: number
-  /** Pedir al navegador la máxima precisión (GPS), a costa de batería. @default true */
+  /**
+   * Afinar con la máxima precisión (GPS), a costa de batería. La primera
+   * posición siempre es la rápida del navegador, para volar enseguida; con
+   * `highAccuracy` se afina después en segundo plano y, al seguir, se
+   * vigila con esa precisión.
+   * @default true
+   */
   highAccuracy?: boolean
   /**
    * `MapAdapter` del mapa. Solo hace falta si el botón está fuera de
@@ -116,10 +129,10 @@ export interface LocateButtonProps {
 
 /** Eventos de `GBMapLocateButton`. */
 export interface LocateButtonEmits {
-  /** Se obtuvo una posición: la primera y, al seguir, cada una de las siguientes. */
+  /** Se obtuvo una posición: la primera, cada una más precisa al afinar y cada una nueva al seguir. */
   located: [position: LocatedPosition]
   /** No se pudo obtener la posición. */
   'locate-error': [error: { code: LocateErrorCode }]
-  /** Empezó o terminó el seguimiento. Úsalo con `v-model:following`. */
+  /** Empezó o terminó el seguimiento (al activar o apagar el botón). Úsalo con `v-model:following`. */
   'update:following': [value: boolean]
 }
