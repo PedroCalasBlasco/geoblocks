@@ -82,7 +82,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapScale`](src/map/components/GBMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
 - **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa.
 - **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
-- **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «ir a mi ubicación». Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión. Un segundo clic la sigue mientras se mueve. Ver [Mi ubicación](#mi-ubicación).
+- **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación).
 
 ### Por qué es agnóstica del mapa
 
@@ -143,8 +143,9 @@ Para cualquier otro servicio, implementa la interfaz `Geocoder` (`search` y `rev
 </GBMap>
 ```
 
+- Para no hacer esperar, vuela con la primera posición que da el navegador (rápida, sin GPS) y, con `highAccuracy`, la afina después en segundo plano: el punto y el círculo se actualizan sin volver a volar. El vuelo dura `flyDuration` (1,5 s).
 - El vuelo no pasa de `zoom`, y se aleja si el círculo de precisión no cabe (una posición por wifi puede tener kilómetros de incertidumbre).
-- Al seguir la posición, el mapa solo se recentra y conserva el zoom que haya puesto el usuario.
+- Con `follow` (por defecto), el punto sigue la posición mientras el botón está activo y el mapa se recentra conservando el zoom que haya puesto el usuario.
 - Con `locate`, el seguimiento la vuelve a llamar cada `followInterval` ms.
 - `locate-error` da el motivo: `denied`, `unavailable`, `timeout`, `insecure` o `unsupported`.
 

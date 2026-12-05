@@ -696,11 +696,22 @@ const LOCATE_BUTTON_SCHEMA: PropField[] = [
     description: '"flyTo" vuela con animación; "goTo" salta sin animar.',
   },
   {
+    key: 'flyDuration',
+    label: 'Duración del vuelo (ms)',
+    type: 'number',
+    default: 1500,
+    min: 300,
+    max: 6000,
+    step: 100,
+    description: 'Solo con "flyTo". Sin ella, los motores tardan 4-5 s en bajar al zoom de calle.',
+  },
+  {
     key: 'follow',
-    label: 'Permitir seguimiento',
+    label: 'Seguir la posición',
     type: 'boolean',
     default: true,
-    description: 'Sin él, cada clic vuelve a localizar.',
+    description:
+      'Con él, el punto sigue tu posición mientras el botón está activo. Sin él, se queda donde se localizó.',
   },
   {
     key: 'following',
@@ -728,7 +739,14 @@ const LOCATE_BUTTON_SCHEMA: PropField[] = [
     max: 60000,
     step: 1000,
   },
-  { key: 'highAccuracy', label: 'Alta precisión (GPS)', type: 'boolean', default: true },
+  {
+    key: 'highAccuracy',
+    label: 'Alta precisión (GPS)',
+    type: 'boolean',
+    default: true,
+    description:
+      'La primera posición es siempre la rápida del navegador; con esto se afina después en segundo plano.',
+  },
   {
     key: 'accentColor',
     label: 'Color de acento',
@@ -1305,7 +1323,7 @@ export const registry: RegistryEntry[] = [
     name: 'GBMapLocateButton',
     category: 'controls',
     description:
-      'Botón "ir a mi ubicación": pide la posición al navegador (Geolocation API), lleva el mapa hasta ella (volando con `flyTo` o saltando con `goTo`) y la pinta con un punto y su círculo de precisión. Con la ubicación ya encontrada, un segundo clic sigue la posición mientras se mueve y otro deja de seguirla. Habla con el mapa a través de su `MapAdapter`: funciona igual con Leaflet y con MapLibre.',
+      'Botón "mi ubicación", de encendido y apagado: al activarlo pide la posición al navegador (Geolocation API), lleva el mapa hasta ella (volando con `flyTo` o saltando con `goTo`) y la pinta con un punto y su círculo de precisión; con `follow`, la sigue mientras esté activo. Otro clic lo apaga y quita el punto y el círculo. Vuela con la primera posición, la rápida, y la afina después. Habla con el mapa a través de su `MapAdapter`: funciona igual con Leaflet y con MapLibre.',
     propsSchema: LOCATE_BUTTON_SCHEMA,
     toSnippet: (values) =>
       buildSnippet(
@@ -1318,7 +1336,7 @@ export const registry: RegistryEntry[] = [
         name: 'located',
         payload: '{ coordinates: LatLng, accuracy: number }',
         description:
-          'Se obtuvo una posición: la primera y, al seguir, cada una de las siguientes. `accuracy` en metros.',
+          'Se obtuvo una posición: la primera, cada una más precisa al afinar y cada una nueva al seguir. `accuracy` en metros.',
       },
       {
         name: 'locate-error',
@@ -1328,11 +1346,12 @@ export const registry: RegistryEntry[] = [
       {
         name: 'update:following',
         payload: 'boolean',
-        description: 'Empezó o terminó el seguimiento. Úsalo con v-model:following.',
+        description:
+          'Empezó o terminó el seguimiento (al activar o apagar el botón). Úsalo con v-model:following.',
       },
     ],
     notes:
-      'La Geolocation API solo funciona en contextos seguros (HTTPS o localhost): fuera de ellos el botón sale deshabilitado y explica por qué, salvo que reciba una función `locate` propia. Con "moving", pulsa dos veces para seguir el paseo por la calle de Alcalá. Con "wifi", el zoom se aleja para que quepa el círculo de 2,5 km.',
+      'La Geolocation API solo funciona en contextos seguros (HTTPS o localhost): fuera de ellos el botón sale deshabilitado y explica por qué, salvo que reciba una función `locate` propia. Con "moving", el punto sigue un paseo por la calle de Alcalá mientras el botón está activo. Con "wifi", el zoom se aleja para que quepa el círculo de 2,5 km.',
     composer: {
       label: 'Mi ubicación (GBMapLocateButton)',
       component: GBMapLocateButton,
