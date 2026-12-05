@@ -31,7 +31,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapLegend`](src/map/components/GBMapLegend.vue)                     | `/map`    | Leyenda de las capas dinámicas                                               | —                                   |
 | [`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)         | `/map`    | Grupo de botones de selección única                                          | —                                   |
 | [`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)         | `/map`    | Ir a mi ubicación (con círculo de precisión) y seguirla                      | —                                   |
-| [`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)   | `/map`    | Ir a unas coordenadas escritas (decimales o grados) y dejar un marcador      | —                                   |
+| [`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)   | `/map`    | Ir a una latitud y una longitud escritas (decimal o grados) y dejar un marcador | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -84,7 +84,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa.
 - **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
 - **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación).
-- **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo de coordenadas. Las valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas).
+- **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo para la latitud y otro para la longitud. Los valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas).
 
 ### Por qué es agnóstica del mapa
 
@@ -153,10 +153,16 @@ Para cualquier otro servicio, implementa la interfaz `Geocoder` (`search` y `rev
 
 ### Ir a unas coordenadas
 
-`GBMapGoToCoordinates` abre un panel compacto con un campo (`GBInput` de `/forms`) que acepta:
+`GBMapGoToCoordinates` abre un panel compacto con un campo para la latitud y otro para la longitud (`GBInput` de `/forms`). Cada uno acepta cuatro formas, con punto o coma decimal:
 
-- decimales con punto o con coma: `40.4168, -3.7038` o `40,4168 -3,7038`;
-- grados, minutos y segundos con hemisferio: `40°25'0.5"N 3°42'13.7"W` (también O de oeste).
+| Forma                  | Latitud   | Longitud        |
+| ---------------------- | --------- | --------------- |
+| Decimal con signo      | `-40.4`   | `-3.7`          |
+| Decimal con hemisferio | `40.4S`   | `3.7O` o `3.7W` |
+| Grados con signo       | `-30°20'` | `-3°42'`        |
+| Grados con hemisferio  | `30°20'S` | `3°42'W`        |
+
+También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisferio delante (`S 40.4`).
 
 ```vue
 <GBMap v-model:center="center" v-model:zoom="zoom">
@@ -164,17 +170,18 @@ Para cualquier otro servicio, implementa la interfaz `Geocoder` (`search` y `rev
   <GBMapGoToCoordinates
     v-model:open="isPanelOpen"
     navigation="goTo"
-    order="lng-lat"
     :zoom="17"
     @go-to="({ coordinates }) => save(coordinates)"
-    @invalid="({ error }) => track(error)"
+    @invalid="({ errors }) => track(errors)"
   />
 </GBMap>
 ```
 
-- Mientras se escribe, la ayuda enseña dónde caen las coordenadas («Irás a 40° 25′ 0,5″ N, 3° 42′ 13,7″ O»). El error no sale hasta salir del campo o intentar ir; desde ahí se actualiza con cada tecla. Va unido al campo con `aria-invalid` y `aria-describedby`.
-- `order` dice cómo leer dos números sin hemisferio (`lat-lng` por defecto); con hemisferios, el orden lo dicen ellos.
-- `invalid` da el motivo: `empty`, `format`, `latitude-range` o `longitude-range`.
+- En cuanto los dos campos son válidos, el panel enseña dónde caen («Irás a 40° 25′ 0,5″ N, 3° 42′ 13,7″ O»).
+- El error de un campo no sale hasta salir de él o intentar ir; desde ahí se actualiza con cada tecla. Va unido al campo con `aria-invalid` y `aria-describedby`, y al intentar ir el foco va al primer campo que falla.
+- El hemisferio tiene que ser del eje (N/S en la latitud, E/O/W en la longitud), y no se mezcla con el signo: `-40.4S` es ambiguo y se rechaza. Con minutos hace falta el `°`: `40 3` parece un par pegado en un solo campo.
+- `order` decide qué campo va primero (`lat-lng` por defecto).
+- `invalid` da lo escrito y el motivo de cada campo que falla: `{ latitude, longitude, errors: { latitude?, longitude? } }`, con `empty`, `format`, `hemisphere` o `range`.
 - Al ir, el panel se cierra, el foco vuelve al botón y un `aria-live` anuncia la llegada. Con `showMarker` (por defecto) deja un marcador, que se quita desde el panel o con el método expuesto `clear()`.
 
 ### Utilidades geográficas
@@ -182,11 +189,12 @@ Para cualquier otro servicio, implementa la interfaz `Geocoder` (`search` y `rev
 Funciones puras, también para tu propio código:
 
 ```ts
-import { distance, polygonArea, circleRing, parseCoordinates, formatCoordinates } from '@pedrocalasblasco/geoblocks/map'
+import { distance, polygonArea, circleRing, parseCoordinates, parseCoordinate, formatCoordinates } from '@pedrocalasblasco/geoblocks/map'
 
 distance(madrid, barcelona) // 505096.36… (metros, sobre la esfera)
 polygonArea(anillo) // m²; también lineLength, polygonPerimeter, circleArea, rectangleRing...
 parseCoordinates('40°25'0.5"N 3°42'13.7"O') // { ok: true, value: { lat: 40.4168, lng: -3.7038 } }
+parseCoordinate("30°20'S", 'latitude') // { ok: true, value: -30.3333… } (una latitud o longitud suelta)
 formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '40° 25′ 0,5″ N', lng: '3° 42′ 13,7″ O' }
 ```
 
