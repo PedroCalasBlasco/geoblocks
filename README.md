@@ -31,6 +31,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapLegend`](src/map/components/GBMapLegend.vue)                     | `/map`    | Leyenda de las capas dinámicas                                               | —                                   |
 | [`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)         | `/map`    | Grupo de botones de selección única                                          | —                                   |
 | [`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)         | `/map`    | Ir a mi ubicación (con círculo de precisión) y seguirla                      | —                                   |
+| [`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)   | `/map`    | Ir a unas coordenadas escritas (decimales o grados) y dejar un marcador      | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -83,6 +84,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa.
 - **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
 - **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación).
+- **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo de coordenadas. Las valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas).
 
 ### Por qué es agnóstica del mapa
 
@@ -148,6 +150,32 @@ Para cualquier otro servicio, implementa la interfaz `Geocoder` (`search` y `rev
 - Con `follow` (por defecto), el punto sigue la posición mientras el botón está activo y el mapa se recentra conservando el zoom que haya puesto el usuario.
 - Con `locate`, el seguimiento la vuelve a llamar cada `followInterval` ms.
 - `locate-error` da el motivo: `denied`, `unavailable`, `timeout`, `insecure` o `unsupported`.
+
+### Ir a unas coordenadas
+
+`GBMapGoToCoordinates` abre un panel compacto con un campo (`GBInput` de `/forms`) que acepta:
+
+- decimales con punto o con coma: `40.4168, -3.7038` o `40,4168 -3,7038`;
+- grados, minutos y segundos con hemisferio: `40°25'0.5"N 3°42'13.7"W` (también O de oeste).
+
+```vue
+<GBMap v-model:center="center" v-model:zoom="zoom">
+  <!-- navigation="goTo" salta sin animar; por defecto vuela (flyTo). -->
+  <GBMapGoToCoordinates
+    v-model:open="isPanelOpen"
+    navigation="goTo"
+    order="lng-lat"
+    :zoom="17"
+    @go-to="({ coordinates }) => save(coordinates)"
+    @invalid="({ error }) => track(error)"
+  />
+</GBMap>
+```
+
+- Mientras se escribe, la ayuda enseña dónde caen las coordenadas («Irás a 40° 25′ 0,5″ N, 3° 42′ 13,7″ O»). El error no sale hasta salir del campo o intentar ir; desde ahí se actualiza con cada tecla. Va unido al campo con `aria-invalid` y `aria-describedby`.
+- `order` dice cómo leer dos números sin hemisferio (`lat-lng` por defecto); con hemisferios, el orden lo dicen ellos.
+- `invalid` da el motivo: `empty`, `format`, `latitude-range` o `longitude-range`.
+- Al ir, el panel se cierra, el foco vuelve al botón y un `aria-live` anuncia la llegada. Con `showMarker` (por defecto) deja un marcador, que se quita desde el panel o con el método expuesto `clear()`.
 
 ### Utilidades geográficas
 
