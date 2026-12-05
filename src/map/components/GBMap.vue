@@ -671,53 +671,53 @@ function getMapInstance(): L.Map | MapLibreMap | null {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-map-container {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
   background-color: var(--gb-color-surface-muted, #f1f5f9);
-}
 
-.gb-map-container__surface {
-  position: absolute;
-  inset: 0;
-  /*
-   * Leaflet asigna z-index explícitos a sus panes internos (teselas,
-   * marcadores, popups, controles nativos: 200-800). Sin un z-index propio
-   * aquí, este contenedor no crea su propio contexto de apilamiento y esos
-   * valores "se escapan", compitiendo directamente con `.gb-map-container__overlay`
-   * (nuestros widgets) y pintando por encima. Fijar z-index:0 contiene a
-   * Leaflet dentro de este contexto; MapLibre (un único <canvas>, sin panes
-   * con z-index) no lo necesita, pero no le afecta.
-   */
-  z-index: 0;
-}
+  &__surface {
+    position: absolute;
+    inset: 0;
+    /*
+     * Leaflet asigna z-index explícitos a sus panes internos (teselas,
+     * marcadores, popups, controles nativos: 200-800). Sin un z-index propio
+     * aquí, este contenedor no crea su propio contexto de apilamiento y esos
+     * valores "se escapan", compitiendo directamente con `.gb-map-container__overlay`
+     * (nuestros widgets) y pintando por encima. Fijar z-index:0 contiene a
+     * Leaflet dentro de este contexto; MapLibre (un único <canvas>, sin panes
+     * con z-index) no lo necesita, pero no le afecta.
+     */
+    z-index: 0;
+  }
 
-.gb-map-container__error {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  text-align: center;
-  font-family: var(--gb-font-family, system-ui, sans-serif);
-  font-size: 0.85rem;
-  color: var(--gb-color-text-muted, #64748b);
-  background-color: var(--gb-color-surface, #fff);
-}
+  &__error {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    font-family: var(--gb-font-family, system-ui, sans-serif);
+    font-size: 0.85rem;
+    color: var(--gb-color-text-muted, #64748b);
+    background-color: var(--gb-color-surface, #fff);
+  }
 
-.gb-map-container__overlay {
-  position: absolute;
-  inset: 0;
-  /* Debe pintarse siempre por encima del contexto de apilamiento del mapa. */
-  z-index: 1;
-  pointer-events: none;
-}
+  &__overlay {
+    position: absolute;
+    inset: 0;
+    /* Debe pintarse siempre por encima del contexto de apilamiento del mapa. */
+    z-index: 1;
+    pointer-events: none;
 
-.gb-map-container__overlay :deep(> *) {
-  pointer-events: auto;
+    & :deep(> *) {
+      pointer-events: auto;
+    }
+  }
 }
 </style>

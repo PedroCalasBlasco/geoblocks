@@ -211,122 +211,122 @@ function focusActive(): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-calendar {
   width: max-content;
   font-family: var(--gb-font-family, system-ui, sans-serif);
   font-size: var(--gb-font-size-sm, 0.875rem);
   color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
-}
 
-.gb-calendar__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--gb-space-2, 8px);
-}
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--gb-space-2, 8px);
+  }
 
-.gb-calendar__title {
-  margin: 0;
-  font-size: var(--gb-font-size-sm, 0.875rem);
-  font-weight: var(--gb-font-weight-semibold, 600);
-}
+  &__title {
+    margin: 0;
+    font-size: var(--gb-font-size-sm, 0.875rem);
+    font-weight: var(--gb-font-weight-semibold, 600);
 
-/* El nombre del mes lo da Intl en minúscula ("octubre de 2026"). */
-.gb-calendar__title::first-letter {
-  text-transform: uppercase;
-}
+    /* El nombre del mes lo da Intl en minúscula ("octubre de 2026"). */
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
 
-.gb-calendar__nav {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  border-radius: var(--gb-radius-full, 9999px);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
+  &__nav {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--gb-radius-full, 9999px);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
 
-.gb-calendar__nav:hover {
-  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-}
+    &:hover {
+      background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    }
 
-.gb-calendar__nav:focus-visible {
-  outline: none;
-  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
-}
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    }
+  }
 
-.gb-calendar__grid {
-  border-collapse: collapse;
-}
+  &__grid {
+    border-collapse: collapse;
 
-.gb-calendar__grid th {
-  width: 36px;
-  height: 28px;
-  padding: 0;
-  font-size: var(--gb-font-size-xs, 0.75rem);
-  font-weight: var(--gb-font-weight-medium, 500);
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  text-transform: uppercase;
-}
+    & th {
+      width: 36px;
+      height: 28px;
+      padding: 0;
+      font-size: var(--gb-font-size-xs, 0.75rem);
+      font-weight: var(--gb-font-weight-medium, 500);
+      color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+      text-transform: uppercase;
+    }
+  }
 
-.gb-calendar__day {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: var(--gb-radius-sm, 4px);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  cursor: pointer;
-}
+  &__day {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: var(--gb-radius-sm, 4px);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    cursor: pointer;
 
-.gb-calendar__day:not(.gb-calendar__day--selected, .gb-calendar__day--edge):hover {
-  background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-}
+    &:not(.gb-calendar__day--selected, .gb-calendar__day--edge):hover {
+      background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    }
 
-.gb-calendar__day:focus-visible {
-  outline: none;
-  box-shadow: inset var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
-}
+    &:focus-visible {
+      outline: none;
+      box-shadow: inset var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    }
 
-.gb-calendar__day--outside {
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-}
+    &--outside {
+      color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+    }
 
-/* Hoy: subrayado, no solo color. */
-.gb-calendar__day--today {
-  font-weight: var(--gb-font-weight-bold, 700);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+    /* Hoy: subrayado, no solo color. */
+    &--today {
+      font-weight: var(--gb-font-weight-bold, 700);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
 
-.gb-calendar__day--in-range {
-  border-radius: 0;
-  background-color: color-mix(
-    in srgb,
-    var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) 16%,
-    transparent
-  );
-}
+    &--in-range {
+      border-radius: 0;
+      background-color: color-mix(
+        in srgb,
+        var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) 16%,
+        transparent
+      );
+    }
 
-.gb-calendar__day--selected:not(.gb-calendar__day--in-range),
-.gb-calendar__day--edge {
-  border-radius: var(--gb-radius-sm, 4px);
-  background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-  color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
-}
+    &--selected:not(.gb-calendar__day--in-range),
+    &--edge {
+      border-radius: var(--gb-radius-sm, 4px);
+      background-color: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+      color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
+    }
 
-.gb-calendar__day--disabled {
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  text-decoration: line-through;
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+    &--disabled {
+      color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+      text-decoration: line-through;
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
-.gb-calendar__day--disabled:hover {
-  background: none;
+    &--disabled:hover {
+      background: none;
+    }
+  }
 }
 </style>

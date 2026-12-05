@@ -64,39 +64,38 @@ function handleInput(event: Event): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-json-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
+  &__text {
+    min-height: 160px;
+    padding: 6px 8px;
+    border: 1px solid var(--pg-border);
+    border-radius: 6px;
+    background-color: var(--pg-surface);
+    color: var(--pg-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    resize: vertical;
+    tab-size: 2;
 
-.pg-json-field__text {
-  min-height: 160px;
-  padding: 6px 8px;
-  border: 1px solid var(--pg-border);
-  border-radius: 6px;
-  background-color: var(--pg-surface);
-  color: var(--pg-text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem;
-  line-height: 1.45;
-  resize: vertical;
-  tab-size: 2;
-}
+    &:focus-visible {
+      outline: 2px solid var(--pg-primary);
+      outline-offset: 1px;
+    }
 
-.pg-json-field__text:focus-visible {
-  outline: 2px solid var(--pg-primary);
-  outline-offset: 1px;
-}
+    &--invalid {
+      border-color: #dc2626;
+    }
+  }
 
-.pg-json-field__text--invalid {
-  border-color: #dc2626;
-}
-
-.pg-json-field__error {
-  margin: 0;
-  font-size: 0.72rem;
-  color: #dc2626;
+  &__error {
+    margin: 0;
+    font-size: 0.72rem;
+    color: #dc2626;
+  }
 }
 </style>

@@ -147,7 +147,7 @@ function rampGradient(ramp: LegendRamp): string {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-legend {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -175,130 +175,130 @@ function rampGradient(ramp: LegendRamp): string {
   backdrop-filter: blur(10px);
   box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
   overflow: hidden;
-}
 
-.gb-legend--dark {
-  color-scheme: dark;
-}
+  &--dark {
+    color-scheme: dark;
+  }
 
-.gb-legend--light {
-  color-scheme: light;
-}
+  &--light {
+    color-scheme: light;
+  }
 
-.gb-legend__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--gb-color-border);
-}
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--gb-color-border);
+  }
 
-.gb-legend__title {
-  font-weight: 600;
-}
+  &__title {
+    font-weight: 600;
+  }
 
-.gb-legend__toggle {
-  border: none;
-  background: none;
-  color: inherit;
-  font-size: 0.9rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 2px 4px;
-}
+  &__toggle {
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 0.9rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 4px;
 
-.gb-legend__toggle:focus-visible {
-  outline: none;
-  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
-}
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
+    }
+  }
 
-.gb-legend__body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 280px;
-  overflow-y: auto;
-  padding: 8px 10px;
-}
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 8px 10px;
+  }
 
-.gb-legend__empty {
-  margin: 0;
-  color: var(--gb-color-text-muted);
-}
+  &__empty {
+    margin: 0;
+    color: var(--gb-color-text-muted);
+  }
 
-.gb-legend__section-title {
-  margin: 0 0 4px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--gb-color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
+  &__section-title {
+    margin: 0 0 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--gb-color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
 
-.gb-legend__items {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+  &__items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
 
-.gb-legend__item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
 
-.gb-legend__item-swatch {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  border: 1px solid var(--gb-color-border);
-}
+  &__item-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    border: 1px solid var(--gb-color-border);
 
-.gb-legend__item-swatch--circle {
-  border-radius: 50%;
-}
+    &--circle {
+      border-radius: 50%;
+    }
 
-.gb-legend__item-swatch--square,
-.gb-legend__item-swatch--polygon {
-  border-radius: 2px;
-}
+    &--square,
+    &--polygon {
+      border-radius: 2px;
+    }
 
-.gb-legend__item-swatch--line {
-  width: 16px;
-  height: 3px;
-  border: none;
-  border-radius: 1px;
-}
+    &--line {
+      width: 16px;
+      height: 3px;
+      border: none;
+      border-radius: 1px;
+    }
+  }
 
-.gb-legend__item-image {
-  max-width: 100%;
-  height: auto;
-}
+  &__item-image {
+    max-width: 100%;
+    height: auto;
+  }
 
-.gb-legend__item-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  &__item-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.gb-legend__ramp-bar {
-  height: 10px;
-  border: 1px solid var(--gb-color-border);
-  border-radius: 2px;
-}
+  &__ramp-bar {
+    height: 10px;
+    border: 1px solid var(--gb-color-border);
+    border-radius: 2px;
+  }
 
-.gb-legend__ramp-labels {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 3px;
-  font-size: 0.68rem;
-  color: var(--gb-color-text-muted);
+  &__ramp-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 3px;
+    font-size: 0.68rem;
+    color: var(--gb-color-text-muted);
+  }
 }
 </style>

@@ -44,22 +44,22 @@ const props = withDefaults(defineProps<CollapsibleProps>(), {
 const emit = defineEmits<{ 'update:open': [open: boolean]; action: [] }>()
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .collapsible-demo {
   display: flex;
   flex-direction: column;
   gap: 12px;
   max-width: 360px;
-}
 
-.collapsible-demo__list {
-  margin: 0;
-  padding: 0 4px;
-  list-style: none;
-  line-height: 2;
-}
+  &__list {
+    margin: 0;
+    padding: 0 4px;
+    list-style: none;
+    line-height: 2;
+  }
 
-.collapsible-demo__text {
-  margin: 0;
+  &__text {
+    margin: 0;
+  }
 }
 </style>

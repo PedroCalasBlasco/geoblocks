@@ -179,7 +179,7 @@ function ratio(a: string, b: string): number {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .tk-panel {
   padding: 20px;
   border-radius: var(--gb-radius-lg);
@@ -187,31 +187,31 @@ function ratio(a: string, b: string): number {
   color: var(--gb-color-text);
   font-family: var(--gb-font-family);
   border: 1px solid var(--gb-color-border);
-}
 
-.tk-panel__title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 0 0 4px;
-  font-size: var(--gb-font-size-xl);
-  color: var(--gb-color-text);
-}
+  &__title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0 0 4px;
+    font-size: var(--gb-font-size-xl);
+    color: var(--gb-color-text);
+  }
 
-.tk-panel__surface,
-.tk-panel__note {
-  color: var(--gb-color-text-muted);
-  font-size: var(--gb-font-size-xs);
-}
+  &__surface,
+  &__note {
+    color: var(--gb-color-text-muted);
+    font-size: var(--gb-font-size-xs);
+  }
 
-.tk-panel__heading {
-  margin: 20px 0 2px;
-  font-size: var(--gb-font-size-sm);
-  color: var(--gb-color-text);
-}
+  &__heading {
+    margin: 20px 0 2px;
+    font-size: var(--gb-font-size-sm);
+    color: var(--gb-color-text);
+  }
 
-.tk-panel__note {
-  margin: 0 0 8px;
+  &__note {
+    margin: 0 0 8px;
+  }
 }
 
 .tk-list {
@@ -227,14 +227,14 @@ function ratio(a: string, b: string): number {
   align-items: center;
   gap: 8px;
   font-size: var(--gb-font-size-xs);
-}
 
-.tk-row__name {
-  flex: 1;
-}
+  &__name {
+    flex: 1;
+  }
 
-.tk-row__hex {
-  color: var(--gb-color-text-muted);
+  &__hex {
+    color: var(--gb-color-text-muted);
+  }
 }
 
 .tk-swatch {
@@ -251,11 +251,11 @@ function ratio(a: string, b: string): number {
   border-radius: var(--gb-radius-full);
   background: var(--gb-color-surface-muted);
   color: var(--gb-color-text);
-}
 
-.tk-badge--fail {
-  background: var(--gb-color-danger);
-  color: var(--gb-color-surface);
+  &--fail {
+    background: var(--gb-color-danger);
+    color: var(--gb-color-surface);
+  }
 }
 
 .tk-categorical {
@@ -265,23 +265,23 @@ function ratio(a: string, b: string): number {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
-}
 
-.tk-categorical__item {
-  display: grid;
-  justify-items: start;
-  gap: 3px;
-  font-size: var(--gb-font-size-xs);
-}
+  &__item {
+    display: grid;
+    justify-items: start;
+    gap: 3px;
+    font-size: var(--gb-font-size-xs);
+  }
 
-.tk-categorical__swatch {
-  justify-self: stretch;
-  height: 36px;
-  border-radius: var(--gb-radius-sm);
-  display: grid;
-  place-items: center;
-  color: #ffffff;
-  font-weight: var(--gb-font-weight-bold);
+  &__swatch {
+    justify-self: stretch;
+    height: 36px;
+    border-radius: var(--gb-radius-sm);
+    display: grid;
+    place-items: center;
+    color: #ffffff;
+    font-weight: var(--gb-font-weight-bold);
+  }
 }
 
 .tk-ramp {
@@ -289,18 +289,18 @@ function ratio(a: string, b: string): number {
   height: 28px;
   border-radius: var(--gb-radius-sm);
   overflow: hidden;
-}
 
-.tk-ramp__step {
-  flex: 1;
-}
+  &__step {
+    flex: 1;
+  }
 
-.tk-ramp__labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--gb-font-size-xs);
-  color: var(--gb-color-text-muted);
-  margin-top: 2px;
+  &__labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--gb-font-size-xs);
+    color: var(--gb-color-text-muted);
+    margin-top: 2px;
+  }
 }
 
 .tk-pill {
@@ -322,14 +322,14 @@ function ratio(a: string, b: string): number {
   display: flex;
   gap: 12px;
   align-items: center;
-}
 
-.tk-chrome__plot {
-  flex: 1;
-  height: 64px;
-  background-size: 100% 16px;
-  border-left: 1px solid;
-  border-bottom: 1px solid;
+  &__plot {
+    flex: 1;
+    height: 64px;
+    background-size: 100% 16px;
+    border-left: 1px solid;
+    border-bottom: 1px solid;
+  }
 }
 
 .tk-shadow {

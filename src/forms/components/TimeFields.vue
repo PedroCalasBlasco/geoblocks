@@ -62,7 +62,7 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-time-fields {
   display: flex;
   gap: var(--gb-space-2, 8px);
@@ -70,16 +70,16 @@ function update(part: 'hours' | 'minutes', value: string | number | null): void 
   margin: var(--gb-space-2, 8px) 0 0;
   padding: 0;
   border: none;
-}
 
-.gb-time-fields__legend {
-  float: left;
-  min-width: 7.5em;
-  padding: 0;
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-}
+  &__legend {
+    float: left;
+    min-width: 7.5em;
+    padding: 0;
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+  }
 
-.gb-time-fields__field {
-  width: 4.5em;
+  &__field {
+    width: 4.5em;
+  }
 }
 </style>

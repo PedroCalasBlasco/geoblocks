@@ -1,11 +1,11 @@
 /*
  * Panel flotante bajo un campo (calendarios de GBDatePicker y
- * GBDateRangePicker). Lo incluye cada componente con `<style scoped src>`.
+ * GBDateRangePicker). Lo carga cada componente con `@use` en su
+ * `<style scoped lang="scss">`.
  */
 .gb-popover-anchor {
   position: relative;
 }
-
 .gb-popover {
   position: absolute;
   left: 0;
@@ -19,24 +19,24 @@
   box-shadow: var(--gb-shadow-lg, 0 8px 24px rgba(15, 23, 42, 0.16));
   font-family: var(--gb-font-family, system-ui, sans-serif);
   font-size: var(--gb-font-size-sm, 0.875rem);
-}
 
-.gb-popover--bottom {
-  top: calc(100% + 4px);
-}
+  &--bottom {
+    top: calc(100% + 4px);
+  }
 
-.gb-popover--top {
-  bottom: calc(100% + 4px);
-}
+  &--top {
+    bottom: calc(100% + 4px);
+  }
 
-.gb-popover__footer {
-  display: flex;
-  gap: var(--gb-space-2, 8px);
-  align-items: center;
-  justify-content: flex-end;
-  margin-top: var(--gb-space-3, 12px);
-}
+  &__footer {
+    display: flex;
+    gap: var(--gb-space-2, 8px);
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: var(--gb-space-3, 12px);
+  }
 
-.gb-popover__footer-start {
-  margin-right: auto;
+  &__footer-start {
+    margin-right: auto;
+  }
 }

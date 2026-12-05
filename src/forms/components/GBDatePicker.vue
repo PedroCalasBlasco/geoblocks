@@ -255,29 +255,31 @@ function clear(): void {
 }
 </script>
 
-<style scoped src="../styles/control-box.css"></style>
-<style scoped src="../styles/popover.css"></style>
+<style scoped lang="scss">
+@use '../styles/control-box';
+@use '../styles/popover';
 
-<style scoped>
-.gb-date-picker__input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-}
+.gb-date-picker {
+  &__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
 
-.gb-date-picker__input::placeholder {
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  opacity: 1;
-}
+    &::placeholder {
+      color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+      opacity: 1;
+    }
+  }
 
-.gb-date-picker__toggle {
-  margin-right: calc(var(--gb-space-1, 4px) * -1);
+  &__toggle {
+    margin-right: calc(var(--gb-space-1, 4px) * -1);
+  }
 }
 </style>

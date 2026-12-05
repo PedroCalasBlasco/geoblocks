@@ -98,16 +98,16 @@ const a11y = computed(() =>
 )
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-icon {
   display: block;
   flex: none;
-}
 
-/* Las fuentes de iconos traen su propio ::before con márgenes: se centran en la caja. */
-.gb-icon--font {
-  display: grid;
-  place-items: center;
-  font-style: normal;
+  /* Las fuentes de iconos traen su propio ::before con márgenes: se centran en la caja. */
+  &--font {
+    display: grid;
+    place-items: center;
+    font-style: normal;
+  }
 }
 </style>

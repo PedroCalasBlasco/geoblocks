@@ -89,7 +89,7 @@ function toggle(): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-collapsible {
   border: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
   border-radius: var(--gb-radius, 10px);
@@ -97,125 +97,127 @@ function toggle(): void {
   color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
   font-family: var(--gb-font-family, system-ui, sans-serif);
   font-size: var(--gb-font-size-sm, 0.875rem);
-}
 
-.gb-collapsible--dark {
-  color-scheme: dark;
-}
+  &--dark {
+    color-scheme: dark;
+  }
 
-.gb-collapsible--light {
-  color-scheme: light;
-}
+  &--light {
+    color-scheme: light;
+  }
 
-.gb-collapsible--flat {
-  border: none;
-  border-radius: 0;
-  background: transparent;
-}
+  &--flat {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
 
-.gb-collapsible__header {
-  display: flex;
-  align-items: center;
-}
+  &__header {
+    display: flex;
+    align-items: center;
+  }
 
-.gb-collapsible__heading {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: inherit;
-}
+  &__heading {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: inherit;
+  }
 
-.gb-collapsible__trigger {
-  display: flex;
-  gap: var(--gb-space-2, 8px);
-  align-items: center;
-  width: 100%;
-  padding: var(--gb-space-2, 8px) var(--gb-space-3, 12px);
-  border: none;
-  border-radius: inherit;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: var(--gb-font-weight-semibold, 600);
-  text-align: left;
-  cursor: pointer;
-}
+  &__trigger {
+    display: flex;
+    gap: var(--gb-space-2, 8px);
+    align-items: center;
+    width: 100%;
+    padding: var(--gb-space-2, 8px) var(--gb-space-3, 12px);
+    border: none;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--gb-font-weight-semibold, 600);
+    text-align: left;
+    cursor: pointer;
+  }
 
-.gb-collapsible--flat .gb-collapsible__trigger {
-  padding-inline: 0;
-}
+  &--flat .gb-collapsible__trigger {
+    padding-inline: 0;
+  }
 
-.gb-collapsible__trigger:hover:not(:disabled) {
-  background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-}
+  &__trigger {
+    &:hover:not(:disabled) {
+      background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    }
 
-.gb-collapsible__trigger:focus-visible {
-  outline: none;
-  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
-}
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    }
 
-.gb-collapsible__trigger:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
 
-.gb-collapsible__title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  &__title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.gb-collapsible__badge {
-  min-width: 20px;
-  padding: 0 6px;
-  box-sizing: border-box;
-  border-radius: var(--gb-radius-full, 9999px);
-  background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-  color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
-  font-size: var(--gb-font-size-xs, 0.75rem);
-  line-height: 20px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
+  &__badge {
+    min-width: 20px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: var(--gb-radius-full, 9999px);
+    background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
+    font-size: var(--gb-font-size-xs, 0.75rem);
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
 
-.gb-collapsible__chevron {
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  transition: transform 0.2s ease;
-}
+  &__chevron {
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+    transition: transform 0.2s ease;
+  }
 
-.gb-collapsible--open .gb-collapsible__chevron {
-  transform: rotate(180deg);
-}
+  &--open .gb-collapsible__chevron {
+    transform: rotate(180deg);
+  }
 
-.gb-collapsible__actions {
-  display: flex;
-  gap: var(--gb-space-1, 4px);
-  padding-right: var(--gb-space-2, 8px);
-}
+  &__actions {
+    display: flex;
+    gap: var(--gb-space-1, 4px);
+    padding-right: var(--gb-space-2, 8px);
+  }
 
-.gb-collapsible__panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.2s ease;
-}
+  &__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.2s ease;
+  }
 
-.gb-collapsible--open .gb-collapsible__panel {
-  grid-template-rows: 1fr;
-}
+  &--open .gb-collapsible__panel {
+    grid-template-rows: 1fr;
+  }
 
-.gb-collapsible__content {
-  min-height: 0;
-  overflow: hidden;
-}
+  &__content {
+    min-height: 0;
+    overflow: hidden;
+  }
 
-.gb-collapsible--open .gb-collapsible__content {
-  padding: 0 var(--gb-space-2, 8px) var(--gb-space-2, 8px);
-}
+  &--open .gb-collapsible__content {
+    padding: 0 var(--gb-space-2, 8px) var(--gb-space-2, 8px);
+  }
 
-.gb-collapsible--flat.gb-collapsible--open .gb-collapsible__content {
-  padding-inline: 0;
+  &--flat.gb-collapsible--open .gb-collapsible__content {
+    padding-inline: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

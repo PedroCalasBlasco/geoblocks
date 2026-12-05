@@ -202,44 +202,45 @@ function focusFromBox(event: MouseEvent): void {
 }
 </script>
 
-<style scoped src="../styles/control-box.css"></style>
+<style scoped lang="scss">
+@use '../styles/control-box';
 
-<style scoped>
-.gb-input__box:not(.gb-control-box--disabled) {
-  cursor: text;
-}
+.gb-input {
+  &__box:not(.gb-control-box--disabled) {
+    cursor: text;
+  }
+  &__control {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
 
-.gb-input__control {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
+    &:disabled {
+      cursor: not-allowed;
+    }
 
-.gb-input__control:disabled {
-  cursor: not-allowed;
-}
+    &::placeholder {
+      color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+      opacity: 1;
+    }
 
-.gb-input__control::placeholder {
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  opacity: 1;
-}
+    &--number {
+      font-variant-numeric: tabular-nums;
+    }
 
-.gb-input__control--number {
-  font-variant-numeric: tabular-nums;
-}
+    /* El aspa nativa de type="search" duplicaría el botón de borrar. */
+    &::-webkit-search-cancel-button {
+      appearance: none;
+    }
+  }
 
-/* El aspa nativa de type="search" duplicaría el botón de borrar. */
-.gb-input__control::-webkit-search-cancel-button {
-  appearance: none;
-}
-
-.gb-input__unit {
-  white-space: nowrap;
+  &__unit {
+    white-space: nowrap;
+  }
 }
 </style>

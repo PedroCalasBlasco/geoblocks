@@ -73,7 +73,7 @@ const groups = computed(() => [
 ])
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-rail {
   display: flex;
   flex-direction: column;
@@ -89,66 +89,66 @@ const groups = computed(() => [
   scrollbar-width: none;
   background: var(--gb-app-chrome, #1d283a);
   color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
-}
 
-.gb-app-rail__group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--gb-space-2, 8px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+  &__group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--gb-space-2, 8px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 
-.gb-app-rail__item {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: none;
-  border-radius: var(--gb-radius-sm, 4px);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-  /* Para colocar el contador en su esquina. */
-  position: relative;
-}
+  &__item {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: var(--gb-radius-sm, 4px);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    /* Para colocar el contador en su esquina. */
+    position: relative;
 
-.gb-app-rail__item:not(.gb-app-rail__item--disabled):hover,
-.gb-app-rail__item--active {
-  background: var(--gb-app-chrome-active, rgba(255, 255, 255, 0.16));
-  color: var(--gb-app-chrome-text, #ffffff);
-}
+    &:not(.gb-app-rail__item--disabled):hover,
+    &--active {
+      background: var(--gb-app-chrome-active, rgba(255, 255, 255, 0.16));
+      color: var(--gb-app-chrome-text, #ffffff);
+    }
 
-.gb-app-rail__item--disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
+    &--disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
 
-/* Contador en la esquina del icono, con el color de aviso (y siempre con su número). */
-.gb-app-rail__badge {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  box-sizing: border-box;
-  border-radius: var(--gb-radius-full, 9999px);
-  background: var(--gb-color-danger, light-dark(#dc2626, #f87171));
-  color: var(--gb-color-danger-contrast, light-dark(#ffffff, #0f172a));
-  font-size: 10px;
-  font-weight: var(--gb-font-weight-bold, 700);
-  line-height: 16px;
-  text-align: center;
-}
+  /* Contador en la esquina del icono, con el color de aviso (y siempre con su número). */
+  &__badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: var(--gb-radius-full, 9999px);
+    background: var(--gb-color-danger, light-dark(#dc2626, #f87171));
+    color: var(--gb-color-danger-contrast, light-dark(#ffffff, #0f172a));
+    font-size: 10px;
+    font-weight: var(--gb-font-weight-bold, 700);
+    line-height: 16px;
+    text-align: center;
+  }
 
-/* Sobre el color corporativo, el anillo de foco es del color del texto (el azul no contrasta). */
-.gb-app-rail__item:focus-visible {
-  outline: 2px solid var(--gb-app-chrome-text, #ffffff);
-  outline-offset: 2px;
+  /* Sobre el color corporativo, el anillo de foco es del color del texto (el azul no contrasta). */
+  &__item:focus-visible {
+    outline: 2px solid var(--gb-app-chrome-text, #ffffff);
+    outline-offset: 2px;
+  }
 }
 </style>

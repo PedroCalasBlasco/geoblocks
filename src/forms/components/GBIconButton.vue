@@ -54,7 +54,7 @@ function handleClick(event: MouseEvent): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 /* Doble clase: gana a la variante de GBButton sea cual sea el orden de las hojas. */
 .gb-icon-button.gb-icon-button--pressed {
   --gb-button-bg: color-mix(

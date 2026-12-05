@@ -30,21 +30,21 @@ const props = defineProps<FormFieldProps>()
 const value = ref(40)
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .demo-range {
   display: flex;
   gap: var(--gb-space-3, 12px);
   align-items: center;
-}
 
-.demo-range input {
-  flex: 1;
-  accent-color: var(--gb-color-primary, #2563eb);
-}
+  & input {
+    flex: 1;
+    accent-color: var(--gb-color-primary, #2563eb);
+  }
 
-.demo-range output {
-  min-width: 3.5em;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  & output {
+    min-width: 3.5em;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
 }
 </style>

@@ -430,7 +430,7 @@ function clearCursor(): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-chart {
   position: relative;
   display: flex;
@@ -439,82 +439,82 @@ function clearCursor(): void {
   box-sizing: border-box;
   font-family: var(--gb-font-family, system-ui, sans-serif);
   color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
-}
 
-.gb-chart--fullscreen {
-  padding: var(--gb-space-4, 16px);
-  background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
-}
+  &--fullscreen {
+    padding: var(--gb-space-4, 16px);
+    background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+  }
 
-/* Los elementos del proyecto a la izquierda y los de la librería a la derecha;
+  /* Los elementos del proyecto a la izquierda y los de la librería a la derecha;
    si no caben, pasan a otra línea. */
-.gb-chart__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--gb-space-2, 8px);
-  padding-bottom: var(--gb-space-1, 4px);
-}
+  &__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--gb-space-2, 8px);
+    padding-bottom: var(--gb-space-1, 4px);
+  }
 
-.gb-chart__toolbar-start,
-.gb-chart__toolbar-end {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gb-space-1, 4px);
-}
+  &__toolbar-start,
+  &__toolbar-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gb-space-1, 4px);
+  }
 
-.gb-chart__toolbar-end {
-  margin-left: auto;
-}
+  &__toolbar-end {
+    margin-left: auto;
+  }
 
-.gb-chart__body:focus-visible {
-  outline: none;
-  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
-}
+  &__body:focus-visible {
+    outline: none;
+    box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
+  }
 
-.gb-chart__body {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  border-radius: var(--gb-radius-sm, 4px);
-}
+  &__body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    border-radius: var(--gb-radius-sm, 4px);
+  }
 
-.gb-chart__canvas {
-  position: absolute;
-  inset: 0;
-}
+  &__canvas {
+    position: absolute;
+    inset: 0;
 
-.gb-chart__canvas--hidden {
-  visibility: hidden;
-}
+    &--hidden {
+      visibility: hidden;
+    }
+  }
 
-.gb-chart__message {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: var(--gb-space-4, 16px);
-  text-align: center;
-  font-size: var(--gb-font-size-sm, 0.875rem);
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-}
+  &__message {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--gb-space-4, 16px);
+    text-align: center;
+    font-size: var(--gb-font-size-sm, 0.875rem);
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
 
-.gb-chart__message--error {
-  color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
-}
+    &--error {
+      color: var(--gb-color-danger, light-dark(#dc2626, #f87171));
+    }
+  }
 
-/* Oculto a la vista, pero no a los lectores de pantalla. */
-.gb-chart__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
+  /* Oculto a la vista, pero no a los lectores de pantalla. */
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
 }
 </style>

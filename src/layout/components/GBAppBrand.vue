@@ -67,57 +67,57 @@ const logos = computed(() =>
 )
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-brand {
   display: flex;
   gap: var(--gb-space-4, 16px);
   align-items: center;
   min-width: 0;
   color: var(--gb-app-chrome-text, #ffffff);
-}
 
-.gb-app-brand--compact {
-  gap: var(--gb-space-2, 8px);
-}
+  &--compact {
+    gap: var(--gb-space-2, 8px);
+  }
 
-.gb-app-brand__link {
-  display: flex;
-  border-radius: var(--gb-radius-sm, 4px);
-}
+  &__link {
+    display: flex;
+    border-radius: var(--gb-radius-sm, 4px);
 
-.gb-app-brand__link:focus-visible {
-  outline: 2px solid var(--gb-app-chrome-text, #ffffff);
-  outline-offset: 2px;
-}
+    &:focus-visible {
+      outline: 2px solid var(--gb-app-chrome-text, #ffffff);
+      outline-offset: 2px;
+    }
+  }
 
-.gb-app-brand__logo {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-}
+  &__logo {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
 
-.gb-app-brand__titles {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: var(--gb-line-height-tight, 1.25);
-}
+  &__titles {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: var(--gb-line-height-tight, 1.25);
+  }
 
-.gb-app-brand__title {
-  overflow: hidden;
-  font-size: var(--gb-font-size-lg, 1.125rem);
-  font-weight: var(--gb-font-weight-bold, 700);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  &__title {
+    overflow: hidden;
+    font-size: var(--gb-font-size-lg, 1.125rem);
+    font-weight: var(--gb-font-weight-bold, 700);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.gb-app-brand--compact .gb-app-brand__title {
-  font-size: var(--gb-font-size-md, 1rem);
-}
+  &--compact .gb-app-brand__title {
+    font-size: var(--gb-font-size-md, 1rem);
+  }
 
-.gb-app-brand__subtitle {
-  font-size: var(--gb-font-size-xs, 0.75rem);
-  color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
+  &__subtitle {
+    font-size: var(--gb-font-size-xs, 0.75rem);
+    color: var(--gb-app-chrome-text-muted, rgba(255, 255, 255, 0.72));
+  }
 }
 </style>

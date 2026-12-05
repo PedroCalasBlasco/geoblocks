@@ -317,7 +317,7 @@ function handleKeydown(event: KeyboardEvent): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-shell {
   /* Duración de todas las aperturas y cierres de las piezas (la de los visores SAIH). */
   --gb-app-transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -329,74 +329,73 @@ function handleKeydown(event: KeyboardEvent): void {
   font-family: var(--gb-font-family, system-ui, sans-serif);
   background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
   color: var(--gb-app-panel-text, light-dark(#0f172a, #f1f5f9));
-}
 
-/* En móvil la barra va abajo, al alcance del pulgar. */
-.gb-app-shell--mobile {
-  flex-direction: column-reverse;
-}
+  /* En móvil la barra va abajo, al alcance del pulgar. */
+  &--mobile {
+    flex-direction: column-reverse;
+  }
 
-.gb-app-shell__body {
-  position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  min-height: 0;
-  /* Lo de dentro del mapa (controles de Leaflet, z-index 1000) no puede tapar los paneles. */
-  isolation: isolate;
-}
+  &__body {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    /* Lo de dentro del mapa (controles de Leaflet, z-index 1000) no puede tapar los paneles. */
+    isolation: isolate;
+  }
 
-.gb-app-shell__main {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  isolation: isolate;
-  z-index: 0;
-}
+  &__main {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    isolation: isolate;
+    z-index: 0;
+  }
 
-/* ── Botones de la barra (menú y buscador en móvil) ── */
-.gb-app-shell__bar-button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-}
+  /* ── Botones de la barra (menú y buscador en móvil) ── */
+  &__bar-button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  &__bar-button {
+    flex: none;
+    background: transparent;
+    color: var(--gb-app-chrome-text, #ffffff);
 
-.gb-app-shell__bar-button {
-  flex: none;
-  background: transparent;
-  color: var(--gb-app-chrome-text, #ffffff);
-}
+    &:hover {
+      background: var(--gb-app-chrome-active, rgba(255, 255, 255, 0.16));
+    }
 
-.gb-app-shell__bar-button:hover {
-  background: var(--gb-app-chrome-active, rgba(255, 255, 255, 0.16));
-}
+    &:focus-visible {
+      outline: 2px solid var(--gb-app-chrome-text, #ffffff);
+      outline-offset: 2px;
+    }
+  }
 
-.gb-app-shell__bar-button:focus-visible {
-  outline: 2px solid var(--gb-app-chrome-text, #ffffff);
-  outline-offset: 2px;
-}
+  /* ── Móvil: buscador, encima de la barra ── */
+  &__mobile-search {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: var(--gb-space-2, 8px);
+    padding: var(--gb-space-2, 8px) var(--gb-space-3, 12px);
+    background: var(--gb-app-chrome, #1d283a);
+  }
 
-/* ── Móvil: buscador, encima de la barra ── */
-.gb-app-shell__mobile-search {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: var(--gb-space-2, 8px);
-  padding: var(--gb-space-2, 8px) var(--gb-space-3, 12px);
-  background: var(--gb-app-chrome, #1d283a);
-}
-
-.gb-app-shell__mobile-search-field {
-  flex: 1 1 auto;
-  min-width: 0;
+  &__mobile-search-field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

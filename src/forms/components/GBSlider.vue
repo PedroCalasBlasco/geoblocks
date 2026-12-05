@@ -89,7 +89,7 @@ function read(event: Event): number {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-slider {
   --gb-slider-thumb: 16px;
   display: flex;
@@ -98,118 +98,118 @@ function read(event: Event): number {
   font-family: var(--gb-font-family, system-ui, sans-serif);
   font-size: var(--gb-font-size-sm, 0.875rem);
   color: var(--gb-color-text, light-dark(#0f172a, #f1f5f9));
-}
 
-.gb-slider--dark {
-  color-scheme: dark;
-}
+  &--dark {
+    color-scheme: dark;
+  }
 
-.gb-slider--light {
-  color-scheme: light;
-}
+  &--light {
+    color-scheme: light;
+  }
 
-.gb-slider--disabled {
-  opacity: 0.5;
-}
+  &--disabled {
+    opacity: 0.5;
+  }
 
-/* Vacía si la etiqueta está oculta y no se muestra el valor: no ocupa sitio. */
-.gb-slider__header:not(:has(.gb-slider__value, .gb-slider__label:not(.gb-slider__label--hidden))) {
-  height: 0;
-}
+  /* Vacía si la etiqueta está oculta y no se muestra el valor: no ocupa sitio. */
+  &__header:not(:has(.gb-slider__value, .gb-slider__label:not(.gb-slider__label--hidden))) {
+    height: 0;
+  }
 
-.gb-slider__header {
-  display: flex;
-  position: relative;
-  gap: var(--gb-space-2, 8px);
-  align-items: baseline;
-  justify-content: space-between;
-}
+  &__header {
+    display: flex;
+    position: relative;
+    gap: var(--gb-space-2, 8px);
+    align-items: baseline;
+    justify-content: space-between;
+  }
 
-.gb-slider__label {
-  font-weight: var(--gb-font-weight-medium, 500);
-}
+  &__label {
+    font-weight: var(--gb-font-weight-medium, 500);
 
-/* Oculta a la vista pero no a los lectores de pantalla. */
-.gb-slider__label--hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+    /* Oculta a la vista pero no a los lectores de pantalla. */
+    &--hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
 
-.gb-slider__value {
-  margin-left: auto;
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  font-size: var(--gb-font-size-xs, 0.75rem);
-  font-variant-numeric: tabular-nums;
-}
+  &__value {
+    margin-left: auto;
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+    font-size: var(--gb-font-size-xs, 0.75rem);
+    font-variant-numeric: tabular-nums;
+  }
 
-.gb-slider__input {
-  width: 100%;
-  height: var(--gb-slider-thumb);
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-  appearance: none;
-}
+  &__input {
+    width: 100%;
+    height: var(--gb-slider-thumb);
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
 
-.gb-slider__input:disabled {
-  cursor: not-allowed;
-}
+    &:disabled {
+      cursor: not-allowed;
+    }
 
-/* El carril, con la parte recorrida en el color principal (Chromium/WebKit y Firefox). */
-.gb-slider__input::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: var(--gb-radius-full, 9999px);
-  background: linear-gradient(
-    to right,
-    var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) var(--gb-slider-fill),
-    var(--gb-color-border, light-dark(#cbd5e1, #475569)) var(--gb-slider-fill)
-  );
-}
+    /* El carril, con la parte recorrida en el color principal (Chromium/WebKit y Firefox). */
+    &::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: var(--gb-radius-full, 9999px);
+      background: linear-gradient(
+        to right,
+        var(--gb-color-primary, light-dark(#2563eb, #60a5fa)) var(--gb-slider-fill),
+        var(--gb-color-border, light-dark(#cbd5e1, #475569)) var(--gb-slider-fill)
+      );
+    }
 
-.gb-slider__input::-moz-range-track {
-  height: 4px;
-  border-radius: var(--gb-radius-full, 9999px);
-  background: var(--gb-color-border, light-dark(#cbd5e1, #475569));
-}
+    &::-moz-range-track {
+      height: 4px;
+      border-radius: var(--gb-radius-full, 9999px);
+      background: var(--gb-color-border, light-dark(#cbd5e1, #475569));
+    }
 
-.gb-slider__input::-moz-range-progress {
-  height: 4px;
-  border-radius: var(--gb-radius-full, 9999px);
-  background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-}
+    &::-moz-range-progress {
+      height: 4px;
+      border-radius: var(--gb-radius-full, 9999px);
+      background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+    }
 
-.gb-slider__input::-webkit-slider-thumb {
-  width: var(--gb-slider-thumb);
-  height: var(--gb-slider-thumb);
-  margin-top: calc((4px - var(--gb-slider-thumb)) / 2);
-  border: 2px solid var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-  border-radius: 50%;
-  background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
-  appearance: none;
-}
+    &::-webkit-slider-thumb {
+      width: var(--gb-slider-thumb);
+      height: var(--gb-slider-thumb);
+      margin-top: calc((4px - var(--gb-slider-thumb)) / 2);
+      border: 2px solid var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+      border-radius: 50%;
+      background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+      appearance: none;
+    }
 
-.gb-slider__input::-moz-range-thumb {
-  box-sizing: border-box;
-  width: var(--gb-slider-thumb);
-  height: var(--gb-slider-thumb);
-  border: 2px solid var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-  border-radius: 50%;
-  background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
-}
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      width: var(--gb-slider-thumb);
+      height: var(--gb-slider-thumb);
+      border: 2px solid var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+      border-radius: 50%;
+      background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
+    }
 
-.gb-slider__input:focus-visible {
-  outline: none;
-}
+    &:focus-visible {
+      outline: none;
+    }
 
-.gb-slider__input:focus-visible::-webkit-slider-thumb {
-  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
-}
+    &:focus-visible::-webkit-slider-thumb {
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    }
 
-.gb-slider__input:focus-visible::-moz-range-thumb {
-  box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    &:focus-visible::-moz-range-thumb {
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    }
+  }
 }
 </style>

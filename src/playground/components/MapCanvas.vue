@@ -133,66 +133,65 @@ function resolvePlacementProps(placement: WidgetPlacement): Record<string, unkno
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .map-canvas {
   width: 100%;
   height: 100%;
-}
+  &__slot {
+    position: absolute;
+    cursor: pointer;
+    border-radius: 8px;
 
-.map-canvas__slot {
-  position: absolute;
-  cursor: pointer;
-  border-radius: 8px;
-}
+    &--top-left {
+      top: 16px;
+      left: 16px;
+    }
 
-.map-canvas__slot--top-left {
-  top: 16px;
-  left: 16px;
-}
+    &--top-center {
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
 
-.map-canvas__slot--top-center {
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-}
+    &--top-right {
+      top: 16px;
+      right: 16px;
+    }
 
-.map-canvas__slot--top-right {
-  top: 16px;
-  right: 16px;
-}
+    &--bottom-left {
+      bottom: 16px;
+      left: 16px;
+    }
 
-.map-canvas__slot--bottom-left {
-  bottom: 16px;
-  left: 16px;
-}
+    &--bottom-center {
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
 
-.map-canvas__slot--bottom-center {
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-}
+    &--bottom-right {
+      bottom: 16px;
+      right: 16px;
+    }
 
-.map-canvas__slot--bottom-right {
-  bottom: 16px;
-  right: 16px;
-}
+    &--selected {
+      outline: 2px dashed var(--pg-primary);
+      outline-offset: 4px;
+    }
 
-.map-canvas__slot--selected {
-  outline: 2px dashed var(--pg-primary);
-  outline-offset: 4px;
-}
-
-/*
- * Los widgets `GBMap*Controls` se autoposicionan usando `position: absolute`
- * internamente. Se neutraliza aquí para que sea siempre `.map-canvas__slot--*`
- * quien decida la esquina, de forma uniforme para cualquier widget del registro.
- */
-.map-canvas__slot > :deep(*) {
-  position: static !important;
-  top: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  left: auto !important;
-  transform: none !important;
+    /*
+     * Los widgets `GBMap*Controls` se autoposicionan usando `position: absolute`
+     * internamente. Se neutraliza aquí para que sea siempre `.map-canvas__slot--*`
+     * quien decida la esquina, de forma uniforme para cualquier widget del registro.
+     */
+    & > :deep(*) {
+      position: static !important;
+      top: auto !important;
+      right: auto !important;
+      bottom: auto !important;
+      left: auto !important;
+      transform: none !important;
+    }
+  }
 }
 </style>

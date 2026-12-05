@@ -28,44 +28,44 @@ async function copyCode(): Promise<void> {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-code-preview {
   border: 1px solid var(--pg-border);
   border-radius: 8px;
   overflow: hidden;
   background-color: var(--pg-code-bg);
-}
 
-.pg-code-preview__toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 10px;
-  font-size: 0.72rem;
-  color: var(--pg-text-muted);
-  border-bottom: 1px solid var(--pg-border);
-}
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    font-size: 0.72rem;
+    color: var(--pg-text-muted);
+    border-bottom: 1px solid var(--pg-border);
+  }
 
-.pg-code-preview__copy {
-  border: 1px solid var(--pg-border);
-  background: none;
-  color: inherit;
-  border-radius: 6px;
-  padding: 3px 8px;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
+  &__copy {
+    border: 1px solid var(--pg-border);
+    background: none;
+    color: inherit;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    cursor: pointer;
 
-.pg-code-preview__copy:hover {
-  background-color: var(--pg-surface-muted);
-}
+    &:hover {
+      background-color: var(--pg-surface-muted);
+    }
+  }
 
-.pg-code-preview__pre {
-  margin: 0;
-  padding: 12px;
-  overflow-x: auto;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--pg-code-text);
+  &__pre {
+    margin: 0;
+    padding: 12px;
+    overflow-x: auto;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--pg-code-text);
+  }
 }
 </style>

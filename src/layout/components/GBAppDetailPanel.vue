@@ -151,7 +151,7 @@ function handleKeydown(event: KeyboardEvent): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-app-detail-panel {
   --gb-app-detail-transition: var(--gb-app-transition, 0.2s cubic-bezier(0.4, 0, 0.2, 1));
   position: absolute;
@@ -171,93 +171,94 @@ function handleKeydown(event: KeyboardEvent): void {
     transform var(--gb-app-detail-transition),
     left var(--gb-app-detail-transition),
     visibility 0s linear 0.2s;
-}
 
-/* Con ancho: pegado a la derecha, sin pasar nunca del borde de los menús. */
-.gb-app-detail-panel--sized {
-  left: max(var(--gb-app-detail-offset, 0px), calc(100% - var(--gb-app-detail-width)));
-}
+  /* Con ancho: pegado a la derecha, sin pasar nunca del borde de los menús. */
+  &--sized {
+    left: max(var(--gb-app-detail-offset, 0px), calc(100% - var(--gb-app-detail-width)));
+  }
 
-.gb-app-detail-panel--open {
-  transform: none;
-  visibility: visible;
-  transition:
-    transform var(--gb-app-detail-transition),
-    left var(--gb-app-detail-transition);
-}
+  &--open {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform var(--gb-app-detail-transition),
+      left var(--gb-app-detail-transition);
+  }
 
-/* Arrastrando, el borde sigue al puntero sin retraso y no se selecciona texto. */
-.gb-app-detail-panel--resizing {
-  transition: none;
-  user-select: none;
-}
+  /* Arrastrando, el borde sigue al puntero sin retraso y no se selecciona texto. */
+  &--resizing {
+    transition: none;
+    user-select: none;
+  }
 
-/* El cuerpo hace el scroll, así el asa se queda quieta en el borde. */
-.gb-app-detail-panel__body {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-y: auto;
-}
+  /* El cuerpo hace el scroll, así el asa se queda quieta en el borde. */
+  &__body {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-y: auto;
+  }
+  &__resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -4px;
+    z-index: 2;
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
 
-.gb-app-detail-panel__resizer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -4px;
-  z-index: 2;
-  width: 8px;
-  cursor: col-resize;
-  touch-action: none;
-}
+    /* Línea visible al pasar por encima, al arrastrar o con el foco. */
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 3px;
+      width: 2px;
+      background: transparent;
+      transition: background-color var(--gb-app-detail-transition);
+    }
+  }
 
-/* Línea visible al pasar por encima, al arrastrar o con el foco. */
-.gb-app-detail-panel__resizer::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 3px;
-  width: 2px;
-  background: transparent;
-  transition: background-color var(--gb-app-detail-transition);
-}
+  &__resizer:hover::after,
+  &--resizing .gb-app-detail-panel__resizer::after {
+    background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  }
 
-.gb-app-detail-panel__resizer:hover::after,
-.gb-app-detail-panel--resizing .gb-app-detail-panel__resizer::after {
-  background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-}
+  &__resizer {
+    &:focus-visible {
+      outline: none;
+    }
 
-.gb-app-detail-panel__resizer:focus-visible {
-  outline: none;
-}
+    &:focus-visible::after {
+      left: 2px;
+      width: 4px;
+      background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+    }
+  }
 
-.gb-app-detail-panel__resizer:focus-visible::after {
-  left: 2px;
-  width: 4px;
-  background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
-}
+  &__close {
+    position: sticky;
+    top: var(--gb-space-2, 8px);
+    z-index: 1;
+    display: grid;
+    float: right;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: var(--gb-space-2, 8px);
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--gb-app-chrome, #1d283a);
+    color: var(--gb-app-chrome-text, #ffffff);
+    cursor: pointer;
 
-.gb-app-detail-panel__close {
-  position: sticky;
-  top: var(--gb-space-2, 8px);
-  z-index: 1;
-  display: grid;
-  float: right;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin: var(--gb-space-2, 8px);
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--gb-app-chrome, #1d283a);
-  color: var(--gb-app-chrome-text, #ffffff);
-  cursor: pointer;
-}
-
-.gb-app-detail-panel__close:focus-visible {
-  outline: none;
-  box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

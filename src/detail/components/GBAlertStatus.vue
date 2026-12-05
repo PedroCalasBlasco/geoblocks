@@ -75,7 +75,7 @@ const title = computed(
 )
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .gb-alert-status {
   display: flex;
   flex-direction: column;
@@ -83,13 +83,13 @@ const title = computed(
   align-items: center;
   justify-content: center;
   min-height: 64px;
-}
 
-.gb-alert-status__value {
-  margin: 0;
-  font-size: var(--gb-font-size-xs, 0.75rem);
-  font-variant-numeric: tabular-nums;
-  color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  text-align: center;
+  &__value {
+    margin: 0;
+    font-size: var(--gb-font-size-xs, 0.75rem);
+    font-variant-numeric: tabular-nums;
+    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
+    text-align: center;
+  }
 }
 </style>

@@ -113,31 +113,31 @@ function handleTimeSelect(event: { time: Date }): void {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .feature-series {
   padding: 12px 16px;
   border: 1px solid var(--pg-border);
   border-radius: 12px;
   background: var(--pg-surface);
-}
 
-.feature-series__hint {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--pg-text-muted);
-}
+  &__hint {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--pg-text-muted);
+  }
 
-.feature-series__title {
-  margin: 0 0 8px;
-  font-size: 0.95rem;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
+  &__title {
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
 
-.feature-series__layer {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--pg-text-muted);
+  &__layer {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--pg-text-muted);
+  }
 }
 </style>

@@ -78,44 +78,44 @@ function sections(icons: IconValue[]): AppSection[] {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pg-icons-demo {
   display: flex;
   flex-direction: column;
   gap: 24px;
   padding: 16px;
   color: var(--pg-text);
-}
 
-.pg-icons-demo__live {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+  &__live {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
 
-.pg-icons-demo__sources {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 16px;
-}
+  &__sources {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px;
+  }
 
-.pg-icons-demo__source {
-  display: flex;
-  gap: 10px;
-  height: 300px;
-  margin: 0;
-}
+  &__source {
+    display: flex;
+    gap: 10px;
+    height: 300px;
+    margin: 0;
 
-.pg-icons-demo__source figcaption {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.78rem;
-}
+    & figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
 
-.pg-icons-demo__source code {
-  font-size: 0.72rem;
-  color: var(--pg-text-muted);
-  word-break: break-all;
+    & code {
+      font-size: 0.72rem;
+      color: var(--pg-text-muted);
+      word-break: break-all;
+    }
+  }
 }
 </style>

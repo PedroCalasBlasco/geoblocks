@@ -148,6 +148,7 @@
     "lucide-vue-next": "^1.0.0",
     "maplibre-gl": "^6.2.0",
     "prettier": "^3.3.3",
+    "sass-embedded": "^1.108.2",
     "topojson-client": "^3.1.0",
     "typescript": "~5.5.4",
     "vite": "^5.4.1",
