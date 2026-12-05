@@ -88,6 +88,12 @@ export interface RegistryEntry extends ComponentDoc {
   component: Component
   /** Props estáticas no editables desde el formulario (p. ej. arrays complejos). */
   staticProps?: Record<string, unknown>
+  /**
+   * Alto de la vista previa en px, para los widgets que no caben en los 320 px
+   * de siempre (p. ej. un panel que se abre sobre el mapa). Solo en las
+   * categorías con `preview: 'map'`.
+   */
+  stageHeight?: number
   /** Genera los listeners a aplicar en la preview en vivo, con acceso a los valores editables y al logger de eventos. */
   bindings?: (
     values: Record<string, unknown>,
@@ -673,8 +679,7 @@ const GOTO_COORDINATES_SCHEMA: PropField[] = [
     type: 'select',
     options: ['lat-lng', 'lng-lat'],
     default: 'lat-lng',
-    description:
-      'Orden de dos números sin hemisferio. Con hemisferios (N/S/E/O), el orden lo dicen ellos.',
+    description: 'Qué campo va primero: la latitud ("lat-lng") o la longitud ("lng-lat").',
   },
   {
     key: 'navigation',
@@ -1433,8 +1438,10 @@ export const registry: RegistryEntry[] = [
     name: 'GBMapGoToCoordinates',
     category: 'controls',
     description:
-      'Botón "ir a unas coordenadas": abre un panel compacto donde se escriben unas coordenadas. Acepta decimales con punto o coma ("40.4168, -3.7038", "40,4168 -3,7038") y grados con hemisferio ("40°25′0.5″N 3°42′13.7″W"); las valida al vuelo y enseña dónde caen. Al ir, lleva el mapa hasta ellas (volando con `flyTo` o saltando con `goTo`), deja un marcador y cierra el panel.',
+      'Botón "ir a unas coordenadas": abre un panel compacto con un campo para la latitud y otro para la longitud. Cada uno acepta, con punto o coma decimal, un decimal con signo ("-40.4") o con hemisferio ("40.4S") y unos grados con signo ("-30°20′") o con hemisferio ("30°20′S"). Los valida al vuelo y enseña dónde caen. Al ir, lleva el mapa hasta ellas (volando con `flyTo` o saltando con `goTo`), deja un marcador y cierra el panel.',
     propsSchema: GOTO_COORDINATES_SCHEMA,
+    // El panel abierto, con sus dos campos y los errores, no cabe en 320 px.
+    stageHeight: 440,
     toSnippet: (values) =>
       buildSnippet(
         'GBMapGoToCoordinates',
@@ -1450,8 +1457,9 @@ export const registry: RegistryEntry[] = [
       {
         name: 'invalid',
         payload:
-          "{ text: string, error: 'empty' | 'format' | 'latitude-range' | 'longitude-range' }",
-        description: 'Se intentó ir con un texto que no son coordenadas válidas.',
+          "{ latitude: string, longitude: string, errors: { latitude?, longitude?: 'empty' | 'format' | 'hemisphere' | 'range' } }",
+        description:
+          'Se intentó ir con algún campo vacío o que no es una coordenada válida. En errors solo están los campos que fallan.',
       },
       {
         name: 'update:open',
