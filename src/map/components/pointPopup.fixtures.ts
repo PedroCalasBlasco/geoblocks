@@ -20,6 +20,14 @@ export function withPointer<T extends object>(adapter: T) {
     /** Hace clic en una coordenada. */
     click: (latlng: LatLng) =>
       handlers.get('click')?.forEach((handler) => handler({ type: 'click', latlng })),
+    /** Hace doble clic en una coordenada (solo el evento `dblclick`). */
+    dblclick: (latlng: LatLng) =>
+      handlers.get('dblclick')?.forEach((handler) => handler({ type: 'dblclick', latlng })),
+    /** Saca el cursor del mapa. */
+    leave: () =>
+      handlers
+        .get('pointerleave')
+        ?.forEach((handler) => handler({ type: 'pointerleave', latlng: { lat: 0, lng: 0 } })),
     /** Cuántos listeners de puntero quedan. */
     pointerListeners: () => [...handlers.values()].reduce((count, set) => count + set.size, 0),
   })
