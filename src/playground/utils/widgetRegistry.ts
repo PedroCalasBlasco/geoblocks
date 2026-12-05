@@ -12,7 +12,7 @@ function toWidgetEntry(entry: RegistryEntry): WidgetRegistryEntry {
     id: entry.id,
     label: composer.label,
     componentName: entry.name,
-    component: entry.component,
+    component: composer.component ?? entry.component,
     propsSchema: entry.propsSchema.filter((field) => !omitted.includes(field.key)),
     staticProps: composer.staticProps ?? (() => ({ ...entry.staticProps })),
     bindings: entry.bindings,
