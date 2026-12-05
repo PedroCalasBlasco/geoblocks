@@ -51,7 +51,6 @@ import type {
 } from '@/map/types/LocateButtonProps'
 import type { FlyToOptions } from '@/map/types/map'
 import { ICONS } from '@/core/icons/icons'
-import { readTokenColor } from '@/core/utils/readTokens'
 import {
   buildLocationGraphics,
   createBrowserSource,
@@ -59,6 +58,7 @@ import {
   geolocationAvailability,
   locationTarget,
 } from '@/map/utils/geolocation'
+import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
 
 /**
  * Botón "mi ubicación", de encendido y apagado. Al activarlo pide la
@@ -90,8 +90,6 @@ import {
  */
 /** Lado del icono, en píxeles. */
 const ICON_SIZE = 22
-/** Color del punto si el tema no define `--gb-color-primary`. */
-const FALLBACK_ACCENT = '#2563eb'
 /**
  * Margen sobre `flyDuration` para dar un vuelo por terminado si no llega
  * `zoomend` (MapLibre no lo lanza en un vuelo sin cambio de zoom).
@@ -284,7 +282,7 @@ function handleFlightEnd(): void {
 }
 
 function flightOptions(): FlyToOptions {
-  return props.navigation === 'goTo' ? { animate: false } : { duration: props.flyDuration }
+  return flyOptionsFor(props.navigation, props.flyDuration)
 }
 
 function drawPosition(): void {
@@ -295,17 +293,10 @@ function drawPosition(): void {
   adapter.setGraphics?.(
     ownerId,
     buildLocationGraphics(position.value, {
-      color: resolveAccent(),
+      color: resolveAccentColor(rootEl.value, props.accentColor),
       showAccuracy: props.showAccuracy,
     }),
   )
-}
-
-/** El motor de mapas necesita un color concreto, no `var()`: se resuelve el token. */
-function resolveAccent(): string {
-  if (props.accentColor) return props.accentColor
-  const fromTheme = rootEl.value ? readTokenColor(rootEl.value, 'color-primary') : ''
-  return fromTheme || FALLBACK_ACCENT
 }
 </script>
 
