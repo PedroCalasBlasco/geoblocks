@@ -76,6 +76,8 @@ const isFullscreen = ref(false)
 const isWindowMode = ref(false)
 /** El `style` que tenía el objetivo antes de ocupar la ventana, para devolvérselo. */
 let savedStyle = ''
+/** El `overflow` de la página antes de ocupar la ventana (se oculta su scroll). */
+let savedPageOverflow = ''
 
 const hasNativeApi = computed(
   () => typeof document !== 'undefined' && document.fullscreenEnabled === true,
@@ -159,7 +161,10 @@ function handleKeydown(event: KeyboardEvent): void {
 
 function enterWindowMode(target: HTMLElement): void {
   savedStyle = target.style.cssText
+  savedPageOverflow = document.documentElement.style.overflow
   Object.assign(target.style, WINDOW_FALLBACK_STYLE)
+  // Sin esto, la barra de scroll de la página se queda al lado del mapa.
+  document.documentElement.style.overflow = 'hidden'
   isWindowMode.value = true
   setFullscreen(true)
 }
@@ -167,6 +172,7 @@ function enterWindowMode(target: HTMLElement): void {
 function leaveWindowMode(): void {
   const target = resolveTarget()
   if (target) target.style.cssText = savedStyle
+  document.documentElement.style.overflow = savedPageOverflow
   isWindowMode.value = false
   setFullscreen(false)
 }

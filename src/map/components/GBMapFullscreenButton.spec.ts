@@ -153,6 +153,7 @@ describe('GBMapFullscreenButton', () => {
       container.style.height = '400px'
       await button().trigger('click')
       expect(container.style.position).toBe('fixed')
+      expect(document.documentElement.style.overflow).toBe('hidden')
       expect(onChanged).toHaveBeenLastCalledWith(true)
       expect(button().attributes('aria-pressed')).toBe('true')
 
@@ -160,6 +161,7 @@ describe('GBMapFullscreenButton', () => {
       await nextTick()
       expect(container.style.position).toBe('')
       expect(container.style.height).toBe('400px')
+      expect(document.documentElement.style.overflow).toBe('')
       expect(onChanged).toHaveBeenLastCalledWith(false)
     })
 
