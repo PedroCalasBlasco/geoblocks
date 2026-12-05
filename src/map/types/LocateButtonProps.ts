@@ -1,5 +1,7 @@
 import type { LatLng, MapAdapter, MapNavigation } from './map'
 import type { TimeControlsTheme } from './TimelineProps'
+import type { Geocoder } from './geocoding'
+import type { PointPopupContent } from './pointPopup'
 
 /** Esquina del mapa donde se ancla el botón. */
 export type LocateButtonPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
@@ -99,6 +101,18 @@ export interface LocateButtonProps {
    * @default true
    */
   highAccuracy?: boolean
+  /**
+   * Popup al pasar el ratón por encima del punto de la ubicación o al tocarlo: `'coordinates'`
+   * (en grados), `'address'` (del geocodificador), `'both'` o `'none'`. Con
+   * dirección, también se anuncia por `aria-live` al llegar.
+   * @default 'none'
+   */
+  popup?: PointPopupContent
+  /**
+   * Geocodificador para la dirección del popup. Sin él, el de
+   * `provideGeocoder` o, si no hay, Nominatim.
+   */
+  geocoder?: Geocoder
   /**
    * `MapAdapter` del mapa. Solo hace falta si el botón está fuera de
    * `GBMap`; dentro, lo toma del mapa.

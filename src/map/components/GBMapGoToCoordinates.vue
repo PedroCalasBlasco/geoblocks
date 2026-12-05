@@ -37,6 +37,13 @@
         @clear-marker="clearMarker"
       />
     </div>
+    <MapPointPopup
+      v-if="isPopupOpen && popupPlacement"
+      :placement="popupPlacement"
+      :coordinates="popupCoordinates"
+      :address="hasPopupAddress ? popupAddress : null"
+      :theme="resolvedTheme"
+    />
     <span class="gb-goto__status" role="status" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
@@ -50,11 +57,14 @@ let instanceCount = 0
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
 import CoordinatesForm from './CoordinatesForm.vue'
+import MapPointPopup from './MapPointPopup.vue'
 import { useClickOutside } from '@/core/composables/useClickOutside'
 import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import { useCoordinateFormat } from '@/map/composables/useCoordinateFormat'
+import { useGeocoder } from '@/map/composables/useGeocoder'
 import { useMapAdapter } from '@/map/composables/useMapAdapter'
+import { usePointPopup } from '@/map/composables/usePointPopup'
 import type { GoToCoordinatesEmits, GoToCoordinatesProps } from '@/map/types/GoToCoordinatesProps'
 import type { LatLng } from '@/map/types/map'
 import { ICONS } from '@/core/icons/icons'
@@ -68,7 +78,9 @@ import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
  * unos grados con signo («-30°20'») o con hemisferio («30°20'S»). Los
  * valida al vuelo y enseña dónde caen.
  * Al ir, lleva el mapa hasta ellas (volando o saltando, según
- * `navigation`), deja un marcador y cierra el panel.
+ * `navigation`), deja un marcador y cierra el panel. Con `popup`, pasar el
+ * ratón por encima del marcador (o tocarlo) enseña sus coordenadas, su
+ * dirección o las dos.
  *
  * Es un componente **controlado**: avisa con `go-to` e `invalid` y expone
  * el panel con `v-model:open`. Habla con el mapa a través de su
@@ -92,6 +104,8 @@ const props = withDefaults(defineProps<GoToCoordinatesProps>(), {
   flyDuration: 1500,
   showMarker: true,
   open: false,
+  popup: 'none',
+  geocoder: undefined,
   mapAdapter: undefined,
   accentColor: undefined,
   position: 'top-right',
@@ -110,6 +124,7 @@ const resolvedTheme = useResolvedTheme(() => props.theme)
 const { t } = useLocale()
 const formatCoordinates = useCoordinateFormat()
 const adapter = useMapAdapter(props.mapAdapter)
+const geocoder = useGeocoder(() => props.geocoder)
 
 const rootEl = ref<HTMLElement | null>(null)
 useClickOutside(rootEl, () => setOpen(false))
@@ -123,6 +138,25 @@ const marker = shallowRef<LatLng | null>(null)
 const announcement = ref('')
 
 const hasMarker = computed(() => props.showMarker && marker.value !== null)
+
+const {
+  isOpen: isPopupOpen,
+  placement: popupPlacement,
+  hasCoordinates: hasPopupCoordinates,
+  hasAddress: hasPopupAddress,
+  address: popupAddress,
+  loadAddress,
+} = usePointPopup({
+  adapter,
+  point: () => (hasMarker.value ? marker.value : null),
+  content: () => props.popup,
+  geocoder: () => geocoder.value,
+  root: rootEl,
+})
+
+const popupCoordinates = computed(() =>
+  hasPopupCoordinates.value && marker.value ? formatCoordinates(marker.value) : null,
+)
 
 const rootStyle = computed(() => {
   const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
@@ -181,6 +215,16 @@ function handleGoTo(coordinates: LatLng): void {
   announcement.value = t('gotoCoords.done', formatCoordinates(coordinates))
   void setOpen(false)
   toggleEl.value?.focus()
+  if (hasPopupAddress.value) void announceAddress(announcement.value)
+}
+
+/** Con dirección en el popup, la anuncia también al llegar (para quien no usa el ratón). */
+async function announceAddress(arrival: string): Promise<void> {
+  await loadAddress()
+  // Si entre tanto se fue a otro sitio, ese anuncio ya es otro.
+  if (announcement.value !== arrival || popupAddress.value.status !== 'ready') return
+  const address = popupAddress.value.label ?? ''
+  announcement.value = `${arrival} ${t('pointPopup.announceAddress', { address })}`
 }
 
 function clearMarker(): void {

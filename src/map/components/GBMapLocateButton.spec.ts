@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue'
 import { provideTheme } from '@/core/composables/useTheme'
 import { ICONS } from '@/core/icons/icons'
 import GBMapLocateButton from './GBMapLocateButton.vue'
+import { fakeGeocoder, withPointer } from './pointPopup.fixtures'
 import type { MapAdapter, MapGraphic } from '@/map/types/map'
 import type { LocateButtonProps, LocatedPosition } from '@/map/types/LocateButtonProps'
 
@@ -390,6 +391,46 @@ describe('GBMapLocateButton', () => {
     await flushPromises()
     expect(lastGraphics(adapter)).toEqual([])
     expect(button().attributes('aria-pressed')).toBe('false')
+  })
+
+  describe('popup', () => {
+    async function locateWithPopup(props: Partial<LocateButtonProps>) {
+      const adapter = withPointer(fakeAdapter())
+      const geocoder = fakeGeocoder()
+      const mounted = mountButton({ mapAdapter: adapter, geocoder, ...props })
+      await mounted.button().trigger('click')
+      await flushPromises()
+      return { ...mounted, adapter, geocoder }
+    }
+
+    it('shows the coordinates and the accuracy while hovering the position', async () => {
+      const { wrapper, adapter, geocoder } = await locateWithPopup({ popup: 'coordinates' })
+      adapter.hover(MADRID.coordinates)
+      await flushPromises()
+      const text = wrapper
+        .get('[role="tooltip"]')
+        .text()
+        .replace(/\u00a0/g, ' ')
+      expect(text).toContain('40° 25′ 0,5″ N, 3° 42′ 13,7″ O')
+      expect(text).toContain('± 12 m')
+      expect(geocoder.reverse).not.toHaveBeenCalled()
+    })
+
+    it('shows no popup by default', async () => {
+      const { wrapper, adapter } = await locateWithPopup({})
+      adapter.hover(MADRID.coordinates)
+      await flushPromises()
+      expect(wrapper.find('[role="tooltip"]').exists()).toBe(false)
+    })
+
+    it('announces the address of the first position and drops it when switched off', async () => {
+      const { wrapper, button } = await locateWithPopup({ popup: 'address', follow: false })
+      await flushPromises()
+      expect(status(wrapper)).toContain('Dirección: Puerta del Sol, Madrid')
+      await button().trigger('click')
+      expect(status(wrapper)).not.toContain('Dirección')
+      expect(wrapper.find('[role="tooltip"]').exists()).toBe(false)
+    })
   })
 
   describe('theme', () => {

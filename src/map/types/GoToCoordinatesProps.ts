@@ -1,5 +1,7 @@
 import type { LatLng, MapAdapter, MapNavigation } from './map'
 import type { TimeControlsTheme } from './TimelineProps'
+import type { Geocoder } from './geocoding'
+import type { PointPopupContent } from './pointPopup'
 import type { CoordinateAxis, CoordinateAxisError, CoordinateOrder } from '@/map/utils/coordinates'
 
 /** Esquina del mapa donde se ancla el botón (el panel se abre hacia dentro del mapa). */
@@ -37,6 +39,18 @@ export interface GoToCoordinatesProps {
    * @default false
    */
   open?: boolean
+  /**
+   * Popup al pasar el ratón por encima del marcador o al tocarlo: `'coordinates'`
+   * (en grados), `'address'` (del geocodificador), `'both'` o `'none'`. Con
+   * dirección, también se anuncia por `aria-live` al llegar.
+   * @default 'none'
+   */
+  popup?: PointPopupContent
+  /**
+   * Geocodificador para la dirección del popup. Sin él, el de
+   * `provideGeocoder` o, si no hay, Nominatim.
+   */
+  geocoder?: Geocoder
   /**
    * `MapAdapter` del mapa. Solo hace falta si el botón está fuera de
    * `GBMap`; dentro, lo toma del mapa.

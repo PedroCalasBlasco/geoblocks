@@ -23,8 +23,16 @@
     <span v-if="accuracyLabel" class="gb-locate__accuracy" aria-hidden="true">
       {{ accuracyLabel }}
     </span>
+    <MapPointPopup
+      v-if="isPopupOpen && popupPlacement"
+      :placement="popupPlacement"
+      :coordinates="popupCoordinates"
+      :address="hasPopupAddress ? popupAddress : null"
+      :detail="hasPopupCoordinates ? accuracyText : ''"
+      :theme="resolvedTheme"
+    />
     <span :id="statusId" class="gb-locate__status" role="status" aria-live="polite">
-      {{ statusText }}
+      {{ liveText }}
     </span>
   </div>
 </template>
@@ -37,10 +45,14 @@ let instanceCount = 0
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
+import MapPointPopup from './MapPointPopup.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
+import { useCoordinateFormat } from '@/map/composables/useCoordinateFormat'
+import { useGeocoder } from '@/map/composables/useGeocoder'
 import { useLocate } from '@/map/composables/useLocate'
 import { useMapAdapter } from '@/map/composables/useMapAdapter'
+import { usePointPopup } from '@/map/composables/usePointPopup'
 import type { MessageKey } from '@/core/i18n/messages'
 import type {
   LocateButtonEmits,
@@ -65,7 +77,8 @@ import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
  * posición al navegador (Geolocation API), lleva el mapa hasta ella y la
  * pinta con un punto y su círculo de precisión; con `follow`, el punto
  * sigue la posición mientras esté activo. Otro clic lo apaga y quita el
- * punto y el círculo.
+ * punto y el círculo. Con `popup`, pasar el ratón por encima del punto (o
+ * tocarlo) enseña sus coordenadas, su dirección o las dos.
  *
  * Para no hacer esperar, vuela con la primera posición que dé el navegador
  * (rápida, sin GPS) y la afina después en segundo plano.
@@ -126,6 +139,8 @@ const props = withDefaults(defineProps<LocateButtonProps>(), {
   position: 'bottom-right',
   offset: 20,
   theme: undefined,
+  popup: 'none',
+  geocoder: undefined,
 })
 
 const emit = defineEmits<LocateButtonEmits>()
@@ -142,7 +157,9 @@ let flightTimer: ReturnType<typeof setTimeout> | undefined
 /** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
 const resolvedTheme = useResolvedTheme(() => props.theme)
 const { t, formatLength } = useLocale()
+const formatCoordinates = useCoordinateFormat()
 const adapter = useMapAdapter(props.mapAdapter)
+const geocoder = useGeocoder(() => props.geocoder)
 adapter.on('zoomend', handleFlightEnd)
 const controller = useLocate(
   {
@@ -162,6 +179,24 @@ const controller = useLocate(
 const { status, position, errorCode, isFollowing, isActive } = controller
 
 const rootEl = ref<HTMLElement | null>(null)
+
+const {
+  isOpen: isPopupOpen,
+  placement: popupPlacement,
+  hasCoordinates: hasPopupCoordinates,
+  hasAddress: hasPopupAddress,
+  address: popupAddress,
+  loadAddress,
+} = usePointPopup({
+  adapter,
+  point: () => position.value?.coordinates ?? null,
+  content: () => props.popup,
+  geocoder: () => geocoder.value,
+  root: rootEl,
+})
+
+/** La dirección de la primera posición, anunciada al llegar (ver `announceAddress`). */
+const arrivalAddress = ref('')
 
 /** Una función `locate` propia no depende de la Geolocation API. */
 const availability = computed(() => (props.locate ? 'available' : browserAvailability))
@@ -187,6 +222,19 @@ const statusText = computed(() => {
   const key = STATUS_KEYS[status.value]
   return key ? t(key) : ''
 })
+
+/** Lo que lee `aria-live`: el estado y, con dirección en el popup, dónde se ha llegado. */
+const liveText = computed(() =>
+  isActive.value && arrivalAddress.value
+    ? `${statusText.value} ${arrivalAddress.value}`
+    : statusText.value,
+)
+
+const popupCoordinates = computed(() =>
+  hasPopupCoordinates.value && position.value
+    ? formatCoordinates(position.value.coordinates)
+    : null,
+)
 
 /** Nombre fijo: si está activo lo dice `aria-pressed`. */
 const buttonLabel = computed(() => t('locate.action'))
@@ -262,11 +310,22 @@ function handlePosition(located: LocatedPosition, isFirst: boolean): void {
   emit('located', located)
   if (isFirst) {
     flyToLocation(located)
+    arrivalAddress.value = ''
+    if (hasPopupAddress.value) void announceAddress()
     return
   }
   if (isFollowing.value && !isFlying) {
     adapter.flyTo?.({ center: located.coordinates }, flightOptions())
   }
+}
+
+/** Con dirección en el popup, la anuncia también al llegar (para quien no usa el ratón). */
+async function announceAddress(): Promise<void> {
+  await loadAddress()
+  if (!isActive.value || popupAddress.value.status !== 'ready') return
+  arrivalAddress.value = t('pointPopup.announceAddress', {
+    address: popupAddress.value.label ?? '',
+  })
 }
 
 function flyToLocation(located: LocatedPosition): void {

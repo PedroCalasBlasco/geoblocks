@@ -79,7 +79,9 @@ export type {
   MapGraphicGeometry,
   MapGraphicStyle,
   MapInteraction,
+  ScreenPoint,
 } from './types/map'
+export type { PointPopupContent, PointAddress, PointAddressStatus } from './types/pointPopup'
 export type {
   TimeControlsPosition,
   TimeControlsTheme,
