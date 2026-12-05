@@ -26,6 +26,7 @@ const POINTER_EVENTS: Record<MapPointerEventType, string> = {
   click: 'preclick',
   dblclick: 'dblclick',
   pointermove: 'mousemove',
+  pointerleave: 'mouseout',
   contextmenu: 'contextmenu',
 }
 
@@ -85,6 +86,10 @@ export function createLeafletEngine(
     },
     on: (event, handler) => listen(map, event, handler),
     onPointer: (type, handler) => listenPointer(map, type, handler),
+    project: (latlng) => {
+      const point = map.latLngToContainerPoint([latlng.lat, latlng.lng])
+      return { x: point.x, y: point.y }
+    },
     destroy: () => {
       graphicsLayer?.remove()
       graphicsLayer = null

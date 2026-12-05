@@ -28,6 +28,7 @@ function fakeMap() {
     setView: vi.fn(),
     flyToBounds: vi.fn(),
     fitBounds: vi.fn(),
+    latLngToContainerPoint: vi.fn(([lat, lng]: [number, number]) => ({ x: lng * 10, y: lat * 10 })),
     getContainer: () => container,
     getPane: (name: string) => panes.get(name),
     createPane: (name: string) => {
@@ -196,6 +197,20 @@ describe('createLeafletEngine', () => {
       fake.fire('mousemove', { latlng: { lat: 1, lng: 2 } })
       expect(handler).toHaveBeenCalledTimes(1)
     })
+
+    it('maps pointerleave to mouseout', () => {
+      const { engine, fake } = engineFor()
+      const handler = vi.fn()
+      engine.onPointer('pointerleave', handler)
+      fake.fire('mouseout', { latlng: { lat: 1, lng: 2 } })
+      expect(handler).toHaveBeenCalledWith({ lat: 1, lng: 2 })
+    })
+  })
+
+  it('projects a coordinate to container pixels', () => {
+    const { engine, fake } = engineFor()
+    expect(engine.project({ lat: 40, lng: -3 })).toEqual({ x: -30, y: 400 })
+    expect(fake.map.latLngToContainerPoint).toHaveBeenCalledWith([40, -3])
   })
 
   it('removes its graphics and cursor when destroyed', () => {
