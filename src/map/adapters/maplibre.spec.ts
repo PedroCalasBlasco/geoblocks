@@ -29,6 +29,7 @@ function fakeMap({ styleLoaded = true } = {}) {
     flyTo: vi.fn(),
     jumpTo: vi.fn(),
     fitBounds: vi.fn(),
+    project: vi.fn(([lng, lat]: [number, number]) => ({ x: lng * 10, y: lat * 10 })),
     isStyleLoaded: () => loaded,
     once: vi.fn((event: string, handler: Handler) => once.set(event, handler)),
     getSource: (id: string) => sources.get(id),
@@ -216,5 +217,19 @@ describe('createMaplibreEngine', () => {
       fake.fire('mousemove', { lngLat: { lat: 40.5, lng: -3.5 } })
       expect(handler).toHaveBeenCalledTimes(1)
     })
+
+    it('maps pointerleave to mouseout', () => {
+      const { engine, fake } = engineFor()
+      const handler = vi.fn()
+      engine.onPointer('pointerleave', handler)
+      fake.fire('mouseout', { lngLat: { lat: 40.5, lng: -3.5 } })
+      expect(handler).toHaveBeenCalledWith({ lat: 40.5, lng: -3.5 })
+    })
+  })
+
+  it('projects a coordinate to container pixels, with MapLibre [lng, lat] order', () => {
+    const { engine, fake } = engineFor()
+    expect(engine.project({ lat: 40, lng: -3 })).toEqual({ x: -30, y: 400 })
+    expect(fake.map.project).toHaveBeenCalledWith([-3, 40])
   })
 })

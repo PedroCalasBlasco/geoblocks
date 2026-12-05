@@ -5,14 +5,16 @@
     :center="INITIAL_CENTER"
     :zoom="INITIAL_ZOOM"
   >
-    <GBMapGoToCoordinates v-bind="$attrs" />
+    <GBMapGoToCoordinates v-bind="$attrs" :geocoder="geocoder" />
   </GBMap>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import GBMap from '@/map/components/GBMap.vue'
 import GBMapGoToCoordinates from '@/map/components/GBMapGoToCoordinates.vue'
 import type { MapLibraryOption } from '@/playground/types'
+import { demoGeocoder, type DemoGeocoderSource } from '../utils/demoGeocoder'
 
 /**
  * `GBMapGoToCoordinates` sobre un `GBMap` de verdad (necesita su `MapAdapter`).
@@ -27,7 +29,11 @@ const INITIAL_ZOOM = 6
 
 const props = defineProps<{
   mapLibrary: MapLibraryOption
+  /** De dónde sale la dirección del popup: simulada o de Nominatim. */
+  geocoderSource: DemoGeocoderSource
 }>()
+
+const geocoder = computed(() => demoGeocoder(props.geocoderSource))
 </script>
 
 <style scoped lang="scss">

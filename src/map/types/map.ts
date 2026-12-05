@@ -65,8 +65,18 @@ export interface FlyToOptions {
  */
 export type MapNavigation = 'flyTo' | 'goTo'
 
-/** Eventos de puntero sobre el mapa, con la coordenada bajo el cursor. */
-export type MapPointerEventType = 'click' | 'dblclick' | 'pointermove' | 'contextmenu'
+/**
+ * Eventos de puntero sobre el mapa, con la coordenada bajo el cursor.
+ * `pointerleave` llega cuando el cursor sale del mapa (con la última coordenada).
+ */
+export type MapPointerEventType =
+  'click' | 'dblclick' | 'pointermove' | 'pointerleave' | 'contextmenu'
+
+/** Un punto de la pantalla, en píxeles desde la esquina superior izquierda del mapa. */
+export interface ScreenPoint {
+  x: number
+  y: number
+}
 
 /** Un evento de puntero sobre el mapa. */
 export interface MapPointerEvent {
@@ -170,6 +180,12 @@ export interface MapAdapter {
   setInteraction?(ownerId: string, interaction: MapInteraction | null): void
   /** Escucha un evento de puntero. Devuelve la función que deja de escucharlo. */
   onPointer?(type: MapPointerEventType, handler: MapPointerHandler): () => void
+  /**
+   * Dónde cae una coordenada en la pantalla, en píxeles desde la esquina
+   * superior izquierda del mapa (para colocar un popup encima de un punto o
+   * saber si el cursor está sobre él). `null` si todavía no hay mapa.
+   */
+  project?(latlng: LatLng): ScreenPoint | null
 }
 
 /** Motor de mapas que instancia `GBMap`. */

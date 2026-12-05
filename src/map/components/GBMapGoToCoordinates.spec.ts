@@ -5,6 +5,7 @@ import { provideLocale } from '@/core/composables/useLocale'
 import { provideTheme } from '@/core/composables/useTheme'
 import { ICONS } from '@/core/icons/icons'
 import GBMapGoToCoordinates from './GBMapGoToCoordinates.vue'
+import { fakeGeocoder, withPointer } from './pointPopup.fixtures'
 import type { GoToCoordinatesProps } from '@/map/types/GoToCoordinatesProps'
 import type { MapAdapter, MapGraphic } from '@/map/types/map'
 
@@ -316,6 +317,64 @@ describe('GBMapGoToCoordinates', () => {
       wrapper.unmount()
       mounted.splice(mounted.indexOf(wrapper), 1)
       expect(adapter.setGraphics).toHaveBeenLastCalledWith(expect.any(String), [])
+    })
+  })
+
+  describe('popup', () => {
+    const MADRID = { lat: 40.4168, lng: -3.7038 }
+
+    async function goWithPopup(props: Partial<GoToCoordinatesProps>) {
+      const adapter = withPointer(fakeAdapter())
+      const geocoder = fakeGeocoder()
+      const { wrapper } = mountGoTo({ mapAdapter: adapter, geocoder, ...props })
+      await type(wrapper, '40.4168', '-3.7038')
+      await submit(wrapper)
+      return { wrapper, adapter, geocoder }
+    }
+
+    it('shows no popup by default', async () => {
+      const { wrapper, adapter } = await goWithPopup({})
+      adapter.hover(MADRID)
+      await flushPromises()
+      expect(wrapper.find('[role="tooltip"]').exists()).toBe(false)
+    })
+
+    it('shows the address and the coordinates while hovering the marker', async () => {
+      const { wrapper, adapter } = await goWithPopup({ popup: 'both' })
+      adapter.hover(MADRID)
+      await flushPromises()
+      const popup = wrapper.get('[role="tooltip"]')
+      expect(popup.text()).toContain('Puerta del Sol, Madrid')
+      expect(plain(popup.text())).toContain('40° 25′ 0,5″ N, 3° 42′ 13,7″ O')
+      adapter.hover({ lat: 41, lng: 2 })
+      await flushPromises()
+      expect(wrapper.find('[role="tooltip"]').exists()).toBe(false)
+    })
+
+    it('shows only the coordinates without asking the geocoder', async () => {
+      const { wrapper, adapter, geocoder } = await goWithPopup({ popup: 'coordinates' })
+      adapter.hover(MADRID)
+      await flushPromises()
+      expect(plain(wrapper.get('[role="tooltip"]').text())).toBe('40° 25′ 0,5″ N, 3° 42′ 13,7″ O')
+      expect(geocoder.reverse).not.toHaveBeenCalled()
+    })
+
+    it('announces the address on arrival and reuses it in the popup', async () => {
+      const { wrapper, adapter, geocoder } = await goWithPopup({ popup: 'address' })
+      await flushPromises()
+      expect(wrapper.get('[role="status"]').text()).toContain('Dirección: Puerta del Sol, Madrid')
+      adapter.hover(MADRID)
+      await flushPromises()
+      expect(wrapper.get('[role="tooltip"]').text()).toBe('Puerta del Sol, Madrid')
+      expect(geocoder.reverse).toHaveBeenCalledTimes(1)
+    })
+
+    it('has no popup once the marker is removed', async () => {
+      const { wrapper, adapter } = await goWithPopup({ popup: 'both' })
+      ;(wrapper.vm as unknown as { clear: () => void }).clear()
+      adapter.hover(MADRID)
+      await flushPromises()
+      expect(wrapper.find('[role="tooltip"]').exists()).toBe(false)
     })
   })
 

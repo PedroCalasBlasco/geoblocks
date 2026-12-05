@@ -6,6 +6,7 @@ import type {
   MapGraphicStyle,
   MapPointerEventType,
   MapTarget,
+  ScreenPoint,
 } from '@/map/types/map'
 
 /** Un gráfico listo para pintar: con id único entre todos los widgets y el estilo completo. */
@@ -42,6 +43,8 @@ export interface MapEngine {
   on(event: MapAdapterEvent, handler: () => void): () => void
   /** Escucha un evento de puntero. Devuelve la función que deja de escucharlo. */
   onPointer(type: MapPointerEventType, handler: (latlng: LatLng) => void): () => void
+  /** Píxeles de una coordenada desde la esquina superior izquierda del contenedor. */
+  project(latlng: LatLng): ScreenPoint
   /** Quita los gráficos y los listeners propios. El mapa lo destruye `GBMap`. */
   destroy(): void
 }

@@ -83,8 +83,8 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapScale`](src/map/components/GBMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
 - **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa.
 - **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
-- **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación).
-- **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo para la latitud y otro para la longitud. Los valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas).
+- **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación) y [Popup del punto](#popup-del-punto).
+- **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo para la latitud y otro para la longitud. Los valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas) y [Popup del punto](#popup-del-punto).
 
 ### Por qué es agnóstica del mapa
 
@@ -109,7 +109,12 @@ adapter.setGraphics?.('mi-widget', [
 // Modo de interacción: cursor, doble clic y clics solo para el widget (GBMap deja de emitir map-click).
 adapter.setInteraction?.('mi-widget', { cursor: 'crosshair', doubleClickZoom: false, captureClicks: true })
 const stop = adapter.onPointer?.('click', ({ latlng }) => console.log(latlng))
+
+// Píxeles de una coordenada dentro del mapa (null sin mapa), p. ej. para colocar un popup encima.
+adapter.project?.({ lat: 40.4168, lng: -3.7038 }) // { x: 512, y: 300 }
 ```
+
+`onPointer` admite `click`, `dblclick`, `pointermove`, `pointerleave` (el cursor sale del mapa) y `contextmenu`.
 
 El mismo vuelo está en el ref de `GBMap`: `mapRef.value.flyTo(target)`.
 
@@ -183,6 +188,30 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 - `order` decide qué campo va primero (`lat-lng` por defecto).
 - `invalid` da lo escrito y el motivo de cada campo que falla: `{ latitude, longitude, errors: { latitude?, longitude? } }`, con `empty`, `format`, `hemisphere` o `range`.
 - Al ir, el panel se cierra, el foco vuelve al botón y un `aria-live` anuncia la llegada. Con `showMarker` (por defecto) deja un marcador, que se quita desde el panel o con el método expuesto `clear()`.
+
+### Popup del punto
+
+`GBMapLocateButton` y `GBMapGoToCoordinates` pueden enseñar un popup al pasar el ratón por encima de su punto (en táctil, al tocarlo; otro toque fuera lo cierra). La prop `popup` dice qué lleva:
+
+| `popup`         | Contenido                                                       |
+| --------------- | --------------------------------------------------------------- |
+| `'none'`        | Sin popup (por defecto)                                         |
+| `'coordinates'` | Las coordenadas, en grados (y la precisión, en la ubicación)    |
+| `'address'`     | La dirección, del geocodificador                                |
+| `'both'`        | La dirección y las coordenadas                                  |
+
+```vue
+<GBMap>
+  <GBMapLocateButton popup="both" />
+  <GBMapGoToCoordinates popup="address" :geocoder="myGeocoder" />
+</GBMap>
+```
+
+- La dirección sale de la prop `geocoder`, de `provideGeocoder` o, si no hay ninguno, de Nominatim (ver [Geocodificación](#geocodificación)).
+- Solo se pide cuando hace falta: al abrir el popup o, para anunciarla, al llegar. Se guarda por posición (unos 10 m dan la misma) y la petición anterior se cancela, así que un punto que se mueve con `follow` no lanza una petición por segundo.
+- Mientras llega, el popup dice «Buscando dirección…»; si no la hay o falla, «Dirección no disponible».
+- Con dirección, también se anuncia por `aria-live` al llegar, para quien no usa el ratón («… Dirección: Puerta del Sol, Madrid»).
+- El popup sale encima del punto y, si no cabe, debajo. Acompaña al punto cuando el mapa se mueve.
 
 ### Utilidades geográficas
 

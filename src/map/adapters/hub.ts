@@ -36,7 +36,13 @@ export interface MapAdapterHub {
 }
 
 const VIEW_EVENTS: MapAdapterEvent[] = ['move', 'zoom', 'zoomstart', 'zoomend', 'click']
-const POINTER_EVENTS: MapPointerEventType[] = ['click', 'dblclick', 'pointermove', 'contextmenu']
+const POINTER_EVENTS: MapPointerEventType[] = [
+  'click',
+  'dblclick',
+  'pointermove',
+  'pointerleave',
+  'contextmenu',
+]
 const DEFAULT_WEIGHT = 2
 const DEFAULT_POINT_RADIUS = 6
 const DEFAULT_POLYGON_FILL_OPACITY = 0.2
@@ -101,6 +107,7 @@ function createAdapter(state: HubState): Required<MapAdapter> {
       handlerSet(state.pointerHandlers, type).add(handler)
       return () => state.pointerHandlers.get(type)?.delete(handler)
     },
+    project: (latlng) => state.engine?.project(latlng) ?? null,
   }
 }
 

@@ -37,6 +37,7 @@ function fakeEngine() {
       pointer.set(type, set.add(handler))
       return () => set.delete(handler)
     }),
+    project: vi.fn((latlng: LatLng) => ({ x: latlng.lng * 10, y: -latlng.lat * 10 })),
     destroy: vi.fn(),
   } satisfies MapEngine
   return {
@@ -233,6 +234,15 @@ describe('createMapAdapterHub', () => {
     })
   })
 
+  describe('project', () => {
+    it('is null without a map and asks the engine once attached', () => {
+      const hub = createHub()
+      expect(hub.adapter.project({ lat: 40, lng: -3 })).toBeNull()
+      hub.attach(fakeEngine().engine)
+      expect(hub.adapter.project({ lat: 40, lng: -3 })).toEqual({ x: -30, y: -400 })
+    })
+  })
+
   describe('pointer events', () => {
     it('delivers pointer events until unsubscribed', () => {
       const hub = createHub()
@@ -258,6 +268,16 @@ describe('createMapAdapterHub', () => {
       expect(first.listenerCount()).toBe(0)
       second.firePointer('pointermove', CENTER)
       expect(handler).toHaveBeenCalledTimes(1)
+    })
+
+    it('delivers the pointer leaving the map', () => {
+      const hub = createHub()
+      const fake = fakeEngine()
+      hub.attach(fake.engine)
+      const handler = vi.fn()
+      hub.adapter.onPointer('pointerleave', handler)
+      fake.firePointer('pointerleave', CENTER)
+      expect(handler).toHaveBeenCalledWith({ type: 'pointerleave', latlng: CENTER })
     })
 
     it('frees every engine listener when detached', () => {

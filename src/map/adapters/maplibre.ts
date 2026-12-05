@@ -30,6 +30,7 @@ const POINTER_EVENTS = {
   click: 'click',
   dblclick: 'dblclick',
   pointermove: 'mousemove',
+  pointerleave: 'mouseout',
   contextmenu: 'contextmenu',
 } as const satisfies Record<MapPointerEventType, string>
 
@@ -101,6 +102,10 @@ export function createMaplibreEngine(map: MapLibreMap, options: MaplibreEngineOp
     },
     on: (event, handler) => listen(map, event, handler),
     onPointer: (type, handler) => listenPointer(map, type, handler),
+    project: (latlng) => {
+      const point = map.project([latlng.lng, latlng.lat])
+      return { x: point.x, y: point.y }
+    },
     destroy: () => {
       pending = null
       if (isStyleReady) removeGraphics(map)
