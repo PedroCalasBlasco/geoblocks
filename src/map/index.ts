@@ -17,6 +17,7 @@ export { default as GBMapButtonToggle } from './components/GBMapButtonToggle.vue
 export { default as GBMapLocateButton } from './components/GBMapLocateButton.vue'
 export { default as GBMapGoToCoordinates } from './components/GBMapGoToCoordinates.vue'
 export { default as GBMapReverseGeocode } from './components/GBMapReverseGeocode.vue'
+export { default as GBMapAddressSearch } from './components/GBMapAddressSearch.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -126,6 +127,12 @@ export type {
   ReverseGeocodeProps,
   ReverseGeocodeEmits,
 } from './types/ReverseGeocodeProps'
+export type {
+  AddressSearchPosition,
+  AddressSearchErrorEvent,
+  AddressSearchProps,
+  AddressSearchEmits,
+} from './types/AddressSearchProps'
 export type {
   DayIntervalAlert,
   DayIntervalSelection,

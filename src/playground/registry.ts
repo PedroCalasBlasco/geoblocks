@@ -12,6 +12,8 @@ import GBMapGoToCoordinates from '@/map/components/GBMapGoToCoordinates.vue'
 import GoToCoordinatesDemo from './components/GoToCoordinatesDemo.vue'
 import GBMapReverseGeocode from '@/map/components/GBMapReverseGeocode.vue'
 import ReverseGeocodeDemo from './components/ReverseGeocodeDemo.vue'
+import GBMapAddressSearch from '@/map/components/GBMapAddressSearch.vue'
+import AddressSearchDemo from './components/AddressSearchDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
@@ -811,6 +813,106 @@ const REVERSE_GEOCODE_SCHEMA: PropField[] = [
     type: 'select',
     options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
     default: 'top-right',
+  },
+  { key: 'offset', label: 'Offset (px)', type: 'number', default: 20, min: 0, max: 80, step: 4 },
+  THEME_FIELD,
+]
+
+/** Props editables de GBMapAddressSearch, más el motor y el geocodificador de la demo. */
+const ADDRESS_SEARCH_SCHEMA: PropField[] = [
+  {
+    key: 'mapLibrary',
+    label: 'Motor de mapas (de la demo)',
+    type: 'select',
+    options: ['leaflet', 'maplibre'],
+    default: 'leaflet',
+    description: 'No es una prop del buscador: es el motor del GBMap de esta demo.',
+  },
+  {
+    key: 'geocoderSource',
+    label: 'Geocodificador (de la demo)',
+    type: 'select',
+    options: DEMO_GEOCODER_SOURCES,
+    default: 'simulado',
+    description:
+      'No es una prop del widget: es el geocodificador que recibe en `geocoder`. "simulado" responde sin red con unos lugares de ejemplo (Madrid, Toledo, Aranjuez, Puerta del Sol, Museo del Prado, Río Tajo...) y permite autocompletar; "nominatim", el servidor público de verdad, que lo prohíbe.',
+  },
+  {
+    key: 'autocomplete',
+    label: 'Autocompletar',
+    type: 'boolean',
+    default: false,
+    description:
+      'Buscar mientras se escribe. Con un geocodificador que lo prohíbe (Nominatim público) se ignora y se busca solo al enviar.',
+  },
+  {
+    key: 'maxResults',
+    label: 'Máximo de resultados',
+    type: 'number',
+    default: 5,
+    min: 1,
+    max: 10,
+    step: 1,
+  },
+  {
+    key: 'countryCodes',
+    label: 'Países (sesgo)',
+    type: 'string',
+    default: '',
+    description: 'Códigos ISO separados por comas (p. ej. "es,pt"). Vacío: todos.',
+  },
+  {
+    key: 'zoom',
+    label: 'Zoom',
+    type: 'number',
+    default: 17,
+    min: 1,
+    max: 20,
+    step: 1,
+    description: 'Al ir a un lugar sin extensión, y máximo al encuadrar uno que la tiene.',
+  },
+  {
+    key: 'navigation',
+    label: 'Navegación',
+    type: 'select',
+    options: ['flyTo', 'goTo'],
+    default: 'flyTo',
+    description: '"flyTo" vuela con animación; "goTo" salta sin animar.',
+  },
+  {
+    key: 'flyDuration',
+    label: 'Duración del vuelo (ms)',
+    type: 'number',
+    default: 1500,
+    min: 300,
+    max: 6000,
+    step: 100,
+    description: 'Solo con "flyTo".',
+  },
+  { key: 'showMarker', label: 'Dejar marcador', type: 'boolean', default: true },
+  {
+    key: 'popup',
+    label: 'Popup del punto',
+    type: 'select',
+    options: ['none', 'coordinates', 'address', 'both'],
+    default: 'none',
+    description:
+      'Al pasar el ratón por encima del marcador (o tocarlo): coordenadas, dirección o las dos.',
+  },
+  { key: 'open', label: 'Panel abierto (v-model:open)', type: 'boolean', default: false },
+  {
+    key: 'accentColor',
+    label: 'Color de acento',
+    type: 'string',
+    default: '',
+    description: 'Color concreto (no `var()`). Vacío: el color primario del tema.',
+  },
+  {
+    key: 'position',
+    label: 'Posición',
+    type: 'select',
+    options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+    default: 'top-left',
   },
   { key: 'offset', label: 'Offset (px)', type: 'number', default: 20, min: 0, max: 80, step: 4 },
   THEME_FIELD,
@@ -1652,6 +1754,76 @@ export const registry: RegistryEntry[] = [
       'onUpdate:active': (active) => {
         values.active = active
         log('update:active', active)
+      },
+    }),
+  },
+  {
+    id: 'address-search',
+    name: 'GBMapAddressSearch',
+    category: 'controls',
+    description:
+      'Buscador de direcciones flotante: al enviar (Intro o "Buscar") lista los resultados con su nombre y su tipo; al elegir uno vuela a su extensión o a su punto (con `flyTo` o `goTo`), deja un marcador y enseña sus coordenadas con botones para copiarlas y volver. Teclado completo: ↑/↓, Intro y Esc. Con `autocomplete`, busca mientras se escribe si el geocodificador lo permite.',
+    propsSchema: ADDRESS_SEARCH_SCHEMA,
+    // El panel con la lista de resultados y la tarjeta del lugar no cabe en 320 px.
+    stageHeight: 480,
+    toProps: (values) => {
+      const props: Record<string, unknown> = { ...values }
+      const codes = String(values.countryCodes ?? '')
+        .split(',')
+        .map((code) => code.trim())
+        .filter(Boolean)
+      props.countryCodes = codes.length ? codes : undefined
+      return props
+    },
+    toSnippet: (values) =>
+      buildSnippet(
+        'GBMapAddressSearch',
+        // countryCodes se escribe como texto en el panel: en el código sería un array.
+        ADDRESS_SEARCH_SCHEMA.filter(
+          (field) => !['mapLibrary', 'geocoderSource', 'countryCodes'].includes(field.key),
+        ),
+        values,
+      ),
+    events: [
+      { name: 'search', payload: '{ query: string }', description: 'Se lanzó una búsqueda.' },
+      {
+        name: 'result-selected',
+        payload: '{ result: GeocodeResult }',
+        description: 'Se eligió un resultado: el mapa va hacia él.',
+      },
+      {
+        name: 'geocode-error',
+        payload: "{ query: string, reason: 'not-found' | 'failed', error?: unknown }",
+        description: 'La búsqueda no dio resultados ("not-found") o falló ("failed").',
+      },
+      {
+        name: 'cleared',
+        payload: '—',
+        description: 'Se vació el buscador: se quitan el marcador y el resultado.',
+      },
+      {
+        name: 'update:open',
+        payload: 'boolean',
+        description: 'El panel se abrió o se cerró. Úsalo con v-model:open.',
+      },
+    ],
+    notes:
+      'Con "simulado", prueba "madrid", "toledo", "prado" o "tajo" (los municipios y el río encuadran su extensión; las calles van a su punto); "xyz" no da resultados. Con "nominatim", solo se busca al pulsar Intro o "Buscar", como piden sus condiciones de uso, y la tarjeta enseña la atribución de OpenStreetMap.',
+    composer: {
+      label: 'Buscar dirección (GBMapAddressSearch)',
+      component: GBMapAddressSearch,
+      omitProps: ['position', 'offset', 'mapLibrary', 'geocoderSource', 'countryCodes'],
+      staticProps: () => ({ geocoder: simulatedGeocoder }),
+    },
+    component: AddressSearchDemo,
+    bindings: (values, log) => ({
+      onSearch: (event) => log('search', event),
+      'onResult-selected': (event) => log('result-selected', event),
+      'onGeocode-error': (event) => log('geocode-error', event),
+      onCleared: () => log('cleared'),
+      'onUpdate:open': (open) => {
+        values.open = open
+        log('update:open', open)
       },
     }),
   },

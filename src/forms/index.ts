@@ -55,6 +55,7 @@ export type {
   FetchSuggestions,
   SearchInputEmits,
   SearchInputProps,
+  SearchInputTrigger,
   SearchSuggestion,
 } from './types/SearchInputProps'
 export type {

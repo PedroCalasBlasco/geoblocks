@@ -183,6 +183,63 @@ describe('GBSearchInput', () => {
     })
   })
 
+  describe('searchOn submit', () => {
+    it('does not search while typing', async () => {
+      const { wrapper, fetchSuggestions } = mountSearch(undefined, { searchOn: 'submit' })
+      await type(wrapper, 'calle mayor')
+      await settle()
+      expect(fetchSuggestions).not.toHaveBeenCalled()
+      expect(input(wrapper).attributes('aria-expanded')).toBe('false')
+    })
+
+    it('searches the trimmed text on Enter and emits submit', async () => {
+      const { wrapper, fetchSuggestions } = mountSearch(undefined, { searchOn: 'submit' })
+      await type(wrapper, '  ar ')
+      await input(wrapper).trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      expect(wrapper.emitted('submit')).toEqual([['ar']])
+      expect(fetchSuggestions).toHaveBeenCalledWith('ar', expect.any(AbortSignal))
+      expect(wrapper.findAll('[role="option"]')).toHaveLength(3)
+    })
+
+    it('ignores Enter on an empty field', async () => {
+      const { wrapper, fetchSuggestions } = mountSearch(undefined, { searchOn: 'submit' })
+      await type(wrapper, '   ')
+      await input(wrapper).trigger('keydown', { key: 'Enter' })
+      expect(fetchSuggestions).not.toHaveBeenCalled()
+      expect(wrapper.emitted('submit')).toBeUndefined()
+    })
+
+    it('Enter on an active suggestion still selects it', async () => {
+      const { wrapper, fetchSuggestions } = mountSearch(undefined, { searchOn: 'submit' })
+      await type(wrapper, 'ar')
+      await input(wrapper).trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      await input(wrapper).trigger('keydown', { key: 'ArrowDown' })
+      await input(wrapper).trigger('keydown', { key: 'Enter' })
+      expect(wrapper.emitted('select')).toEqual([[SUGGESTIONS[0]]])
+      expect(fetchSuggestions).toHaveBeenCalledTimes(1)
+    })
+
+    it('typing again closes the stale results', async () => {
+      const { wrapper } = mountSearch(undefined, { searchOn: 'submit' })
+      await type(wrapper, 'ar')
+      await input(wrapper).trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      expect(input(wrapper).attributes('aria-expanded')).toBe('true')
+      await type(wrapper, 'arg')
+      expect(input(wrapper).attributes('aria-expanded')).toBe('false')
+    })
+
+    it('exposes search() to run the search from outside', async () => {
+      const { wrapper, fetchSuggestions } = mountSearch(undefined, { searchOn: 'submit' })
+      await type(wrapper, 'ar')
+      ;(wrapper.vm as unknown as { search(): void }).search()
+      await flushPromises()
+      expect(fetchSuggestions).toHaveBeenCalledWith('ar', expect.any(AbortSignal))
+    })
+  })
+
   it('clic en una sugerencia la elige; el botón de borrar vacía y cancela', async () => {
     const { wrapper } = mountSearch()
     await type(wrapper, 'ar')

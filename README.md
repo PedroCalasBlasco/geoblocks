@@ -33,6 +33,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)         | `/map`    | Ir a mi ubicación (con círculo de precisión) y seguirla                      | —                                   |
 | [`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)   | `/map`    | Ir a una latitud y una longitud escritas (decimal o grados) y dejar un marcador | —                                   |
 | [`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)     | `/map`    | ¿Qué hay aquí? Clic en el mapa y dirección, con copiar e ir al punto         | —                                   |
+| [`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)       | `/map`    | Buscar una dirección: resultados con nombre y tipo, vuelo y marcador         | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -87,6 +88,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación) y [Popup del punto](#popup-del-punto).
 - **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo para la latitud y otro para la longitud. Los valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas) y [Popup del punto](#popup-del-punto).
 - **[`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)**: «¿qué hay aquí?». Activa un modo en el que un clic en el mapa enseña la dirección del punto y sus coordenadas, con botones para copiarlas e ir al punto. Ver [¿Qué hay aquí?](#qué-hay-aquí).
+- **[`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)**: buscador de direcciones flotante. Lista los resultados (nombre y tipo) y, al elegir uno, vuela a su extensión o a su punto, deja un marcador y enseña sus coordenadas con botones para copiarlas y volver. Ver [Buscar una dirección](#buscar-una-dirección).
 
 ### Por qué es agnóstica del mapa
 
@@ -214,9 +216,34 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 - Si el geocodificador trae `attribution` (Nominatim: «© OpenStreetMap contributors»), la tarjeta la enseña junto a la dirección.
 - Con `popup`, el marcador tiene el mismo popup que los otros widgets (ver [Popup del punto](#popup-del-punto)), con la dirección de la tarjeta: no se pide dos veces.
 
+### Buscar una dirección
+
+`GBMapAddressSearch` es un botón que abre una caja de búsqueda. Al enviar (Intro o «Buscar»), lista los resultados del geocodificador (Nominatim por defecto, ver [Geocodificación](#geocodificación)) con su nombre y su tipo. Al elegir uno, el mapa vuela a su extensión (o a su punto), deja un marcador y una tarjeta enseña sus coordenadas con dos acciones: copiarlas y volver al lugar.
+
+```vue
+<GBMap>
+  <GBMapAddressSearch
+    :country-codes="['es']"
+    :max-results="5"
+    popup="address"
+    @result-selected="({ result }) => save(result)"
+    @geocode-error="({ query, reason }) => notify(query, reason)"
+  />
+</GBMap>
+```
+
+- Cada resultado enseña su nombre corto («Puerta del Sol») y, debajo, su tipo traducido (calle, municipio, punto de interés…) y el resto de la dirección.
+- Un resultado con extensión (una ciudad, un río) se encuadra entero, sin pasar de `zoom`; uno sin ella (un portal) va a su punto a ese `zoom`. Vuela o salta según `navigation`.
+- Teclado: ↑/↓ recorren los resultados, Intro elige y Esc cierra la lista, luego vacía la caja y por último cierra el panel (el foco vuelve al botón).
+- Por defecto solo busca al enviar. Con `autocomplete` busca mientras se escribe, salvo que el geocodificador lo prohíba (`allowsAutocomplete: false`, como el Nominatim público): entonces avisa en consola y sigue buscando al enviar.
+- `viewbox` y `countryCodes` sesgan la búsqueda hacia una zona o unos países.
+- Eventos: `search` al lanzar cada búsqueda, `result-selected` al elegir, `geocode-error` sin resultados (`reason: 'not-found'`) o si falla (`'failed'`, con el `error`), y `cleared` al vaciar la caja, que quita el marcador y la tarjeta. Cerrar el panel deja el marcador.
+- «Copiar coordenadas» copia lo mismo que en `GBMapReverseGeocode` (`40.416800, -3.703800`).
+- Con `popup`, el marcador tiene el popup de los otros widgets (ver [Popup del punto](#popup-del-punto)), con la dirección del resultado: no se vuelve a pedir.
+
 ### Popup del punto
 
-`GBMapLocateButton`, `GBMapGoToCoordinates` y `GBMapReverseGeocode` pueden enseñar un popup al pasar el ratón por encima de su punto (en táctil, al tocarlo; otro toque fuera lo cierra). La prop `popup` dice qué lleva:
+`GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode` y `GBMapAddressSearch` pueden enseñar un popup al pasar el ratón por encima de su punto (en táctil, al tocarlo; otro toque fuera lo cierra). La prop `popup` dice qué lleva:
 
 | `popup`         | Contenido                                                       |
 | --------------- | --------------------------------------------------------------- |
@@ -771,7 +798,7 @@ import { GBButton, GBInput, GBSelect, GBCheckbox } from '@pedrocalasblasco/geobl
   - el año hidrológico empieza el 1 de octubre (`hydrologicalYearStart`);
   - sin hora, el periodo va de las 00:00 del primer día al final del último.
 - **`GBSearchInput`** pide sugerencias a `fetchSuggestions(query, signal)`, la función que aporta el proyecto:
-  - tras `debounce` ms y con `minChars` caracteres;
+  - tras `debounce` ms y con `minChars` caracteres, o, con `search-on="submit"`, solo al pulsar Intro o llamar a `search()` (servicios que prohíben autocompletar, como el Nominatim público);
   - aborta la petición anterior con la `signal`, y una respuesta tardía nunca pisa a la nueva;
   - agrupa por `group`, resalta lo buscado y anuncia "Buscando…" y el número de resultados;
   - Intro sin sugerencia activa emite `submit` (búsqueda libre, p. ej. de direcciones);
