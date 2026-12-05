@@ -151,17 +151,23 @@ describe('featureRows', () => {
 })
 
 describe('highlightGraphics', () => {
-  it('draws a hollow halo around a point', () => {
-    expect(highlightGraphics({ type: 'Point', coordinates: [-3, 40] }, '#f00')).toEqual([
+  it('draws a hollow halo around a point over a wider white casing', () => {
+    const geometry = { type: 'Point', coordinates: [-3, 40] as [number, number] }
+    expect(highlightGraphics(geometry, '#f00')).toEqual([
+      {
+        id: 'highlight-0-casing',
+        geometry,
+        style: { color: '#ffffff', fillOpacity: 0, weight: 8, radius: 11 },
+      },
       {
         id: 'highlight-0',
-        geometry: { type: 'Point', coordinates: [-3, 40] },
+        geometry,
         style: { color: '#f00', fillOpacity: 0, weight: 4, radius: 11 },
       },
     ])
   })
 
-  it('fills polygons lightly and leaves lines unfilled', () => {
+  it('fills polygons lightly (not their casing) and leaves lines unfilled', () => {
     const line = highlightGraphics(
       {
         type: 'LineString',
@@ -186,11 +192,14 @@ describe('highlightGraphics', () => {
       },
       '#f00',
     )
-    expect(line[0]?.style).toEqual({ color: '#f00', weight: 4, fillOpacity: 0 })
-    expect(polygon[0]?.style).toEqual({ color: '#f00', weight: 4, fillOpacity: 0.15 })
+    expect(line.map((graphic) => graphic.style)).toEqual([
+      { color: '#ffffff', weight: 8, fillOpacity: 0 },
+      { color: '#f00', weight: 4, fillOpacity: 0 },
+    ])
+    expect(polygon.map((graphic) => graphic.style?.fillOpacity)).toEqual([0, 0.15])
   })
 
-  it('splits multi geometries into one graphic per part', () => {
+  it('splits multi geometries into a pair of graphics per part', () => {
     const graphics = highlightGraphics(
       {
         type: 'MultiLineString',
@@ -208,7 +217,9 @@ describe('highlightGraphics', () => {
       '#f00',
     )
     expect(graphics.map((graphic) => [graphic.id, graphic.geometry.type])).toEqual([
+      ['highlight-0-casing', 'LineString'],
       ['highlight-0', 'LineString'],
+      ['highlight-1-casing', 'LineString'],
       ['highlight-1', 'LineString'],
     ])
     expect(
@@ -222,7 +233,7 @@ describe('highlightGraphics', () => {
         },
         '#f00',
       ),
-    ).toHaveLength(2)
+    ).toHaveLength(4)
     expect(
       highlightGraphics(
         {
@@ -239,7 +250,7 @@ describe('highlightGraphics', () => {
         },
         '#f00',
       ),
-    ).toHaveLength(1)
+    ).toHaveLength(2)
   })
 
   it('draws nothing without a geometry or with an unknown one', () => {

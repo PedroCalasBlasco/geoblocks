@@ -210,6 +210,7 @@ describe('GBMapFeatureInfo', () => {
       const { wrapper, adapter } = mountInfo({ accentColor: '#ff0000' })
       await select(adapter, RIVER)
       expect(lastGraphics(adapter)).toEqual([
+        expect.objectContaining({ geometry: RIVER.feature.geometry }),
         expect.objectContaining({
           geometry: RIVER.feature.geometry,
           style: expect.objectContaining({ color: '#ff0000' }),

@@ -5,7 +5,7 @@ import type {
   FeatureInfoRow,
 } from '@/map/types/FeatureInfoProps'
 import type { FeatureSelectedEvent, GeoJsonGeometry } from '@/map/types/layers'
-import type { MapGraphic, MapGraphicGeometry } from '@/map/types/map'
+import type { MapGraphic, MapGraphicGeometry, MapGraphicStyle } from '@/map/types/map'
 
 /**
  * Lógica pura de `GBMapFeatureInfo`: qué atributos enseñar, el título, cómo
@@ -27,6 +27,12 @@ export const EMPTY_VALUE = '—'
 const HIGHLIGHT_POINT_RADIUS = 11
 const HIGHLIGHT_WEIGHT = 4
 const HIGHLIGHT_POLYGON_FILL_OPACITY = 0.15
+/**
+ * Borde blanco bajo el resaltado, más ancho que él: lo separa del elemento
+ * aunque la capa use el mismo color (el primario, por defecto, en las dos).
+ */
+const HIGHLIGHT_CASING_COLOR = '#ffffff'
+const HIGHLIGHT_CASING_EXTRA = 4
 
 /** Los formateadores del idioma activo (los de `useLocale`). */
 export interface FeatureValueFormatters {
@@ -151,26 +157,39 @@ export function formatValue(
 
 /**
  * Gráficos del resaltado de una geometría GeoJSON: un halo en los puntos,
- * la línea más gruesa y el borde de los polígonos. Las geometrías múltiples
- * dan un gráfico por parte.
+ * la línea más gruesa y el borde de los polígonos, cada uno sobre un borde
+ * blanco más ancho. Las geometrías múltiples dan un par por parte.
  *
  * @param geometry - La geometría del elemento (puede faltar).
  * @param color - Color concreto del resaltado.
  * @returns Los gráficos para `MapAdapter.setGraphics` (vacío si no se sabe pintar).
  */
 export function highlightGraphics(geometry: GeoJsonGeometry | null, color: string): MapGraphic[] {
-  return geometryParts(geometry).map((part, index) => ({
-    id: `highlight-${index}`,
-    geometry: part,
-    style:
-      part.type === 'Point'
-        ? { color, fillOpacity: 0, weight: HIGHLIGHT_WEIGHT, radius: HIGHLIGHT_POINT_RADIUS }
-        : {
-            color,
-            weight: HIGHLIGHT_WEIGHT,
-            fillOpacity: part.type === 'Polygon' ? HIGHLIGHT_POLYGON_FILL_OPACITY : 0,
-          },
-  }))
+  return geometryParts(geometry).flatMap((part, index) => [
+    {
+      id: `highlight-${index}-casing`,
+      geometry: part,
+      style: highlightStyle(part.type, HIGHLIGHT_CASING_COLOR, true),
+    },
+    { id: `highlight-${index}`, geometry: part, style: highlightStyle(part.type, color, false) },
+  ])
+}
+
+/** Estilo del resaltado de una parte: el borde blanco (`casing`) va debajo, sin relleno. */
+function highlightStyle(
+  type: MapGraphicGeometry['type'],
+  color: string,
+  casing: boolean,
+): MapGraphicStyle {
+  const weight = HIGHLIGHT_WEIGHT + (casing ? HIGHLIGHT_CASING_EXTRA : 0)
+  const isFilled = type === 'Polygon' && !casing
+  const style: MapGraphicStyle = {
+    color,
+    weight,
+    fillOpacity: isFilled ? HIGHLIGHT_POLYGON_FILL_OPACITY : 0,
+  }
+  if (type === 'Point') style.radius = HIGHLIGHT_POINT_RADIUS
+  return style
 }
 
 /** Parte una geometría GeoJSON en las simples que saben pintar los motores. */
