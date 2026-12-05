@@ -38,6 +38,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapZoomControls`](src/map/components/GBMapZoomControls.vue)         | `/map`    | Acercar, alejar, vista inicial y brújula con el estilo de la librería        | —                                   |
 | [`GBMapCoordinates`](src/map/components/GBMapCoordinates.vue)           | `/map`    | Coordenadas del cursor y zoom en vivo; clic para fijarlas y copiarlas        | —                                   |
 | [`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue) | `/map`    | Pone el mapa, con sus widgets, a pantalla completa                           | —                                   |
+| [`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue) | `/map`    | Tarjeta con los atributos del elemento clicado, con plantilla por slot       | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -97,6 +98,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapZoomControls`](src/map/components/GBMapZoomControls.vue)**: acercar, alejar y vista inicial con el estilo de la librería, para sustituir a los botones nativos del motor. En MapLibre añade una brújula que lo devuelve al norte. Ver [Zoom y vista](#zoom-y-vista).
 - **[`GBMapCoordinates`](src/map/components/GBMapCoordinates.vue)**: coordenadas del cursor en vivo (grados o decimales) y el zoom. Un clic las fija con un marcador y deja copiarlas. Ver [Coordenadas del cursor](#coordenadas-del-cursor).
 - **[`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue)**: pone el mapa, con sus widgets, a pantalla completa. Ver [Pantalla completa](#pantalla-completa).
+- **[`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue)**: tarjeta con los atributos del elemento clicado en una capa, escritos según su tipo, con el elemento resaltado en el mapa. La plantilla se cambia por slots. Ver [Información del elemento](#información-del-elemento).
 
 ### Por qué es agnóstica del mapa
 
@@ -318,6 +320,36 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 - Los navegadores que no ponen elementos a pantalla completa (Safari en iPhone) ocupan la ventana con CSS y ocultan el scroll de la página. Esc también sale. Con `windowFallback: false`, el botón no sale en ellos.
 - `fullscreen-changed` llega al entrar y al salir, también si sale el navegador (Esc). `fullscreen-error` llega si el navegador lo rechaza (p. ej. dentro de un `iframe` sin `allowfullscreen`).
 - Expone `enter()`, `exit()` y `toggle()`.
+
+### Información del elemento
+
+`GBMapFeatureInfo` es una tarjeta, anclada en una esquina, con los atributos del elemento clicado en una capa del mapa. Se abre con cada clic en un elemento (el mismo que da `feature-selected` en `GBMap`), resalta el elemento y se cierra con su botón, con Esc o con un clic en un sitio sin elementos.
+
+```vue
+<GBMap :layers="layers">
+  <GBMapFeatureInfo
+    v-model:feature="selected"
+    :fields="{
+      reservoirs: [
+        { key: 'volume', label: 'Volumen', unit: 'hm³', maximumFractionDigits: 1 },
+        { key: 'updated', label: 'Actualizado' },
+      ],
+    }"
+  >
+    <template #actions="{ feature }">
+      <GBButton @click="openStation(feature.properties.id)">Ver ficha</GBButton>
+    </template>
+  </GBMapFeatureInfo>
+</GBMap>
+```
+
+- **Título**: el atributo `titleKey` o, sin él, el primero que exista de `name`, `nombre`, `title`, `titulo` y `label`. Si no hay ninguno, el nombre de la capa (`LayerConfig.name`), que también sale bajo el título (`showLayerName`).
+- **`fields`**: qué atributos enseñar y cómo (`label`, `unit`, `maximumFractionDigits`, `type`). Puede ser una lista para todas las capas o una por id de capa; las capas sin lista enseñan todos sus atributos.
+- **Formato** según el tipo (`type: 'auto'` por defecto): los números, con el formato del idioma y su unidad; `true`/`false`, como Sí/No; las fechas ISO, como fecha u hora local; las URL `http(s)`, como enlace (nunca otro esquema, p. ej. `javascript:`); y sin valor, «—».
+- **Slots**: `default` sustituye la lista de atributos, `value` el valor de cada uno y `actions` añade acciones al pie. Todos reciben `{ feature, rows, title, layerName, close }` (`value`, `{ row, feature }`).
+- `layers` limita las capas que atiende. `highlight: false` no resalta el elemento, y `closeOnMapClick: false` no cierra la tarjeta con un clic en vacío.
+- Con `v-model:feature` el proyecto sabe qué elemento se enseña, y puede abrir la tarjeta con uno (p. ej. al elegirlo en una lista). Sin él, el widget lleva su propio estado.
+- La tarjeta no se sale del mapa: con muchos atributos, su cuerpo hace scroll. La selección le llega por el adaptador (`MapAdapter.onFeatureSelected`), así que no hay que conectar el evento de `GBMap`. Mientras otro widget se queda los clics (midiendo, por ejemplo), no se abre.
 
 ### Popup del punto
 
@@ -1090,7 +1122,7 @@ const { tokens } = useTokens(container)
 watch(tokens, (t) => t && chart.setOption({ color: t.data.categorical }))
 ```
 
-Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates` y `GBMapFullscreenButton` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
+Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates`, `GBMapFullscreenButton` y `GBMapFeatureInfo` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
 
 ## Idioma y formatos
 
