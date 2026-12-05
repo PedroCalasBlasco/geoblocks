@@ -6,6 +6,9 @@ import GBMapTimeRangeControls from '@/map/components/GBMapTimeRangeControls.vue'
 import GBMapDayIntervalControls from '@/map/components/GBMapDayIntervalControls.vue'
 import GBMapBasemapsSelector from '@/map/components/GBMapBasemapsSelector.vue'
 import GBMapScale from '@/map/components/GBMapScale.vue'
+import GBMapLocateButton from '@/map/components/GBMapLocateButton.vue'
+import LocateButtonDemo from './components/LocateButtonDemo.vue'
+import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
 import { buildSnippet } from './propTypes'
@@ -141,6 +144,11 @@ export interface ComposerConfig {
   omitProps?: string[]
   /** Datos de ejemplo de cada instancia colocada. Si se omite, se copia `staticProps`. */
   staticProps?: () => Record<string, unknown>
+  /**
+   * Componente a colocar, si no es el de la entrada: cuando la galería usa
+   * una demo que ya trae su propio `GBMap`, aquí va el widget suelto.
+   */
+  component?: Component
 }
 
 /** Campo `theme` común: vacío = sin prop, el widget hereda el tema global del playground. */
@@ -645,6 +653,125 @@ function parseCenter(value: unknown): [number, number] {
 function formatCenter([lat, lng]: [number, number]): string {
   return `${lat.toFixed(4)}, ${lng.toFixed(4)}`
 }
+
+/** Campos de la demo de `GBMapLocateButton` que no son props del botón (no salen en el código). */
+const LOCATE_DEMO_KEYS = ['mapLibrary', 'simulation']
+
+/** Props editables de GBMapLocateButton, más el motor y la simulación de la demo. */
+const LOCATE_BUTTON_SCHEMA: PropField[] = [
+  {
+    key: 'mapLibrary',
+    label: 'Motor de mapas (de la demo)',
+    type: 'select',
+    options: ['leaflet', 'maplibre'],
+    default: 'leaflet',
+    description: 'No es una prop del botón: es el motor del GBMap de esta demo.',
+  },
+  {
+    key: 'simulation',
+    label: 'Ubicación (de la demo)',
+    type: 'select',
+    options: LOCATE_SIMULATIONS,
+    default: 'browser',
+    description:
+      'No es una prop del botón. "browser" usa la Geolocation API real; el resto pasan una función `locate` simulada: una posición fija ("madrid"), un paseo para probar el seguimiento ("moving"), una posición por wifi de 2,5 km de precisión ("wifi") o un error.',
+  },
+  {
+    key: 'zoom',
+    label: 'Zoom',
+    type: 'number',
+    default: 16,
+    min: 1,
+    max: 20,
+    step: 1,
+    description:
+      'Zoom al que volar. Si el círculo de precisión no cabe, se aleja lo justo para encuadrarlo.',
+  },
+  {
+    key: 'navigation',
+    label: 'Navegación',
+    type: 'select',
+    options: ['flyTo', 'goTo'],
+    default: 'flyTo',
+    description: '"flyTo" vuela con animación; "goTo" salta sin animar.',
+  },
+  {
+    key: 'flyDuration',
+    label: 'Duración del vuelo (ms)',
+    type: 'number',
+    default: 1500,
+    min: 300,
+    max: 6000,
+    step: 100,
+    description: 'Solo con "flyTo". Sin ella, los motores tardan 4-5 s en bajar al zoom de calle.',
+  },
+  {
+    key: 'follow',
+    label: 'Seguir la posición',
+    type: 'boolean',
+    default: true,
+    description:
+      'Con él, el punto sigue tu posición mientras el botón está activo. Sin él, se queda donde se localizó.',
+  },
+  {
+    key: 'following',
+    label: 'Siguiendo (v-model:following)',
+    type: 'boolean',
+    default: false,
+  },
+  { key: 'showAccuracy', label: 'Mostrar precisión', type: 'boolean', default: true },
+  {
+    key: 'followInterval',
+    label: 'Intervalo de seguimiento (ms)',
+    type: 'number',
+    default: 5000,
+    min: 1000,
+    max: 30000,
+    step: 1000,
+    description: 'Solo con una función `locate` propia (aquí, las simulaciones).',
+  },
+  {
+    key: 'timeout',
+    label: 'Tiempo máximo (ms)',
+    type: 'number',
+    default: 10000,
+    min: 1000,
+    max: 60000,
+    step: 1000,
+  },
+  {
+    key: 'highAccuracy',
+    label: 'Alta precisión (GPS)',
+    type: 'boolean',
+    default: true,
+    description:
+      'La primera posición es siempre la rápida del navegador; con esto se afina después en segundo plano.',
+  },
+  {
+    key: 'accentColor',
+    label: 'Color de acento',
+    type: 'string',
+    default: '',
+    description: 'Color concreto (no `var()`). Vacío: el color primario del tema.',
+  },
+  {
+    key: 'position',
+    label: 'Posición',
+    type: 'select',
+    options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+    default: 'bottom-right',
+  },
+  {
+    key: 'offset',
+    label: 'Offset (px)',
+    type: 'number',
+    default: 20,
+    min: 0,
+    max: 80,
+    step: 4,
+  },
+  THEME_FIELD,
+]
 
 export const registry: RegistryEntry[] = [
   {
@@ -1188,6 +1315,56 @@ export const registry: RegistryEntry[] = [
       'onUpdate:modelValue': (value) => {
         values.modelValue = value
         log('update:modelValue', value)
+      },
+    }),
+  },
+  {
+    id: 'locate-button',
+    name: 'GBMapLocateButton',
+    category: 'controls',
+    description:
+      'Botón "mi ubicación", de encendido y apagado: al activarlo pide la posición al navegador (Geolocation API), lleva el mapa hasta ella (volando con `flyTo` o saltando con `goTo`) y la pinta con un punto y su círculo de precisión; con `follow`, la sigue mientras esté activo. Otro clic lo apaga y quita el punto y el círculo. Vuela con la primera posición, la rápida, y la afina después. Habla con el mapa a través de su `MapAdapter`: funciona igual con Leaflet y con MapLibre.',
+    propsSchema: LOCATE_BUTTON_SCHEMA,
+    toSnippet: (values) =>
+      buildSnippet(
+        'GBMapLocateButton',
+        LOCATE_BUTTON_SCHEMA.filter((field) => !LOCATE_DEMO_KEYS.includes(field.key)),
+        values,
+      ),
+    events: [
+      {
+        name: 'located',
+        payload: '{ coordinates: LatLng, accuracy: number }',
+        description:
+          'Se obtuvo una posición: la primera, cada una más precisa al afinar y cada una nueva al seguir. `accuracy` en metros.',
+      },
+      {
+        name: 'locate-error',
+        payload: "{ code: 'denied' | 'unavailable' | 'timeout' | 'insecure' | 'unsupported' }",
+        description: 'No se pudo obtener la posición.',
+      },
+      {
+        name: 'update:following',
+        payload: 'boolean',
+        description:
+          'Empezó o terminó el seguimiento (al activar o apagar el botón). Úsalo con v-model:following.',
+      },
+    ],
+    notes:
+      'La Geolocation API solo funciona en contextos seguros (HTTPS o localhost): fuera de ellos el botón sale deshabilitado y explica por qué, salvo que reciba una función `locate` propia. Con "moving", el punto sigue un paseo por la calle de Alcalá mientras el botón está activo. Con "wifi", el zoom se aleja para que quepa el círculo de 2,5 km.',
+    composer: {
+      label: 'Mi ubicación (GBMapLocateButton)',
+      component: GBMapLocateButton,
+      omitProps: ['position', 'offset', 'mapLibrary', 'simulation'],
+      staticProps: () => ({}),
+    },
+    component: LocateButtonDemo,
+    bindings: (values, log) => ({
+      onLocated: (position) => log('located', position),
+      'onLocate-error': (error) => log('locate-error', error),
+      'onUpdate:following': (following) => {
+        values.following = following
+        log('update:following', following)
       },
     }),
   },

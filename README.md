@@ -30,6 +30,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapScale`](src/map/components/GBMapScale.vue)                       | `/map`    | Escala del mapa (regla graduada o razón numérica)                            | —                                   |
 | [`GBMapLegend`](src/map/components/GBMapLegend.vue)                     | `/map`    | Leyenda de las capas dinámicas                                               | —                                   |
 | [`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)         | `/map`    | Grupo de botones de selección única                                          | —                                   |
+| [`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)         | `/map`    | Ir a mi ubicación (con círculo de precisión) y seguirla                      | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -81,6 +82,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapScale`](src/map/components/GBMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
 - **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa.
 - **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
+- **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación).
 
 ### Por qué es agnóstica del mapa
 
@@ -123,6 +125,29 @@ provideGeocoder(createNominatimGeocoder({ baseUrl: 'https://eu1.locationiq.com/v
 ```
 
 Para cualquier otro servicio, implementa la interfaz `Geocoder` (`search` y `reverse`). Con el servidor público, la librería respeta sus [condiciones de uso](https://operations.osmfoundation.org/policies/nominatim/): como mucho una petición por segundo (compartida entre todos los widgets), caché de respuestas, nada de buscar mientras se escribe y la atribución «© OpenStreetMap contributors».
+
+### Mi ubicación
+
+`GBMapLocateButton` pide la posición a la Geolocation API, que el navegador solo ofrece en páginas seguras (HTTPS o localhost). Fuera de ellas, el botón sale deshabilitado y explica por qué. Con una función `locate` propia (un GPS externo, una app nativa, una posición simulada) no depende del navegador:
+
+```vue
+<GBMap v-model:center="center" v-model:zoom="zoom">
+  <!-- navigation="goTo" salta sin animar; por defecto vuela (flyTo). -->
+  <GBMapLocateButton
+    v-model:following="following"
+    navigation="goTo"
+    :zoom="17"
+    @located="({ coordinates, accuracy }) => save(coordinates, accuracy)"
+    @locate-error="({ code }) => notify(code)"
+  />
+</GBMap>
+```
+
+- Para no hacer esperar, vuela con la primera posición que da el navegador (rápida, sin GPS) y, con `highAccuracy`, la afina después en segundo plano: el punto y el círculo se actualizan sin volver a volar. El vuelo dura `flyDuration` (1,5 s).
+- El vuelo no pasa de `zoom`, y se aleja si el círculo de precisión no cabe (una posición por wifi puede tener kilómetros de incertidumbre).
+- Con `follow` (por defecto), el punto sigue la posición mientras el botón está activo y el mapa se recentra conservando el zoom que haya puesto el usuario.
+- Con `locate`, el seguimiento la vuelve a llamar cada `followInterval` ms.
+- `locate-error` da el motivo: `denied`, `unavailable`, `timeout`, `insecure` o `unsupported`.
 
 ### Utilidades geográficas
 
