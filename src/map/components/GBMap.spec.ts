@@ -165,3 +165,18 @@ describe('GBMap · map adapter', () => {
     expect(wrapper.emitted('map-click')).toEqual([[{ coordinates: [-3, 40] }]])
   })
 })
+
+describe('GBMap · engine switch', () => {
+  it('does not call the new engine API on the old map when mapLibrary and center change together', async () => {
+    const wrapper = await mountMap()
+    const errors: unknown[] = []
+    wrapper.vm.$.appContext.config.errorHandler = (error) => errors.push(error)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await wrapper.setProps({ mapLibrary: 'maplibre', center: [41.39, 2.17] })
+    await flushPromises()
+
+    expect(errors).toEqual([])
+    consoleError.mockRestore()
+  })
+})

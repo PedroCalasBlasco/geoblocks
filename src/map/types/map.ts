@@ -58,6 +58,13 @@ export interface FlyToOptions {
   duration?: number
 }
 
+/**
+ * Cómo lleva un widget el mapa a un sitio: `'flyTo'` vuela con animación
+ * (salvo que el sistema pida reducir el movimiento) y `'goTo'` salta sin
+ * animar.
+ */
+export type MapNavigation = 'flyTo' | 'goTo'
+
 /** Eventos de puntero sobre el mapa, con la coordenada bajo el cursor. */
 export type MapPointerEventType = 'click' | 'dblclick' | 'pointermove' | 'contextmenu'
 

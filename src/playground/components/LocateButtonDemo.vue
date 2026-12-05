@@ -1,5 +1,10 @@
 <template>
-  <GBMap class="locate-demo" :map-library="props.mapLibrary" :center="[40.1, -4.1]" :zoom="6">
+  <GBMap
+    class="locate-demo"
+    :map-library="props.mapLibrary"
+    :center="INITIAL_CENTER"
+    :zoom="INITIAL_ZOOM"
+  >
     <GBMapLocateButton v-bind="$attrs" :locate="locate" />
   </GBMap>
 </template>
@@ -17,6 +22,11 @@ import { simulatedLocate, type LocateSimulation } from '../utils/locateSimulatio
  * El resto de props y los listeners pasan tal cual al botón.
  */
 defineOptions({ inheritAttrs: false })
+
+/** Vista inicial (centro de la península). Constante: un array literal en la plantilla
+ *  sería uno nuevo en cada render y GBMap lo tomaría por un centro cambiado. */
+const INITIAL_CENTER: [number, number] = [40.1, -4.1]
+const INITIAL_ZOOM = 6
 
 const props = defineProps<{
   mapLibrary: MapLibraryOption

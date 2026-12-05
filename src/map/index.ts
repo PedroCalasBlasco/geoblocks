@@ -15,6 +15,7 @@ export { default as GBMapScale } from './components/GBMapScale.vue'
 export { default as GBMapLegend } from './components/GBMapLegend.vue'
 export { default as GBMapButtonToggle } from './components/GBMapButtonToggle.vue'
 export { default as GBMapLocateButton } from './components/GBMapLocateButton.vue'
+export { default as GBMapGoToCoordinates } from './components/GBMapGoToCoordinates.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -44,10 +45,14 @@ export {
 } from './utils/geodesy'
 export {
   parseCoordinates,
+  parseCoordinate,
   formatCoordinates,
   type CoordinateOrder,
   type CoordinateParseError,
   type CoordinateParseResult,
+  type CoordinateAxis,
+  type CoordinateAxisError,
+  type CoordinateAxisResult,
   type CoordinateFormat,
   type HemisphereLabels,
   type FormatCoordinatesOptions,
@@ -66,6 +71,7 @@ export type {
   MapLibraryOption,
   MapTarget,
   FlyToOptions,
+  MapNavigation,
   MapPointerEventType,
   MapPointerEvent,
   MapPointerHandler,
@@ -104,6 +110,12 @@ export type {
   LocateButtonProps,
   LocateButtonEmits,
 } from './types/LocateButtonProps'
+export type {
+  GoToCoordinatesPosition,
+  GoToCoordinatesProps,
+  GoToCoordinatesEmits,
+  GoToCoordinatesInvalidEvent,
+} from './types/GoToCoordinatesProps'
 export type {
   DayIntervalAlert,
   DayIntervalSelection,

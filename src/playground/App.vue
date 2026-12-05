@@ -90,7 +90,7 @@
                   }}</template>
                 </component>
               </PreviewCanvas>
-              <div v-else class="pg-preview__stage">
+              <div v-else class="pg-preview__stage" :style="stageStyle">
                 <!--
                   `:key="activeId"` fuerza a Vue a desmontar/remontar en vez de
                   parchear en sitio: varias entradas (todas las de "gb-map" y
@@ -218,6 +218,10 @@ const logEntries = ref<LogEntry[]>([])
 const renderedWith = ref<string | null>(null)
 
 const entry = computed(() => getEntry(activeId.value) ?? defined(registry[0]))
+/** Alto propio de la vista previa, si la entrada lo pide (ver `RegistryEntry.stageHeight`). */
+const stageStyle = computed(() =>
+  entry.value.stageHeight ? { height: `${entry.value.stageHeight}px` } : undefined,
+)
 const category = computed(() => getCategory(entry.value.category))
 
 const liveListeners = computed(() => entry.value.bindings?.(propValues, logEvent) ?? {})

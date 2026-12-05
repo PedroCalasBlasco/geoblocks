@@ -1,14 +1,11 @@
-import type { LatLng, MapAdapter } from './map'
+import type { LatLng, MapAdapter, MapNavigation } from './map'
 import type { TimeControlsTheme } from './TimelineProps'
 
 /** Esquina del mapa donde se ancla el botón. */
 export type LocateButtonPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
-/**
- * Cómo llevar el mapa a la ubicación: `'flyTo'` vuela con animación (salvo
- * que el sistema pida reducir el movimiento) y `'goTo'` salta sin animar.
- */
-export type LocateNavigation = 'flyTo' | 'goTo'
+/** Cómo llevar el mapa a la ubicación (ver {@link MapNavigation}). */
+export type LocateNavigation = MapNavigation
 
 /**
  * En qué punto está el botón:
