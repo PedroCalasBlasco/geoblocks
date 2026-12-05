@@ -17,6 +17,11 @@ export function withPointer<T extends object>(adapter: T) {
     /** Pasa el cursor por una coordenada. */
     hover: (latlng: LatLng) =>
       handlers.get('pointermove')?.forEach((handler) => handler({ type: 'pointermove', latlng })),
+    /** Hace clic en una coordenada. */
+    click: (latlng: LatLng) =>
+      handlers.get('click')?.forEach((handler) => handler({ type: 'click', latlng })),
+    /** Cuántos listeners de puntero quedan. */
+    pointerListeners: () => [...handlers.values()].reduce((count, set) => count + set.size, 0),
   })
 }
 
