@@ -124,6 +124,12 @@ export interface LocateButtonProps {
    * @default El color primario del tema (`--gb-color-primary`)
    */
   accentColor?: string
+  /**
+   * Color del icono del botón: cualquier color CSS, también `var()`. Encendido, toma `accentColor`,
+   * para que se vea el estado.
+   * @default El color del texto del overlay (`--gb-overlay-text`)
+   */
+  iconColor?: string
   /** Esquina donde se ancla. @default 'bottom-right' */
   position?: LocateButtonPosition
   /**

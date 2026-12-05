@@ -732,6 +732,13 @@ const GOTO_COORDINATES_SCHEMA: PropField[] = [
     description: 'Color concreto (no `var()`). Vacío: el color primario del tema.',
   },
   {
+    key: 'iconColor',
+    label: 'Color del icono',
+    type: 'string',
+    default: '',
+    description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
+  },
+  {
     key: 'position',
     label: 'Posición',
     type: 'select',
@@ -806,6 +813,13 @@ const REVERSE_GEOCODE_SCHEMA: PropField[] = [
     type: 'string',
     default: '',
     description: 'Color concreto (no `var()`). Vacío: el color primario del tema.',
+  },
+  {
+    key: 'iconColor',
+    label: 'Color del icono',
+    type: 'string',
+    default: '',
+    description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
   {
     key: 'position',
@@ -906,6 +920,13 @@ const ADDRESS_SEARCH_SCHEMA: PropField[] = [
     type: 'string',
     default: '',
     description: 'Color concreto (no `var()`). Vacío: el color primario del tema.',
+  },
+  {
+    key: 'iconColor',
+    label: 'Color del icono',
+    type: 'string',
+    default: '',
+    description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
   {
     key: 'position',
@@ -1035,6 +1056,13 @@ const LOCATE_BUTTON_SCHEMA: PropField[] = [
     type: 'string',
     default: '',
     description: 'Color concreto (no `var()`). Vacío: el color primario del tema.',
+  },
+  {
+    key: 'iconColor',
+    label: 'Color del icono',
+    type: 'string',
+    default: '',
+    description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
   {
     key: 'position',

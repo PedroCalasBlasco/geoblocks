@@ -116,6 +116,20 @@ afterEach(() => {
 })
 
 describe('GBMapAddressSearch', () => {
+  describe('icon color', () => {
+    it('paints the toggle icon with iconColor', () => {
+      const { wrapper } = mountSearch({ iconColor: 'var(--brand)' })
+      expect(wrapper.get('.gb-address').attributes('style')).toContain(
+        '--gb-address-icon: var(--brand)',
+      )
+    })
+
+    it('keeps the overlay text colour without iconColor', () => {
+      const { wrapper } = mountSearch()
+      expect(wrapper.get('.gb-address').attributes('style')).not.toContain('--gb-address-icon')
+    })
+  })
+
   describe('panel', () => {
     it('renders a closed toggle anchored top-left', () => {
       const { wrapper } = mountSearch()

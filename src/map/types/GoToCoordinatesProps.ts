@@ -62,6 +62,12 @@ export interface GoToCoordinatesProps {
    * @default El color primario del tema (`--gb-color-primary`)
    */
   accentColor?: string
+  /**
+   * Color del icono del botón: cualquier color CSS, también `var()`. Con marcador, toma `accentColor`,
+   * para que se vea el estado.
+   * @default El color del texto del overlay (`--gb-overlay-text`)
+   */
+  iconColor?: string
   /** Esquina donde se ancla. @default 'top-right' */
   position?: GoToCoordinatesPosition
   /**

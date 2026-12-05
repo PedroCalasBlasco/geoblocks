@@ -86,6 +86,20 @@ afterEach(() => {
 })
 
 describe('GBMapReverseGeocode', () => {
+  describe('icon color', () => {
+    it('paints the toggle icon with iconColor', () => {
+      const { wrapper } = mountReverse({ iconColor: 'var(--brand)' })
+      expect(wrapper.get('.gb-reverse').attributes('style')).toContain(
+        '--gb-reverse-icon: var(--brand)',
+      )
+    })
+
+    it('keeps the overlay text colour without iconColor', () => {
+      const { wrapper } = mountReverse()
+      expect(wrapper.get('.gb-reverse').attributes('style')).not.toContain('--gb-reverse-icon')
+    })
+  })
+
   describe('render', () => {
     it('renders an unpressed toggle anchored top-right, without card', () => {
       const { wrapper, toggle } = mountReverse()

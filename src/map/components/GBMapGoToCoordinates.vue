@@ -108,6 +108,7 @@ const props = withDefaults(defineProps<GoToCoordinatesProps>(), {
   geocoder: undefined,
   mapAdapter: undefined,
   accentColor: undefined,
+  iconColor: undefined,
   position: 'top-right',
   offset: 20,
   theme: undefined,
@@ -162,6 +163,7 @@ const rootStyle = computed(() => {
   const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
   const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
   const style: Record<string, string> = { [vertical]: resolved, [horizontal]: resolved }
+  if (props.iconColor) style['--gb-goto-icon'] = props.iconColor
   if (props.accentColor) style['--gb-goto-accent'] = props.accentColor
   return style
 })
@@ -255,6 +257,7 @@ function drawMarker(): void {
   --gb-color-border: var(--gb-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
   --gb-goto-bg: var(--gb-overlay-bg, light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.85)));
   --gb-goto-accent: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  --gb-goto-icon: var(--gb-color-text);
   position: absolute;
   z-index: var(--gb-z-map-control, 1000);
   font-family: var(--gb-font-family, system-ui, sans-serif);
@@ -274,7 +277,7 @@ function drawMarker(): void {
     width: 40px;
     height: 40px;
     padding: 0;
-    color: var(--gb-color-text);
+    color: var(--gb-goto-icon);
     background-color: var(--gb-goto-bg);
     border: 1px solid var(--gb-color-border);
     border-radius: var(--gb-radius, 10px);
