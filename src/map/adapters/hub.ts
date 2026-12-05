@@ -10,9 +10,11 @@ import type {
   MapInteraction,
   MapPointerEventType,
   MapPointerHandler,
+  MapSelectionHandler,
   MapTarget,
   MapViewState,
 } from '@/map/types/map'
+import type { FeatureSelectedEvent } from '@/map/types/layers'
 import type { MapEngine, ResolvedGraphic } from './types'
 
 /** Opciones de {@link createMapAdapterHub}. */
@@ -21,6 +23,8 @@ export interface MapAdapterHubOptions {
   fallbackView: () => MapViewState
   /** Color de los gráficos sin color propio (el primario del tema, ya resuelto). */
   defaultColor: () => string
+  /** Nombre visible de una capa, por su id (de las `layers` de `GBMap`). */
+  layerName?: (layerId: string) => string | undefined
 }
 
 /** Adaptador estable de un `GBMap`, con el motor que haya en cada momento debajo. */
@@ -33,6 +37,8 @@ export interface MapAdapterHub {
   raiseGraphics(): void
   /** Si algún widget se ha quedado los clics (`captureClicks`). */
   isCapturingClicks(): boolean
+  /** Avisa a los widgets de una selección: un elemento, o `null` si el clic no dio con ninguno. */
+  select(event: FeatureSelectedEvent | null): void
 }
 
 const VIEW_EVENTS: MapAdapterEvent[] = ['move', 'zoom', 'zoomstart', 'zoomend', 'rotate', 'click']
@@ -57,6 +63,7 @@ interface HubState {
   interactions: { ownerId: string; interaction: MapInteraction }[]
   viewHandlers: Map<MapAdapterEvent, Set<MapAdapterEventHandler>>
   pointerHandlers: Map<MapPointerEventType, Set<MapPointerHandler>>
+  selectionHandlers: Set<MapSelectionHandler>
   /** Vuelo pedido antes de que hubiera mapa: se aplica (sin animación) al conectarlo. */
   pendingTarget: MapTarget | null
 }
@@ -78,6 +85,7 @@ export function createMapAdapterHub(options: MapAdapterHubOptions): MapAdapterHu
     interactions: [],
     viewHandlers: new Map(),
     pointerHandlers: new Map(),
+    selectionHandlers: new Set(),
     pendingTarget: null,
   }
   const adapter = createAdapter(state)
@@ -86,6 +94,7 @@ export function createMapAdapterHub(options: MapAdapterHubOptions): MapAdapterHu
     attach: (engine) => attachEngine(state, engine),
     raiseGraphics: () => state.engine?.raiseGraphics(),
     isCapturingClicks: adapter.isCapturingClicks,
+    select: (event) => state.selectionHandlers.forEach((handler) => handler(event)),
   }
 }
 
@@ -117,6 +126,11 @@ function createAdapter(state: HubState): Required<MapAdapter> {
       }),
     canRotate: () => state.engine?.canRotate() ?? false,
     isCapturingClicks: () => activeInteraction(state)?.captureClicks === true,
+    onFeatureSelected: (handler) => {
+      state.selectionHandlers.add(handler)
+      return () => state.selectionHandlers.delete(handler)
+    },
+    getLayerName: (layerId) => state.options.layerName?.(layerId),
   }
 }
 

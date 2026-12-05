@@ -5,6 +5,7 @@ import type {
   MapGraphicGeometry,
   MapPointerEventType,
 } from '@/map/types/map'
+import type { FeatureSelectedEvent } from '@/map/types/layers'
 import { createMapAdapterHub } from './hub'
 import type { MapEngine, ResolvedGraphic } from './types'
 
@@ -276,6 +277,38 @@ describe('createMapAdapterHub', () => {
       expect(hub.adapter.project({ lat: 40, lng: -3 })).toBeNull()
       hub.attach(fakeEngine().engine)
       expect(hub.adapter.project({ lat: 40, lng: -3 })).toEqual({ x: -30, y: -400 })
+    })
+  })
+
+  describe('selection', () => {
+    const SELECTED: FeatureSelectedEvent = {
+      layerId: 'reservoirs',
+      feature: { type: 'Feature', geometry: null, properties: { name: 'X' } },
+      properties: { name: 'X' },
+      coordinates: [-3, 40],
+    }
+
+    it('delivers selections and empty clicks until unsubscribed', () => {
+      const hub = createHub()
+      const handler = vi.fn()
+      const stop = hub.adapter.onFeatureSelected(handler)
+      hub.select(SELECTED)
+      hub.select(null)
+      expect(handler.mock.calls).toEqual([[SELECTED], [null]])
+      stop()
+      hub.select(SELECTED)
+      expect(handler).toHaveBeenCalledTimes(2)
+    })
+
+    it('resolves layer names with the given function', () => {
+      const hub = createMapAdapterHub({
+        fallbackView: () => ({ center: { lat: 1, lng: 2 }, zoom: 5 }),
+        defaultColor: () => '#2563eb',
+        layerName: (id) => (id === 'reservoirs' ? 'Embalses' : undefined),
+      })
+      expect(hub.adapter.getLayerName('reservoirs')).toBe('Embalses')
+      expect(hub.adapter.getLayerName('other')).toBeUndefined()
+      expect(createHub().adapter.getLayerName('reservoirs')).toBeUndefined()
     })
   })
 
