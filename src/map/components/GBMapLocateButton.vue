@@ -136,6 +136,7 @@ const props = withDefaults(defineProps<LocateButtonProps>(), {
   highAccuracy: true,
   mapAdapter: undefined,
   accentColor: undefined,
+  iconColor: undefined,
   position: 'bottom-right',
   offset: 20,
   theme: undefined,
@@ -249,6 +250,7 @@ const rootStyle = computed(() => {
   const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset
   const [vertical, horizontal] = props.position.split('-') as ['top' | 'bottom', 'left' | 'right']
   const style: Record<string, string> = { [vertical]: resolved, [horizontal]: resolved }
+  if (props.iconColor) style['--gb-locate-icon'] = props.iconColor
   if (props.accentColor) {
     style['--gb-locate-accent'] = props.accentColor
     style['--gb-locate-accent-contrast'] = '#ffffff'
@@ -371,6 +373,7 @@ function drawPosition(): void {
     light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.85))
   );
   --gb-locate-accent: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+  --gb-locate-icon: var(--gb-color-text);
   /* Icono sobre el acento al seguir: con accentColor propio, blanco, como en GBMapButtonToggle. */
   --gb-locate-accent-contrast: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
   position: absolute;
@@ -400,7 +403,7 @@ function drawPosition(): void {
     width: 40px;
     height: 40px;
     padding: 0;
-    color: var(--gb-color-text);
+    color: var(--gb-locate-icon);
     background-color: var(--gb-locate-bg);
     border: 1px solid var(--gb-color-border);
     border-radius: var(--gb-radius, 10px);

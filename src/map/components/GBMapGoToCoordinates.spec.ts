@@ -73,6 +73,18 @@ afterEach(() => {
 })
 
 describe('GBMapGoToCoordinates', () => {
+  describe('icon color', () => {
+    it('paints the toggle icon with iconColor', () => {
+      const { wrapper } = mountGoTo({ iconColor: 'var(--brand)' })
+      expect(wrapper.get('.gb-goto').attributes('style')).toContain('--gb-goto-icon: var(--brand)')
+    })
+
+    it('keeps the overlay text colour without iconColor', () => {
+      const { wrapper } = mountGoTo()
+      expect(wrapper.get('.gb-goto').attributes('style')).not.toContain('--gb-goto-icon')
+    })
+  })
+
   describe('render', () => {
     it('renders a closed toggle anchored top-right by default', () => {
       const { wrapper, toggle } = mountGoTo()

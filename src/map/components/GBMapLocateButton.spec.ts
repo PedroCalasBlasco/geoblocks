@@ -83,6 +83,20 @@ afterEach(() => {
 })
 
 describe('GBMapLocateButton', () => {
+  describe('icon color', () => {
+    it('paints the toggle icon with iconColor', () => {
+      const { wrapper } = mountButton({ iconColor: 'var(--brand)' })
+      expect(wrapper.get('.gb-locate').attributes('style')).toContain(
+        '--gb-locate-icon: var(--brand)',
+      )
+    })
+
+    it('keeps the overlay text colour without iconColor', () => {
+      const { wrapper } = mountButton()
+      expect(wrapper.get('.gb-locate').attributes('style')).not.toContain('--gb-locate-icon')
+    })
+  })
+
   describe('render', () => {
     it('renders an enabled, unpressed toggle with an empty live region', () => {
       const { wrapper, button } = mountButton()
