@@ -54,6 +54,7 @@ import MapPointPopup from './MapPointPopup.vue'
 import ReverseGeocodeCard from './ReverseGeocodeCard.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
+import { useCopyCoordinates } from '@/map/composables/useCopyCoordinates'
 import { useCoordinateFormat } from '@/map/composables/useCoordinateFormat'
 import { useGeocoder } from '@/map/composables/useGeocoder'
 import { useMapAdapter } from '@/map/composables/useMapAdapter'
@@ -67,7 +68,6 @@ import type {
   ReverseGeocodeStatus,
 } from '@/map/types/ReverseGeocodeProps'
 import { ICONS } from '@/core/icons/icons'
-import { formatCoordinates as formatCoordinatesPure } from '@/map/utils/coordinates'
 import { buildLocationGraphics } from '@/map/utils/geolocation'
 import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
 
@@ -97,13 +97,6 @@ import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
  * </GBMap>
  * ```
  */
-/** Lo que dura el «Coordenadas copiadas» del botón. */
-const COPY_FEEDBACK_MS = 2000
-/** Decimales al copiar: 6 ≈ 10 cm, más que de sobra. */
-const COPY_DECIMALS = 6
-/** Locale de lo copiado: punto decimal y signo, lo que entiende cualquier herramienta. */
-const COPY_LOCALE = 'en-US'
-
 const STATUS_KEYS: Partial<Record<ReverseGeocodeStatus, MessageKey>> = {
   waiting: 'reverse.waiting',
   searching: 'reverse.searching',
@@ -131,12 +124,12 @@ const emit = defineEmits<ReverseGeocodeEmits>()
 const instanceId = ++instanceCount
 const ownerId = `gb-reverse-${instanceId}`
 const cardId = `${ownerId}-card`
-let copyTimer: ReturnType<typeof setTimeout> | undefined
 
 /** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
 const resolvedTheme = useResolvedTheme(() => props.theme)
 const { t } = useLocale()
 const formatCoordinates = useCoordinateFormat()
+const { state: copyState, copy, reset: resetCopy } = useCopyCoordinates()
 const adapter = useMapAdapter(props.mapAdapter)
 const geocoder = useGeocoder(() => props.geocoder)
 const controller = useReverseGeocode(() => geocoder.value, {
@@ -155,7 +148,6 @@ const rootEl = ref<HTMLElement | null>(null)
 const toggleEl = ref<HTMLButtonElement | null>(null)
 /** Sin `v-model:active`, el botón lleva su propio estado. */
 const isActive = ref(false)
-const copyState = ref<'idle' | 'copied' | 'failed'>('idle')
 
 const markerPoint = computed(() => (props.showMarker ? point.value : null))
 
@@ -184,7 +176,7 @@ const pointText = computed(() => (point.value ? formatCoordinates(point.value) :
 /** Lo que anuncia `aria-live`: qué hacer, qué pasó o la dirección encontrada. */
 const liveText = computed(() => {
   if (copyState.value !== 'idle') {
-    return t(copyState.value === 'copied' ? 'reverse.copied' : 'reverse.copyFailed')
+    return t(copyState.value === 'copied' ? 'place.copied' : 'place.copyFailed')
   }
   if (status.value === 'found') return result.value?.label ?? ''
   const key = STATUS_KEYS[status.value]
@@ -212,7 +204,6 @@ watch(point, resetCopy)
 onBeforeUnmount(() => {
   stopListening?.()
   applyActive(false)
-  clearTimeout(copyTimer)
   adapter.setGraphics?.(ownerId, [])
 })
 
@@ -263,30 +254,7 @@ function handleGoTo(): void {
 }
 
 async function handleCopy(): Promise<void> {
-  if (!point.value) return
-  const { lat, lng } = formatCoordinatesPure(point.value, {
-    format: 'signed',
-    precision: COPY_DECIMALS,
-    locale: COPY_LOCALE,
-  })
-  try {
-    await navigator.clipboard.writeText(`${lat}, ${lng}`)
-    showCopyState('copied')
-  } catch {
-    // Sin permiso o sin API de portapapeles (página no segura).
-    showCopyState('failed')
-  }
-}
-
-function showCopyState(state: 'copied' | 'failed'): void {
-  copyState.value = state
-  clearTimeout(copyTimer)
-  copyTimer = setTimeout(resetCopy, COPY_FEEDBACK_MS)
-}
-
-function resetCopy(): void {
-  clearTimeout(copyTimer)
-  copyState.value = 'idle'
+  if (point.value) await copy(point.value)
 }
 
 function drawMarker(): void {
