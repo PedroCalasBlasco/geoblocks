@@ -22,6 +22,7 @@ export { default as GBMapMeasure } from './components/GBMapMeasure.vue'
 export { default as GBMapZoomControls } from './components/GBMapZoomControls.vue'
 export { default as GBMapCoordinates } from './components/GBMapCoordinates.vue'
 export { default as GBMapFullscreenButton } from './components/GBMapFullscreenButton.vue'
+export { default as GBMapFeatureInfo } from './components/GBMapFeatureInfo.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -81,6 +82,7 @@ export type {
   MapPointerEventType,
   MapPointerEvent,
   MapPointerHandler,
+  MapSelectionHandler,
   MapGraphic,
   MapGraphicGeometry,
   MapGraphicStyle,
@@ -161,6 +163,16 @@ export type {
   FullscreenButtonProps,
   FullscreenButtonEmits,
 } from './types/FullscreenButtonProps'
+export type {
+  FeatureInfoPosition,
+  FeatureInfoFieldType,
+  FeatureInfoField,
+  FeatureInfoRow,
+  FeatureInfoProps,
+  FeatureInfoEmits,
+  FeatureInfoSlotProps,
+  FeatureInfoSlots,
+} from './types/FeatureInfoProps'
 export type {
   DayIntervalAlert,
   DayIntervalSelection,
