@@ -34,6 +34,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)   | `/map`    | Ir a una latitud y una longitud escritas (decimal o grados) y dejar un marcador | —                                   |
 | [`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)     | `/map`    | ¿Qué hay aquí? Clic en el mapa y dirección, con copiar e ir al punto         | —                                   |
 | [`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)       | `/map`    | Buscar una dirección: resultados con nombre y tipo, vuelo y marcador         | —                                   |
+| [`GBMapMeasure`](src/map/components/GBMapMeasure.vue)                   | `/map`    | Medir: línea, polígono, rectángulo y círculo, con la medida en vivo          | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -89,6 +90,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo para la latitud y otro para la longitud. Los valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas) y [Popup del punto](#popup-del-punto).
 - **[`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)**: «¿qué hay aquí?». Activa un modo en el que un clic en el mapa enseña la dirección del punto y sus coordenadas, con botones para copiarlas e ir al punto. Ver [¿Qué hay aquí?](#qué-hay-aquí).
 - **[`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)**: buscador de direcciones flotante. Lista los resultados (nombre y tipo) y, al elegir uno, vuela a su extensión o a su punto, deja un marcador y enseña sus coordenadas con botones para copiarlas y volver. Ver [Buscar una dirección](#buscar-una-dirección).
+- **[`GBMapMeasure`](src/map/components/GBMapMeasure.vue)**: barra de medida con línea, polígono, rectángulo y círculo. Enseña en vivo la longitud, el perímetro, la superficie y el radio, medidos sobre la esfera, en unidades métricas o imperiales. Ver [Medir](#medir).
 
 ### Por qué es agnóstica del mapa
 
@@ -240,6 +242,29 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 - Eventos: `search` al lanzar cada búsqueda, `result-selected` al elegir, `geocode-error` sin resultados (`reason: 'not-found'`) o si falla (`'failed'`, con el `error`), y `cleared` al vaciar la caja, que quita el marcador y la tarjeta. Cerrar el panel deja el marcador.
 - «Copiar coordenadas» copia lo mismo que en `GBMapReverseGeocode` (`40.416800, -3.703800`).
 - Con `popup`, el marcador tiene el popup de los otros widgets (ver [Popup del punto](#popup-del-punto)), con la dirección del resultado: no se vuelve a pedir.
+
+### Medir
+
+`GBMapMeasure` es una barra con cuatro herramientas: línea, polígono, rectángulo y círculo. Con una activa, el cursor pasa a cruz y cada clic en el mapa pone un vértice. La medida se ve en vivo hasta el cursor: la longitud de la línea; el perímetro y la superficie del polígono, el rectángulo y el círculo, y además el radio del círculo.
+
+```vue
+<GBMap>
+  <GBMapMeasure
+    v-model:tool="tool"
+    :tools="['line', 'polygon']"
+    units="metric"
+    multiple
+    @measure-completed="({ geometry, length, area }) => save(geometry, length ?? area)"
+  />
+</GBMap>
+```
+
+- **Terminar**: doble clic, Intro o «Terminar» acaban la línea y el polígono; el rectángulo (dos esquinas opuestas) y el círculo (centro y borde) acaban con el segundo clic.
+- **Teclado**: Retroceso quita el último vértice; Esc cancela la figura a medias y, sin figura, suelta la herramienta. «Añadir el centro del mapa» pone un vértice en el centro, para medir sin ratón. Las teclas no se tocan mientras se escribe en un campo.
+- **Medidas geodésicas**, sobre la esfera y no en píxeles de Web Mercator: valen igual en cualquier latitud. Las unidades se eligen solas (m y km; m², ha y km²) y `units="imperial"` las da en ft y mi; ft², ac y mi².
+- `measure-changed` llega con cada vértice y cada movimiento del cursor, con `{ tool, geometry, length?, perimeter?, area?, radius?, center? }` (la figura en GeoJSON, EPSG:4326); con `null`, ya no hay medida en curso. `measure-completed` llega al terminar.
+- Sin `multiple`, empezar una medida borra la anterior. Soltar la herramienta deja las medidas en el mapa; la papelera de la barra (o el método `clear()`) las borra y emite `cleared`.
+- Mientras hay herramienta activa, el doble clic no hace zoom y `GBMap` no emite `map-click`.
 
 ### Popup del punto
 
@@ -1012,7 +1037,7 @@ const { tokens } = useTokens(container)
 watch(tokens, (t) => t && chart.setOption({ color: t.data.categorical }))
 ```
 
-Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode` y `GBMapAddressSearch` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
+Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch` y `GBMapMeasure` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
 
 ## Idioma y formatos
 
