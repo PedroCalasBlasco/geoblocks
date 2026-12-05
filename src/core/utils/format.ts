@@ -225,7 +225,8 @@ export function formatDuration(
 }
 
 /** Unidades de magnitud con formato conocido. Cualquier otro texto se pinta tal cual tras el número. */
-export type MeasureUnit = 'm³/s' | 'mm' | 'mm/h' | 'hm³' | 'm' | '%' | '°C'
+export type MeasureUnit =
+  'm³/s' | 'mm' | 'mm/h' | 'hm³' | 'm' | 'km' | 'm²' | 'ha' | 'km²' | '%' | '°C'
 
 /** Decimales por defecto de cada unidad: los habituales en hidrología y meteorología. */
 const UNIT_DECIMALS: Record<MeasureUnit, number> = {
@@ -234,6 +235,10 @@ const UNIT_DECIMALS: Record<MeasureUnit, number> = {
   'mm/h': 1,
   'hm³': 2,
   m: 2,
+  km: 2,
+  'm²': 0,
+  ha: 2,
+  'km²': 2,
   '%': 0,
   '°C': 1,
 }
@@ -265,4 +270,63 @@ export function formatUnit(
       .replace(/ /g, NBSP)
   }
   return `${formatNumber(value, { locale, ...numberOptions })}${NBSP}${unit}`
+}
+
+/** Metros en un kilómetro. */
+const METERS_PER_KILOMETER = 1000
+/** Metros cuadrados en una hectárea. */
+const SQUARE_METERS_PER_HECTARE = 10_000
+/** Metros cuadrados en un kilómetro cuadrado. */
+const SQUARE_METERS_PER_SQUARE_KILOMETER = 1_000_000
+
+/**
+ * Decimales para una medida según su tamaño: más cuanto más pequeña, para
+ * mostrar siempre unas tres cifras significativas (1,23 · 12,3 · 123).
+ */
+function significantDecimals(value: number): number {
+  const magnitude = Math.abs(value)
+  if (magnitude < 10) return 2
+  if (magnitude < 100) return 1
+  return 0
+}
+
+/**
+ * Longitud en metros con la unidad que mejor se lee: metros por debajo de
+ * 1 km (sin decimales) y kilómetros desde ahí, con unas tres cifras
+ * significativas: `850` → "850 m", `12_345` → "12,3 km".
+ */
+export function formatLength(
+  meters: number | null | undefined,
+  { locale = 'es-ES' }: { locale?: string } = {},
+): string {
+  if (isMissing(meters)) return MISSING_VALUE
+  if (Math.abs(meters) < METERS_PER_KILOMETER) {
+    return formatUnit(meters, 'm', { locale, maximumFractionDigits: 0 })
+  }
+  const kilometers = meters / METERS_PER_KILOMETER
+  return formatUnit(kilometers, 'km', {
+    locale,
+    maximumFractionDigits: significantDecimals(kilometers),
+  })
+}
+
+/**
+ * Superficie en metros cuadrados con la unidad que mejor se lee: m² por
+ * debajo de 1 ha, hectáreas por debajo de 1 km² y km² desde ahí:
+ * `850` → "850 m²", `25_000` → "2,5 ha", `3_400_000` → "3,4 km²".
+ */
+export function formatArea(
+  squareMeters: number | null | undefined,
+  { locale = 'es-ES' }: { locale?: string } = {},
+): string {
+  if (isMissing(squareMeters)) return MISSING_VALUE
+  const magnitude = Math.abs(squareMeters)
+  if (magnitude < SQUARE_METERS_PER_HECTARE) {
+    return formatUnit(squareMeters, 'm²', { locale, maximumFractionDigits: 0 })
+  }
+  const [value, unit] =
+    magnitude < SQUARE_METERS_PER_SQUARE_KILOMETER
+      ? [squareMeters / SQUARE_METERS_PER_HECTARE, 'ha']
+      : [squareMeters / SQUARE_METERS_PER_SQUARE_KILOMETER, 'km²']
+  return formatUnit(value, unit, { locale, maximumFractionDigits: significantDecimals(value) })
 }

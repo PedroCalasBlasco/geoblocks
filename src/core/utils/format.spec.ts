@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { enGB, es } from 'date-fns/locale'
-import { formatDate, formatDuration, formatNumber, formatUnit, MISSING_VALUE } from './format'
+import {
+  formatArea,
+  formatDate,
+  formatDuration,
+  formatLength,
+  formatNumber,
+  formatUnit,
+  MISSING_VALUE,
+} from './format'
 
 /** Espacio duro (U+00A0) que separa número y unidad. */
 const NBSP = ' '
@@ -135,33 +143,82 @@ describe('formatUnit', () => {
     [3.25, 'mm', `3,3${NBSP}mm`],
     [1234.567, 'hm³', `1234,57${NBSP}hm³`],
     [2.5, 'm', `2,5${NBSP}m`],
-  ])('%f %s → "%s" (decimales propios de cada unidad)', (value, unit, expected) => {
+    [2.345, 'km', `2,35${NBSP}km`],
+    [850.4, 'm²', `850${NBSP}m²`],
+    [2.345, 'ha', `2,35${NBSP}ha`],
+    [2.345, 'km²', `2,35${NBSP}km²`],
+  ])('formats %f %s as "%s" with the decimals of each unit', (value, unit, expected) => {
     expect(formatUnit(value, unit)).toBe(expected)
   })
 
-  it('recibe % en puntos porcentuales y respeta el espaciado del locale', () => {
+  it('takes % in percentage points and follows the locale spacing', () => {
     expect(formatUnit(45.4, '%')).toBe(`45${NBSP}%`)
     expect(formatUnit(45.4, '%', { locale: 'en-GB' })).toBe('45%')
   })
 
-  it('formatea °C con el espaciado del locale', () => {
+  it('formats °C with the locale spacing', () => {
     expect(formatUnit(12.34, '°C')).toBe(`12,3${NBSP}°C`)
     expect(formatUnit(12.34, '°C', { locale: 'en-GB' })).toBe('12.3°C')
   })
 
-  it('pinta una unidad desconocida tal cual tras el número', () => {
+  it('writes an unknown unit as is after the number', () => {
     expect(formatUnit(7, 'l/s')).toBe(`7${NBSP}l/s`)
   })
 
-  it('permite cambiar los decimales', () => {
+  it('lets the decimals be changed', () => {
     expect(formatUnit(12.3, 'm³/s', { minimumFractionDigits: 2 })).toBe(`12,30${NBSP}m³/s`)
   })
 
-  it('usa el separador decimal del locale', () => {
+  it('uses the locale decimal separator', () => {
     expect(formatUnit(12.345, 'm³/s', { locale: 'en-GB' })).toBe(`12.35${NBSP}m³/s`)
   })
 
-  it.each([null, undefined, Number.NaN])('pinta %s como valor ausente', (value) => {
+  it.each([null, undefined, Number.NaN])('writes %s as a missing value', (value) => {
     expect(formatUnit(value, 'mm')).toBe(MISSING_VALUE)
+  })
+})
+
+describe('formatLength', () => {
+  it.each([
+    [0, `0${NBSP}m`],
+    [850.4, `850${NBSP}m`],
+    [999.4, `999${NBSP}m`],
+    [1000, `1${NBSP}km`],
+    [1234, `1,23${NBSP}km`],
+    [12_345, `12,3${NBSP}km`],
+    [123_456, `123${NBSP}km`],
+  ])('formats %f m as "%s"', (meters, expected) => {
+    expect(formatLength(meters)).toBe(expected)
+  })
+
+  it('follows the locale', () => {
+    expect(formatLength(12_345, { locale: 'en-GB' })).toBe(`12.3${NBSP}km`)
+  })
+
+  it.each([null, undefined, Number.NaN])('writes %s as a missing value', (value) => {
+    expect(formatLength(value)).toBe(MISSING_VALUE)
+  })
+})
+
+describe('formatArea', () => {
+  it.each([
+    [850.4, `850${NBSP}m²`],
+    [9999, `9999${NBSP}m²`],
+    [10_000, `1${NBSP}ha`],
+    [25_000, `2,5${NBSP}ha`],
+    [999_000, `99,9${NBSP}ha`],
+    [1_000_000, `1${NBSP}km²`],
+    [3_456_000, `3,46${NBSP}km²`],
+    [345_600_000, `346${NBSP}km²`],
+  ])('formats %f m² as "%s"', (squareMeters, expected) => {
+    expect(formatArea(squareMeters)).toBe(expected)
+  })
+
+  it('follows the locale', () => {
+    expect(formatArea(25_000, { locale: 'en-GB' })).toBe(`2.5${NBSP}ha`)
+  })
+
+  it.each([null, undefined, Number.NaN])('writes %s as a missing value', (value) => {
+    expect(formatArea(value)).toBe(MISSING_VALUE)
   })
 })
