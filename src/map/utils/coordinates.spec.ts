@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCoordinates, parseCoordinates } from './coordinates'
+import { formatCoordinates, parseCoordinate, parseCoordinates } from './coordinates'
 
 const NBSP = ' '
 
@@ -105,6 +105,66 @@ describe('parseCoordinates', () => {
     it('accepts the exact limits', () => {
       expect(parseCoordinates('90, 180')).toEqual({ ok: true, value: { lat: 90, lng: 180 } })
       expect(parseCoordinates('-90, -180')).toEqual({ ok: true, value: { lat: -90, lng: -180 } })
+    })
+  })
+})
+
+describe('parseCoordinate', () => {
+  const SOUTH_30_20 = -(30 + 20 / 60)
+
+  describe('the four forms, for both axes', () => {
+    it.each([
+      ['-40.4', 'latitude', -40.4],
+      ['-40,4', 'latitude', -40.4],
+      ['40.4S', 'latitude', -40.4],
+      ['40,4 s', 'latitude', -40.4],
+      ['S 40.4', 'latitude', -40.4],
+      ['40.4N', 'latitude', 40.4],
+      ["-30°20'", 'latitude', SOUTH_30_20],
+      ["-30º20'", 'latitude', SOUTH_30_20],
+      ["30°20'S", 'latitude', SOUTH_30_20],
+      ["30º 20' S", 'latitude', SOUTH_30_20],
+      ['-3.7', 'longitude', -3.7],
+      ['3.7W', 'longitude', -3.7],
+      ['3,7 O', 'longitude', -3.7],
+      ['3.7E', 'longitude', 3.7],
+      ["-30°20'", 'longitude', SOUTH_30_20],
+      ["30°20'W", 'longitude', SOUTH_30_20],
+      ["30º20'O", 'longitude', SOUTH_30_20],
+    ] as const)('reads %s as a %s', (text, axis, expected) => {
+      const result = parseCoordinate(text, axis)
+      expect(result.ok).toBe(true)
+      if (result.ok) expect(result.value).toBeCloseTo(expected, 9)
+    })
+
+    it('reads degrees, minutes and seconds', () => {
+      const result = parseCoordinate(`40°25'0.5"N`, 'latitude')
+      expect(result.ok && result.value).toBeCloseTo(40.4168, 4)
+    })
+  })
+
+  describe('errors', () => {
+    it('reports an empty text', () => {
+      expect(parseCoordinate('  ', 'latitude')).toEqual({ ok: false, error: 'empty' })
+    })
+
+    it.each([['abc'], ['40.4SN'], ['-40.4S'], ['40, 3'], ['40 3'], ["30°60'"]])(
+      'rejects %s',
+      (text) => {
+        expect(parseCoordinate(text, 'latitude')).toEqual({ ok: false, error: 'format' })
+      },
+    )
+
+    it('rejects the hemisphere of the other axis', () => {
+      expect(parseCoordinate('40.4E', 'latitude')).toEqual({ ok: false, error: 'hemisphere' })
+      expect(parseCoordinate('3.7N', 'longitude')).toEqual({ ok: false, error: 'hemisphere' })
+    })
+
+    it('checks the range of each axis, limits included', () => {
+      expect(parseCoordinate('90', 'latitude')).toEqual({ ok: true, value: 90 })
+      expect(parseCoordinate('90.1S', 'latitude')).toEqual({ ok: false, error: 'range' })
+      expect(parseCoordinate('-180', 'longitude')).toEqual({ ok: true, value: -180 })
+      expect(parseCoordinate('180.1', 'longitude')).toEqual({ ok: false, error: 'range' })
     })
   })
 })

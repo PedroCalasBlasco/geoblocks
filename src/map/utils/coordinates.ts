@@ -18,6 +18,24 @@ export type CoordinateParseError = 'empty' | 'format' | 'latitude-range' | 'long
 export type CoordinateParseResult =
   { ok: true; value: LatLng } | { ok: false; error: CoordinateParseError }
 
+/** Eje de una coordenada suelta. */
+export type CoordinateAxis = 'latitude' | 'longitude'
+
+/** Por qué no se pudo leer una latitud o una longitud suelta. */
+export type CoordinateAxisError =
+  /** El texto está vacío. */
+  | 'empty'
+  /** No es un número ni unos grados. */
+  | 'format'
+  /** Lleva el hemisferio del otro eje (E/O en una latitud, N/S en una longitud). */
+  | 'hemisphere'
+  /** Se sale de ±90 (latitud) o ±180 (longitud). */
+  | 'range'
+
+/** Resultado de {@link parseCoordinate}. */
+export type CoordinateAxisResult =
+  { ok: true; value: number } | { ok: false; error: CoordinateAxisError }
+
 /** Cómo escribir una coordenada. */
 export type CoordinateFormat =
   /** Decimal con signo: `40,41680` y `-3,70380`. */
@@ -106,7 +124,9 @@ function splitParts(text: string): string[] | null {
 
 /** Lee un trozo (`-40.5`, `40°25'0.5"N`, `N 40 25 0.5`) como grados decimales. */
 function parsePart(part: string): ParsedPart | null {
-  const hemisphere = part.match(/[NSEWO]/)?.[0]
+  const hemispheres = part.match(/[NSEWO]/g) ?? []
+  if (hemispheres.length > 1) return null
+  const hemisphere = hemispheres[0]
   const isNegative = /^[NSEWO]?\s*-/.test(part)
   if (hemisphere && isNegative) return null
   // Fuera de números, signo, hemisferio, símbolos y separadores no puede haber nada.
@@ -179,6 +199,50 @@ export function parseCoordinates(
   if (Math.abs(value.lat) > MAX_LATITUDE) return { ok: false, error: 'latitude-range' }
   if (Math.abs(value.lng) > MAX_LONGITUDE) return { ok: false, error: 'longitude-range' }
   return { ok: true, value }
+}
+
+/**
+ * Lee una latitud o una longitud suelta, como la escribe una persona en su
+ * campo. Acepta cuatro formas, con punto o coma decimal:
+ * - decimal con signo: `-40.4`;
+ * - decimal con hemisferio: `40.4S` (también delante: `S 40.4`);
+ * - grados con signo: `-30°20'`, `-30º20'15"`;
+ * - grados con hemisferio: `30°20'S`.
+ *
+ * Con minutos o segundos hace falta el símbolo °: «40 3» o «40, 3» parecen
+ * un par pegado en un solo campo, y se rechazan.
+ *
+ * El hemisferio tiene que ser del eje: N/S en la latitud, E/O/W en la
+ * longitud. No se admite signo y hemisferio a la vez (`-40.4S` es ambiguo).
+ *
+ * @param text - El texto a leer.
+ * @param axis - Si es una latitud o una longitud.
+ * @returns Los grados decimales (negativos al sur y al oeste), o el motivo
+ * por el que no se pudieron leer.
+ *
+ * @example
+ * ```ts
+ * parseCoordinate("30°20'S", 'latitude') // { ok: true, value: -30.3333… }
+ * parseCoordinate('40.4E', 'latitude') // { ok: false, error: 'hemisphere' }
+ * ```
+ */
+export function parseCoordinate(text: string, axis: CoordinateAxis): CoordinateAxisResult {
+  const normalized = normalize(text)
+  if (!normalized) return { ok: false, error: 'empty' }
+
+  // Varios números sin ° («40, 3», «40 3») suelen ser un par pegado en un
+  // solo campo, no 40° 3′: mejor avisar que leer otro sitio.
+  const hasSeveralNumbers = (normalized.match(NUMBER_RE) ?? []).length > 1
+  const part = hasSeveralNumbers && !normalized.includes('°') ? null : parsePart(normalized)
+  if (!part) return { ok: false, error: 'format' }
+  const isLatitude = axis === 'latitude'
+  if (part.hemisphere && isLatitudeHemisphere(part.hemisphere) !== isLatitude) {
+    return { ok: false, error: 'hemisphere' }
+  }
+  if (Math.abs(part.value) > (isLatitude ? MAX_LATITUDE : MAX_LONGITUDE)) {
+    return { ok: false, error: 'range' }
+  }
+  return { ok: true, value: part.value }
 }
 
 function formatFixed(value: number, digits: number, locale: string): string {
