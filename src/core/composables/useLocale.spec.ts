@@ -72,7 +72,7 @@ describe('useLocale', () => {
     expect(child.intlLocale.value).toBe('es-ES')
   })
 
-  it('los formateadores usan el idioma activo', () => {
+  it('formats with the active locale', () => {
     const { child } = withLocale(() => provideLocale('en'))
     const date = new Date(2026, 9, 18, 6, 5)
     expect(child.formatNumber(12345.6)).toBe('12,345.6')
@@ -80,6 +80,8 @@ describe('useLocale', () => {
     expect(child.formatDate(date, { pattern: 'd MMM' })).toBe('18 Oct')
     expect(child.formatDuration(90 * 60_000, { style: 'long' })).toBe('1 hour and 30 minutes')
     expect(child.formatUnit(45, '%')).toBe('45%')
+    expect(child.formatLength(12_345)).toBe('12.3 km')
+    expect(child.formatArea(25_000)).toBe('2.5 ha')
   })
 
   it('en español, los patrones de date-fns usan nombres en español', () => {

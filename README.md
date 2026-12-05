@@ -84,7 +84,58 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 
 ### Por qué es agnóstica del mapa
 
-Ningún widget de control importa una librería de mapas: solo `GBMap` y el sistema de capas lo hacen, y de forma opcional (ver más abajo). El resto son componentes **controlados**: reciben sus datos (línea de tiempo, rango, avisos...) como props ya resueltas y emiten eventos (`update:*`, `*-changed`). El proyecto consumidor decide qué hacer con ellos (p. ej. actualizar los parámetros de una capa temporal en su propio store). Ninguno depende de Pinia, Vuex ni ningún store.
+Ningún widget de control importa una librería de mapas: solo `GBMap`, el sistema de capas y los adaptadores de motor (`src/map/adapters/`) lo hacen, y de forma opcional (ver más abajo). El resto son componentes **controlados**: reciben sus datos (línea de tiempo, rango, avisos...) como props ya resueltas y emiten eventos (`update:*`, `*-changed`). El proyecto consumidor decide qué hacer con ellos (p. ej. actualizar los parámetros de una capa temporal en su propio store). Ninguno depende de Pinia, Vuex ni ningún store.
+
+### Adaptador del mapa
+
+`GBMap` provee a los widgets de su slot un `MapAdapter` con el que, sin saber qué motor hay debajo, mueven la vista, pintan sus gráficos y piden un modo de interacción. Funciona igual con Leaflet y con MapLibre, y sobrevive a recrear el mapa (cambiar de motor o de basemap). Para un widget fuera del mapa, `GBMap` lo expone como `adapter` (pásalo con la prop `map-adapter`):
+
+```ts
+const adapter = useMapAdapter() // dentro de un widget en el slot de GBMap
+
+// Volar a un punto o encuadrar una extensión (sin animación si el sistema pide reducir movimiento).
+adapter.flyTo?.({ center: { lat: 40.4168, lng: -3.7038 }, zoom: 15 })
+adapter.flyTo?.({ bounds: { north: 40.6, south: 40.3, east: -3.5, west: -3.9 }, padding: 24 })
+
+// Gráficos propios (GeoJSON, [lng, lat]), por encima de las capas. Cada widget usa su id.
+adapter.setGraphics?.('mi-widget', [
+  { id: 'punto', geometry: { type: 'Point', coordinates: [-3.7038, 40.4168] } },
+])
+
+// Modo de interacción: cursor, doble clic y clics solo para el widget (GBMap deja de emitir map-click).
+adapter.setInteraction?.('mi-widget', { cursor: 'crosshair', doubleClickZoom: false, captureClicks: true })
+const stop = adapter.onPointer?.('click', ({ latlng }) => console.log(latlng))
+```
+
+El mismo vuelo está en el ref de `GBMap`: `mapRef.value.flyTo(target)`.
+
+### Geocodificación
+
+Los widgets de búsqueda de direcciones y de «¿qué hay aquí?» usan **Nominatim** (OpenStreetMap) por defecto. El servidor se elige con `provideGeocoder` en la raíz de la app, o por widget con la prop `geocoder`:
+
+```ts
+import { createNominatimGeocoder, provideGeocoder } from '@pedrocalasblasco/geoblocks/map'
+
+// Nominatim propio (sin límite de peticiones y con autocompletado)...
+provideGeocoder(createNominatimGeocoder({ baseUrl: 'https://nominatim.mi-dominio.es' }))
+// ...o un servicio compatible con parámetros propios (p. ej. LocationIQ).
+provideGeocoder(createNominatimGeocoder({ baseUrl: 'https://eu1.locationiq.com/v1', params: { key: '…' } }))
+```
+
+Para cualquier otro servicio, implementa la interfaz `Geocoder` (`search` y `reverse`). Con el servidor público, la librería respeta sus [condiciones de uso](https://operations.osmfoundation.org/policies/nominatim/): como mucho una petición por segundo (compartida entre todos los widgets), caché de respuestas, nada de buscar mientras se escribe y la atribución «© OpenStreetMap contributors».
+
+### Utilidades geográficas
+
+Funciones puras, también para tu propio código:
+
+```ts
+import { distance, polygonArea, circleRing, parseCoordinates, formatCoordinates } from '@pedrocalasblasco/geoblocks/map'
+
+distance(madrid, barcelona) // 505096.36… (metros, sobre la esfera)
+polygonArea(anillo) // m²; también lineLength, polygonPerimeter, circleArea, rectangleRing...
+parseCoordinates('40°25'0.5"N 3°42'13.7"O') // { ok: true, value: { lat: 40.4168, lng: -3.7038 } }
+formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '40° 25′ 0,5″ N', lng: '3° 42′ 13,7″ O' }
+```
 
 ## Gráficas (`@pedrocalasblasco/geoblocks/charts`)
 
@@ -844,9 +895,18 @@ provideLocale('ca', {
 Los mismos formateadores están disponibles para tu propio código, ligados al idioma activo con `useLocale()` o como funciones puras:
 
 ```ts
-import { formatUnit, formatDate, formatDuration, formatNumber } from '@pedrocalasblasco/geoblocks'
+import {
+  formatUnit,
+  formatLength,
+  formatArea,
+  formatDate,
+  formatDuration,
+  formatNumber,
+} from '@pedrocalasblasco/geoblocks'
 
-formatUnit(12.4, 'm³/s') // "12,4 m³/s"  (también 'mm', 'hm³', 'm', '%', '°C')
+formatUnit(12.4, 'm³/s') // "12,4 m³/s"  (también 'mm', 'hm³', 'm', 'km', 'm²', 'ha', 'km²', '%', '°C')
+formatLength(12_345) // "12,3 km"  (m o km según el tamaño)
+formatArea(25_000) // "2,5 ha"  (m², ha o km² según el tamaño)
 formatDate(fecha, 'datetime') // "18/10/2026, 06:00"  (presets, opciones de Intl o { pattern })
 formatDuration(5_400_000) // "1 h 30 min"
 formatNumber(12345.6) // "12.345,6"

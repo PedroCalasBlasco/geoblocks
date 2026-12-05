@@ -4,10 +4,10 @@
 
 ## Arquitectura
 
-- **Componentes controlados**: reciben datos ya resueltos por props y emiten eventos (`update:*` para `v-model`, `*-changed`/`*-selected` para lo demás). Nunca leen ni escriben un store (ni Pinia ni Vuex) ni hacen peticiones por su cuenta, salvo funciones que aporte el proyecto por prop.
+- **Componentes controlados**: reciben datos ya resueltos por props y emiten eventos (`update:*` para `v-model`, `*-changed`/`*-selected` para lo demás). Nunca leen ni escriben un store (ni Pinia ni Vuex) ni hacen peticiones por su cuenta, salvo funciones que aporte el proyecto por prop. Excepción: la geocodificación usa Nominatim público por defecto, y el proyecto elige otro servidor con `provideGeocoder` o la prop `geocoder` (`useGeocoder` resuelve prop → provisto → Nominatim).
 - **Sin framework de UI** (nada de Vuetify ni similares): `<button>` nativos estilizados, iconos como SVG inline, estilos `scoped` y autocontenidos.
 - **Dependencias pesadas (motores de mapas y gráficas) en `optionalPeerDependencies`**, un campo propio de package.json que npm ignora. No van en `peerDependencies` (ahí solo está `vue`) porque GitHub Packages no sirve `peerDependenciesMeta` y npm las instalaría todas en cada proyecto. Cada una va también en `devDependencies` y en la regla de su entry en `check-entries.mjs`, que comprueba todo esto. `vite.config.ts` deriva `external` de `dependencies` + `peerDependencies` + `optionalPeerDependencies`: nunca se empaquetan. Las de mapas se cargan con `import()` dinámico. La única dependencia directa es `date-fns`.
-- **Agnóstica del motor**: solo `GBMap` y `src/map/layers/` tocan Leaflet o MapLibre. El resto de widgets nunca importan una librería de mapas.
+- **Agnóstica del motor**: solo `GBMap`, `src/map/layers/` y `src/map/adapters/` tocan Leaflet o MapLibre. El resto de widgets nunca importan una librería de mapas: hablan con el mapa por el `MapAdapter` que `GBMap` provee a su slot (`useMapAdapter()`), con `flyTo`, `setGraphics` (gráficos propios por `ownerId`), `setInteraction` (cursor, doble clic, `captureClicks`) y `onPointer`. Una capacidad nueva del adaptador se implementa en `MapEngine` para los dos motores (`adapters/leaflet.ts` y `adapters/maplibre.ts`), con lo común en `adapters/hub.ts`.
 - **Prefijos**: `GBMap*` para componentes que dependen del mapa (se colocan sobre él o necesitan su estado: `GBMap`, `GBMapLegend`...) y `GB*` para el resto (`GBLineChart`, `GBTable`, `GBAppHeader`...). Clases CSS `gb-*` y variables `--gb-*`. Decisiones de nombre, dominios y entry points en [ADR 0000](docs/adr/0000-estructura-paquete.md); el prefijo GB, en [ADR 0002](docs/adr/0002-prefijo-gb.md).
 - Alias `@/` = `src/`.
 
@@ -24,10 +24,12 @@ src/
 ├── map/              # Entry `/map`
 │   ├── index.ts      # Única API pública del dominio (componentes, composables, layers, legend y tipos)
 │   ├── components/   # GBMap + widgets GBMap*
-│   ├── composables/  # useMapAdapter, useLayerManager
+│   ├── adapters/     # MapAdapter que provee GBMap: hub común + motor Leaflet y MapLibre
+│   ├── composables/  # useMapAdapter, useLayerManager, useGeocoder
+│   ├── geocoding/    # createNominatimGeocoder (geocodificador por defecto)
 │   ├── layers/  legend/   # Adapters por tipo de capa / de leyenda
 │   ├── types/        # <Nombre>Props.ts + map, layers, legend
-│   └── utils/        # mapScale.ts
+│   └── utils/        # mapScale, geodesy (distancias, áreas, círculos), coordinates (leer y escribir)
 ├── playground/       # App de documentación interactiva (no se publica). Sus tipos en playground/types.ts
 └── vite-env.d.ts
 ```
@@ -105,7 +107,8 @@ Los widgets flotantes sobre el mapa comparten las props `position`, `offset` (nu
   - `formatNumber`.
   - `formatDate(fecha, preset | opcionesIntl | { pattern })`.
   - `formatDuration`.
-  - `formatUnit(valor, 'm³/s' | 'mm' | 'mm/h' | 'hm³' | 'm' | '%' | '°C')`.
+  - `formatUnit(valor, 'm³/s' | 'mm' | 'mm/h' | 'hm³' | 'm' | 'km' | 'm²' | 'ha' | 'km²' | '%' | '°C')`.
+  - `formatLength(metros)` y `formatArea(m²)`, que eligen la unidad (m/km; m²/ha/km²).
 
   Ya van ligados al idioma activo, y fuera de un componente se usan las versiones puras de `src/core/utils/format.ts`.
 - **Idiomas**:

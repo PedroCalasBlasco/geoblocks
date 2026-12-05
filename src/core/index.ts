@@ -26,6 +26,8 @@ export {
   formatDate,
   formatDuration,
   formatUnit,
+  formatLength,
+  formatArea,
   MISSING_VALUE,
   type DateFormat,
   type DatePreset,

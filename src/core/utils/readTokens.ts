@@ -149,3 +149,25 @@ export function readTokens(element: Element = document.documentElement): ThemeTo
 function fromKeys<K extends string | number, V>(keys: K[], value: (key: K) => V): Record<K, V> {
   return Object.fromEntries(keys.map((key) => [key, value(key)])) as Record<K, V>
 }
+
+/**
+ * Un solo color de los tokens (`--gb-<name>`), resuelto para el tema de
+ * `element` como hace {@link readTokens}, pero sin leer todos los demás: para
+ * quien lo necesita a menudo (p. ej. al pintar en cada movimiento del ratón).
+ *
+ * @param element - Elemento cuyo tema manda.
+ * @param name - Nombre del token sin el prefijo (p. ej. `'color-primary'`).
+ * @returns El color resuelto (`rgb(...)`), o `''` si el token no está definido.
+ */
+export function readTokenColor(element: Element, name: string): string {
+  if (getComputedStyle(element).getPropertyValue(`--gb-${name}`).trim() === '') return ''
+  const probe = document.createElement('span')
+  probe.style.display = 'none'
+  probe.style.color = `var(--gb-${name})`
+  element.appendChild(probe)
+  try {
+    return getComputedStyle(probe).color
+  } finally {
+    probe.remove()
+  }
+}

@@ -19,9 +19,14 @@ import type {
   NavigationControl as MapLibreNavigationControl,
 } from 'maplibre-gl'
 import { resolveNamespace } from '@/core/utils/resolveNamespace'
+import { provideMapAdapter } from '@/map/composables/useMapAdapter'
 import { useLayerManager } from '@/map/composables/useLayerManager'
-import { ensureCogProtocol } from '@/map/layers'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
+import { readTokenColor } from '@/core/utils/readTokens'
+import { createMapAdapterHub } from '@/map/adapters/hub'
+import { createLeafletEngine } from '@/map/adapters/leaflet'
+import { createMaplibreEngine } from '@/map/adapters/maplibre'
+import { ensureCogProtocol } from '@/map/layers'
 
 /**
  * Contenedor de mapa agnóstico de la librería de mapas subyacente.
@@ -39,7 +44,10 @@ import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/
  *
  * El slot por defecto se renderiza en una capa superpuesta al mapa (mismo
  * tamaño, posicionada en absoluto), pensada para alojar los widgets de esta
- * librería posicionados sobre el mapa.
+ * librería posicionados sobre el mapa. A esos widgets les provee un
+ * `MapAdapter` (`provideMapAdapter`) con el que mueven la vista (`flyTo`),
+ * pintan sus gráficos y piden un modo de interacción, en los dos motores. El
+ * mismo adaptador se expone como `adapter`, para widgets fuera del mapa.
  *
  * @example Widgets superpuestos, en modo controlado
  * ```vue
@@ -190,6 +198,9 @@ export type LayerCapabilityName = 'temporal' | 'editable' | 'filterable' | 'sear
 const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
+/** Color de los gráficos de los widgets si el tema no define `--gb-color-primary`. */
+const FALLBACK_GRAPHIC_COLOR = '#2563eb'
+
 /** Id fijo de la fuente `raster-dem` que respalda la prop `terrain`. */
 const TERRAIN_SOURCE_ID = 'gb-map-terrain-dem'
 
@@ -215,6 +226,14 @@ interface MaplibreNamespace {
  */
 let resizeObserver: ResizeObserver | undefined
 let resizeFrame = 0
+
+/**
+ * Color primario resuelto para los gráficos de los widgets, con la clave
+ * (color-scheme y valor del token) con que se resolvió: solo se vuelve a
+ * resolver si cambia el tema, no en cada repintado (al medir, uno por
+ * movimiento del ratón).
+ */
+let graphicColorCache: { key: string; color: string } | null = null
 
 const props = withDefaults(defineProps<GBMapProps>(), {
   mapLibrary: 'leaflet',
@@ -266,11 +285,26 @@ const layerManager = useLayerManager(
   mapInstance,
   computed(() => props.mapLibrary),
 )
-layerManager.on('layer-loaded', (event) => emit('layer-loaded', event))
+const mapAdapterHub = createMapAdapterHub({
+  fallbackView: () => ({
+    center: { lat: props.center[0], lng: props.center[1] },
+    zoom: props.zoom,
+  }),
+  defaultColor: resolveGraphicColor,
+})
+provideMapAdapter(mapAdapterHub.adapter)
+
+layerManager.on('layer-loaded', (event) => {
+  // Una capa nueva queda encima de todo en MapLibre: los gráficos vuelven arriba.
+  mapAdapterHub.raiseGraphics()
+  emit('layer-loaded', event)
+})
 layerManager.on('layer-error', (event) => emit('layer-error', event))
 layerManager.on('layer-unloaded', (event) => emit('layer-unloaded', event))
 layerManager.on('layer-visibility-changed', (event) => emit('layer-visibility-changed', event))
-layerManager.on('feature-selected', (event) => emit('feature-selected', event))
+layerManager.on('feature-selected', (event) => {
+  if (!mapAdapterHub.isCapturingClicks()) emit('feature-selected', event)
+})
 layerManager.on('capability-detected', (event) => emit('capability-detected', event))
 
 /** Mensaje de error legible cuando la librería de mapas elegida no está instalada. */
@@ -354,6 +388,10 @@ defineExpose({
   getLayersWithCapability: layerManager.getLayersWithCapability,
   /** Encuadra el mapa a un bbox `[[latSur, lngOeste], [latNorte, lngEste]]`, sin depender de la prop `bounds`. */
   fitBounds,
+  /** Lleva la vista a un punto o a una extensión, con vuelo animado salvo `prefers-reduced-motion`. */
+  flyTo: mapAdapterHub.adapter.flyTo,
+  /** El `MapAdapter` del mapa, para widgets colocados fuera de él (prop `map-adapter`). */
+  adapter: mapAdapterHub.adapter,
 })
 
 /** Basemap usado cuando no se indica `basemaps` (o se indica vacío). */
@@ -507,9 +545,11 @@ async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
   map.on('click', (event: L.LeafletMouseEvent) => {
     // Los clicks sobre un feature cortan su propagación en `bindFeatureClick`
     // (src/map/layers/leaflet.ts): si este handler se dispara, no encontró ninguno.
+    if (mapAdapterHub.isCapturingClicks()) return
     emit('map-click', { coordinates: [event.latlng.lng, event.latlng.lat] })
   })
 
+  mapAdapterHub.attach(createLeafletEngine(map, Leaflet, { interactive: props.interactive }))
   return map
 }
 
@@ -566,6 +606,7 @@ async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
     // (fill/line/circle) SÍ llega también a este handler genérico (MapLibre
     // no propaga entre listeners como el DOM): hay que comprobar a mano si
     // el punto tiene algún feature renderizado antes de emitir `map-click`.
+    if (mapAdapterHub.isCapturingClicks()) return
     const features = map.queryRenderedFeatures(event.point)
     if (features.length === 0) {
       emit('map-click', { coordinates: [event.lngLat.lng, event.lngLat.lat] })
@@ -576,6 +617,7 @@ async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
   // `map-ready` a que termine de resolverse un DEM remoto.
   if (props.terrain) void applyTerrain(map, props.terrain)
 
+  mapAdapterHub.attach(createMaplibreEngine(map, { interactive: props.interactive }))
   return map
 }
 
@@ -587,6 +629,8 @@ function destroyMap(): void {
   // al intentar limpiarlo por segunda vez). Solo hay que limpiar nuestro
   // propio estado interno.
   layerManager.reset()
+  // Antes de `remove()`: el motor quita sus gráficos y listeners del mapa aún vivo.
+  mapAdapterHub.attach(null)
   mapInstance.value?.remove()
   mapInstance.value = null
 }
@@ -657,6 +701,19 @@ function observeResize(): void {
     })
   })
   resizeObserver.observe(containerEl.value)
+}
+
+/** Color primario del tema del mapa, para los gráficos de los widgets sin color propio. */
+function resolveGraphicColor(): string {
+  const el = containerEl.value
+  if (!el) return FALLBACK_GRAPHIC_COLOR
+  const style = getComputedStyle(el)
+  const key = `${style.colorScheme}|${style.getPropertyValue('--gb-color-primary')}`
+  if (graphicColorCache?.key !== key) {
+    const color = readTokenColor(el, 'color-primary') || FALLBACK_GRAPHIC_COLOR
+    graphicColorCache = { key, color }
+  }
+  return graphicColorCache.color
 }
 
 /**

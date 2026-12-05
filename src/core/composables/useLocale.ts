@@ -3,8 +3,10 @@ import type { Locale as DateFnsLocale } from 'date-fns'
 import { enGB as dateFnsEnGB, es as dateFnsEs } from 'date-fns/locale'
 import { en, es, type MessageKey, type Messages } from '@/core/i18n/messages'
 import {
+  formatArea,
   formatDate,
   formatDuration,
+  formatLength,
   formatNumber,
   formatUnit,
   type DateFormat,
@@ -65,6 +67,10 @@ export interface LocaleContext {
     unit: MeasureUnit | (string & {}),
     options?: Omit<FormatNumberOptions, 'locale'>,
   ) => string
+  /** Longitud en metros, en m o km según su tamaño ("850 m", "12,3 km"). */
+  formatLength: (meters: number | null | undefined) => string
+  /** Superficie en m², en m², ha o km² según su tamaño ("850 m²", "2,5 ha"). */
+  formatArea: (squareMeters: number | null | undefined) => string
 }
 
 const LOCALE_INJECTION_KEY: InjectionKey<LocaleContext> = Symbol('gb-locale')
@@ -103,6 +109,8 @@ function createLocaleContext(
       formatDuration(milliseconds, { ...options, locale: intlLocale.value }),
     formatUnit: (value, unit, options) =>
       formatUnit(value, unit, { ...options, locale: intlLocale.value }),
+    formatLength: (meters) => formatLength(meters, { locale: intlLocale.value }),
+    formatArea: (squareMeters) => formatArea(squareMeters, { locale: intlLocale.value }),
   }
 }
 
