@@ -80,11 +80,12 @@ export function createMapAdapterHub(options: MapAdapterHubOptions): MapAdapterHu
     pointerHandlers: new Map(),
     pendingTarget: null,
   }
+  const adapter = createAdapter(state)
   return {
-    adapter: createAdapter(state),
+    adapter,
     attach: (engine) => attachEngine(state, engine),
     raiseGraphics: () => state.engine?.raiseGraphics(),
-    isCapturingClicks: () => activeInteraction(state)?.captureClicks === true,
+    isCapturingClicks: adapter.isCapturingClicks,
   }
 }
 
@@ -115,6 +116,7 @@ function createAdapter(state: HubState): Required<MapAdapter> {
         duration: flyOptions.duration,
       }),
     canRotate: () => state.engine?.canRotate() ?? false,
+    isCapturingClicks: () => activeInteraction(state)?.captureClicks === true,
   }
 }
 

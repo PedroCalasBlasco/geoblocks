@@ -218,10 +218,12 @@ describe('createMapAdapterHub', () => {
       expect(engine.setCursor).toHaveBeenLastCalledWith('pointer')
       expect(engine.setDoubleClickZoom).toHaveBeenLastCalledWith(true)
       expect(hub.isCapturingClicks()).toBe(true)
+      expect(hub.adapter.isCapturingClicks()).toBe(true)
 
       hub.adapter.setInteraction('reverse', null)
       expect(engine.setCursor).toHaveBeenLastCalledWith('crosshair')
       expect(hub.isCapturingClicks()).toBe(false)
+      expect(hub.adapter.isCapturingClicks()).toBe(false)
 
       hub.adapter.setInteraction('measure', null)
       expect(engine.setCursor).toHaveBeenLastCalledWith(null)

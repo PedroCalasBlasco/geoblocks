@@ -192,6 +192,13 @@ export interface MapAdapter {
   setBearing?(bearing: number, options?: FlyToOptions): void
   /** Si el mapa puede girar (MapLibre sí; Leaflet no). */
   canRotate?(): boolean
+  /**
+   * Si algún widget se ha quedado los clics (`captureClicks` en
+   * `setInteraction`), p. ej. porque se está midiendo. Los widgets que
+   * reaccionan a un clic en el mapa sin pedirlo para sí lo consultan para no
+   * actuar a la vez.
+   */
+  isCapturingClicks?(): boolean
 }
 
 /** Motor de mapas que instancia `GBMap`. */
