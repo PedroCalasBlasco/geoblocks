@@ -10,6 +10,8 @@ import GBMapLocateButton from '@/map/components/GBMapLocateButton.vue'
 import LocateButtonDemo from './components/LocateButtonDemo.vue'
 import GBMapGoToCoordinates from '@/map/components/GBMapGoToCoordinates.vue'
 import GoToCoordinatesDemo from './components/GoToCoordinatesDemo.vue'
+import GBMapReverseGeocode from '@/map/components/GBMapReverseGeocode.vue'
+import ReverseGeocodeDemo from './components/ReverseGeocodeDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
@@ -720,6 +722,82 @@ const GOTO_COORDINATES_SCHEMA: PropField[] = [
       'No es una prop del widget: es el geocodificador que recibe en `geocoder`. "simulado" responde sin red con el lugar conocido más cercano (Madrid, Toledo, Barcelona...) o sin dirección; "nominatim", el servidor público de verdad.',
   },
   { key: 'open', label: 'Panel abierto (v-model:open)', type: 'boolean', default: false },
+  {
+    key: 'accentColor',
+    label: 'Color de acento',
+    type: 'string',
+    default: '',
+    description: 'Color concreto (no `var()`). Vacío: el color primario del tema.',
+  },
+  {
+    key: 'position',
+    label: 'Posición',
+    type: 'select',
+    options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+    default: 'top-right',
+  },
+  { key: 'offset', label: 'Offset (px)', type: 'number', default: 20, min: 0, max: 80, step: 4 },
+  THEME_FIELD,
+]
+
+/** Props editables de GBMapReverseGeocode, más el motor y el geocodificador de la demo. */
+const REVERSE_GEOCODE_SCHEMA: PropField[] = [
+  {
+    key: 'mapLibrary',
+    label: 'Motor de mapas (de la demo)',
+    type: 'select',
+    options: ['leaflet', 'maplibre'],
+    default: 'leaflet',
+    description: 'No es una prop del botón: es el motor del GBMap de esta demo.',
+  },
+  {
+    key: 'zoom',
+    label: 'Zoom al ir al punto',
+    type: 'number',
+    default: 17,
+    min: 1,
+    max: 20,
+    step: 1,
+    description: 'Mínimo: si ya estás más cerca, se conserva.',
+  },
+  {
+    key: 'navigation',
+    label: 'Navegación',
+    type: 'select',
+    options: ['flyTo', 'goTo'],
+    default: 'flyTo',
+    description: '"flyTo" vuela con animación; "goTo" salta sin animar.',
+  },
+  {
+    key: 'flyDuration',
+    label: 'Duración del vuelo (ms)',
+    type: 'number',
+    default: 1500,
+    min: 300,
+    max: 6000,
+    step: 100,
+    description: 'Solo con "flyTo".',
+  },
+  { key: 'showMarker', label: 'Dejar marcador', type: 'boolean', default: true },
+  {
+    key: 'popup',
+    label: 'Popup del punto',
+    type: 'select',
+    options: ['none', 'coordinates', 'address', 'both'],
+    default: 'none',
+    description:
+      'Al pasar el ratón por encima del punto (o tocarlo): sus coordenadas, su dirección o las dos.',
+  },
+  {
+    key: 'geocoderSource',
+    label: 'Dirección (de la demo)',
+    type: 'select',
+    options: DEMO_GEOCODER_SOURCES,
+    default: 'simulado',
+    description:
+      'No es una prop del widget: es el geocodificador que recibe en `geocoder`, para la tarjeta y el popup. "simulado" responde sin red con el lugar conocido más cercano (Madrid, Toledo, Barcelona...) o sin dirección; "nominatim", el servidor público de verdad.',
+  },
+  { key: 'active', label: 'Modo activo (v-model:active)', type: 'boolean', default: false },
   {
     key: 'accentColor',
     label: 'Color de acento',
@@ -1521,6 +1599,59 @@ export const registry: RegistryEntry[] = [
       'onUpdate:open': (open) => {
         values.open = open
         log('update:open', open)
+      },
+    }),
+  },
+  {
+    id: 'reverse-geocode',
+    name: 'GBMapReverseGeocode',
+    category: 'controls',
+    description:
+      'Botón "¿qué hay aquí?": activa un modo en el que el cursor pasa a cruz y un clic en el mapa pide la dirección de ese punto. La enseña en una tarjeta con sus coordenadas, un botón para copiarlas y otro para ir al punto (volando con `flyTo` o saltando con `goTo`). Esc o el botón salen del modo. Con `popup`, el marcador enseña también sus coordenadas o su dirección.',
+    propsSchema: REVERSE_GEOCODE_SCHEMA,
+    // La tarjeta con dirección, coordenadas, acciones y atribución no cabe en 320 px.
+    stageHeight: 440,
+    toSnippet: (values) =>
+      buildSnippet(
+        'GBMapReverseGeocode',
+        REVERSE_GEOCODE_SCHEMA.filter(
+          (field) => !['mapLibrary', 'geocoderSource'].includes(field.key),
+        ),
+        values,
+      ),
+    events: [
+      {
+        name: 'address-found',
+        payload: '{ coordinates: LatLng, result: GeocodeResult }',
+        description: 'Se encontró la dirección del punto consultado.',
+      },
+      {
+        name: 'geocode-error',
+        payload: "{ coordinates: LatLng, reason: 'not-found' | 'failed', error?: unknown }",
+        description: 'No hay dirección en el punto ("not-found") o la consulta falló ("failed").',
+      },
+      {
+        name: 'update:active',
+        payload: 'boolean',
+        description:
+          'El modo se activó o se apagó (con el botón o con Esc). Úsalo con v-model:active.',
+      },
+    ],
+    notes:
+      'Con "simulado", los clics cerca de Madrid, Toledo, Barcelona, Zaragoza o Sevilla dan una dirección; lejos de ellos, "No hay ninguna dirección en este punto". Con "nominatim", la tarjeta enseña la atribución de OpenStreetMap. "Consultar el centro del mapa" es la alternativa al clic para usarlo con teclado.',
+    composer: {
+      label: '¿Qué hay aquí? (GBMapReverseGeocode)',
+      component: GBMapReverseGeocode,
+      omitProps: ['position', 'offset', 'mapLibrary', 'geocoderSource'],
+      staticProps: () => ({ geocoder: simulatedGeocoder }),
+    },
+    component: ReverseGeocodeDemo,
+    bindings: (values, log) => ({
+      'onAddress-found': (event) => log('address-found', event),
+      'onGeocode-error': (event) => log('geocode-error', event),
+      'onUpdate:active': (active) => {
+        values.active = active
+        log('update:active', active)
       },
     }),
   },
