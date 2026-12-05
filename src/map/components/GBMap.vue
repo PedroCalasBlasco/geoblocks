@@ -225,6 +225,13 @@ interface MaplibreNamespace {
  * hay que avisarles; si no, el mapa queda descuadrado con teselas grises.
  */
 let resizeObserver: ResizeObserver | undefined
+/**
+ * Motor del mapa vivo (`mapInstance`), o `null` si no hay. No sirve
+ * `props.mapLibrary`: al cambiarla, la prop ya dice el motor nuevo mientras
+ * el mapa viejo sigue vivo, y un watcher que se dispare en la misma
+ * actualización (p. ej. el de `center`) llamaría a la API equivocada.
+ */
+let liveLibrary: GBMapProps['mapLibrary'] | null = null
 let resizeFrame = 0
 
 /**
@@ -329,7 +336,7 @@ watch([() => props.center, () => props.zoom], ([nextCenter, nextZoom]) => {
   // Sin animación, el movimiento (y sus moveend/zoomend) termina dentro de esta llamada.
   movingFromProps = true
   try {
-    if (props.mapLibrary === 'leaflet') {
+    if (liveLibrary === 'leaflet') {
       ;(map as L.Map).setView(nextCenter, nextZoom, { animate: false })
     } else {
       ;(map as MapLibreMap).jumpTo({ center: [nextCenter[1], nextCenter[0]], zoom: nextZoom })
@@ -342,7 +349,7 @@ watch([() => props.center, () => props.zoom], ([nextCenter, nextZoom]) => {
 /** Refleja `pitch`/`bearing` cambiados externamente. No tiene efecto en Leaflet (es 2D). */
 watch([() => props.pitch, () => props.bearing], ([nextPitch, nextBearing]) => {
   const map = mapInstance.value
-  if (!map || props.mapLibrary !== 'maplibre') return
+  if (!map || liveLibrary !== 'maplibre') return
   const maplibreMap = map as MapLibreMap
   if (maplibreMap.getPitch() === nextPitch && maplibreMap.getBearing() === nextBearing) return
   maplibreMap.jumpTo({ pitch: nextPitch, bearing: nextBearing })
@@ -353,7 +360,7 @@ watch(
   () => props.terrain,
   (next) => {
     const map = mapInstance.value
-    if (!map || props.mapLibrary !== 'maplibre') return
+    if (!map || liveLibrary !== 'maplibre') return
     const maplibreMap = map as MapLibreMap
     if (next) void applyTerrain(maplibreMap, next)
     else clearTerrain(maplibreMap)
@@ -633,6 +640,7 @@ function destroyMap(): void {
   mapAdapterHub.attach(null)
   mapInstance.value?.remove()
   mapInstance.value = null
+  liveLibrary = null
 }
 
 /** Compara dos `LayerConfig` ignorando `capabilities` (que solo existe una vez cargada la capa). */
@@ -667,7 +675,7 @@ function syncLayers(nextLayers: LayerConfig[]): void {
 function fitBounds(bounds: [[number, number], [number, number]]): void {
   const map = mapInstance.value
   if (!map) return
-  if (props.mapLibrary === 'leaflet') (map as L.Map).fitBounds(bounds)
+  if (liveLibrary === 'leaflet') (map as L.Map).fitBounds(bounds)
   else (map as MapLibreMap).fitBounds(toMaplibreBounds(bounds))
 }
 
@@ -678,8 +686,10 @@ async function createMap(): Promise<void> {
   if (!el) return
 
   try {
+    const library = props.mapLibrary
     mapInstance.value =
-      props.mapLibrary === 'leaflet' ? await createLeafletMap(el) : await createMaplibreMap(el)
+      library === 'leaflet' ? await createLeafletMap(el) : await createMaplibreMap(el)
+    liveLibrary = library
     emit('map-ready', mapInstance.value)
     if (props.bounds) fitBounds(props.bounds)
     syncLayers(props.layers)
@@ -696,7 +706,7 @@ function observeResize(): void {
     resizeFrame = requestAnimationFrame(() => {
       const map = mapInstance.value
       if (!map) return
-      if (props.mapLibrary === 'leaflet') (map as L.Map).invalidateSize({ pan: false })
+      if (liveLibrary === 'leaflet') (map as L.Map).invalidateSize({ pan: false })
       else (map as MapLibreMap).resize()
     })
   })
