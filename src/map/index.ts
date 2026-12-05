@@ -20,6 +20,7 @@ export { default as GBMapReverseGeocode } from './components/GBMapReverseGeocode
 export { default as GBMapAddressSearch } from './components/GBMapAddressSearch.vue'
 export { default as GBMapMeasure } from './components/GBMapMeasure.vue'
 export { default as GBMapZoomControls } from './components/GBMapZoomControls.vue'
+export { default as GBMapCoordinates } from './components/GBMapCoordinates.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -149,6 +150,11 @@ export type {
   ZoomControlsProps,
   ZoomControlsEmits,
 } from './types/ZoomControlsProps'
+export type {
+  CoordinatesPosition,
+  CoordinatesProps,
+  CoordinatesEmits,
+} from './types/CoordinatesProps'
 export type {
   DayIntervalAlert,
   DayIntervalSelection,
