@@ -32,6 +32,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)         | `/map`    | Grupo de botones de selección única                                          | —                                   |
 | [`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)         | `/map`    | Ir a mi ubicación (con círculo de precisión) y seguirla                      | —                                   |
 | [`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)   | `/map`    | Ir a una latitud y una longitud escritas (decimal o grados) y dejar un marcador | —                                   |
+| [`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)     | `/map`    | ¿Qué hay aquí? Clic en el mapa y dirección, con copiar e ir al punto         | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -85,6 +86,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
 - **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación) y [Popup del punto](#popup-del-punto).
 - **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo para la latitud y otro para la longitud. Los valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas) y [Popup del punto](#popup-del-punto).
+- **[`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)**: «¿qué hay aquí?». Activa un modo en el que un clic en el mapa enseña la dirección del punto y sus coordenadas, con botones para copiarlas e ir al punto. Ver [¿Qué hay aquí?](#qué-hay-aquí).
 
 ### Por qué es agnóstica del mapa
 
@@ -189,9 +191,32 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 - `invalid` da lo escrito y el motivo de cada campo que falla: `{ latitude, longitude, errors: { latitude?, longitude? } }`, con `empty`, `format`, `hemisphere` o `range`.
 - Al ir, el panel se cierra, el foco vuelve al botón y un `aria-live` anuncia la llegada. Con `showMarker` (por defecto) deja un marcador, que se quita desde el panel o con el método expuesto `clear()`.
 
+### ¿Qué hay aquí?
+
+`GBMapReverseGeocode` es un botón que activa un modo: el cursor pasa a cruz y un clic en el mapa pide la dirección de ese punto al geocodificador (Nominatim por defecto, ver [Geocodificación](#geocodificación)). La tarjeta enseña la dirección, sus coordenadas y dos acciones: copiar las coordenadas e ir al punto.
+
+```vue
+<GBMap>
+  <GBMapReverseGeocode
+    v-model:active="isPicking"
+    navigation="goTo"
+    popup="coordinates"
+    @address-found="({ coordinates, result }) => save(coordinates, result.label)"
+    @geocode-error="({ reason }) => notify(reason)"
+  />
+</GBMap>
+```
+
+- Estados de la tarjeta: esperando un clic, buscando, con dirección, sin dirección (`geocode-error` con `reason: 'not-found'`) y error (`reason: 'failed'`, con el `error`).
+- «Copiar coordenadas» copia decimales con punto y signo (`40.416800, -3.703800`), lo que entiende cualquier herramienta (y el campo de `GBMapGoToCoordinates`).
+- «Ir al punto» vuela o salta según `navigation`, a `zoom` como mínimo: si ya estás más cerca, lo conserva.
+- Con teclado, «Consultar el centro del mapa» hace lo mismo que un clic en el centro. Esc o el botón salen del modo y quitan el marcador. Mientras está activo, `GBMap` no emite `map-click`.
+- Si el geocodificador trae `attribution` (Nominatim: «© OpenStreetMap contributors»), la tarjeta la enseña junto a la dirección.
+- Con `popup`, el marcador tiene el mismo popup que los otros widgets (ver [Popup del punto](#popup-del-punto)), con la dirección de la tarjeta: no se pide dos veces.
+
 ### Popup del punto
 
-`GBMapLocateButton` y `GBMapGoToCoordinates` pueden enseñar un popup al pasar el ratón por encima de su punto (en táctil, al tocarlo; otro toque fuera lo cierra). La prop `popup` dice qué lleva:
+`GBMapLocateButton`, `GBMapGoToCoordinates` y `GBMapReverseGeocode` pueden enseñar un popup al pasar el ratón por encima de su punto (en táctil, al tocarlo; otro toque fuera lo cierra). La prop `popup` dice qué lleva:
 
 | `popup`         | Contenido                                                       |
 | --------------- | --------------------------------------------------------------- |

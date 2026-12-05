@@ -16,6 +16,7 @@ export { default as GBMapLegend } from './components/GBMapLegend.vue'
 export { default as GBMapButtonToggle } from './components/GBMapButtonToggle.vue'
 export { default as GBMapLocateButton } from './components/GBMapLocateButton.vue'
 export { default as GBMapGoToCoordinates } from './components/GBMapGoToCoordinates.vue'
+export { default as GBMapReverseGeocode } from './components/GBMapReverseGeocode.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -118,6 +119,13 @@ export type {
   GoToCoordinatesEmits,
   GoToCoordinatesInvalidEvent,
 } from './types/GoToCoordinatesProps'
+export type {
+  ReverseGeocodePosition,
+  ReverseGeocodeStatus,
+  ReverseGeocodeErrorEvent,
+  ReverseGeocodeProps,
+  ReverseGeocodeEmits,
+} from './types/ReverseGeocodeProps'
 export type {
   DayIntervalAlert,
   DayIntervalSelection,
