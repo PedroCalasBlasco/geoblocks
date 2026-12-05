@@ -21,6 +21,36 @@ export {
   type LayerManager,
   type LayerManagerEvents,
 } from './composables/useLayerManager'
+export { provideGeocoder, useGeocoder } from './composables/useGeocoder'
+export {
+  createNominatimGeocoder,
+  NOMINATIM_PUBLIC_URL,
+  OSM_ATTRIBUTION_TEXT,
+  type NominatimGeocoderOptions,
+} from './geocoding/nominatim'
+export {
+  EARTH_RADIUS,
+  distance,
+  lineLength,
+  polygonPerimeter,
+  polygonArea,
+  destination,
+  circleRing,
+  circleArea,
+  circlePerimeter,
+  rectangleRing,
+  boundsOf,
+} from './utils/geodesy'
+export {
+  parseCoordinates,
+  formatCoordinates,
+  type CoordinateOrder,
+  type CoordinateParseError,
+  type CoordinateParseResult,
+  type CoordinateFormat,
+  type HemisphereLabels,
+  type FormatCoordinatesOptions,
+} from './utils/coordinates'
 
 export * from './layers'
 export * from './legend'
@@ -93,3 +123,9 @@ export type {
   LegendCapabilities,
   LegendAdapter,
 } from './types/legend'
+export type {
+  Geocoder,
+  GeocodeResult,
+  GeocodeSearchOptions,
+  ReverseGeocodeOptions,
+} from './types/geocoding'
