@@ -8,6 +8,8 @@ import GBMapBasemapsSelector from '@/map/components/GBMapBasemapsSelector.vue'
 import GBMapScale from '@/map/components/GBMapScale.vue'
 import GBMapLocateButton from '@/map/components/GBMapLocateButton.vue'
 import LocateButtonDemo from './components/LocateButtonDemo.vue'
+import GBMapGoToCoordinates from '@/map/components/GBMapGoToCoordinates.vue'
+import GoToCoordinatesDemo from './components/GoToCoordinatesDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
@@ -653,6 +655,64 @@ function parseCenter(value: unknown): [number, number] {
 function formatCenter([lat, lng]: [number, number]): string {
   return `${lat.toFixed(4)}, ${lng.toFixed(4)}`
 }
+
+/** Props editables de GBMapGoToCoordinates, más el motor de la demo. */
+const GOTO_COORDINATES_SCHEMA: PropField[] = [
+  {
+    key: 'mapLibrary',
+    label: 'Motor de mapas (de la demo)',
+    type: 'select',
+    options: ['leaflet', 'maplibre'],
+    default: 'leaflet',
+    description: 'No es una prop del botón: es el motor del GBMap de esta demo.',
+  },
+  { key: 'zoom', label: 'Zoom', type: 'number', default: 15, min: 1, max: 20, step: 1 },
+  {
+    key: 'order',
+    label: 'Orden',
+    type: 'select',
+    options: ['lat-lng', 'lng-lat'],
+    default: 'lat-lng',
+    description:
+      'Orden de dos números sin hemisferio. Con hemisferios (N/S/E/O), el orden lo dicen ellos.',
+  },
+  {
+    key: 'navigation',
+    label: 'Navegación',
+    type: 'select',
+    options: ['flyTo', 'goTo'],
+    default: 'flyTo',
+    description: '"flyTo" vuela con animación; "goTo" salta sin animar.',
+  },
+  {
+    key: 'flyDuration',
+    label: 'Duración del vuelo (ms)',
+    type: 'number',
+    default: 1500,
+    min: 300,
+    max: 6000,
+    step: 100,
+    description: 'Solo con "flyTo".',
+  },
+  { key: 'showMarker', label: 'Dejar marcador', type: 'boolean', default: true },
+  { key: 'open', label: 'Panel abierto (v-model:open)', type: 'boolean', default: false },
+  {
+    key: 'accentColor',
+    label: 'Color de acento',
+    type: 'string',
+    default: '',
+    description: 'Color concreto (no `var()`). Vacío: el color primario del tema.',
+  },
+  {
+    key: 'position',
+    label: 'Posición',
+    type: 'select',
+    options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+    default: 'top-right',
+  },
+  { key: 'offset', label: 'Offset (px)', type: 'number', default: 20, min: 0, max: 80, step: 4 },
+  THEME_FIELD,
+]
 
 /** Campos de la demo de `GBMapLocateButton` que no son props del botón (no salen en el código). */
 const LOCATE_DEMO_KEYS = ['mapLibrary', 'simulation']
@@ -1365,6 +1425,55 @@ export const registry: RegistryEntry[] = [
       'onUpdate:following': (following) => {
         values.following = following
         log('update:following', following)
+      },
+    }),
+  },
+  {
+    id: 'goto-coordinates',
+    name: 'GBMapGoToCoordinates',
+    category: 'controls',
+    description:
+      'Botón "ir a unas coordenadas": abre un panel compacto donde se escriben unas coordenadas. Acepta decimales con punto o coma ("40.4168, -3.7038", "40,4168 -3,7038") y grados con hemisferio ("40°25′0.5″N 3°42′13.7″W"); las valida al vuelo y enseña dónde caen. Al ir, lleva el mapa hasta ellas (volando con `flyTo` o saltando con `goTo`), deja un marcador y cierra el panel.',
+    propsSchema: GOTO_COORDINATES_SCHEMA,
+    toSnippet: (values) =>
+      buildSnippet(
+        'GBMapGoToCoordinates',
+        GOTO_COORDINATES_SCHEMA.filter((field) => field.key !== 'mapLibrary'),
+        values,
+      ),
+    events: [
+      {
+        name: 'go-to',
+        payload: '{ coordinates: LatLng }',
+        description: 'Se fue a unas coordenadas válidas (EPSG:4326).',
+      },
+      {
+        name: 'invalid',
+        payload:
+          "{ text: string, error: 'empty' | 'format' | 'latitude-range' | 'longitude-range' }",
+        description: 'Se intentó ir con un texto que no son coordenadas válidas.',
+      },
+      {
+        name: 'update:open',
+        payload: 'boolean',
+        description: 'El panel se abrió o se cerró. Úsalo con v-model:open.',
+      },
+    ],
+    notes:
+      'Prueba "40.4168, -3.7038", "40,4168 -3,7038" o "40°25′0.5″N 3°42′13.7″W": bajo el campo verás dónde caen antes de ir. El error no sale mientras escribes la primera vez, solo al salir del campo o al pulsar "Ir"; desde ahí se actualiza con cada tecla. Escape o un clic fuera cierran el panel.',
+    composer: {
+      label: 'Ir a coordenadas (GBMapGoToCoordinates)',
+      component: GBMapGoToCoordinates,
+      omitProps: ['position', 'offset', 'mapLibrary'],
+      staticProps: () => ({}),
+    },
+    component: GoToCoordinatesDemo,
+    bindings: (values, log) => ({
+      'onGo-to': (event) => log('go-to', event),
+      onInvalid: (event) => log('invalid', event),
+      'onUpdate:open': (open) => {
+        values.open = open
+        log('update:open', open)
       },
     }),
   },
