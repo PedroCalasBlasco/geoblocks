@@ -62,10 +62,11 @@ import { buildLocationGraphics } from '@/map/utils/geolocation'
 import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
 
 /**
- * Botón "ir a unas coordenadas": abre un panel compacto con un campo donde
- * se escriben unas coordenadas. Acepta decimales con punto o coma
- * («40.4168, -3.7038», «40,4168 -3,7038») y grados con hemisferio
- * («40°25'0.5"N 3°42'13.7"W»); las valida al vuelo y enseña dónde caen.
+ * Botón "ir a unas coordenadas": abre un panel compacto con un campo para
+ * la latitud y otro para la longitud. Cada uno acepta, con punto o coma
+ * decimal, un decimal con signo («-40.4») o con hemisferio («40.4S») y
+ * unos grados con signo («-30°20'») o con hemisferio («30°20'S»). Los
+ * valida al vuelo y enseña dónde caen.
  * Al ir, lleva el mapa hasta ellas (volando o saltando, según
  * `navigation`), deja un marcador y cierra el panel.
  *

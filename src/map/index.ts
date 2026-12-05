@@ -45,10 +45,14 @@ export {
 } from './utils/geodesy'
 export {
   parseCoordinates,
+  parseCoordinate,
   formatCoordinates,
   type CoordinateOrder,
   type CoordinateParseError,
   type CoordinateParseResult,
+  type CoordinateAxis,
+  type CoordinateAxisError,
+  type CoordinateAxisResult,
   type CoordinateFormat,
   type HemisphereLabels,
   type FormatCoordinatesOptions,
@@ -110,6 +114,7 @@ export type {
   GoToCoordinatesPosition,
   GoToCoordinatesProps,
   GoToCoordinatesEmits,
+  GoToCoordinatesInvalidEvent,
 } from './types/GoToCoordinatesProps'
 export type {
   DayIntervalAlert,

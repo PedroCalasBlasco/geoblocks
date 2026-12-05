@@ -1,6 +1,6 @@
 import type { LatLng, MapAdapter, MapNavigation } from './map'
 import type { TimeControlsTheme } from './TimelineProps'
-import type { CoordinateOrder, CoordinateParseError } from '@/map/utils/coordinates'
+import type { CoordinateAxis, CoordinateAxisError, CoordinateOrder } from '@/map/utils/coordinates'
 
 /** Esquina del mapa donde se ancla el botón (el panel se abre hacia dentro del mapa). */
 export type GoToCoordinatesPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
@@ -8,8 +8,8 @@ export type GoToCoordinatesPosition = 'top-left' | 'top-right' | 'bottom-left' |
 /**
  * Props de `GBMapGoToCoordinates`.
  *
- * Botón que abre un panel compacto donde se escriben unas coordenadas: las
- * valida al vuelo, lleva el mapa hasta ellas y deja un marcador. Habla con
+ * Botón que abre un panel compacto con un campo para la latitud y otro para
+ * la longitud: los valida al vuelo, lleva el mapa hasta ellas y deja un marcador. Habla con
  * el mapa a través del `MapAdapter` que provee `GBMap` (o el de la prop
  * `mapAdapter`), así que funciona igual con Leaflet y con MapLibre.
  */
@@ -17,9 +17,7 @@ export interface GoToCoordinatesProps {
   /** Zoom al que ir. @default 15 */
   zoom?: number
   /**
-   * Orden de los dos valores cuando el texto no lleva hemisferios (N/S/E/O):
-   * `'lat-lng'` («40.4168, -3.7038») o `'lng-lat'` («-3.7038, 40.4168»).
-   * Con hemisferios, el orden lo dicen ellos.
+   * Qué campo va primero: la latitud (`'lat-lng'`) o la longitud (`'lng-lat'`).
    * @default 'lat-lng'
    */
   order?: CoordinateOrder
@@ -64,12 +62,22 @@ export interface GoToCoordinatesProps {
   theme?: TimeControlsTheme
 }
 
+/** Datos del evento `invalid` de `GBMapGoToCoordinates`. */
+export interface GoToCoordinatesInvalidEvent {
+  /** Lo escrito en el campo de la latitud. */
+  latitude: string
+  /** Lo escrito en el campo de la longitud. */
+  longitude: string
+  /** Por qué no vale cada campo; solo están los que fallan. */
+  errors: Partial<Record<CoordinateAxis, CoordinateAxisError>>
+}
+
 /** Eventos de `GBMapGoToCoordinates`. */
 export interface GoToCoordinatesEmits {
   /** Se fue a unas coordenadas válidas (EPSG:4326). */
   'go-to': [event: { coordinates: LatLng }]
-  /** Se intentó ir con un texto que no son coordenadas válidas. */
-  invalid: [event: { text: string; error: CoordinateParseError }]
+  /** Se intentó ir con algún campo vacío o que no es una coordenada válida. */
+  invalid: [event: GoToCoordinatesInvalidEvent]
   /** El panel se abrió o se cerró. Úsalo con `v-model:open`. */
   'update:open': [value: boolean]
 }

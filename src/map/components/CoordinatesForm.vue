@@ -1,19 +1,22 @@
 <template>
   <form class="gb-coordinates-form" novalidate @submit.prevent="handleSubmit">
     <GBInput
-      ref="input"
-      v-model="text"
+      v-for="field in fields"
+      :key="field.axis"
+      :ref="bindInput(field.axis)"
+      v-model="texts[field.axis]"
       size="sm"
       clearable
       autocomplete="off"
-      :label="t('gotoCoords.label')"
-      :placeholder="placeholder"
-      :hint="hint"
-      :error="errorText"
+      :label="field.label"
+      :placeholder="field.placeholder"
+      :hint="field.hint"
+      :error="field.error"
       :theme="props.theme"
-      @blur="handleBlur"
-      @clear="isTouched = false"
+      @blur="handleBlur(field.axis)"
+      @clear="touched[field.axis] = false"
     />
+    <p v-if="preview" class="gb-coordinates-form__preview">{{ preview }}</p>
     <div class="gb-coordinates-form__actions">
       <GBButton
         v-if="props.hasMarker"
@@ -32,37 +35,71 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive } from 'vue'
 import GBButton from '@/forms/components/GBButton.vue'
 import GBInput from '@/forms/components/GBInput.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useCoordinateFormat } from '@/map/composables/useCoordinateFormat'
 import type { MessageKey } from '@/core/i18n/messages'
+import type { GoToCoordinatesInvalidEvent } from '@/map/types/GoToCoordinatesProps'
 import type { LatLng } from '@/map/types/map'
 import {
-  parseCoordinates,
+  parseCoordinate,
+  type CoordinateAxis,
+  type CoordinateAxisError,
   type CoordinateOrder,
-  type CoordinateParseError,
 } from '@/map/utils/coordinates'
 
 /**
  * Formulario del panel de `GBMapGoToCoordinates` (interno, no se exporta):
- * un campo que lee las coordenadas al vuelo y enseña dónde caen, y el botón
- * de ir. El error no sale mientras se escribe la primera vez: solo al salir
- * del campo o al intentar ir; desde ahí, se actualiza con cada tecla.
+ * un campo para la latitud y otro para la longitud, que se leen al vuelo,
+ * y el botón de ir. El error de un campo no sale mientras se escribe en él
+ * la primera vez: solo al salir del campo o al intentar ir; desde ahí, se
+ * actualiza con cada tecla.
  */
-/** Ejemplo del campo: Madrid, en el orden y con el separador decimal del idioma. */
-const EXAMPLE: LatLng = { lat: 40.4168, lng: -3.7038 }
+interface InputHandle {
+  focus: () => void
+}
+
+interface FieldView {
+  axis: CoordinateAxis
+  label: string
+  placeholder: string
+  hint: string
+  error: string | undefined
+}
+
+/** Ejemplo de los campos: Madrid, con el separador decimal del idioma. */
+const EXAMPLE: Record<CoordinateAxis, number> = { latitude: 40.4168, longitude: -3.7038 }
 const EXAMPLE_DECIMALS = 4
 
-const ERROR_KEYS: Record<CoordinateParseError, MessageKey> = {
-  empty: 'gotoCoords.error.empty',
-  format: 'gotoCoords.error.format',
-  'latitude-range': 'gotoCoords.error.latitude-range',
-  'longitude-range': 'gotoCoords.error.longitude-range',
+const LABEL_KEYS: Record<CoordinateAxis, MessageKey> = {
+  latitude: 'gotoCoords.latitude',
+  longitude: 'gotoCoords.longitude',
+}
+
+const HINT_KEYS: Record<CoordinateAxis, MessageKey> = {
+  latitude: 'gotoCoords.hint.latitude',
+  longitude: 'gotoCoords.hint.longitude',
+}
+
+const ERROR_KEYS: Record<CoordinateAxis, Record<CoordinateAxisError, MessageKey>> = {
+  latitude: {
+    empty: 'gotoCoords.error.latitude.empty',
+    format: 'gotoCoords.error.latitude.format',
+    hemisphere: 'gotoCoords.error.latitude.hemisphere',
+    range: 'gotoCoords.error.latitude.range',
+  },
+  longitude: {
+    empty: 'gotoCoords.error.longitude.empty',
+    format: 'gotoCoords.error.longitude.format',
+    hemisphere: 'gotoCoords.error.longitude.hemisphere',
+    range: 'gotoCoords.error.longitude.range',
+  },
 }
 
 const props = defineProps<{
+  /** Qué campo va primero. */
   order: CoordinateOrder
   /** Hay un marcador que quitar. */
   hasMarker: boolean
@@ -71,53 +108,89 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   submit: [coordinates: LatLng]
-  invalid: [event: { text: string; error: CoordinateParseError }]
+  invalid: [event: GoToCoordinatesInvalidEvent]
   'clear-marker': []
 }>()
 
 const { t, formatNumber } = useLocale()
 const formatCoordinates = useCoordinateFormat()
 
-const text = ref('')
-/** Si ya se puede enseñar el error (ver el JSDoc del componente). */
-const isTouched = ref(false)
-const input = ref<{ focus: () => void } | null>(null)
+const texts = reactive<Record<CoordinateAxis, string>>({ latitude: '', longitude: '' })
+/** Qué campos pueden enseñar ya su error (ver el JSDoc del componente). */
+const touched = reactive<Record<CoordinateAxis, boolean>>({ latitude: false, longitude: false })
+/** Los campos montados, para llevar el foco al primero o al que falle. */
+const inputs: Partial<Record<CoordinateAxis, InputHandle>> = {}
 
-const parsed = computed(() => parseCoordinates(text.value, props.order))
+const axes = computed<CoordinateAxis[]>(() =>
+  props.order === 'lat-lng' ? ['latitude', 'longitude'] : ['longitude', 'latitude'],
+)
 
-const errorText = computed(() => {
-  if (!isTouched.value || parsed.value.ok) return undefined
-  return t(ERROR_KEYS[parsed.value.error])
+const parsed = computed(() => ({
+  latitude: parseCoordinate(texts.latitude, 'latitude'),
+  longitude: parseCoordinate(texts.longitude, 'longitude'),
+}))
+
+/** Las coordenadas, si los dos campos son válidos. */
+const coordinates = computed<LatLng | null>(() => {
+  const { latitude, longitude } = parsed.value
+  return latitude.ok && longitude.ok ? { lat: latitude.value, lng: longitude.value } : null
 })
 
-/** Con unas coordenadas válidas, dónde caen; si no, cómo escribirlas. */
-const hint = computed(() => {
-  if (parsed.value.ok) return t('gotoCoords.preview', formatCoordinates(parsed.value.value))
-  return t(props.order === 'lat-lng' ? 'gotoCoords.hintLatLng' : 'gotoCoords.hintLngLat')
-})
+const fields = computed<FieldView[]>(() =>
+  axes.value.map((axis) => ({
+    axis,
+    label: t(LABEL_KEYS[axis]),
+    placeholder: formatNumber(EXAMPLE[axis], { maximumFractionDigits: EXAMPLE_DECIMALS }),
+    hint: t(HINT_KEYS[axis]),
+    error: errorFor(axis),
+  })),
+)
 
-const placeholder = computed(() => {
-  const options = { maximumFractionDigits: EXAMPLE_DECIMALS }
-  const lat = formatNumber(EXAMPLE.lat, options)
-  const lng = formatNumber(EXAMPLE.lng, options)
-  return props.order === 'lat-lng' ? `${lat} ${lng}` : `${lng} ${lat}`
-})
+/** Dónde caen las coordenadas, en cuanto los dos campos son válidos. */
+const preview = computed(() =>
+  coordinates.value ? t('gotoCoords.preview', formatCoordinates(coordinates.value)) : '',
+)
 
-defineExpose({ focus: () => input.value?.focus() })
+defineExpose({ focus: () => focusField(axes.value[0]) })
 
-function handleBlur(): void {
-  if (text.value.trim()) isTouched.value = true
+function bindInput(axis: CoordinateAxis): (handle: unknown) => void {
+  return (handle) => {
+    if (handle) inputs[axis] = handle as InputHandle
+    else delete inputs[axis]
+  }
+}
+
+function errorFor(axis: CoordinateAxis): string | undefined {
+  const result = parsed.value[axis]
+  if (!touched[axis] || result.ok) return undefined
+  return t(ERROR_KEYS[axis][result.error])
+}
+
+function focusField(axis: CoordinateAxis | undefined): void {
+  if (axis) inputs[axis]?.focus()
+}
+
+function handleBlur(axis: CoordinateAxis): void {
+  if (texts[axis].trim()) touched[axis] = true
 }
 
 function handleSubmit(): void {
-  isTouched.value = true
-  const result = parsed.value
-  if (result.ok) {
-    emit('submit', result.value)
+  touched.latitude = true
+  touched.longitude = true
+  if (coordinates.value) {
+    emit('submit', coordinates.value)
     return
   }
-  emit('invalid', { text: text.value, error: result.error })
-  input.value?.focus()
+  const { latitude, longitude } = parsed.value
+  emit('invalid', {
+    latitude: texts.latitude,
+    longitude: texts.longitude,
+    errors: {
+      ...(latitude.ok ? {} : { latitude: latitude.error }),
+      ...(longitude.ok ? {} : { longitude: longitude.error }),
+    },
+  })
+  focusField(axes.value.find((axis) => !parsed.value[axis].ok))
 }
 </script>
 
@@ -126,6 +199,11 @@ function handleSubmit(): void {
   display: flex;
   flex-direction: column;
   gap: var(--gb-space-2, 8px);
+
+  &__preview {
+    margin: 0;
+    font-size: var(--gb-font-size-sm, 0.875rem);
+  }
 
   &__actions {
     display: flex;

@@ -37,13 +37,20 @@ function mountGoTo(props: Partial<GoToCoordinatesProps> = {}) {
   return { wrapper, adapter, toggle: () => wrapper.get('.gb-goto__button') }
 }
 
-/** Abre el panel y escribe `text` en el campo. */
-async function type(wrapper: VueWrapper, text: string) {
+/** El campo de un eje, por su etiqueta (como lo encuentra quien usa un lector de pantalla). */
+function field(wrapper: VueWrapper, label: 'Latitud' | 'Longitud' | 'Latitude' | 'Longitude') {
+  const tag = wrapper.findAll('label').find((candidate) => candidate.text() === label)
+  return wrapper.get(`input[id="${tag?.attributes('for')}"]`)
+}
+
+/** Abre el panel y escribe la latitud y la longitud (en español). */
+async function type(wrapper: VueWrapper, latitude: string, longitude = '') {
   if (!wrapper.find('[role="dialog"]').exists()) {
     await wrapper.get('.gb-goto__button').trigger('click')
     await flushPromises()
   }
-  await wrapper.get('input').setValue(text)
+  await field(wrapper, 'Latitud').setValue(latitude)
+  await field(wrapper, 'Longitud').setValue(longitude)
 }
 
 async function submit(wrapper: VueWrapper) {
@@ -78,7 +85,7 @@ describe('GBMapGoToCoordinates', () => {
   })
 
   describe('panel', () => {
-    it('opens on click, emits update:open and focuses the field', async () => {
+    it('opens on click, emits update:open and focuses the first field', async () => {
       const { wrapper, toggle } = mountGoTo()
       await toggle().trigger('click')
       await flushPromises()
@@ -86,7 +93,7 @@ describe('GBMapGoToCoordinates', () => {
       expect(toggle().attributes('aria-expanded')).toBe('true')
       expect(toggle().attributes('aria-controls')).toBe(dialog.attributes('id'))
       expect(wrapper.emitted('update:open')).toEqual([[true]])
-      expect(document.activeElement).toBe(wrapper.get('input').element)
+      expect(document.activeElement).toBe(field(wrapper, 'Latitud').element)
     })
 
     it('closes with Escape and returns focus to the toggle', async () => {
@@ -111,47 +118,72 @@ describe('GBMapGoToCoordinates', () => {
       await wrapper.setProps({ open: true })
       await flushPromises()
       expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
-      expect(document.activeElement).toBe(wrapper.get('input').element)
+      expect(document.activeElement).toBe(field(wrapper, 'Latitud').element)
       await wrapper.setProps({ open: false })
       expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
       expect(wrapper.emitted('update:open')).toBeUndefined()
     })
 
-    it('explains the expected order while empty', async () => {
+    it('shows a latitude and a longitude field with their hints and examples', async () => {
+      const { wrapper } = mountGoTo()
+      await type(wrapper, '')
+      expect(field(wrapper, 'Latitud').attributes('placeholder')).toBe('40,4168')
+      expect(field(wrapper, 'Longitud').attributes('placeholder')).toBe('-3,7038')
+      expect(wrapper.text()).toContain('Decimal o grados, con signo o con N/S')
+      expect(wrapper.text()).toContain('Decimal o grados, con signo o con E/O')
+      expect(wrapper.findAll('input')[0]?.element).toBe(field(wrapper, 'Latitud').element)
+    })
+
+    it('puts the longitude first with order lng-lat, and focuses it', async () => {
       const { wrapper } = mountGoTo({ order: 'lng-lat' })
       await type(wrapper, '')
-      expect(wrapper.text()).toContain('Longitud y latitud, en decimal o en grados')
-      expect(wrapper.get('input').attributes('placeholder')).toBe('-3,7038 40,4168')
+      expect(wrapper.findAll('input')[0]?.element).toBe(field(wrapper, 'Longitud').element)
+      await wrapper.setProps({ open: false })
+      await wrapper.setProps({ open: true })
+      await flushPromises()
+      expect(document.activeElement).toBe(field(wrapper, 'Longitud').element)
     })
   })
 
   describe('going to coordinates', () => {
-    it.each([['40.4168, -3.7038'], ['40,4168 -3,7038'], [`40°25'0.5"N 3°42'13.7"W`]])(
-      'accepts %s, previews it and goes there',
-      async (text) => {
-        const { wrapper, adapter } = mountGoTo()
-        await type(wrapper, text)
-        expect(plain(wrapper.text())).toContain('Irás a 40° 25′ 0,5″ N, 3° 42′ 13,7″ O')
-        await submit(wrapper)
-        const coordinates = wrapper.emitted('go-to')?.[0]?.[0] as { coordinates: { lat: number } }
-        expect(coordinates.coordinates.lat).toBeCloseTo(40.4168, 3)
-        expect(adapter.flyTo).toHaveBeenCalledWith(
-          { center: expect.objectContaining({ lat: expect.closeTo(40.4168, 3) }), zoom: 15 },
-          { duration: 1500 },
-        )
-      },
-    )
-
-    it('reads two plain numbers as lng-lat with that order', async () => {
-      const { wrapper } = mountGoTo({ order: 'lng-lat' })
-      await type(wrapper, '-3.7038, 40.4168')
+    it.each([
+      ['40.4168', '-3.7038'],
+      ['40,4168 N', '3,7038 O'],
+      [`40°25'0.5"`, `-3°42'13.7"`],
+      [`40º25'0.5"N`, `3º42'13.7"W`],
+    ])('accepts %s and %s, previews them and goes there', async (latitude, longitude) => {
+      const { wrapper, adapter } = mountGoTo()
+      await type(wrapper, latitude, longitude)
+      expect(plain(wrapper.text())).toContain('Irás a 40° 25′ 0,5″ N, 3° 42′ 13,7″ O')
       await submit(wrapper)
-      expect(wrapper.emitted('go-to')).toEqual([[{ coordinates: { lat: 40.4168, lng: -3.7038 } }]])
+      const coordinates = wrapper.emitted('go-to')?.[0]?.[0] as { coordinates: { lat: number } }
+      expect(coordinates.coordinates.lat).toBeCloseTo(40.4168, 3)
+      expect(adapter.flyTo).toHaveBeenCalledWith(
+        { center: expect.objectContaining({ lat: expect.closeTo(40.4168, 3) }), zoom: 15 },
+        { duration: 1500 },
+      )
+    })
+
+    it('reads the south and west hemispheres as negative', async () => {
+      const { wrapper } = mountGoTo()
+      await type(wrapper, '40.4S', "30°20'W")
+      await submit(wrapper)
+      const event = wrapper.emitted('go-to')?.[0]?.[0] as {
+        coordinates: { lat: number; lng: number }
+      }
+      expect(event.coordinates.lat).toBeCloseTo(-40.4, 9)
+      expect(event.coordinates.lng).toBeCloseTo(-(30 + 20 / 60), 9)
+    })
+
+    it('does not preview until both fields are valid', async () => {
+      const { wrapper } = mountGoTo()
+      await type(wrapper, '40.4168')
+      expect(wrapper.text()).not.toContain('Irás a')
     })
 
     it('jumps without animation with navigation goTo, at the given zoom', async () => {
       const { wrapper, adapter } = mountGoTo({ navigation: 'goTo', zoom: 12 })
-      await type(wrapper, '40.4168, -3.7038')
+      await type(wrapper, '40.4168', '-3.7038')
       await submit(wrapper)
       expect(adapter.flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: 12 }), {
         animate: false,
@@ -160,14 +192,14 @@ describe('GBMapGoToCoordinates', () => {
 
     it('uses flyDuration for the flight', async () => {
       const { wrapper, adapter } = mountGoTo({ flyDuration: 700 })
-      await type(wrapper, '40.4168, -3.7038')
+      await type(wrapper, '40.4168', '-3.7038')
       await submit(wrapper)
       expect(adapter.flyTo).toHaveBeenCalledWith(expect.any(Object), { duration: 700 })
     })
 
     it('closes the panel, focuses the toggle and announces where it went', async () => {
       const { wrapper, toggle } = mountGoTo()
-      await type(wrapper, '40.4168, -3.7038')
+      await type(wrapper, '40.4168', '-3.7038')
       await submit(wrapper)
       expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
       expect(document.activeElement).toBe(toggle().element)
@@ -181,47 +213,70 @@ describe('GBMapGoToCoordinates', () => {
     it('does not show an error while typing the first time, only after leaving the field', async () => {
       const { wrapper } = mountGoTo()
       await type(wrapper, 'abc')
-      expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined()
-      await wrapper.get('input').trigger('blur')
-      expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
-      expect(wrapper.text()).toContain('No se reconocen como coordenadas')
-      const describedBy = wrapper.get('input').attributes('aria-describedby') ?? ''
+      const latitude = field(wrapper, 'Latitud')
+      expect(latitude.attributes('aria-invalid')).toBeUndefined()
+      await latitude.trigger('blur')
+      expect(latitude.attributes('aria-invalid')).toBe('true')
+      const describedBy = latitude.attributes('aria-describedby') ?? ''
       const message = describedBy.split(' ').map((id) => document.getElementById(id)?.textContent)
-      expect(message.join(' ')).toContain('No se reconocen como coordenadas')
+      expect(message.join(' ')).toContain('No es una latitud')
+      // El otro campo, que no se ha tocado, no enseña error.
+      expect(field(wrapper, 'Longitud').attributes('aria-invalid')).toBeUndefined()
     })
 
-    it('emits invalid on submit, keeps the panel open and does not move the map', async () => {
+    it('emits invalid with the errors of each field, keeps the panel open and does not move the map', async () => {
       const { wrapper, adapter } = mountGoTo()
-      await type(wrapper, '95, 10')
+      await type(wrapper, '95', '3.7')
       await submit(wrapper)
-      expect(wrapper.emitted('invalid')).toEqual([[{ text: '95, 10', error: 'latitude-range' }]])
+      expect(wrapper.emitted('invalid')).toEqual([
+        [{ latitude: '95', longitude: '3.7', errors: { latitude: 'range' } }],
+      ])
       expect(wrapper.text()).toContain('La latitud tiene que estar entre -90 y 90')
       expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
       expect(adapter.flyTo).not.toHaveBeenCalled()
     })
 
-    it('asks for coordinates when submitted empty', async () => {
+    it('asks for both values when submitted empty and focuses the first field', async () => {
       const { wrapper } = mountGoTo()
       await type(wrapper, '')
       await submit(wrapper)
-      expect(wrapper.emitted('invalid')).toEqual([[{ text: '', error: 'empty' }]])
-      expect(wrapper.text()).toContain('Escribe unas coordenadas')
+      expect(wrapper.emitted('invalid')).toEqual([
+        [{ latitude: '', longitude: '', errors: { latitude: 'empty', longitude: 'empty' } }],
+      ])
+      expect(wrapper.text()).toContain('Escribe la latitud')
+      expect(wrapper.text()).toContain('Escribe la longitud')
+      expect(document.activeElement).toBe(field(wrapper, 'Latitud').element)
+    })
+
+    it('focuses the field that fails', async () => {
+      const { wrapper } = mountGoTo()
+      await type(wrapper, '40.4', '200')
+      await submit(wrapper)
+      expect(wrapper.text()).toContain('La longitud tiene que estar entre -180 y 180')
+      expect(document.activeElement).toBe(field(wrapper, 'Longitud').element)
+    })
+
+    it('rejects the hemisphere of the other axis', async () => {
+      const { wrapper } = mountGoTo()
+      await type(wrapper, '40.4E', '3.7N')
+      await submit(wrapper)
+      expect(wrapper.text()).toContain('La latitud va con N o S')
+      expect(wrapper.text()).toContain('La longitud va con E u O')
     })
 
     it('updates the error on every key once shown', async () => {
       const { wrapper } = mountGoTo()
-      await type(wrapper, '40, 200')
+      await type(wrapper, '40', '200')
       await submit(wrapper)
-      expect(wrapper.text()).toContain('La longitud tiene que estar entre -180 y 180')
-      await wrapper.get('input').setValue('40, 20')
-      expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined()
+      await field(wrapper, 'Longitud').setValue('20')
+      expect(field(wrapper, 'Longitud').attributes('aria-invalid')).toBeUndefined()
     })
   })
 
   describe('marker', () => {
     it('leaves a marker in the accent color and marks the toggle', async () => {
       const { wrapper, adapter, toggle } = mountGoTo({ accentColor: '#ff0000' })
-      await type(wrapper, '40.4168, -3.7038')
+      await type(wrapper, '40.4168', '-3.7038')
       await submit(wrapper)
       const [point] = lastGraphics(adapter)
       expect(point?.geometry).toEqual({ type: 'Point', coordinates: [-3.7038, 40.4168] })
@@ -232,14 +287,14 @@ describe('GBMapGoToCoordinates', () => {
 
     it('does not draw a marker without showMarker', async () => {
       const { wrapper, adapter } = mountGoTo({ showMarker: false })
-      await type(wrapper, '40.4168, -3.7038')
+      await type(wrapper, '40.4168', '-3.7038')
       await submit(wrapper)
       expect(lastGraphics(adapter)).toEqual([])
     })
 
     it('removes the marker from the panel', async () => {
       const { wrapper, adapter } = mountGoTo()
-      await type(wrapper, '40.4168, -3.7038')
+      await type(wrapper, '40.4168', '-3.7038')
       expect(wrapper.text()).not.toContain('Quitar marcador')
       await submit(wrapper)
       await wrapper.get('.gb-goto__button').trigger('click')
@@ -251,12 +306,12 @@ describe('GBMapGoToCoordinates', () => {
 
     it('removes the marker with clear() and on unmount', async () => {
       const { wrapper, adapter } = mountGoTo()
-      await type(wrapper, '40.4168, -3.7038')
+      await type(wrapper, '40.4168', '-3.7038')
       await submit(wrapper)
       ;(wrapper.vm as unknown as { clear: () => void }).clear()
       await flushPromises()
       expect(lastGraphics(adapter)).toEqual([])
-      await type(wrapper, '40.4168, -3.7038')
+      await type(wrapper, '40.4168', '-3.7038')
       await submit(wrapper)
       wrapper.unmount()
       mounted.splice(mounted.indexOf(wrapper), 1)
@@ -281,7 +336,10 @@ describe('GBMapGoToCoordinates', () => {
 
     it('writes the preview in the active language, with W for west in English', async () => {
       const wrapper = mountWith(() => provideLocale('en'))
-      await type(wrapper, '40.4168, -3.7038')
+      await wrapper.get('.gb-goto__button').trigger('click')
+      await flushPromises()
+      await field(wrapper, 'Latitude').setValue('40.4168')
+      await field(wrapper, 'Longitude').setValue('3.7038 W')
       expect(plain(wrapper.text())).toContain('You will go to 40° 25′ 0.5″ N, 3° 42′ 13.7″ W')
     })
 
