@@ -1,0 +1,125 @@
+import type { LatLng, MapAdapter } from './map'
+import type { TimeControlsTheme } from './TimelineProps'
+
+/** Esquina del mapa donde se ancla el botón. */
+export type LocateButtonPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+
+/**
+ * Cómo llevar el mapa a la ubicación: `'flyTo'` vuela con animación (salvo
+ * que el sistema pida reducir el movimiento) y `'goTo'` salta sin animar.
+ */
+export type LocateNavigation = 'flyTo' | 'goTo'
+
+/**
+ * En qué punto está el botón:
+ * - `idle`: sin ubicación;
+ * - `locating`: esperando al navegador (o a la función `locate`);
+ * - `located`: ubicación encontrada y pintada;
+ * - `following`: siguiendo la posición mientras se mueve;
+ * - `error`: no se pudo obtener (ver {@link LocateErrorCode}).
+ */
+export type LocateStatus = 'idle' | 'locating' | 'located' | 'following' | 'error'
+
+/**
+ * Por qué no se pudo obtener la ubicación:
+ * - `denied`: el usuario o el navegador no dan permiso;
+ * - `unavailable`: no hay señal o el dispositivo no sabe dónde está;
+ * - `timeout`: se agotó el tiempo de espera (`timeout`);
+ * - `insecure`: la página no es un contexto seguro (HTTPS o localhost);
+ * - `unsupported`: el navegador no tiene Geolocation API.
+ */
+export type LocateErrorCode = 'denied' | 'unavailable' | 'timeout' | 'insecure' | 'unsupported'
+
+/** Una posición: dónde está el usuario y con qué precisión. */
+export interface LocatedPosition {
+  /** Coordenadas en EPSG:4326. */
+  coordinates: LatLng
+  /** Radio de incertidumbre, en metros. */
+  accuracy: number
+}
+
+/**
+ * Función que obtiene la posición en vez del navegador (un GPS externo, una
+ * app nativa, una posición simulada...). Si falla, puede rechazar con un
+ * objeto `{ code }` cuyo `code` sea un {@link LocateErrorCode}; con cualquier
+ * otro error se toma como `'unavailable'`.
+ */
+export type LocateFunction = () => Promise<LocatedPosition>
+
+/**
+ * Props de `GBMapLocateButton`.
+ *
+ * Botón que lleva el mapa a la ubicación del usuario y la pinta con su
+ * círculo de precisión. Habla con el mapa a través del `MapAdapter` que
+ * provee `GBMap` (o el de la prop `mapAdapter`), así que funciona igual con
+ * Leaflet y con MapLibre.
+ */
+export interface LocateButtonProps {
+  /**
+   * Zoom al que volar. Si el círculo de precisión no cabe a ese zoom, se
+   * aleja lo justo para encuadrarlo entero.
+   * @default 16
+   */
+  zoom?: number
+  /** Animar el viaje (`'flyTo'`) o saltar sin animación (`'goTo'`). @default 'flyTo' */
+  navigation?: LocateNavigation
+  /**
+   * Permitir el seguimiento: con la ubicación ya encontrada, un segundo clic
+   * sigue la posición mientras se mueve. Sin él, cada clic vuelve a localizar.
+   * @default true
+   */
+  follow?: boolean
+  /**
+   * Si está siguiendo la posición. Úsalo con `v-model:following`; sin
+   * `v-model`, el botón lleva su propio estado.
+   * @default false
+   */
+  following?: boolean
+  /** Pintar el círculo de precisión y su radio junto al botón (« ± 12 m»). @default true */
+  showAccuracy?: boolean
+  /**
+   * Función propia para obtener la posición en vez de la Geolocation API.
+   * Con ella el botón funciona fuera de un contexto seguro, y al seguir la
+   * posición se la llama cada `followInterval` milisegundos.
+   */
+  locate?: LocateFunction
+  /** Cada cuánto se llama a `locate` mientras se sigue la posición, en ms. @default 5000 */
+  followInterval?: number
+  /** Tiempo máximo de espera de una posición, en ms. @default 10000 */
+  timeout?: number
+  /** Pedir al navegador la máxima precisión (GPS), a costa de batería. @default true */
+  highAccuracy?: boolean
+  /**
+   * `MapAdapter` del mapa. Solo hace falta si el botón está fuera de
+   * `GBMap`; dentro, lo toma del mapa.
+   */
+  mapAdapter?: MapAdapter
+  /**
+   * Color del botón activo y del punto en el mapa. Tiene que ser un color
+   * concreto (no `var()`), porque lo pinta el motor de mapas.
+   * @default El color primario del tema (`--gb-color-primary`)
+   */
+  accentColor?: string
+  /** Esquina donde se ancla. @default 'bottom-right' */
+  position?: LocateButtonPosition
+  /**
+   * Distancia entre el botón y los bordes del mapa. Un `number` son píxeles;
+   * un `string` se usa tal cual. @default 20
+   */
+  offset?: string | number
+  /**
+   * Tema visual. Si se omite, hereda el de `provideTheme` y, si no hay
+   * ninguno, `'dark'`.
+   */
+  theme?: TimeControlsTheme
+}
+
+/** Eventos de `GBMapLocateButton`. */
+export interface LocateButtonEmits {
+  /** Se obtuvo una posición: la primera y, al seguir, cada una de las siguientes. */
+  located: [position: LocatedPosition]
+  /** No se pudo obtener la posición. */
+  'locate-error': [error: { code: LocateErrorCode }]
+  /** Empezó o terminó el seguimiento. Úsalo con `v-model:following`. */
+  'update:following': [value: boolean]
+}
