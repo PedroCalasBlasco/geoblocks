@@ -34,6 +34,92 @@ export type MapAdapterEvent = 'move' | 'zoom' | 'zoomstart' | 'zoomend' | 'click
 export type MapAdapterEventHandler = (state: MapViewState) => void
 
 /**
+ * Adónde llevar la vista: a un punto (con un zoom, o el actual si se omite)
+ * o a encuadrar una extensión entera (una ciudad, un resultado de búsqueda).
+ */
+export type MapTarget =
+  | { center: LatLng; zoom?: number }
+  | {
+      bounds: MapBounds
+      /** Margen en píxeles alrededor de la extensión. @default 0 */
+      padding?: number
+      /** Zoom máximo al encuadrar (para que un edificio no quede a zoom 22). */
+      maxZoom?: number
+    }
+
+/** Cómo moverse hasta un {@link MapTarget}. */
+export interface FlyToOptions {
+  /**
+   * Con animación (vuelo). Si se omite, se anima salvo que el sistema pida
+   * reducir el movimiento (`prefers-reduced-motion`).
+   */
+  animate?: boolean
+  /** Duración del vuelo en milisegundos. @default La del motor de mapas */
+  duration?: number
+}
+
+/** Eventos de puntero sobre el mapa, con la coordenada bajo el cursor. */
+export type MapPointerEventType = 'click' | 'dblclick' | 'pointermove' | 'contextmenu'
+
+/** Un evento de puntero sobre el mapa. */
+export interface MapPointerEvent {
+  type: MapPointerEventType
+  /** Coordenada bajo el puntero. */
+  latlng: LatLng
+}
+
+export type MapPointerHandler = (event: MapPointerEvent) => void
+
+/**
+ * Geometría de un {@link MapGraphic}: el subconjunto de GeoJSON que pintan
+ * los widgets (coordenadas `[lng, lat]`, como en GeoJSON).
+ */
+export type MapGraphicGeometry =
+  | { type: 'Point'; coordinates: [number, number] }
+  | { type: 'LineString'; coordinates: [number, number][] }
+  | { type: 'Polygon'; coordinates: [number, number][][] }
+
+/** Estilo de un {@link MapGraphic}. Los colores son colores CSS concretos (no `var()`). */
+export interface MapGraphicStyle {
+  /** Color de la línea o del borde. @default El color primario del tema */
+  color?: string
+  /** Color del relleno de polígonos y puntos. @default `color` */
+  fillColor?: string
+  /** Opacidad del relleno. @default 0.2 en polígonos, 1 en puntos */
+  fillOpacity?: number
+  /** Grosor de la línea o del borde, en píxeles. @default 2 */
+  weight?: number
+  /** Radio de los puntos, en píxeles. @default 6 */
+  radius?: number
+  /** Línea discontinua (p. ej. el tramo que sigue al cursor al dibujar). @default false */
+  dashed?: boolean
+}
+
+/** Un elemento que un widget pinta sobre el mapa: un marcador, una línea, un polígono... */
+export interface MapGraphic {
+  /** Identificador dentro del widget que lo pinta. */
+  id: string
+  geometry: MapGraphicGeometry
+  style?: MapGraphicStyle
+}
+
+/**
+ * Modo de interacción que pide un widget mientras lo necesita (p. ej. al
+ * medir): cursor, zoom con doble clic y quién recibe los clics.
+ */
+export interface MapInteraction {
+  /** Cursor sobre el mapa. @default El del motor de mapas */
+  cursor?: 'crosshair' | 'pointer' | 'default'
+  /** Si el doble clic hace zoom. Al dibujar se desactiva: el doble clic termina la figura. @default true */
+  doubleClickZoom?: boolean
+  /**
+   * Si los clics son solo para el widget: mientras dure, `GBMap` no emite
+   * `map-click` ni `feature-selected`. @default false
+   */
+  captureClicks?: boolean
+}
+
+/**
  * Contrato mínimo que debe cumplir un adaptador de mapa para que los widgets
  * de esta librería puedan leer/controlar su estado sin conocer la librería
  * de mapas concreta (Leaflet, Mapbox GL, OpenLayers, ArcGIS...).
@@ -62,6 +148,21 @@ export interface MapAdapter {
   getMaxZoom?(): number
   on(event: MapAdapterEvent, handler: MapAdapterEventHandler): void
   off(event: MapAdapterEvent, handler: MapAdapterEventHandler): void
+  /** Lleva la vista a un punto o a una extensión. */
+  flyTo?(target: MapTarget, options?: FlyToOptions): void
+  /**
+   * Sustituye los gráficos que pinta `ownerId` (un widget) por `graphics`;
+   * con una lista vacía, los quita. Cada widget usa su propio `ownerId` y no
+   * toca los de los demás.
+   */
+  setGraphics?(ownerId: string, graphics: MapGraphic[]): void
+  /**
+   * Pide (o con `null` suelta) un modo de interacción. Si varios widgets lo
+   * piden a la vez, manda el último; al soltarlo, vuelve el anterior.
+   */
+  setInteraction?(ownerId: string, interaction: MapInteraction | null): void
+  /** Escucha un evento de puntero. Devuelve la función que deja de escucharlo. */
+  onPointer?(type: MapPointerEventType, handler: MapPointerHandler): () => void
 }
 
 /** Motor de mapas que instancia `GBMap`. */
