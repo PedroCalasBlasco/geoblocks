@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
+import { useMapAdapter } from '@/map/composables/useMapAdapter'
+import type { MapAdapter } from '@/map/types/map'
 
 /**
  * Leaflet simulado: guarda los handlers y deja mover el mapa "como el
@@ -10,8 +13,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 interface FakeLeaflet {
   center: [number, number]
   zoom: number
-  handlers: Record<string, () => void>
+  handlers: Record<string, (event?: unknown) => void>
   setView: ReturnType<typeof vi.fn>
+  flyTo: ReturnType<typeof vi.fn>
   userMove: (center: [number, number], zoom?: number) => void
 }
 
@@ -19,8 +23,9 @@ const fake = vi.hoisted(() => {
   const state: FakeLeaflet = {
     center: [0, 0] as [number, number],
     zoom: 0,
-    handlers: {} as Record<string, () => void>,
+    handlers: {} as Record<string, (event?: unknown) => void>,
     setView: undefined as unknown as ReturnType<typeof vi.fn>,
+    flyTo: undefined as unknown as ReturnType<typeof vi.fn>,
     userMove(center: [number, number], zoom = state.zoom) {
       state.center = center
       state.zoom = zoom
@@ -39,15 +44,27 @@ vi.mock('leaflet', () => {
     fake.handlers.zoomend?.()
     fake.handlers.moveend?.()
   })
+  fake.flyTo = vi.fn()
   const map = (_el: HTMLElement, options: { center: [number, number]; zoom: number }) => {
     fake.center = options.center
     fake.zoom = options.zoom
     fake.handlers = {}
     return {
-      on: (event: string, handler: () => void) => (fake.handlers[event] = handler),
+      // Como el Leaflet real, admite varios handlers por evento (GBMap y su adaptador).
+      on: (event: string, handler: (event?: unknown) => void) => {
+        const previous = fake.handlers[event]
+        fake.handlers[event] = (payload?: unknown) => {
+          previous?.(payload)
+          handler(payload)
+        }
+      },
+      off: () => {},
+      getContainer: () => document.createElement('div'),
+      doubleClickZoom: { enable: () => {}, disable: () => {} },
       getCenter: () => ({ lat: fake.center[0], lng: fake.center[1] }),
       getZoom: () => fake.zoom,
       setView: fake.setView,
+      flyTo: fake.flyTo,
       invalidateSize: () => {},
       remove: () => {},
     }
@@ -58,8 +75,9 @@ vi.mock('leaflet', () => {
 
 const { default: GBMap } = await import('./GBMap.vue')
 
-async function mountMap() {
+async function mountMap(slots: Record<string, () => unknown> = {}) {
   const wrapper = mount(GBMap, {
+    slots,
     props: {
       center: [40.4168, -3.7038] as [number, number],
       zoom: 6,
@@ -71,8 +89,13 @@ async function mountMap() {
   return wrapper
 }
 
-describe('GBMap · v-model:center y v-model:zoom', () => {
-  it('emite el centro y el zoom cuando los mueve el usuario', async () => {
+/** El adaptador expuesto por el GBMap montado. */
+function exposedAdapter(wrapper: Awaited<ReturnType<typeof mountMap>>): Required<MapAdapter> {
+  return (wrapper.vm as unknown as { adapter: Required<MapAdapter> }).adapter
+}
+
+describe('GBMap · v-model:center and v-model:zoom', () => {
+  it('emits the center and zoom when the user moves the map', async () => {
     const wrapper = await mountMap()
     expect(wrapper.emitted('map-ready')).toHaveLength(1)
     fake.userMove([39.86, -4.03], 8)
@@ -80,7 +103,7 @@ describe('GBMap · v-model:center y v-model:zoom', () => {
     expect(wrapper.emitted('update:zoom')).toEqual([[8]])
   })
 
-  it('un centro cambiado por props mueve el mapa sin animar y no se vuelve a emitir', async () => {
+  it('moves the map without animation on a new center prop and does not emit it back', async () => {
     const wrapper = await mountMap()
     await wrapper.setProps({ center: [39.8628, -4.0273] })
     expect(fake.setView).toHaveBeenLastCalledWith([39.8628, -4.0273], 6, { animate: false })
@@ -92,10 +115,53 @@ describe('GBMap · v-model:center y v-model:zoom', () => {
     expect(wrapper.emitted('update:center')).toEqual([[[39.5, -4.2]]])
   })
 
-  it('un zoom cambiado por props tampoco se vuelve a emitir', async () => {
+  it('does not emit back a zoom changed by props either', async () => {
     const wrapper = await mountMap()
     await wrapper.setProps({ zoom: 10 })
     expect(fake.setView).toHaveBeenLastCalledWith([40.4168, -3.7038], 10, { animate: false })
     expect(wrapper.emitted('update:zoom')).toBeUndefined()
+  })
+})
+
+describe('GBMap · map adapter', () => {
+  it('provides its adapter to the widgets in its slot', async () => {
+    let injected: MapAdapter | undefined
+    const Widget = defineComponent({
+      setup() {
+        injected = useMapAdapter()
+        return () => null
+      },
+    })
+    const wrapper = await mountMap({ default: () => h(Widget) })
+    expect(injected).toBeDefined()
+    expect(injected).toBe(exposedAdapter(wrapper))
+  })
+
+  it('reads the view of the real map through the adapter', async () => {
+    const wrapper = await mountMap()
+    fake.userMove([39.86, -4.03], 8)
+    expect(exposedAdapter(wrapper).getCenter()).toEqual({ lat: 39.86, lng: -4.03 })
+    expect(exposedAdapter(wrapper).getZoom()).toBe(8)
+  })
+
+  it('flies to a target with the exposed flyTo', async () => {
+    const wrapper = await mountMap()
+    const { flyTo } = wrapper.vm as unknown as Required<MapAdapter>
+    flyTo({ center: { lat: 41.39, lng: 2.17 }, zoom: 12 })
+    expect(fake.flyTo).toHaveBeenCalledWith([41.39, 2.17], 12, { duration: undefined })
+  })
+
+  it('stops emitting map-click while a widget captures the clicks', async () => {
+    const wrapper = await mountMap()
+    const adapter = exposedAdapter(wrapper)
+    const click = { latlng: { lat: 40, lng: -3 } }
+
+    adapter.setInteraction('measure', { captureClicks: true })
+    fake.handlers.click?.(click)
+    expect(wrapper.emitted('map-click')).toBeUndefined()
+
+    adapter.setInteraction('measure', null)
+    fake.handlers.click?.(click)
+    expect(wrapper.emitted('map-click')).toEqual([[{ coordinates: [-3, 40] }]])
   })
 })

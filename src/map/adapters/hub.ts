@@ -133,8 +133,9 @@ function attachEngine(state: HubState, engine: MapEngine | null): void {
       engine.onPointer(type, (latlng) => dispatchPointer(state, type, latlng)),
     )
   }
-  renderGraphics(state)
-  applyInteraction(state)
+  if (state.graphics.size) renderGraphics(state)
+  // Sin modos pedidos, el motor se queda como viene (cursor y doble clic del motor).
+  if (state.interactions.length) applyInteraction(state)
   if (state.pendingTarget) {
     engine.flyTo(state.pendingTarget, { animate: false })
     state.pendingTarget = null
