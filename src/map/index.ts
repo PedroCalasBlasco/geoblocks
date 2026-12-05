@@ -63,6 +63,15 @@ export type {
   MapAdapterEvent,
   MapAdapterEventHandler,
   MapLibraryOption,
+  MapTarget,
+  FlyToOptions,
+  MapPointerEventType,
+  MapPointerEvent,
+  MapPointerHandler,
+  MapGraphic,
+  MapGraphicGeometry,
+  MapGraphicStyle,
+  MapInteraction,
 } from './types/map'
 export type {
   TimeControlsPosition,
