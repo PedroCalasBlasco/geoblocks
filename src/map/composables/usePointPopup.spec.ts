@@ -69,6 +69,7 @@ function setup(
     point?: LatLng | null
     geocoder?: Geocoder
     adapter?: MapAdapter
+    lookupAddress?: boolean
   } = {},
 ) {
   const fake = fakeAdapter()
@@ -85,6 +86,7 @@ function setup(
           content: () => content.value,
           geocoder: () => geocoder,
           root: ref(null),
+          lookupAddress: options.lookupAddress,
         })
         return () => h('div')
       },
@@ -216,6 +218,27 @@ describe('usePointPopup', () => {
       const { popup } = setup({ content: 'address', geocoder: fakeGeocoder(reverse) })
       await popup.loadAddress()
       expect(popup.address.value).toEqual({ status: 'missing' })
+    })
+
+    it('uses an address the widget already has instead of asking for it', async () => {
+      const { popup, fire, geocoder } = setup({ content: 'address' })
+      popup.rememberAddress(POINT, 'Calle Mayor, 1')
+      fire('pointermove', NEAR)
+      await flushPromises()
+      expect(popup.address.value).toEqual({ status: 'ready', label: 'Calle Mayor, 1' })
+      popup.rememberAddress(POINT, null)
+      expect(popup.address.value).toEqual({ status: 'missing' })
+      expect(geocoder.reverse).not.toHaveBeenCalled()
+    })
+
+    it('only shows the address the widget gives with lookupAddress false', async () => {
+      const { popup, fire, geocoder } = setup({ content: 'address', lookupAddress: false })
+      fire('pointermove', NEAR)
+      await flushPromises()
+      expect(popup.address.value.status).toBe('idle')
+      popup.rememberAddress(POINT, 'Calle Mayor, 1')
+      expect(popup.address.value).toEqual({ status: 'ready', label: 'Calle Mayor, 1' })
+      expect(geocoder.reverse).not.toHaveBeenCalled()
     })
 
     it('cancels the lookup of a point that moved, without caching it as missing', async () => {

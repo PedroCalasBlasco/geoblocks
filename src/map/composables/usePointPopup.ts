@@ -22,6 +22,12 @@ export interface PointPopupOptions {
   geocoder: () => Geocoder
   /** Raíz del widget: el popup se coloca dentro de ella. */
   root: Ref<HTMLElement | null>
+  /**
+   * Si el popup pide la dirección por su cuenta. Con `false`, solo enseña la
+   * que le pase el widget con `rememberAddress` (el widget ya la busca).
+   * @default true
+   */
+  lookupAddress?: boolean
 }
 
 /** Dónde se pinta el popup, relativo a la raíz del widget. */
@@ -46,6 +52,11 @@ export interface PointPopup {
   address: ComputedRef<PointAddress>
   /** Pide la dirección del punto actual (para anunciarla al llegar). Usa la caché. */
   loadAddress(): Promise<void>
+  /**
+   * Guarda una dirección que el widget ya tiene (`null`: no la hay), para
+   * que el popup no la vuelva a pedir.
+   */
+  rememberAddress(point: LatLng, label: string | null): void
 }
 
 /**
@@ -141,6 +152,7 @@ export function usePointPopup(options: PointPopupOptions): PointPopup {
   async function loadAddress(): Promise<void> {
     const point = options.point()
     const key = keyOf(point)
+    if (options.lookupAddress === false) return
     if (!point || key === null || addresses.has(key) || pendingKey.value === key) return
     controller?.abort()
     const current = new AbortController()
@@ -163,7 +175,12 @@ export function usePointPopup(options: PointPopupOptions): PointPopup {
     }
   }
 
-  return { isOpen, placement, hasCoordinates, hasAddress, address, loadAddress }
+  function rememberAddress(point: LatLng, label: string | null): void {
+    const key = keyOf(point)
+    if (key !== null) addresses.set(key, label)
+  }
+
+  return { isOpen, placement, hasCoordinates, hasAddress, address, loadAddress, rememberAddress }
 }
 
 /** Clave de la caché de direcciones: la posición redondeada (unos metros dan la misma). */
