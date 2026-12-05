@@ -226,7 +226,22 @@ export function formatDuration(
 
 /** Unidades de magnitud con formato conocido. Cualquier otro texto se pinta tal cual tras el número. */
 export type MeasureUnit =
-  'm³/s' | 'mm' | 'mm/h' | 'hm³' | 'm' | 'km' | 'm²' | 'ha' | 'km²' | '%' | '°C'
+  | 'm³/s'
+  | 'mm'
+  | 'mm/h'
+  | 'hm³'
+  | 'm'
+  | 'km'
+  | 'm²'
+  | 'ha'
+  | 'km²'
+  | 'ft'
+  | 'mi'
+  | 'ft²'
+  | 'ac'
+  | 'mi²'
+  | '%'
+  | '°C'
 
 /** Decimales por defecto de cada unidad: los habituales en hidrología y meteorología. */
 const UNIT_DECIMALS: Record<MeasureUnit, number> = {
@@ -239,6 +254,11 @@ const UNIT_DECIMALS: Record<MeasureUnit, number> = {
   'm²': 0,
   ha: 2,
   'km²': 2,
+  ft: 0,
+  mi: 2,
+  'ft²': 0,
+  ac: 2,
+  'mi²': 2,
   '%': 0,
   '°C': 1,
 }
@@ -272,12 +292,57 @@ export function formatUnit(
   return `${formatNumber(value, { locale, ...numberOptions })}${NBSP}${unit}`
 }
 
-/** Metros en un kilómetro. */
-const METERS_PER_KILOMETER = 1000
-/** Metros cuadrados en una hectárea. */
-const SQUARE_METERS_PER_HECTARE = 10_000
-/** Metros cuadrados en un kilómetro cuadrado. */
-const SQUARE_METERS_PER_SQUARE_KILOMETER = 1_000_000
+/** Sistema de unidades de longitud y superficie. */
+export type UnitSystem = 'metric' | 'imperial'
+
+/** Opciones de {@link formatLength} y {@link formatArea}. */
+export interface FormatMeasureOptions {
+  /** Idioma del número. @default 'es-ES' */
+  locale?: string
+  /** Métrico (m, km; m², ha, km²) o imperial (ft, mi; ft², ac, mi²). @default 'metric' */
+  units?: UnitSystem
+}
+
+/** Un escalón de unidad: desde qué valor (en la unidad base) se usa y cuántas bases tiene. */
+interface UnitStep {
+  unit: MeasureUnit
+  /** Valor en la unidad base (m o m²) de una unidad de este escalón. */
+  size: number
+}
+
+/** Pies en un metro (pie internacional: 0,3048 m). */
+const FEET_PER_METER = 1 / 0.3048
+/**
+ * Holgura al comparar con el tamaño de un escalón: las conversiones en coma
+ * flotante dejan 1 mi en 1609,3440000000001 m, y 1609,344 m tiene que ser «1 mi».
+ */
+const STEP_TOLERANCE = 1e-9
+
+/** Escalones de longitud, de menor a mayor, en metros. */
+const LENGTH_STEPS: Record<UnitSystem, UnitStep[]> = {
+  metric: [
+    { unit: 'm', size: 1 },
+    { unit: 'km', size: 1000 },
+  ],
+  imperial: [
+    { unit: 'ft', size: 1 / FEET_PER_METER },
+    { unit: 'mi', size: 5280 / FEET_PER_METER },
+  ],
+}
+
+/** Escalones de superficie, de menor a mayor, en metros cuadrados. */
+const AREA_STEPS: Record<UnitSystem, UnitStep[]> = {
+  metric: [
+    { unit: 'm²', size: 1 },
+    { unit: 'ha', size: 10_000 },
+    { unit: 'km²', size: 1_000_000 },
+  ],
+  imperial: [
+    { unit: 'ft²', size: 1 / FEET_PER_METER ** 2 },
+    { unit: 'ac', size: 43_560 / FEET_PER_METER ** 2 },
+    { unit: 'mi²', size: (5280 / FEET_PER_METER) ** 2 },
+  ],
+}
 
 /**
  * Decimales para una medida según su tamaño: más cuanto más pequeña, para
@@ -291,42 +356,43 @@ function significantDecimals(value: number): number {
 }
 
 /**
+ * Escribe una medida con el mayor escalón que no baje de 1. La unidad más
+ * pequeña va sin decimales; las demás, con unas tres cifras significativas.
+ */
+function formatWithSteps(value: number, steps: UnitStep[], locale: string): string {
+  const base = defined(steps[0], 'escalón base')
+  const step =
+    [...steps].reverse().find((s) => Math.abs(value) >= s.size * (1 - STEP_TOLERANCE)) ?? base
+  const scaled = value / step.size
+  const decimals = step === base ? 0 : significantDecimals(scaled)
+  return formatUnit(scaled, step.unit, { locale, maximumFractionDigits: decimals })
+}
+
+/**
  * Longitud en metros con la unidad que mejor se lee: metros por debajo de
  * 1 km (sin decimales) y kilómetros desde ahí, con unas tres cifras
- * significativas: `850` → "850 m", `12_345` → "12,3 km".
+ * significativas: `850` → "850 m", `12_345` → "12,3 km". En imperial, pies
+ * por debajo de una milla y millas desde ahí.
  */
 export function formatLength(
   meters: number | null | undefined,
-  { locale = 'es-ES' }: { locale?: string } = {},
+  { locale = 'es-ES', units = 'metric' }: FormatMeasureOptions = {},
 ): string {
   if (isMissing(meters)) return MISSING_VALUE
-  if (Math.abs(meters) < METERS_PER_KILOMETER) {
-    return formatUnit(meters, 'm', { locale, maximumFractionDigits: 0 })
-  }
-  const kilometers = meters / METERS_PER_KILOMETER
-  return formatUnit(kilometers, 'km', {
-    locale,
-    maximumFractionDigits: significantDecimals(kilometers),
-  })
+  return formatWithSteps(meters, LENGTH_STEPS[units], locale)
 }
 
 /**
  * Superficie en metros cuadrados con la unidad que mejor se lee: m² por
  * debajo de 1 ha, hectáreas por debajo de 1 km² y km² desde ahí:
- * `850` → "850 m²", `25_000` → "2,5 ha", `3_400_000` → "3,4 km²".
+ * `850` → "850 m²", `25_000` → "2,5 ha", `3_400_000` → "3,4 km²". En
+ * imperial, ft² por debajo de un acre, acres por debajo de una milla
+ * cuadrada y mi² desde ahí.
  */
 export function formatArea(
   squareMeters: number | null | undefined,
-  { locale = 'es-ES' }: { locale?: string } = {},
+  { locale = 'es-ES', units = 'metric' }: FormatMeasureOptions = {},
 ): string {
   if (isMissing(squareMeters)) return MISSING_VALUE
-  const magnitude = Math.abs(squareMeters)
-  if (magnitude < SQUARE_METERS_PER_HECTARE) {
-    return formatUnit(squareMeters, 'm²', { locale, maximumFractionDigits: 0 })
-  }
-  const [value, unit] =
-    magnitude < SQUARE_METERS_PER_SQUARE_KILOMETER
-      ? [squareMeters / SQUARE_METERS_PER_HECTARE, 'ha']
-      : [squareMeters / SQUARE_METERS_PER_SQUARE_KILOMETER, 'km²']
-  return formatUnit(value, unit, { locale, maximumFractionDigits: significantDecimals(value) })
+  return formatWithSteps(squareMeters, AREA_STEPS[units], locale)
 }

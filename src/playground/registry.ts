@@ -14,6 +14,8 @@ import GBMapReverseGeocode from '@/map/components/GBMapReverseGeocode.vue'
 import ReverseGeocodeDemo from './components/ReverseGeocodeDemo.vue'
 import GBMapAddressSearch from '@/map/components/GBMapAddressSearch.vue'
 import AddressSearchDemo from './components/AddressSearchDemo.vue'
+import GBMapMeasure from '@/map/components/GBMapMeasure.vue'
+import MeasureDemo from './components/MeasureDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
@@ -939,6 +941,83 @@ const ADDRESS_SEARCH_SCHEMA: PropField[] = [
   THEME_FIELD,
 ]
 
+/** Todas las herramientas de GBMapMeasure, en su orden por defecto. */
+const MEASURE_TOOLS = ['line', 'polygon', 'rectangle', 'circle']
+
+/** Props editables de GBMapMeasure, más el motor de la demo. */
+const MEASURE_SCHEMA: PropField[] = [
+  {
+    key: 'mapLibrary',
+    label: 'Motor de mapas (de la demo)',
+    type: 'select',
+    options: ['leaflet', 'maplibre'],
+    default: 'leaflet',
+    description: 'No es una prop de la barra: es el motor del GBMap de esta demo.',
+  },
+  {
+    key: 'tool',
+    label: 'Herramienta (v-model:tool)',
+    type: 'select',
+    options: ['', ...MEASURE_TOOLS],
+    default: '',
+    description: 'Vacío: no se está midiendo.',
+  },
+  {
+    key: 'tools',
+    label: 'Herramientas visibles',
+    type: 'string',
+    default: MEASURE_TOOLS.join(','),
+    description: 'Separadas por comas, en el orden en que se muestran.',
+  },
+  {
+    key: 'units',
+    label: 'Unidades',
+    type: 'select',
+    options: ['metric', 'imperial'],
+    default: 'metric',
+    description: 'metric: m, km, m², ha, km². imperial: ft, mi, ft², ac, mi².',
+  },
+  {
+    key: 'multiple',
+    label: 'Conservar varias medidas',
+    type: 'boolean',
+    default: false,
+    description: 'Sin él, empezar una medida nueva borra la anterior.',
+  },
+  {
+    key: 'accentColor',
+    label: 'Color de acento',
+    type: 'string',
+    default: '',
+    description: 'Color concreto (no `var()`) de las figuras y la herramienta activa.',
+  },
+  {
+    key: 'iconColor',
+    label: 'Color del icono',
+    type: 'string',
+    default: '',
+    description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activa, el de acento.',
+  },
+  {
+    key: 'position',
+    label: 'Posición',
+    type: 'select',
+    options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+    default: 'top-right',
+  },
+  { key: 'offset', label: 'Offset (px)', type: 'number', default: 20, min: 0, max: 80, step: 4 },
+  THEME_FIELD,
+]
+
+/** Convierte los valores del panel de GBMapMeasure en props (tools es texto; tool vacío es null). */
+function measureToProps(values: Record<string, unknown>): Record<string, unknown> {
+  const tools = String(values.tools ?? '')
+    .split(',')
+    .map((tool) => tool.trim())
+    .filter((tool) => MEASURE_TOOLS.includes(tool))
+  return { ...values, tools: tools.length ? tools : undefined, tool: values.tool || null }
+}
+
 /** Campos de la demo de `GBMapLocateButton` que no son props del botón (no salen en el código). */
 const LOCATE_DEMO_KEYS = ['mapLibrary', 'simulation', 'geocoderSource']
 
@@ -1852,6 +1931,60 @@ export const registry: RegistryEntry[] = [
       'onUpdate:open': (open) => {
         values.open = open
         log('update:open', open)
+      },
+    }),
+  },
+  {
+    id: 'measure',
+    name: 'GBMapMeasure',
+    category: 'controls',
+    description:
+      'Barra de medida: línea, polígono, rectángulo y círculo. Cada clic pone un vértice y la medida se ve en vivo hasta el cursor (longitud; perímetro y superficie; radio), medida sobre la esfera. Doble clic, Intro o "Terminar" acaban la línea y el polígono; el rectángulo y el círculo, el segundo clic. Esc cancela y Retroceso quita el último vértice.',
+    propsSchema: MEASURE_SCHEMA,
+    // El panel con las medidas y las acciones necesita algo más de alto.
+    stageHeight: 440,
+    toProps: measureToProps,
+    toSnippet: (values) =>
+      buildSnippet(
+        'GBMapMeasure',
+        // tools se escribe como texto en el panel: en el código sería un array.
+        MEASURE_SCHEMA.filter((field) => !['mapLibrary', 'tools'].includes(field.key)),
+        values,
+      ),
+    events: [
+      {
+        name: 'measure-changed',
+        payload: 'MeasureResult | null',
+        description:
+          'La medida en curso cambió: { tool, geometry (GeoJSON), length?, perimeter?, area?, radius?, center? }. null: ya no hay medida en curso.',
+      },
+      {
+        name: 'measure-completed',
+        payload: 'MeasureResult',
+        description: 'Se terminó una medida.',
+      },
+      { name: 'cleared', payload: '—', description: 'Se borraron todas las medidas.' },
+      {
+        name: 'update:tool',
+        payload: "'line' | 'polygon' | 'rectangle' | 'circle' | null",
+        description: 'Se eligió otra herramienta o se dejó de medir. Úsalo con v-model:tool.',
+      },
+    ],
+    notes:
+      'Elige una herramienta y haz clic en el mapa. "measure-changed" se emite con cada movimiento del cursor: en el log verás muchos. Con teclado, "Añadir el centro del mapa" pone un vértice en el centro; mueve el mapa con las flechas y añade otro.',
+    composer: {
+      label: 'Medir (GBMapMeasure)',
+      component: GBMapMeasure,
+      omitProps: ['position', 'offset', 'mapLibrary', 'tools'],
+    },
+    component: MeasureDemo,
+    bindings: (values, log) => ({
+      'onMeasure-changed': (result) => log('measure-changed', result),
+      'onMeasure-completed': (result) => log('measure-completed', result),
+      onCleared: () => log('cleared'),
+      'onUpdate:tool': (tool) => {
+        values.tool = tool ?? ''
+        log('update:tool', tool)
       },
     }),
   },

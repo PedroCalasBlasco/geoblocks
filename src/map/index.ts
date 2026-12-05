@@ -18,6 +18,7 @@ export { default as GBMapLocateButton } from './components/GBMapLocateButton.vue
 export { default as GBMapGoToCoordinates } from './components/GBMapGoToCoordinates.vue'
 export { default as GBMapReverseGeocode } from './components/GBMapReverseGeocode.vue'
 export { default as GBMapAddressSearch } from './components/GBMapAddressSearch.vue'
+export { default as GBMapMeasure } from './components/GBMapMeasure.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -133,6 +134,14 @@ export type {
   AddressSearchProps,
   AddressSearchEmits,
 } from './types/AddressSearchProps'
+export type {
+  MeasureTool,
+  MeasurePosition,
+  MeasureGeometry,
+  MeasureResult,
+  MeasureProps,
+  MeasureEmits,
+} from './types/MeasureProps'
 export type {
   DayIntervalAlert,
   DayIntervalSelection,

@@ -36,6 +36,8 @@ export {
   type FormatDateOptions,
   type FormatDurationOptions,
   type FormatUnitOptions,
+  type FormatMeasureOptions,
+  type UnitSystem,
 } from './utils/format'
 export { readTokens } from './utils/readTokens'
 export { default as GBIcon } from './components/GBIcon.vue'
