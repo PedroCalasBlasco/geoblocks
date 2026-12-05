@@ -15,18 +15,41 @@
     <span class="gb-coords__sr">{{ sourceLabel }}</span>
     <span class="gb-coords__value">
       <span class="gb-coords__sr">{{ t('mapCoordinates.latitude') }}</span>
-      {{ text.lat }}
+      <span class="gb-coords__slot">
+        <span class="gb-coords__text">{{ text.lat }}</span>
+        <span
+          v-for="(ghost, index) in widestTexts"
+          :key="index"
+          class="gb-coords__ghost"
+          aria-hidden="true"
+        >
+          {{ ghost.lat }}
+        </span>
+      </span>
     </span>
     <span class="gb-coords__value">
       <span class="gb-coords__sr">{{ t('mapCoordinates.longitude') }}</span>
-      {{ text.lng }}
+      <span class="gb-coords__slot">
+        <span class="gb-coords__text">{{ text.lng }}</span>
+        <span
+          v-for="(ghost, index) in widestTexts"
+          :key="index"
+          class="gb-coords__ghost"
+          aria-hidden="true"
+        >
+          {{ ghost.lng }}
+        </span>
+      </span>
     </span>
     <span
       v-if="props.showZoom"
       class="gb-coords__zoom"
       :title="t('mapCoordinates.zoom', { zoom: zoomText })"
     >
-      <span aria-hidden="true">{{ t('mapCoordinates.zoomShort', { zoom: zoomText }) }}</span>
+      <span class="gb-coords__slot" aria-hidden="true">
+        <span class="gb-coords__text">{{ t('mapCoordinates.zoomShort', { zoom: zoomText }) }}</span>
+        <span class="gb-coords__ghost">{{ widestZoomText }}</span>
+      </span>
       <span class="gb-coords__sr">{{ t('mapCoordinates.zoom', { zoom: zoomText }) }}</span>
     </span>
     <button
@@ -95,6 +118,18 @@ const COPY_KEYS: Record<CopyState, MessageKey> = {
   copied: 'place.copied',
   failed: 'place.copyFailed',
 }
+/**
+ * Coordenadas con el texto más largo de cada formato (tres cifras de
+ * longitud, minutos y segundos de dos cifras, signo): reservan el ancho para
+ * que el indicador no cambie de tamaño al mover el cursor. Van las dos
+ * mitades del globo porque las letras de hemisferio (N/S, E/O) no miden igual.
+ */
+const WIDEST_POINTS: LatLng[] = [
+  { lat: 88.98888, lng: 178.98888 },
+  { lat: -88.98888, lng: -178.98888 },
+]
+/** Zoom con el texto más largo (dos cifras y un decimal). */
+const WIDEST_ZOOM = 18.8
 /** Eventos tras los que cambian el centro o el zoom. */
 const VIEW_EVENTS: MapAdapterEvent[] = ['move', 'zoom', 'zoomend']
 
@@ -134,6 +169,13 @@ const isPinned = computed(() => pinnedPoint.value !== null)
 const shownPoint = computed(() => pinnedPoint.value ?? cursor.value ?? center.value)
 const text = computed(() => formatPoint(shownPoint.value))
 const zoomText = computed(() => formatNumber(zoom.value, { maximumFractionDigits: 1 }))
+/** Textos invisibles que fijan el ancho de cada valor (ver `WIDEST_POINTS`). */
+const widestTexts = computed(() => WIDEST_POINTS.map((point) => formatPoint(point)))
+const widestZoomText = computed(() =>
+  t('mapCoordinates.zoomShort', {
+    zoom: formatNumber(WIDEST_ZOOM, { maximumFractionDigits: 1 }),
+  }),
+)
 const sourceIcon = computed(() => {
   if (isPinned.value) return ICONS.pin
   return cursor.value ? ICONS.cursorDefaultOutline : ICONS.crosshairs
@@ -277,7 +319,25 @@ function drawMarker(): void {
     color: var(--gb-coords-icon);
   }
 
+  /* El valor y sus «fantasmas» en la misma celda: la celda mide lo que el
+     más largo, y el valor se alinea a la derecha para que el hemisferio no
+     baile. */
+  &__slot {
+    display: inline-grid;
+    justify-items: var(--gb-coords-slot-align, end);
+
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  &__ghost {
+    visibility: hidden;
+  }
+
   &__zoom {
+    /* El zoom, pegado al separador: su hueco libre queda a la derecha. */
+    --gb-coords-slot-align: start;
     padding-left: var(--gb-space-2, 8px);
     color: var(--gb-color-text-muted, light-dark(#475569, #cbd5e1));
     border-left: 1px solid var(--gb-color-border);

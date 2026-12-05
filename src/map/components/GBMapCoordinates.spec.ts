@@ -47,8 +47,11 @@ function mountCoords(props: Partial<CoordinatesProps> = {}, adapter = fakeAdapte
   return { wrapper, adapter }
 }
 
+/** Lo que se lee de cada valor: su nombre accesible y el texto visible (sin los fantasmas). */
 const values = (wrapper: VueWrapper) =>
-  wrapper.findAll('.gb-coords__value').map((value) => value.text())
+  wrapper
+    .findAll('.gb-coords__value')
+    .map((value) => `${value.get('.gb-coords__sr').text()} ${value.get('.gb-coords__text').text()}`)
 const button = (wrapper: VueWrapper, label: string) => wrapper.get(`button[aria-label="${label}"]`)
 const lastGraphics = (adapter: FakeAdapter) => adapter.setGraphics.mock.lastCall?.[1]
 
@@ -74,6 +77,22 @@ describe('GBMapCoordinates', () => {
       expect(values(wrapper)[0]).toMatch(/40°\s30′\s0,0″\sN/)
       await wrapper.setProps({ format: 'decimal' })
       expect(values(wrapper)[1]).toMatch(/3,25000°\sO/)
+    })
+
+    it('reserves the width of the longest value with hidden ghosts', async () => {
+      const { wrapper } = mountCoords()
+      const ghosts = () => wrapper.findAll('.gb-coords__ghost').map((ghost) => ghost.text())
+      expect(ghosts()).toEqual(['88,98888', '-88,98888', '178,98888', '-178,98888', 'Z 18,8'])
+      expect(
+        wrapper
+          .findAll('.gb-coords__ghost')
+          .every(
+            (g) =>
+              g.attributes('aria-hidden') === 'true' || g.element.closest('[aria-hidden="true"]'),
+          ),
+      ).toBe(true)
+      await wrapper.setProps({ format: 'decimal' })
+      expect(ghosts()[3]).toMatch(/178,98888°\sO/)
     })
 
     it('hides the zoom with showZoom false', () => {
