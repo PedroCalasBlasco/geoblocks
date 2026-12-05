@@ -5,7 +5,7 @@
     :center="INITIAL_CENTER"
     :zoom="INITIAL_ZOOM"
   >
-    <GBMapLocateButton v-bind="$attrs" :locate="locate" />
+    <GBMapLocateButton v-bind="$attrs" :geocoder="geocoder" :locate="locate" />
   </GBMap>
 </template>
 
@@ -15,6 +15,7 @@ import GBMap from '@/map/components/GBMap.vue'
 import GBMapLocateButton from '@/map/components/GBMapLocateButton.vue'
 import type { LocateFunction } from '@/map/types/LocateButtonProps'
 import type { MapLibraryOption } from '@/playground/types'
+import { demoGeocoder, type DemoGeocoderSource } from '../utils/demoGeocoder'
 import { simulatedLocate, type LocateSimulation } from '../utils/locateSimulation'
 
 /**
@@ -30,12 +31,15 @@ const INITIAL_ZOOM = 6
 
 const props = defineProps<{
   mapLibrary: MapLibraryOption
+  /** De dónde sale la dirección del popup: simulada o de Nominatim. */
+  geocoderSource: DemoGeocoderSource
   /** `browser`: la Geolocation API real; el resto, una posición o un error simulados. */
   simulation: LocateSimulation
 }>()
 
 /** Cada simulación crea su propia función (la de "moving" lleva la cuenta de sus pasos). */
 const locate = computed<LocateFunction | undefined>(() => simulatedLocate(props.simulation))
+const geocoder = computed(() => demoGeocoder(props.geocoderSource))
 </script>
 
 <style scoped lang="scss">

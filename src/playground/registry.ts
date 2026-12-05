@@ -80,6 +80,7 @@ import {
   precipitationSnippet,
   providerToolbar,
 } from './utils/precipitationExample'
+import { DEMO_GEOCODER_SOURCES, simulatedGeocoder } from './utils/demoGeocoder'
 
 /** Handlers de eventos que sincronizan el estado del preview y registran el evento en el log. */
 export type LiveBindings = Record<string, (...args: unknown[]) => void>
@@ -700,6 +701,24 @@ const GOTO_COORDINATES_SCHEMA: PropField[] = [
     description: 'Solo con "flyTo".',
   },
   { key: 'showMarker', label: 'Dejar marcador', type: 'boolean', default: true },
+  {
+    key: 'popup',
+    label: 'Popup del punto',
+    type: 'select',
+    options: ['none', 'coordinates', 'address', 'both'],
+    default: 'none',
+    description:
+      'Al pasar el ratón por encima del punto (o tocarlo): sus coordenadas, su dirección o las dos.',
+  },
+  {
+    key: 'geocoderSource',
+    label: 'Dirección (de la demo)',
+    type: 'select',
+    options: DEMO_GEOCODER_SOURCES,
+    default: 'simulado',
+    description:
+      'No es una prop del widget: es el geocodificador que recibe en `geocoder`. "simulado" responde sin red con el lugar conocido más cercano (Madrid, Toledo, Barcelona...) o sin dirección; "nominatim", el servidor público de verdad.',
+  },
   { key: 'open', label: 'Panel abierto (v-model:open)', type: 'boolean', default: false },
   {
     key: 'accentColor',
@@ -720,7 +739,7 @@ const GOTO_COORDINATES_SCHEMA: PropField[] = [
 ]
 
 /** Campos de la demo de `GBMapLocateButton` que no son props del botón (no salen en el código). */
-const LOCATE_DEMO_KEYS = ['mapLibrary', 'simulation']
+const LOCATE_DEMO_KEYS = ['mapLibrary', 'simulation', 'geocoderSource']
 
 /** Props editables de GBMapLocateButton, más el motor y la simulación de la demo. */
 const LOCATE_BUTTON_SCHEMA: PropField[] = [
@@ -785,6 +804,24 @@ const LOCATE_BUTTON_SCHEMA: PropField[] = [
     default: false,
   },
   { key: 'showAccuracy', label: 'Mostrar precisión', type: 'boolean', default: true },
+  {
+    key: 'popup',
+    label: 'Popup del punto',
+    type: 'select',
+    options: ['none', 'coordinates', 'address', 'both'],
+    default: 'none',
+    description:
+      'Al pasar el ratón por encima del punto (o tocarlo): sus coordenadas, su dirección o las dos.',
+  },
+  {
+    key: 'geocoderSource',
+    label: 'Dirección (de la demo)',
+    type: 'select',
+    options: DEMO_GEOCODER_SOURCES,
+    default: 'simulado',
+    description:
+      'No es una prop del widget: es el geocodificador que recibe en `geocoder`. "simulado" responde sin red con el lugar conocido más cercano (Madrid, Toledo, Barcelona...) o sin dirección; "nominatim", el servidor público de verdad.',
+  },
   {
     key: 'followInterval',
     label: 'Intervalo de seguimiento (ms)',
@@ -1420,8 +1457,8 @@ export const registry: RegistryEntry[] = [
     composer: {
       label: 'Mi ubicación (GBMapLocateButton)',
       component: GBMapLocateButton,
-      omitProps: ['position', 'offset', 'mapLibrary', 'simulation'],
-      staticProps: () => ({}),
+      omitProps: ['position', 'offset', 'mapLibrary', 'simulation', 'geocoderSource'],
+      staticProps: () => ({ geocoder: simulatedGeocoder }),
     },
     component: LocateButtonDemo,
     bindings: (values, log) => ({
@@ -1445,7 +1482,9 @@ export const registry: RegistryEntry[] = [
     toSnippet: (values) =>
       buildSnippet(
         'GBMapGoToCoordinates',
-        GOTO_COORDINATES_SCHEMA.filter((field) => field.key !== 'mapLibrary'),
+        GOTO_COORDINATES_SCHEMA.filter(
+          (field) => !['mapLibrary', 'geocoderSource'].includes(field.key),
+        ),
         values,
       ),
     events: [
@@ -1472,8 +1511,8 @@ export const registry: RegistryEntry[] = [
     composer: {
       label: 'Ir a coordenadas (GBMapGoToCoordinates)',
       component: GBMapGoToCoordinates,
-      omitProps: ['position', 'offset', 'mapLibrary'],
-      staticProps: () => ({}),
+      omitProps: ['position', 'offset', 'mapLibrary', 'geocoderSource'],
+      staticProps: () => ({ geocoder: simulatedGeocoder }),
     },
     component: GoToCoordinatesDemo,
     bindings: (values, log) => ({
