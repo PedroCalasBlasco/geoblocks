@@ -67,6 +67,9 @@ export type FetchSuggestions<T = unknown> = (
   signal: AbortSignal,
 ) => Promise<SearchSuggestion<T>[]> | SearchSuggestion<T>[]
 
+/** Cuándo busca `GBSearchInput`: al escribir o al enviar. */
+export type SearchInputTrigger = 'input' | 'submit'
+
 /**
  * Props de `GBSearchInput`.
  *
@@ -104,6 +107,14 @@ export interface SearchInputProps extends FieldProps {
   clearable?: boolean
   /** Texto cuando no hay sugerencias. Por defecto, "Sin resultados para «…»". */
   noResultsText?: string
+  /**
+   * Cuándo buscar: `'input'` mientras se escribe (tras `debounce` y con
+   * `minChars`), o `'submit'` solo al pulsar Intro o llamar a `search()`.
+   * Usa `'submit'` con servicios que prohíben autocompletar, como el
+   * Nominatim público.
+   * @default 'input'
+   */
+  searchOn?: SearchInputTrigger
   /** Oculta la etiqueta a la vista (sigue siendo el nombre accesible), p. ej. en una barra. */
   hideLabel?: boolean
 }
@@ -114,7 +125,11 @@ export interface SearchInputEmits {
   'update:modelValue': [value: string]
   /** Se eligió una sugerencia (clic o Intro). */
   select: [suggestion: SearchSuggestion]
-  /** Intro sin sugerencia activa: búsqueda libre con el texto escrito. */
+  /**
+   * Intro sin sugerencia activa: búsqueda libre con el texto escrito. Con
+   * `searchOn: 'submit'`, además lanza la búsqueda (el texto va sin espacios
+   * en los extremos y no se emite si está vacío).
+   */
   submit: [query: string]
   /** `fetchSuggestions` falló (no se emite al cancelar una petición). */
   error: [error: unknown]

@@ -194,7 +194,8 @@ import GBFormField from './GBFormField.vue'
  * Buscador con sugerencias asíncronas (estaciones, municipios,
  * direcciones...): las pide a `fetchSuggestions`, que aporta el proyecto,
  * cuando el usuario deja de escribir (`debounce`) y con al menos `minChars`
- * caracteres. Cancela la petición anterior si se sigue escribiendo, y una
+ * caracteres. Con `searchOn: 'submit'` solo busca al pulsar Intro (o al
+ * llamar a `search()`), para servicios que no permiten autocompletar. Cancela la petición anterior si se sigue escribiendo, y una
  * respuesta que llega tarde nunca pisa a una más reciente.
  *
  * Sigue el patrón combobox de WAI-ARIA con lista de sugerencias: ↑/↓
@@ -244,6 +245,7 @@ const props = withDefaults(defineProps<SearchInputProps>(), {
   placeholder: undefined,
   clearable: true,
   noResultsText: undefined,
+  searchOn: 'input',
 })
 
 defineSlots<{
@@ -308,6 +310,8 @@ onBeforeUnmount(cancel)
 defineExpose({
   /** Enfoca el campo. */
   focus: () => input.value?.focus(),
+  /** Busca ya el texto escrito (p. ej. desde un botón "Buscar"), sin esperar al debounce. */
+  search: submitSearch,
 })
 
 function optionId(index: number): string {
@@ -348,7 +352,8 @@ function handleInput(event: Event): void {
   emit('update:modelValue', text.value)
   cancel()
   ++requestId
-  if (text.value.trim().length < props.minChars) {
+  // Al buscar al enviar, lo que se ve ya no corresponde al texto: se cierra.
+  if (props.searchOn === 'submit' || text.value.trim().length < props.minChars) {
     suggestions.value = []
     status.value = 'idle'
     isOpen.value = false
@@ -403,6 +408,7 @@ function handleKeydown(event: KeyboardEvent): void {
       const action = item?.suggestion.actions?.find((a) => !a.disabled)
       if (item && event.shiftKey && action) runAction(action.id, item.suggestion)
       else if (item) choose(item.suggestion)
+      else if (props.searchOn === 'submit') submitSearch()
       else {
         close()
         emit('submit', text.value)
@@ -424,6 +430,14 @@ function handleKeydown(event: KeyboardEvent): void {
     case 'Tab':
       close()
   }
+}
+
+/** Búsqueda al enviar: busca el texto (si no está vacío) y emite `submit`. */
+function submitSearch(): void {
+  const value = text.value.trim()
+  if (!value) return
+  emit('submit', value)
+  void search(value)
 }
 
 function runAction(actionId: string, suggestion: SearchSuggestion): void {

@@ -348,6 +348,15 @@ const SEARCH_SCHEMA: PropField[] = [
   ...fieldFields('Buscar estación o municipio'),
   { key: 'placeholder', label: 'Placeholder', type: 'string', default: 'p. ej. Aranjuez' },
   {
+    key: 'searchOn',
+    label: 'Buscar',
+    type: 'select',
+    options: ['input', 'submit'],
+    default: 'input',
+    description:
+      'input: mientras se escribe. submit: solo con Intro (servicios sin autocompletar).',
+  },
+  {
     key: 'debounce',
     label: 'Debounce (ms)',
     type: 'number',
@@ -873,7 +882,11 @@ export const formsEntries: RegistryEntry[] = [
     events: [
       MODEL_EVENT('string', 'Texto al escribir, al elegir una sugerencia o al vaciar.'),
       { name: 'select', payload: 'SearchSuggestion', description: 'Sugerencia elegida.' },
-      { name: 'submit', payload: 'string', description: 'Intro sin sugerencia activa.' },
+      {
+        name: 'submit',
+        payload: 'string',
+        description: "Intro sin sugerencia activa (con searchOn 'submit', además busca).",
+      },
       { name: 'error', payload: 'unknown', description: 'fetchSuggestions falló.' },
     ],
     staticProps: { modelValue: '' },

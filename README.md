@@ -771,7 +771,7 @@ import { GBButton, GBInput, GBSelect, GBCheckbox } from '@pedrocalasblasco/geobl
   - el año hidrológico empieza el 1 de octubre (`hydrologicalYearStart`);
   - sin hora, el periodo va de las 00:00 del primer día al final del último.
 - **`GBSearchInput`** pide sugerencias a `fetchSuggestions(query, signal)`, la función que aporta el proyecto:
-  - tras `debounce` ms y con `minChars` caracteres;
+  - tras `debounce` ms y con `minChars` caracteres, o, con `search-on="submit"`, solo al pulsar Intro o llamar a `search()` (servicios que prohíben autocompletar, como el Nominatim público);
   - aborta la petición anterior con la `signal`, y una respuesta tardía nunca pisa a la nueva;
   - agrupa por `group`, resalta lo buscado y anuncia "Buscando…" y el número de resultados;
   - Intro sin sugerencia activa emite `submit` (búsqueda libre, p. ej. de direcciones);
