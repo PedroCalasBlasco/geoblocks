@@ -35,7 +35,7 @@ export interface MapAdapterHub {
   isCapturingClicks(): boolean
 }
 
-const VIEW_EVENTS: MapAdapterEvent[] = ['move', 'zoom', 'zoomstart', 'zoomend', 'click']
+const VIEW_EVENTS: MapAdapterEvent[] = ['move', 'zoom', 'zoomstart', 'zoomend', 'rotate', 'click']
 const POINTER_EVENTS: MapPointerEventType[] = [
   'click',
   'dblclick',
@@ -80,11 +80,12 @@ export function createMapAdapterHub(options: MapAdapterHubOptions): MapAdapterHu
     pointerHandlers: new Map(),
     pendingTarget: null,
   }
+  const adapter = createAdapter(state)
   return {
-    adapter: createAdapter(state),
+    adapter,
     attach: (engine) => attachEngine(state, engine),
     raiseGraphics: () => state.engine?.raiseGraphics(),
-    isCapturingClicks: () => activeInteraction(state)?.captureClicks === true,
+    isCapturingClicks: adapter.isCapturingClicks,
   }
 }
 
@@ -108,6 +109,14 @@ function createAdapter(state: HubState): Required<MapAdapter> {
       return () => state.pointerHandlers.get(type)?.delete(handler)
     },
     project: (latlng) => state.engine?.project(latlng) ?? null,
+    getBearing: () => state.engine?.getBearing() ?? 0,
+    setBearing: (bearing, flyOptions = {}) =>
+      state.engine?.setBearing(bearing, {
+        animate: flyOptions.animate ?? !prefersReducedMotion(),
+        duration: flyOptions.duration,
+      }),
+    canRotate: () => state.engine?.canRotate() ?? false,
+    isCapturingClicks: () => activeInteraction(state)?.captureClicks === true,
   }
 }
 

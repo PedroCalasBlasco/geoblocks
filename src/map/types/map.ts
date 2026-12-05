@@ -29,7 +29,7 @@ export interface MapViewState {
 }
 
 /** Nombres de eventos de mapa soportados por {@link MapAdapter}. */
-export type MapAdapterEvent = 'move' | 'zoom' | 'zoomstart' | 'zoomend' | 'click'
+export type MapAdapterEvent = 'move' | 'zoom' | 'zoomstart' | 'zoomend' | 'rotate' | 'click'
 
 export type MapAdapterEventHandler = (state: MapViewState) => void
 
@@ -186,6 +186,19 @@ export interface MapAdapter {
    * saber si el cursor está sobre él). `null` si todavía no hay mapa.
    */
   project?(latlng: LatLng): ScreenPoint | null
+  /** Rumbo de la vista, en grados desde el norte en sentido horario (0 si el mapa no gira). */
+  getBearing?(): number
+  /** Gira la vista a un rumbo (p. ej. 0 para volver al norte). Sin efecto si el mapa no gira. */
+  setBearing?(bearing: number, options?: FlyToOptions): void
+  /** Si el mapa puede girar (MapLibre sí; Leaflet no). */
+  canRotate?(): boolean
+  /**
+   * Si algún widget se ha quedado los clics (`captureClicks` en
+   * `setInteraction`), p. ej. porque se está midiendo. Los widgets que
+   * reaccionan a un clic en el mapa sin pedirlo para sí lo consultan para no
+   * actuar a la vez.
+   */
+  isCapturingClicks?(): boolean
 }
 
 /** Motor de mapas que instancia `GBMap`. */

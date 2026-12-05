@@ -45,6 +45,12 @@ export interface MapEngine {
   onPointer(type: MapPointerEventType, handler: (latlng: LatLng) => void): () => void
   /** Píxeles de una coordenada desde la esquina superior izquierda del contenedor. */
   project(latlng: LatLng): ScreenPoint
+  /** Rumbo en grados (0 si el motor no gira). */
+  getBearing(): number
+  /** Gira la vista a un rumbo. */
+  setBearing(bearing: number, options: { animate: boolean; duration?: number }): void
+  /** Si el motor puede girar la vista. */
+  canRotate(): boolean
   /** Quita los gráficos y los listeners propios. El mapa lo destruye `GBMap`. */
   destroy(): void
 }

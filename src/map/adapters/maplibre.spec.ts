@@ -43,6 +43,9 @@ function fakeMap({ styleLoaded = true } = {}) {
       layerIds.push(id)
     }),
     getCanvas: () => canvas,
+    getBearing: () => 45,
+    rotateTo: vi.fn(),
+    dragRotate: { isEnabled: () => true },
     doubleClickZoom: { enable: vi.fn(), disable: vi.fn() },
     on: vi.fn((event: string, handler: Handler) => {
       handlers.set(event, (handlers.get(event) ?? new Set()).add(handler))
@@ -225,6 +228,17 @@ describe('createMaplibreEngine', () => {
       fake.fire('mouseout', { lngLat: { lat: 40.5, lng: -3.5 } })
       expect(handler).toHaveBeenCalledWith({ lat: 40.5, lng: -3.5 })
     })
+  })
+
+  it('reads, turns and reports whether the map can rotate', () => {
+    const { map } = fakeMap()
+    const engine = createMaplibreEngine(map as unknown as MapLibreMap, { interactive: true })
+    expect(engine.getBearing()).toBe(45)
+    expect(engine.canRotate()).toBe(true)
+    engine.setBearing(0, { animate: true, duration: 300 })
+    expect(map.rotateTo).toHaveBeenCalledWith(0, { animate: true, duration: 300 })
+    const still = createMaplibreEngine(map as unknown as MapLibreMap, { interactive: false })
+    expect(still.canRotate()).toBe(false)
   })
 
   it('projects a coordinate to container pixels, with MapLibre [lng, lat] order', () => {

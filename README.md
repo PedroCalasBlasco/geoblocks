@@ -35,6 +35,9 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)     | `/map`    | ¿Qué hay aquí? Clic en el mapa y dirección, con copiar e ir al punto         | —                                   |
 | [`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)       | `/map`    | Buscar una dirección: resultados con nombre y tipo, vuelo y marcador         | —                                   |
 | [`GBMapMeasure`](src/map/components/GBMapMeasure.vue)                   | `/map`    | Medir: línea, polígono, rectángulo y círculo, con la medida en vivo          | —                                   |
+| [`GBMapZoomControls`](src/map/components/GBMapZoomControls.vue)         | `/map`    | Acercar, alejar, vista inicial y brújula con el estilo de la librería        | —                                   |
+| [`GBMapCoordinates`](src/map/components/GBMapCoordinates.vue)           | `/map`    | Coordenadas del cursor y zoom en vivo; clic para fijarlas y copiarlas        | —                                   |
+| [`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue) | `/map`    | Pone el mapa, con sus widgets, a pantalla completa                           | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -91,6 +94,9 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)**: «¿qué hay aquí?». Activa un modo en el que un clic en el mapa enseña la dirección del punto y sus coordenadas, con botones para copiarlas e ir al punto. Ver [¿Qué hay aquí?](#qué-hay-aquí).
 - **[`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)**: buscador de direcciones flotante. Lista los resultados (nombre y tipo) y, al elegir uno, vuela a su extensión o a su punto, deja un marcador y enseña sus coordenadas con botones para copiarlas y volver. Ver [Buscar una dirección](#buscar-una-dirección).
 - **[`GBMapMeasure`](src/map/components/GBMapMeasure.vue)**: barra de medida con línea, polígono, rectángulo y círculo. Enseña en vivo la longitud, el perímetro, la superficie y el radio, medidos sobre la esfera, en unidades métricas o imperiales. Ver [Medir](#medir).
+- **[`GBMapZoomControls`](src/map/components/GBMapZoomControls.vue)**: acercar, alejar y vista inicial con el estilo de la librería, para sustituir a los botones nativos del motor. En MapLibre añade una brújula que lo devuelve al norte. Ver [Zoom y vista](#zoom-y-vista).
+- **[`GBMapCoordinates`](src/map/components/GBMapCoordinates.vue)**: coordenadas del cursor en vivo (grados o decimales) y el zoom. Un clic las fija con un marcador y deja copiarlas. Ver [Coordenadas del cursor](#coordenadas-del-cursor).
+- **[`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue)**: pone el mapa, con sus widgets, a pantalla completa. Ver [Pantalla completa](#pantalla-completa).
 
 ### Por qué es agnóstica del mapa
 
@@ -265,6 +271,53 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 - `measure-changed` llega con cada vértice y cada movimiento del cursor, con `{ tool, geometry, length?, perimeter?, area?, radius?, center? }` (la figura en GeoJSON, EPSG:4326); con `null`, ya no hay medida en curso. `measure-completed` llega al terminar.
 - Sin `multiple`, empezar una medida borra la anterior. Soltar la herramienta deja las medidas en el mapa; la papelera de la barra (o el método `clear()`) las borra y emite `cleared`.
 - Mientras hay herramienta activa, el doble clic no hace zoom y `GBMap` no emite `map-click`.
+
+### Zoom y vista
+
+`GBMapZoomControls` sustituye a los botones nativos de Leaflet y MapLibre, que no siguen el tema: acercar, alejar, vista inicial y, si el mapa gira, una brújula. Quita los nativos con `:zoom-control="false"`:
+
+```vue
+<GBMap :zoom-control="false">
+  <GBMapZoomControls :home-view="{ center: { lat: 40.4, lng: -3.7 }, zoom: 6 }" />
+</GBMap>
+```
+
+- Acercar y alejar suben o bajan `zoomStep` niveles (1 por defecto) y se desactivan en el zoom máximo y mínimo.
+- «Vista inicial» vuelve a `homeView`, que puede ser un centro con zoom o unos límites (`{ bounds }`). Sin ella, vuelve a la vista con la que se montó.
+- `compass`: con `'auto'` la brújula sale solo si el mapa gira (MapLibre); con `'always'` sale también en Leaflet, siempre al norte; con `'never'`, nunca. La aguja gira con el mapa y un clic lo devuelve al norte. Su nombre accesible dice el rumbo («Orientar al norte (rumbo actual: 330°)»).
+- `navigation` y `flyDuration` funcionan como en `GBMapLocateButton`: con `'goTo'` salta, y con movimiento reducido nunca anima.
+- `orientation="horizontal"` pone los botones en fila.
+- Eventos: `zoom-in` y `zoom-out` (`{ zoom }`, el de destino), `home` (`{ target }`) y `north-reset`.
+
+### Coordenadas del cursor
+
+`GBMapCoordinates` enseña en vivo las coordenadas del cursor y el zoom. Con el cursor fuera del mapa, enseña las del centro (un icono dice cuál es cuál).
+
+```vue
+<GBMap>
+  <GBMapCoordinates v-model:pinned="pinned" format="decimal" />
+</GBMap>
+```
+
+- `format`: `'dms'` (grados, minutos y segundos, por defecto), `'decimal'` (con hemisferio) o `'signed'` (con signo). Los números y los hemisferios siguen el idioma activo.
+- Un clic en el mapa fija las coordenadas, con un marcador (`showMarker`), y aparece el botón de copiar. Lo copiado es lo mismo que en `GBMapReverseGeocode` (`40.416800, -3.703800`). El botón del alfiler fija lo que se ve (con teclado, el centro) o lo suelta.
+- `v-model:pinned` da las coordenadas fijadas (o `null`). Sin él, el widget lleva su propio estado. `pinOnClick: false` deja solo el botón.
+- Mientras otro widget se queda los clics (`GBMapMeasure` midiendo, `GBMapReverseGeocode` activo), un clic no fija. Los widgets lo saben por `MapAdapter.isCapturingClicks()`.
+
+### Pantalla completa
+
+`GBMapFullscreenButton` pone el mapa a pantalla completa con todo lo que hay dentro de `GBMap`, widgets incluidos, y lo devuelve. El mapa se ajusta solo al nuevo tamaño y conserva el centro.
+
+```vue
+<GBMap>
+  <GBMapFullscreenButton target="#visor" @fullscreen-changed="isFullscreen = $event" />
+</GBMap>
+```
+
+- `target` (un elemento o un selector) amplía otra cosa: el mapa con su panel lateral, la página entera.
+- Los navegadores que no ponen elementos a pantalla completa (Safari en iPhone) ocupan la ventana con CSS y ocultan el scroll de la página. Esc también sale. Con `windowFallback: false`, el botón no sale en ellos.
+- `fullscreen-changed` llega al entrar y al salir, también si sale el navegador (Esc). `fullscreen-error` llega si el navegador lo rechaza (p. ej. dentro de un `iframe` sin `allowfullscreen`).
+- Expone `enter()`, `exit()` y `toggle()`.
 
 ### Popup del punto
 
@@ -1037,7 +1090,7 @@ const { tokens } = useTokens(container)
 watch(tokens, (t) => t && chart.setOption({ color: t.data.categorical }))
 ```
 
-Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch` y `GBMapMeasure` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
+Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates` y `GBMapFullscreenButton` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
 
 ## Idioma y formatos
 

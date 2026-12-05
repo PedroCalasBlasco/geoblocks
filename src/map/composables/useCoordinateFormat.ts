@@ -1,3 +1,4 @@
+import { toValue, type MaybeRefOrGetter } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
 import type { LatLng } from '@/map/types/map'
 import { formatCoordinates, type CoordinateFormat } from '@/map/utils/coordinates'
@@ -6,16 +7,16 @@ import { formatCoordinates, type CoordinateFormat } from '@/map/utils/coordinate
  * Escribe coordenadas en el idioma activo de `provideLocale`: números con su
  * separador decimal y hemisferios traducidos (O en español, W en inglés).
  *
- * @param format Formato de los números. @default 'dms'
+ * @param format Formato de los números (o un getter o ref, si puede cambiar). @default 'dms'
  * @returns Una función que da los textos de la latitud y la longitud.
  */
 export function useCoordinateFormat(
-  format: CoordinateFormat = 'dms',
+  format: MaybeRefOrGetter<CoordinateFormat> = 'dms',
 ): (value: LatLng) => { lat: string; lng: string } {
   const { t, intlLocale } = useLocale()
   return (value) =>
     formatCoordinates(value, {
-      format,
+      format: toValue(format),
       locale: intlLocale.value,
       hemispheres: {
         north: t('coordinates.north'),

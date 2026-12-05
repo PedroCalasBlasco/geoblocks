@@ -106,6 +106,13 @@ export function createMaplibreEngine(map: MapLibreMap, options: MaplibreEngineOp
       const point = map.project([latlng.lng, latlng.lat])
       return { x: point.x, y: point.y }
     },
+    getBearing: () => map.getBearing(),
+    setBearing: (bearing, rotateOptions) =>
+      map.rotateTo(bearing, {
+        animate: rotateOptions.animate,
+        ...withoutUndefined({ duration: rotateOptions.duration }),
+      }),
+    canRotate: () => options.interactive && map.dragRotate.isEnabled(),
     destroy: () => {
       pending = null
       if (isStyleReady) removeGraphics(map)

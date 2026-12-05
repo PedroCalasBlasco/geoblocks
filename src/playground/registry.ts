@@ -1,4 +1,4 @@
-import type { Component } from 'vue'
+import { markRaw, type Component } from 'vue'
 import { defined } from '@/core/utils/defined'
 import GBMap from '@/map/components/GBMap.vue'
 import GBMapTimeControls from '@/map/components/GBMapTimeControls.vue'
@@ -16,6 +16,10 @@ import GBMapAddressSearch from '@/map/components/GBMapAddressSearch.vue'
 import AddressSearchDemo from './components/AddressSearchDemo.vue'
 import GBMapMeasure from '@/map/components/GBMapMeasure.vue'
 import MeasureDemo from './components/MeasureDemo.vue'
+import GBMapZoomControls from '@/map/components/GBMapZoomControls.vue'
+import GBMapCoordinates from '@/map/components/GBMapCoordinates.vue'
+import GBMapFullscreenButton from '@/map/components/GBMapFullscreenButton.vue'
+import MapWidgetDemo from './components/MapWidgetDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
@@ -30,6 +34,7 @@ import type {
   LayerLoadedEvent,
 } from '@/map/types/layers'
 import type { LayerCapabilityName } from '@/map/components/GBMap.vue'
+import type { MapLibraryOption } from '@/map/types/map'
 import { detectCapabilities, LAYER_KIND } from '@/map/layers'
 import { getLayerExample, layerExamples } from './utils/layerExamples'
 import { basemapExamples } from './utils/basemapExamples'
@@ -1009,6 +1014,140 @@ const MEASURE_SCHEMA: PropField[] = [
   THEME_FIELD,
 ]
 
+/** Campo del motor de mapas de las demos con `MapWidgetDemo`. */
+function mapLibraryField(defaultLibrary: MapLibraryOption = 'leaflet'): PropField {
+  return {
+    key: 'mapLibrary',
+    label: 'Motor de mapas (de la demo)',
+    type: 'select',
+    options: ['leaflet', 'maplibre'],
+    default: defaultLibrary,
+    description: 'No es una prop del widget: es el motor del GBMap de esta demo.',
+  }
+}
+
+/** Color del icono, posición, offset y tema: comunes a los widgets sobre el mapa. */
+function overlayFields(position: string): PropField[] {
+  return [
+    {
+      key: 'iconColor',
+      label: 'Color del icono',
+      type: 'string',
+      default: '',
+      description: 'Cualquier color CSS, también `var()`. Vacío: el del texto.',
+    },
+    {
+      key: 'position',
+      label: 'Posición',
+      type: 'select',
+      options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+      default: position,
+    },
+    { key: 'offset', label: 'Offset (px)', type: 'number', default: 20, min: 0, max: 80, step: 4 },
+    THEME_FIELD,
+  ]
+}
+
+/** Snippet de un widget de `MapWidgetDemo`: sus props, sin el motor de la demo. */
+function mapWidgetSnippet(
+  name: string,
+  schema: PropField[],
+): (values: Record<string, unknown>) => string {
+  return (values) =>
+    buildSnippet(
+      name,
+      schema.filter((field) => field.key !== 'mapLibrary'),
+      values,
+    )
+}
+
+/** Props editables de GBMapZoomControls, más el motor de la demo. */
+const ZOOM_CONTROLS_SCHEMA: PropField[] = [
+  mapLibraryField(),
+  { key: 'showZoom', label: 'Botones + y −', type: 'boolean', default: true },
+  { key: 'showHome', label: 'Vista inicial', type: 'boolean', default: true },
+  {
+    key: 'compass',
+    label: 'Brújula',
+    type: 'select',
+    options: ['auto', 'always', 'never'],
+    default: 'auto',
+    description:
+      'auto: solo si el mapa gira (MapLibre). always: también en Leaflet, siempre al norte.',
+  },
+  {
+    key: 'zoomStep',
+    label: 'Paso de zoom',
+    type: 'number',
+    default: 1,
+    min: 0.5,
+    max: 3,
+    step: 0.5,
+  },
+  {
+    key: 'orientation',
+    label: 'Orientación',
+    type: 'select',
+    options: ['vertical', 'horizontal'],
+    default: 'vertical',
+  },
+  {
+    key: 'navigation',
+    label: 'Navegación',
+    type: 'select',
+    options: ['flyTo', 'goTo'],
+    default: 'flyTo',
+    description: 'flyTo: anima (salvo con movimiento reducido). goTo: salta.',
+  },
+  {
+    key: 'flyDuration',
+    label: 'Duración del vuelo a la vista inicial (ms)',
+    type: 'number',
+    default: 1000,
+    min: 0,
+    max: 4000,
+    step: 250,
+  },
+  ...overlayFields('top-left'),
+]
+
+/** Props editables de GBMapCoordinates, más el motor de la demo. */
+const COORDINATES_SCHEMA: PropField[] = [
+  mapLibraryField(),
+  {
+    key: 'format',
+    label: 'Formato',
+    type: 'select',
+    options: ['dms', 'decimal', 'signed'],
+    default: 'dms',
+    description: 'dms: 40° 25′ 0″ N. decimal: 40,41680° N. signed: 40,41680.',
+  },
+  { key: 'showZoom', label: 'Enseñar el zoom', type: 'boolean', default: true },
+  { key: 'pinOnClick', label: 'Fijar con un clic', type: 'boolean', default: true },
+  { key: 'showMarker', label: 'Marcador en lo fijado', type: 'boolean', default: true },
+  {
+    key: 'accentColor',
+    label: 'Color del marcador',
+    type: 'string',
+    default: '',
+    description: 'Color concreto (no `var()`): lo pinta el motor de mapas.',
+  },
+  ...overlayFields('bottom-left'),
+]
+
+/** Props editables de GBMapFullscreenButton, más el motor de la demo. */
+const FULLSCREEN_BUTTON_SCHEMA: PropField[] = [
+  mapLibraryField(),
+  {
+    key: 'windowFallback',
+    label: 'Ocupar la ventana si no hay pantalla completa',
+    type: 'boolean',
+    default: true,
+    description: 'Para Safari en iPhone, que no pone elementos a pantalla completa.',
+  },
+  ...overlayFields('top-right'),
+]
+
 /** Convierte los valores del panel de GBMapMeasure en props (tools es texto; tool vacío es null). */
 function measureToProps(values: Record<string, unknown>): Record<string, unknown> {
   const tools = String(values.tools ?? '')
@@ -1986,6 +2125,110 @@ export const registry: RegistryEntry[] = [
         values.tool = tool ?? ''
         log('update:tool', tool)
       },
+    }),
+  },
+  {
+    id: 'zoom-controls',
+    name: 'GBMapZoomControls',
+    category: 'controls',
+    description:
+      'Botones de acercar, alejar y vista inicial con el estilo de la librería, para sustituir a los nativos de Leaflet y MapLibre (`:zoom-control="false"` en GBMap). En MapLibre añade una brújula que gira con el mapa y lo devuelve al norte. Acercar y alejar se desactivan en los límites de zoom.',
+    propsSchema: ZOOM_CONTROLS_SCHEMA,
+    staticProps: { widget: markRaw(GBMapZoomControls), zoomControl: false },
+    toSnippet: mapWidgetSnippet('GBMapZoomControls', ZOOM_CONTROLS_SCHEMA),
+    events: [
+      {
+        name: 'zoom-in',
+        payload: '{ zoom: number }',
+        description: 'Se pulsó acercar: zoom de destino.',
+      },
+      {
+        name: 'zoom-out',
+        payload: '{ zoom: number }',
+        description: 'Se pulsó alejar: zoom de destino.',
+      },
+      {
+        name: 'home',
+        payload: '{ target: MapTarget }',
+        description: 'Se volvió a la vista inicial (homeView o la del montaje).',
+      },
+      { name: 'north-reset', payload: '—', description: 'La brújula devolvió el mapa al norte.' },
+    ],
+    notes:
+      'La demo quita los botones nativos del motor. Para ver la brújula, cambia a MapLibre y gira el mapa con clic derecho y arrastrar (o Ctrl + arrastrar). "homeView" acepta un centro con zoom o unos límites: sin ella, se vuelve a la vista con la que se montó.',
+    composer: {
+      label: 'Zoom y vista (GBMapZoomControls)',
+      component: GBMapZoomControls,
+      omitProps: ['position', 'offset', 'mapLibrary'],
+    },
+    component: MapWidgetDemo,
+    bindings: (_values, log) => ({
+      'onZoom-in': (event) => log('zoom-in', event),
+      'onZoom-out': (event) => log('zoom-out', event),
+      onHome: (event) => log('home', event),
+      'onNorth-reset': () => log('north-reset'),
+    }),
+  },
+  {
+    id: 'coordinates',
+    name: 'GBMapCoordinates',
+    category: 'controls',
+    description:
+      'Coordenadas del cursor en vivo (grados, minutos y segundos o decimales) y el zoom; con el cursor fuera del mapa, las del centro. Un clic en el mapa las fija con un marcador y deja copiarlas; el alfiler las fija o las suelta con teclado.',
+    propsSchema: COORDINATES_SCHEMA,
+    staticProps: { widget: markRaw(GBMapCoordinates) },
+    toSnippet: mapWidgetSnippet('GBMapCoordinates', COORDINATES_SCHEMA),
+    events: [
+      {
+        name: 'update:pinned',
+        payload: 'LatLng | null',
+        description: 'Se fijaron unas coordenadas o se soltaron (null). Úsalo con v-model:pinned.',
+      },
+    ],
+    notes:
+      'Mueve el cursor por el mapa y haz clic para fijar. Lo copiado son decimales con signo y punto ("40.416800, -3.703800"), en cualquier idioma, para pegarlo en otras herramientas. Mientras otro widget se queda los clics (midiendo, por ejemplo), un clic no fija.',
+    composer: {
+      label: 'Coordenadas (GBMapCoordinates)',
+      component: GBMapCoordinates,
+      omitProps: ['position', 'offset', 'mapLibrary'],
+    },
+    component: MapWidgetDemo,
+    bindings: (_values, log) => ({
+      'onUpdate:pinned': (value) => log('update:pinned', value),
+    }),
+  },
+  {
+    id: 'fullscreen-button',
+    name: 'GBMapFullscreenButton',
+    category: 'controls',
+    description:
+      'Pone el mapa a pantalla completa con todos sus widgets y lo devuelve. Con "target" amplía otro elemento (el mapa con su panel, la página). Sin pantalla completa para elementos (Safari en iPhone), ocupa la ventana.',
+    propsSchema: FULLSCREEN_BUTTON_SCHEMA,
+    staticProps: { widget: markRaw(GBMapFullscreenButton), zoomControl: false },
+    toSnippet: mapWidgetSnippet('GBMapFullscreenButton', FULLSCREEN_BUTTON_SCHEMA),
+    events: [
+      {
+        name: 'fullscreen-changed',
+        payload: 'boolean',
+        description: 'Entró (true) o salió (false), también si salió el navegador con Esc.',
+      },
+      {
+        name: 'fullscreen-error',
+        payload: 'unknown',
+        description: 'El navegador rechazó la pantalla completa (p. ej. en un iframe sin permiso).',
+      },
+    ],
+    notes:
+      'Esc sale. Expone enter(), exit() y toggle() para manejarlo desde fuera (con una ref al componente).',
+    composer: {
+      label: 'Pantalla completa (GBMapFullscreenButton)',
+      component: GBMapFullscreenButton,
+      omitProps: ['position', 'offset', 'mapLibrary'],
+    },
+    component: MapWidgetDemo,
+    bindings: (_values, log) => ({
+      'onFullscreen-changed': (value) => log('fullscreen-changed', value),
+      'onFullscreen-error': (error) => log('fullscreen-error', error),
     }),
   },
   {

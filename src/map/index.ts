@@ -19,6 +19,9 @@ export { default as GBMapGoToCoordinates } from './components/GBMapGoToCoordinat
 export { default as GBMapReverseGeocode } from './components/GBMapReverseGeocode.vue'
 export { default as GBMapAddressSearch } from './components/GBMapAddressSearch.vue'
 export { default as GBMapMeasure } from './components/GBMapMeasure.vue'
+export { default as GBMapZoomControls } from './components/GBMapZoomControls.vue'
+export { default as GBMapCoordinates } from './components/GBMapCoordinates.vue'
+export { default as GBMapFullscreenButton } from './components/GBMapFullscreenButton.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -142,6 +145,22 @@ export type {
   MeasureProps,
   MeasureEmits,
 } from './types/MeasureProps'
+export type {
+  ZoomControlsPosition,
+  ZoomControlsCompass,
+  ZoomControlsProps,
+  ZoomControlsEmits,
+} from './types/ZoomControlsProps'
+export type {
+  CoordinatesPosition,
+  CoordinatesProps,
+  CoordinatesEmits,
+} from './types/CoordinatesProps'
+export type {
+  FullscreenButtonPosition,
+  FullscreenButtonProps,
+  FullscreenButtonEmits,
+} from './types/FullscreenButtonProps'
 export type {
   DayIntervalAlert,
   DayIntervalSelection,

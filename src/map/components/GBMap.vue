@@ -706,7 +706,8 @@ function observeResize(): void {
     resizeFrame = requestAnimationFrame(() => {
       const map = mapInstance.value
       if (!map) return
-      if (liveLibrary === 'leaflet') (map as L.Map).invalidateSize({ pan: false })
+      // Con pan, Leaflet conserva el centro, como MapLibre (p. ej. al pasar a pantalla completa).
+      if (liveLibrary === 'leaflet') (map as L.Map).invalidateSize({ pan: true, animate: false })
       else (map as MapLibreMap).resize()
     })
   })
