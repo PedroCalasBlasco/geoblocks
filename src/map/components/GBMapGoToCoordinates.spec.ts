@@ -1,0 +1,305 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
+import { provideLocale } from '@/core/composables/useLocale'
+import { provideTheme } from '@/core/composables/useTheme'
+import { ICONS } from '@/core/icons/icons'
+import GBMapGoToCoordinates from './GBMapGoToCoordinates.vue'
+import type { GoToCoordinatesProps } from '@/map/types/GoToCoordinatesProps'
+import type { MapAdapter, MapGraphic } from '@/map/types/map'
+
+/** Adaptador mínimo que registra los vuelos y los gráficos. */
+function fakeAdapter() {
+  return {
+    getZoom: () => 6,
+    setZoom: vi.fn(),
+    getCenter: () => ({ lat: 0, lng: 0 }),
+    on: vi.fn(),
+    off: vi.fn(),
+    flyTo: vi.fn(),
+    setGraphics: vi.fn<(ownerId: string, graphics: MapGraphic[]) => void>(),
+  } satisfies MapAdapter
+}
+
+const mounted: VueWrapper[] = []
+
+function mountGoTo(props: Partial<GoToCoordinatesProps> = {}) {
+  const adapter = fakeAdapter()
+  const wrapper = mount(GBMapGoToCoordinates, {
+    attachTo: document.body,
+    props: {
+      mapAdapter: adapter,
+      'onUpdate:open': (open: boolean) => wrapper.setProps({ open }),
+      ...props,
+    },
+  })
+  mounted.push(wrapper)
+  return { wrapper, adapter, toggle: () => wrapper.get('.gb-goto__button') }
+}
+
+/** Abre el panel y escribe `text` en el campo. */
+async function type(wrapper: VueWrapper, text: string) {
+  if (!wrapper.find('[role="dialog"]').exists()) {
+    await wrapper.get('.gb-goto__button').trigger('click')
+    await flushPromises()
+  }
+  await wrapper.get('input').setValue(text)
+}
+
+async function submit(wrapper: VueWrapper) {
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+}
+
+/** Texto visible con los espacios duros (los de los números y unidades) como espacios normales. */
+function plain(text: string): string {
+  return text.replace(/\u00a0/g, ' ')
+}
+
+function lastGraphics(adapter: ReturnType<typeof fakeAdapter>) {
+  return adapter.setGraphics.mock.calls.at(-1)?.[1] ?? []
+}
+
+afterEach(() => {
+  mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+})
+
+describe('GBMapGoToCoordinates', () => {
+  describe('render', () => {
+    it('renders a closed toggle anchored top-right by default', () => {
+      const { wrapper, toggle } = mountGoTo()
+      expect(toggle().attributes('aria-label')).toBe('Ir a unas coordenadas')
+      expect(toggle().attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(wrapper.classes()).toContain('gb-goto--top-right')
+      expect(wrapper.attributes('style')).toContain('top: 20px')
+      expect(wrapper.find('path').attributes('d')).toBe(ICONS.mapMarkerRadiusOutline)
+    })
+  })
+
+  describe('panel', () => {
+    it('opens on click, emits update:open and focuses the field', async () => {
+      const { wrapper, toggle } = mountGoTo()
+      await toggle().trigger('click')
+      await flushPromises()
+      const dialog = wrapper.get('[role="dialog"]')
+      expect(toggle().attributes('aria-expanded')).toBe('true')
+      expect(toggle().attributes('aria-controls')).toBe(dialog.attributes('id'))
+      expect(wrapper.emitted('update:open')).toEqual([[true]])
+      expect(document.activeElement).toBe(wrapper.get('input').element)
+    })
+
+    it('closes with Escape and returns focus to the toggle', async () => {
+      const { wrapper, toggle } = mountGoTo()
+      await type(wrapper, '40')
+      await wrapper.get('input').trigger('keydown', { key: 'Escape' })
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(wrapper.emitted('update:open')).toEqual([[true], [false]])
+      expect(document.activeElement).toBe(toggle().element)
+    })
+
+    it('closes on a click outside', async () => {
+      const { wrapper } = mountGoTo()
+      await type(wrapper, '40')
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await flushPromises()
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    })
+
+    it('opens and closes from v-model:open without echoing it back', async () => {
+      const { wrapper } = mountGoTo()
+      await wrapper.setProps({ open: true })
+      await flushPromises()
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+      expect(document.activeElement).toBe(wrapper.get('input').element)
+      await wrapper.setProps({ open: false })
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(wrapper.emitted('update:open')).toBeUndefined()
+    })
+
+    it('explains the expected order while empty', async () => {
+      const { wrapper } = mountGoTo({ order: 'lng-lat' })
+      await type(wrapper, '')
+      expect(wrapper.text()).toContain('Longitud y latitud, en decimal o en grados')
+      expect(wrapper.get('input').attributes('placeholder')).toBe('-3,7038 40,4168')
+    })
+  })
+
+  describe('going to coordinates', () => {
+    it.each([['40.4168, -3.7038'], ['40,4168 -3,7038'], [`40°25'0.5"N 3°42'13.7"W`]])(
+      'accepts %s, previews it and goes there',
+      async (text) => {
+        const { wrapper, adapter } = mountGoTo()
+        await type(wrapper, text)
+        expect(plain(wrapper.text())).toContain('Irás a 40° 25′ 0,5″ N, 3° 42′ 13,7″ O')
+        await submit(wrapper)
+        const coordinates = wrapper.emitted('go-to')?.[0]?.[0] as { coordinates: { lat: number } }
+        expect(coordinates.coordinates.lat).toBeCloseTo(40.4168, 3)
+        expect(adapter.flyTo).toHaveBeenCalledWith(
+          { center: expect.objectContaining({ lat: expect.closeTo(40.4168, 3) }), zoom: 15 },
+          { duration: 1500 },
+        )
+      },
+    )
+
+    it('reads two plain numbers as lng-lat with that order', async () => {
+      const { wrapper } = mountGoTo({ order: 'lng-lat' })
+      await type(wrapper, '-3.7038, 40.4168')
+      await submit(wrapper)
+      expect(wrapper.emitted('go-to')).toEqual([[{ coordinates: { lat: 40.4168, lng: -3.7038 } }]])
+    })
+
+    it('jumps without animation with navigation goTo, at the given zoom', async () => {
+      const { wrapper, adapter } = mountGoTo({ navigation: 'goTo', zoom: 12 })
+      await type(wrapper, '40.4168, -3.7038')
+      await submit(wrapper)
+      expect(adapter.flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: 12 }), {
+        animate: false,
+      })
+    })
+
+    it('uses flyDuration for the flight', async () => {
+      const { wrapper, adapter } = mountGoTo({ flyDuration: 700 })
+      await type(wrapper, '40.4168, -3.7038')
+      await submit(wrapper)
+      expect(adapter.flyTo).toHaveBeenCalledWith(expect.any(Object), { duration: 700 })
+    })
+
+    it('closes the panel, focuses the toggle and announces where it went', async () => {
+      const { wrapper, toggle } = mountGoTo()
+      await type(wrapper, '40.4168, -3.7038')
+      await submit(wrapper)
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(document.activeElement).toBe(toggle().element)
+      expect(plain(wrapper.get('[role="status"]').text())).toBe(
+        'Mapa centrado en 40° 25′ 0,5″ N, 3° 42′ 13,7″ O',
+      )
+    })
+  })
+
+  describe('validation', () => {
+    it('does not show an error while typing the first time, only after leaving the field', async () => {
+      const { wrapper } = mountGoTo()
+      await type(wrapper, 'abc')
+      expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined()
+      await wrapper.get('input').trigger('blur')
+      expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+      expect(wrapper.text()).toContain('No se reconocen como coordenadas')
+      const describedBy = wrapper.get('input').attributes('aria-describedby') ?? ''
+      const message = describedBy.split(' ').map((id) => document.getElementById(id)?.textContent)
+      expect(message.join(' ')).toContain('No se reconocen como coordenadas')
+    })
+
+    it('emits invalid on submit, keeps the panel open and does not move the map', async () => {
+      const { wrapper, adapter } = mountGoTo()
+      await type(wrapper, '95, 10')
+      await submit(wrapper)
+      expect(wrapper.emitted('invalid')).toEqual([[{ text: '95, 10', error: 'latitude-range' }]])
+      expect(wrapper.text()).toContain('La latitud tiene que estar entre -90 y 90')
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+      expect(adapter.flyTo).not.toHaveBeenCalled()
+    })
+
+    it('asks for coordinates when submitted empty', async () => {
+      const { wrapper } = mountGoTo()
+      await type(wrapper, '')
+      await submit(wrapper)
+      expect(wrapper.emitted('invalid')).toEqual([[{ text: '', error: 'empty' }]])
+      expect(wrapper.text()).toContain('Escribe unas coordenadas')
+    })
+
+    it('updates the error on every key once shown', async () => {
+      const { wrapper } = mountGoTo()
+      await type(wrapper, '40, 200')
+      await submit(wrapper)
+      expect(wrapper.text()).toContain('La longitud tiene que estar entre -180 y 180')
+      await wrapper.get('input').setValue('40, 20')
+      expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined()
+    })
+  })
+
+  describe('marker', () => {
+    it('leaves a marker in the accent color and marks the toggle', async () => {
+      const { wrapper, adapter, toggle } = mountGoTo({ accentColor: '#ff0000' })
+      await type(wrapper, '40.4168, -3.7038')
+      await submit(wrapper)
+      const [point] = lastGraphics(adapter)
+      expect(point?.geometry).toEqual({ type: 'Point', coordinates: [-3.7038, 40.4168] })
+      expect(point?.style?.fillColor).toBe('#ff0000')
+      expect(toggle().classes()).toContain('gb-goto__button--marked')
+      expect(wrapper.find('path').attributes('d')).toBe(ICONS.mapMarkerRadius)
+    })
+
+    it('does not draw a marker without showMarker', async () => {
+      const { wrapper, adapter } = mountGoTo({ showMarker: false })
+      await type(wrapper, '40.4168, -3.7038')
+      await submit(wrapper)
+      expect(lastGraphics(adapter)).toEqual([])
+    })
+
+    it('removes the marker from the panel', async () => {
+      const { wrapper, adapter } = mountGoTo()
+      await type(wrapper, '40.4168, -3.7038')
+      expect(wrapper.text()).not.toContain('Quitar marcador')
+      await submit(wrapper)
+      await wrapper.get('.gb-goto__button').trigger('click')
+      await flushPromises()
+      const clear = wrapper.findAll('button').find((button) => button.text() === 'Quitar marcador')
+      await clear?.trigger('click')
+      expect(lastGraphics(adapter)).toEqual([])
+    })
+
+    it('removes the marker with clear() and on unmount', async () => {
+      const { wrapper, adapter } = mountGoTo()
+      await type(wrapper, '40.4168, -3.7038')
+      await submit(wrapper)
+      ;(wrapper.vm as unknown as { clear: () => void }).clear()
+      await flushPromises()
+      expect(lastGraphics(adapter)).toEqual([])
+      await type(wrapper, '40.4168, -3.7038')
+      await submit(wrapper)
+      wrapper.unmount()
+      mounted.splice(mounted.indexOf(wrapper), 1)
+      expect(adapter.setGraphics).toHaveBeenLastCalledWith(expect.any(String), [])
+    })
+  })
+
+  describe('locale and theme', () => {
+    function mountWith(setup: () => void, props: Partial<GoToCoordinatesProps> = {}) {
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            setup()
+            return () => h(GBMapGoToCoordinates, { mapAdapter: fakeAdapter(), ...props })
+          },
+        }),
+        { attachTo: document.body },
+      )
+      mounted.push(wrapper)
+      return wrapper
+    }
+
+    it('writes the preview in the active language, with W for west in English', async () => {
+      const wrapper = mountWith(() => provideLocale('en'))
+      await type(wrapper, '40.4168, -3.7038')
+      expect(plain(wrapper.text())).toContain('You will go to 40° 25′ 0.5″ N, 3° 42′ 13.7″ W')
+    })
+
+    it('uses the dark theme without prop or provideTheme', () => {
+      expect(mountGoTo().wrapper.classes()).toContain('gb-goto--dark')
+    })
+
+    it('inherits provideTheme and the theme prop wins', () => {
+      expect(
+        mountWith(() => provideTheme('light'))
+          .get('.gb-goto')
+          .classes(),
+      ).toContain('gb-goto--light')
+      expect(
+        mountWith(() => provideTheme('light'), { theme: 'dark' })
+          .get('.gb-goto')
+          .classes(),
+      ).toContain('gb-goto--dark')
+    })
+  })
+})
