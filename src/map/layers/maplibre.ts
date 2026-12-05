@@ -95,10 +95,18 @@ async function registerCogProtocol(): Promise<MaplibreCogProtocolModule> {
   return cogProtocolModule
 }
 
+/**
+ * Espera a que el estilo esté cargado para poder añadir fuentes y capas.
+ *
+ * No sirve `isStyleLoaded()`: también da `false` mientras cargan teselas, y
+ * esperar entonces a `load` (que solo se lanza una vez, al arrancar) dejaría
+ * la capa sin pintar para siempre. `addSource` solo exige el estilo en sí,
+ * que es lo que marca `style._loaded`; si aún no está, llega `style.load`.
+ */
 function waitForStyleLoaded(map: MapLibreMap): Promise<void> {
-  if (map.isStyleLoaded()) return Promise.resolve()
+  if (map.style?._loaded) return Promise.resolve()
   return new Promise((resolve) => {
-    map.once('load', () => resolve())
+    map.once('style.load', () => resolve())
   })
 }
 
