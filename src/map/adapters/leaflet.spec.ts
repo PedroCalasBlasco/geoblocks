@@ -207,6 +207,13 @@ describe('createLeafletEngine', () => {
     })
   })
 
+  it('always points north and cannot rotate', () => {
+    const { engine } = engineFor()
+    expect(engine.getBearing()).toBe(0)
+    expect(engine.canRotate()).toBe(false)
+    expect(() => engine.setBearing(90, { animate: false })).not.toThrow()
+  })
+
   it('projects a coordinate to container pixels', () => {
     const { engine, fake } = engineFor()
     expect(engine.project({ lat: 40, lng: -3 })).toEqual({ x: -30, y: 400 })

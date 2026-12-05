@@ -35,7 +35,7 @@ export interface MapAdapterHub {
   isCapturingClicks(): boolean
 }
 
-const VIEW_EVENTS: MapAdapterEvent[] = ['move', 'zoom', 'zoomstart', 'zoomend', 'click']
+const VIEW_EVENTS: MapAdapterEvent[] = ['move', 'zoom', 'zoomstart', 'zoomend', 'rotate', 'click']
 const POINTER_EVENTS: MapPointerEventType[] = [
   'click',
   'dblclick',
@@ -108,6 +108,13 @@ function createAdapter(state: HubState): Required<MapAdapter> {
       return () => state.pointerHandlers.get(type)?.delete(handler)
     },
     project: (latlng) => state.engine?.project(latlng) ?? null,
+    getBearing: () => state.engine?.getBearing() ?? 0,
+    setBearing: (bearing, flyOptions = {}) =>
+      state.engine?.setBearing(bearing, {
+        animate: flyOptions.animate ?? !prefersReducedMotion(),
+        duration: flyOptions.duration,
+      }),
+    canRotate: () => state.engine?.canRotate() ?? false,
   }
 }
 

@@ -90,6 +90,10 @@ export function createLeafletEngine(
       const point = map.latLngToContainerPoint([latlng.lat, latlng.lng])
       return { x: point.x, y: point.y }
     },
+    // Leaflet no gira la vista: el norte siempre está arriba.
+    getBearing: () => 0,
+    setBearing: () => {},
+    canRotate: () => false,
     destroy: () => {
       graphicsLayer?.remove()
       graphicsLayer = null

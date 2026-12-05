@@ -38,6 +38,9 @@ function fakeEngine() {
       return () => set.delete(handler)
     }),
     project: vi.fn((latlng: LatLng) => ({ x: latlng.lng * 10, y: -latlng.lat * 10 })),
+    getBearing: vi.fn(() => 30),
+    setBearing: vi.fn(),
+    canRotate: vi.fn(() => true),
     destroy: vi.fn(),
   } satisfies MapEngine
   return {
@@ -231,6 +234,37 @@ describe('createMapAdapterHub', () => {
       const { engine } = fakeEngine()
       hub.attach(engine)
       expect(engine.setCursor).toHaveBeenLastCalledWith('crosshair')
+    })
+  })
+
+  describe('bearing', () => {
+    it('is north and cannot rotate without a map', () => {
+      const hub = createHub()
+      expect(hub.adapter.getBearing()).toBe(0)
+      expect(hub.adapter.canRotate()).toBe(false)
+    })
+
+    it('reads and turns the attached engine, animating unless motion is reduced', () => {
+      const hub = createHub()
+      const { engine } = fakeEngine()
+      hub.attach(engine)
+      expect(hub.adapter.getBearing()).toBe(30)
+      expect(hub.adapter.canRotate()).toBe(true)
+      hub.adapter.setBearing(0)
+      expect(engine.setBearing).toHaveBeenLastCalledWith(0, { animate: true, duration: undefined })
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }))
+      hub.adapter.setBearing(0, { duration: 300 })
+      expect(engine.setBearing).toHaveBeenLastCalledWith(0, { animate: false, duration: 300 })
+    })
+
+    it('tells view listeners when the map rotates', () => {
+      const hub = createHub()
+      const fake = fakeEngine()
+      hub.attach(fake.engine)
+      const handler = vi.fn()
+      hub.adapter.on('rotate', handler)
+      fake.fireView('rotate')
+      expect(handler).toHaveBeenCalledTimes(1)
     })
   })
 
