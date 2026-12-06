@@ -1,5 +1,6 @@
 import type {
   FeatureSelectedEvent,
+  GeoJsonFeature,
   LayerCapabilities,
   LayerConfig,
   LayerLoadedEvent,
@@ -24,6 +25,12 @@ export interface RenderedLayer {
   remove: () => void
   /** Muestra u oculta la capa ya renderizada, sin volver a pedirla/reconstruirla. */
   setVisible: (visible: boolean) => void
+  /**
+   * Marca un elemento de la capa como seleccionado (y desmarca el anterior),
+   * o ninguno con `null`. Solo las capas vectoriales lo tienen; el elemento
+   * es el que llegó en `onFeatureSelected`.
+   */
+  setSelected?: (feature: GeoJsonFeature | null) => void
 }
 
 /**

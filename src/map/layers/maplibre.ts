@@ -1,5 +1,8 @@
 import type {
+  ExpressionSpecification,
+  FilterSpecification,
   GetResourceResponse,
+  LayerSpecification,
   MapLayerMouseEvent,
   MapLibreMap,
   RequestParameters,
@@ -110,92 +113,177 @@ function waitForStyleLoaded(map: MapLibreMap): Promise<void> {
   })
 }
 
-/**
- * Añade una fuente `geojson` y capas `fill`/`line`/`circle` (filtradas por
- * tipo de geometría) para poder representar cualquier mezcla de
- * puntos/líneas/polígonos con una única fuente.
- */
-function addGeoJsonLayers(
-  map: MapLibreMap,
-  sourceId: string,
-  data: GeoJSON.GeoJSON | string,
-  opacity: number,
-): string[] {
-  map.addSource(sourceId, { type: 'geojson', data })
+/** Color de las capas vectoriales mientras no haya estilos por capa. */
+const VECTOR_COLOR = '#2563eb'
+/** Si el elemento está seleccionado (feature-state que pone `setSelected`). */
+const IS_SELECTED: ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false]
+/** Aspecto del elemento seleccionado: más grande o más grueso, con borde blanco y un brillo alrededor. */
+const SELECTED_STYLE = {
+  circleRadius: 7,
+  circleStroke: 2,
+  circleGlowRadius: 15,
+  /** Con 1, el difuminado empieza en el centro y casi no asoma bajo el círculo. */
+  circleGlowBlur: 0.5,
+  lineWidth: 4,
+  lineGlowWidth: 12,
+  lineGlowBlur: 6,
+  glowOpacity: 0.55,
+  fillOpacity: 0.5,
+}
+const DEFAULT_STYLE = { circleRadius: 5, lineWidth: 2, fillOpacity: 0.35 }
 
-  const fillId = `${sourceId}-fill`
-  const lineId = `${sourceId}-line`
-  const circleId = `${sourceId}-circle`
-
-  map.addLayer({
-    id: fillId,
-    type: 'fill',
-    source: sourceId,
-    filter: ['==', ['geometry-type'], 'Polygon'],
-    paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.35 * opacity },
-  })
-  map.addLayer({
-    id: lineId,
-    type: 'line',
-    source: sourceId,
-    filter: ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
-    paint: { 'line-color': '#2563eb', 'line-width': 2, 'line-opacity': opacity },
-  })
-  map.addLayer({
-    id: circleId,
-    type: 'circle',
-    source: sourceId,
-    filter: ['==', ['geometry-type'], 'Point'],
-    paint: { 'circle-color': '#2563eb', 'circle-radius': 5, 'circle-opacity': opacity },
-  })
-
-  return [fillId, lineId, circleId]
+/** Las capas de estilo de una fuente vectorial: todas, y las que reciben clics (no los brillos). */
+interface VectorStyleLayers {
+  layerIds: string[]
+  interactiveIds: string[]
 }
 
 /**
- * Como {@link addGeoJsonLayers}, pero para una fuente `vector` (MVT): cada
- * capa de estilo necesita además `source-layer` (la sub-capa dentro de la
- * tesela a dibujar) — a diferencia de GeoJSON, una fuente vectorial no tiene
- * un único conjunto de features, sino varios por nombre. No añade la fuente
- * (a diferencia de `addGeoJsonLayers`): su forma difiere según sea `tiles` o
- * `url`, así que la añade quien llama.
+ * Añade las capas de estilo `fill`/`line`/`circle` (filtradas por tipo de
+ * geometría) de una fuente ya añadida, para representar cualquier mezcla de
+ * puntos, líneas y polígonos, más un brillo bajo las líneas y los puntos que
+ * solo se ve en el elemento seleccionado (grosor y radio 0 en el resto, para
+ * que no reciba clics ni salga en `queryRenderedFeatures`). Con
+ * `sourceLayer` (fuentes `vector`, MVT), cada capa lleva su `source-layer`.
  */
-function addVectorTileLayers(
+function addVectorStyleLayers(
   map: MapLibreMap,
   sourceId: string,
-  sourceLayer: string,
   opacity: number,
-): string[] {
-  const fillId = `${sourceId}-fill`
-  const lineId = `${sourceId}-line`
-  const circleId = `${sourceId}-circle`
+  sourceLayer?: string,
+): VectorStyleLayers {
+  const ids = {
+    fill: `${sourceId}-fill`,
+    lineGlow: `${sourceId}-line-glow`,
+    line: `${sourceId}-line`,
+    circleGlow: `${sourceId}-circle-glow`,
+    circle: `${sourceId}-circle`,
+  }
+  const base = { source: sourceId, ...(sourceLayer ? { 'source-layer': sourceLayer } : {}) }
+  const isPolygon: FilterSpecification = ['==', ['geometry-type'], 'Polygon']
+  const isLine: FilterSpecification = [
+    'in',
+    ['geometry-type'],
+    ['literal', ['LineString', 'Polygon']],
+  ]
+  const isPoint: FilterSpecification = ['==', ['geometry-type'], 'Point']
+  const layers: LayerSpecification[] = [
+    {
+      ...base,
+      id: ids.fill,
+      type: 'fill',
+      filter: isPolygon,
+      paint: {
+        'fill-color': VECTOR_COLOR,
+        'fill-opacity': [
+          'case',
+          IS_SELECTED,
+          SELECTED_STYLE.fillOpacity * opacity,
+          DEFAULT_STYLE.fillOpacity * opacity,
+        ],
+      },
+    },
+    {
+      ...base,
+      id: ids.lineGlow,
+      type: 'line',
+      filter: isLine,
+      paint: {
+        'line-color': VECTOR_COLOR,
+        'line-width': ['case', IS_SELECTED, SELECTED_STYLE.lineGlowWidth, 0],
+        'line-blur': SELECTED_STYLE.lineGlowBlur,
+        'line-opacity': SELECTED_STYLE.glowOpacity * opacity,
+      },
+    },
+    {
+      ...base,
+      id: ids.line,
+      type: 'line',
+      filter: isLine,
+      paint: {
+        'line-color': VECTOR_COLOR,
+        'line-width': ['case', IS_SELECTED, SELECTED_STYLE.lineWidth, DEFAULT_STYLE.lineWidth],
+        'line-opacity': opacity,
+      },
+    },
+    {
+      ...base,
+      id: ids.circleGlow,
+      type: 'circle',
+      filter: isPoint,
+      paint: {
+        'circle-color': VECTOR_COLOR,
+        'circle-radius': ['case', IS_SELECTED, SELECTED_STYLE.circleGlowRadius, 0],
+        'circle-blur': SELECTED_STYLE.circleGlowBlur,
+        'circle-opacity': SELECTED_STYLE.glowOpacity * opacity,
+      },
+    },
+    {
+      ...base,
+      id: ids.circle,
+      type: 'circle',
+      filter: isPoint,
+      paint: {
+        'circle-color': VECTOR_COLOR,
+        'circle-radius': [
+          'case',
+          IS_SELECTED,
+          SELECTED_STYLE.circleRadius,
+          DEFAULT_STYLE.circleRadius,
+        ],
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': ['case', IS_SELECTED, SELECTED_STYLE.circleStroke, 0],
+        'circle-opacity': opacity,
+        'circle-stroke-opacity': opacity,
+      },
+    },
+  ]
+  for (const layer of layers) map.addLayer(layer)
+  return {
+    layerIds: layers.map((layer) => layer.id),
+    interactiveIds: [ids.fill, ids.line, ids.circle],
+  }
+}
 
-  map.addLayer({
-    id: fillId,
-    type: 'fill',
-    source: sourceId,
-    'source-layer': sourceLayer,
-    filter: ['==', ['geometry-type'], 'Polygon'],
-    paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.35 * opacity },
-  })
-  map.addLayer({
-    id: lineId,
-    type: 'line',
-    source: sourceId,
-    'source-layer': sourceLayer,
-    filter: ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
-    paint: { 'line-color': '#2563eb', 'line-width': 2, 'line-opacity': opacity },
-  })
-  map.addLayer({
-    id: circleId,
-    type: 'circle',
-    source: sourceId,
-    'source-layer': sourceLayer,
-    filter: ['==', ['geometry-type'], 'Point'],
-    paint: { 'circle-color': '#2563eb', 'circle-radius': 5, 'circle-opacity': opacity },
-  })
+/**
+ * Marca como seleccionado un elemento de una fuente con el feature-state
+ * `selected`, que leen las capas de {@link addVectorStyleLayers}. Necesita el
+ * `id` del elemento: las fuentes GeoJSON lo generan (`generateId`); en MVT,
+ * solo si las teselas lo traen.
+ *
+ * @returns La función `setSelected` de la capa.
+ */
+function createFeatureSelection(
+  map: MapLibreMap,
+  sourceId: string,
+  sourceLayer?: string,
+): (feature: GeoJsonFeature | null) => void {
+  let selectedId: string | number | undefined
+  function setState(id: string | number, selected: boolean): void {
+    // La fuente puede no existir ya (capa quitada o mapa recreado).
+    if (!map.getSource(sourceId)) return
+    map.setFeatureState(
+      { source: sourceId, id, ...(sourceLayer ? { sourceLayer } : {}) },
+      { selected },
+    )
+  }
+  return (feature) => {
+    if (selectedId !== undefined) setState(selectedId, false)
+    selectedId = feature?.id
+    if (selectedId !== undefined) setState(selectedId, true)
+  }
+}
 
-  return [fillId, lineId, circleId]
+/**
+ * Añade una fuente `geojson`. `generateId` numera los elementos: sin `id`
+ * no hay feature-state, y la selección lo necesita.
+ */
+function addGeoJsonSource(
+  map: MapLibreMap,
+  sourceId: string,
+  data: GeoJSON.GeoJSON | string,
+): void {
+  map.addSource(sourceId, { type: 'geojson', data, generateId: true })
 }
 
 /** Muestra u oculta una o más capas de estilo ya añadidas al mapa. */
@@ -264,9 +352,10 @@ async function renderGeoJsonFeatureCollection(
 ): Promise<RenderedLayer> {
   await waitForStyleLoaded(map)
   const sourceId = layer.id
-  const layerIds = addGeoJsonLayers(map, sourceId, data, layer.opacity ?? 1)
+  addGeoJsonSource(map, sourceId, data)
+  const { layerIds, interactiveIds } = addVectorStyleLayers(map, sourceId, layer.opacity ?? 1)
   const unbind = hooks.onFeatureSelected
-    ? layerIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
+    ? interactiveIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
     : []
 
   return {
@@ -281,6 +370,7 @@ async function renderGeoJsonFeatureCollection(
       removeGeoJsonLayers(map, sourceId, layerIds)
     },
     setVisible: (visible) => setLayersVisible(map, layerIds, visible),
+    setSelected: createFeatureSelection(map, sourceId),
   }
 }
 
@@ -410,15 +500,11 @@ async function renderWFS(
     await waitForStyleLoaded(map)
     const data = await fetchWfsFeatures(options)
     const sourceId = layer.id
-    const layerIds = addGeoJsonLayers(
-      map,
-      sourceId,
-      data as unknown as GeoJSON.GeoJSON,
-      layer.opacity ?? 1,
-    )
+    addGeoJsonSource(map, sourceId, data as unknown as GeoJSON.GeoJSON)
+    const { layerIds, interactiveIds } = addVectorStyleLayers(map, sourceId, layer.opacity ?? 1)
     const unbind =
       options.editable && hooks.onFeatureSelected
-        ? layerIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
+        ? interactiveIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
         : []
 
     return {
@@ -433,6 +519,7 @@ async function renderWFS(
         removeGeoJsonLayers(map, sourceId, layerIds)
       },
       setVisible: (visible) => setLayersVisible(map, layerIds, visible),
+      setSelected: createFeatureSelection(map, sourceId),
     }
   } catch (error) {
     return toErrorResult(layer, detectWFSCapabilities(layer), error)
@@ -595,9 +682,14 @@ async function renderMVT(
       maxzoom: options.maxZoom ?? 14,
       ...(options.attribution ? { attribution: options.attribution } : {}),
     })
-    const layerIds = addVectorTileLayers(map, sourceId, options.sourceLayer, layer.opacity ?? 1)
+    const { layerIds, interactiveIds } = addVectorStyleLayers(
+      map,
+      sourceId,
+      layer.opacity ?? 1,
+      options.sourceLayer,
+    )
     const unbind = hooks.onFeatureSelected
-      ? layerIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
+      ? interactiveIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
       : []
 
     return {
@@ -612,6 +704,7 @@ async function renderMVT(
         removeGeoJsonLayers(map, sourceId, layerIds)
       },
       setVisible: (visible) => setLayersVisible(map, layerIds, visible),
+      setSelected: createFeatureSelection(map, sourceId, options.sourceLayer),
     }
   } catch (error) {
     return toErrorResult(layer, capabilities, error)

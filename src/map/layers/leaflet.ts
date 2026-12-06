@@ -177,6 +177,61 @@ function bindFeatureClick(
   })
 }
 
+/** Clase del elemento seleccionado; su aspecto (brillo, grosor) está en los estilos de `GBMap`. */
+export const SELECTED_FEATURE_CLASS = 'gb-feature--selected'
+/** El marcador seleccionado, por encima de los demás. */
+const SELECTED_MARKER_Z_OFFSET = 1000
+
+/** Lo que tiene una sub-capa de un `L.GeoJSON` (marcador o trazado) que hace falta para marcarla. */
+interface FeatureSublayer {
+  feature?: GeoJsonFeature
+  getElement?: () => Element | undefined
+  setZIndexOffset?: (offset: number) => unknown
+  bringToFront?: () => unknown
+}
+
+/** Selección de una capa `L.GeoJSON`: marca la sub-capa del elemento y la vuelve a marcar al reaparecer. */
+interface FeatureSelection {
+  setSelected: (feature: GeoJsonFeature | null) => void
+  /** Vuelve a poner la clase (un marcador estrena elemento cada vez que se añade al mapa). */
+  refresh: () => void
+}
+
+/**
+ * Marca como seleccionado un elemento de una capa `L.GeoJSON`: una clase en
+ * su elemento (el icono del marcador o el `<path>`) y, encima de los demás.
+ * Busca la sub-capa por el mismo objeto `feature` que dio el clic y, si no,
+ * por su `id`.
+ */
+function createFeatureSelection(geoJsonLayer: L.GeoJSON): FeatureSelection {
+  let selected: FeatureSublayer | null = null
+
+  function mark(sublayer: FeatureSublayer, isSelected: boolean): void {
+    sublayer.getElement?.()?.classList.toggle(SELECTED_FEATURE_CLASS, isSelected)
+    sublayer.setZIndexOffset?.(isSelected ? SELECTED_MARKER_Z_OFFSET : 0)
+    if (isSelected) sublayer.bringToFront?.()
+  }
+
+  function find(feature: GeoJsonFeature): FeatureSublayer | null {
+    const sublayers = geoJsonLayer.getLayers() as FeatureSublayer[]
+    const same = sublayers.find((sublayer) => sublayer.feature === feature)
+    if (same) return same
+    if (feature.id === undefined) return null
+    return sublayers.find((sublayer) => sublayer.feature?.id === feature.id) ?? null
+  }
+
+  return {
+    setSelected: (feature) => {
+      if (selected) mark(selected, false)
+      selected = feature ? find(feature) : null
+      if (selected) mark(selected, true)
+    },
+    refresh: () => {
+      if (selected) mark(selected, true)
+    },
+  }
+}
+
 /** Payload de error común a todos los `render*`: sin instancia, sin efecto al quitar/mostrar. */
 function toErrorResult(
   layer: LayerConfig,
@@ -220,11 +275,16 @@ function renderGeoJsonFeatureCollection(
   })
   geoJsonLayer.addTo(map)
   bindFeatureClick(Leaflet, geoJsonLayer, layer.id, hooks)
+  const selection = createFeatureSelection(geoJsonLayer)
 
   return {
     event: { layerId: layer.id, type: layer.type, capabilities, instance: geoJsonLayer },
     remove: () => geoJsonLayer.remove(),
-    setVisible: (visible) => setLayerAttached(map, geoJsonLayer, visible),
+    setVisible: (visible) => {
+      setLayerAttached(map, geoJsonLayer, visible)
+      if (visible) selection.refresh()
+    },
+    setSelected: selection.setSelected,
   }
 }
 
@@ -330,6 +390,7 @@ async function renderWFS(
     if (options.editable) {
       bindFeatureClick(Leaflet, geoJsonLayer, layer.id, hooks)
     }
+    const selection = createFeatureSelection(geoJsonLayer)
 
     return {
       event: {
@@ -339,7 +400,11 @@ async function renderWFS(
         instance: geoJsonLayer,
       },
       remove: () => geoJsonLayer.remove(),
-      setVisible: (visible) => setLayerAttached(map, geoJsonLayer, visible),
+      setVisible: (visible) => {
+        setLayerAttached(map, geoJsonLayer, visible)
+        if (visible) selection.refresh()
+      },
+      setSelected: selection.setSelected,
     }
   } catch (error) {
     return toErrorResult(layer, detectWFSCapabilities(layer), error)
