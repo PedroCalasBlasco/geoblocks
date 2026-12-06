@@ -40,6 +40,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue) | `/map`    | Pone el mapa, con sus widgets, a pantalla completa                           | —                                   |
 | [`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue) | `/map`    | Tarjeta con los atributos del elemento clicado, con plantilla por slot       | —                                   |
 | [`GBMapSwipe`](src/map/components/GBMapSwipe.vue)                       | `/map`    | Cortinilla para comparar capas (antes y después de una crecida)              | —                                   |
+| [`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue) | `/map`    | Perfil de elevación de una línea dibujada, con alturas que aporta el proyecto | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -101,6 +102,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue)**: pone el mapa, con sus widgets, a pantalla completa. Ver [Pantalla completa](#pantalla-completa).
 - **[`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue)**: tarjeta con los atributos del elemento clicado en las capas que elijas, cada una con su título y sus atributos, escritos según su tipo y con el elemento marcado como seleccionado en su capa. La plantilla se cambia por slots. Ver [Información del elemento](#información-del-elemento).
 - **[`GBMapSwipe`](src/map/components/GBMapSwipe.vue)**: cortinilla para comparar capas, p. ej. antes y después de una crecida. Una barra que se arrastra deja ver unas capas a un lado y otras al otro. Ver [Cortinilla](#cortinilla).
+- **[`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue)**: perfil de elevación a lo largo de una línea que se dibuja en el mapa (o que da el proyecto), con las alturas de una función del proyecto. Ver [Perfil de elevación](#perfil-de-elevación).
 
 ### Por qué es agnóstica del mapa
 
@@ -399,6 +401,41 @@ const position = ref(0.5)
 - **Recorte en el motor**: cada capa se recorta en el propio motor (`MapAdapter.setLayerClip`), así que funciona con capas ráster (WMS, teselas, WMTS, COG) y vectoriales (GeoJSON, TopoJSON, KML, WFS y MVT). La parte recortada de una capa tampoco recibe clics. En Leaflet se recorta el pane de las capas de teselas, y los trazos y marcadores de las vectoriales. En MapLibre, que pinta todas las capas en un solo canvas, se encierran las capas de estilo entre dos capas `custom` que activan y desactivan el *scissor* de WebGL.
 - El recorte se guarda por capa: una capa que carga después, o que se vuelve a cargar al cambiar de motor, sale ya recortada.
 - **Limitación**: con relieve 3D (`terrain` de MapLibre) el recorte no se aplica, porque MapLibre pinta las capas en texturas aparte.
+
+### Perfil de elevación
+
+`GBMapElevationProfile` dibuja el perfil de elevación de una línea. Con su botón se dibuja la línea en el mapa: clic para cada vértice; doble clic o Intro para terminar, Esc para cancelar y Retroceso para quitar el último vértice. También la puede dar el proyecto con `v-model:line`, p. ej. el eje de un río. El perfil sale en una franja abajo, a todo el ancho, con la longitud, las alturas mínima y máxima y los desniveles positivo y negativo.
+
+Las alturas las aporta el proyecto con la prop `elevation`: una función que recibe todos los puntos del perfil de una vez (`[lng, lat][]`, para pedirlos en un solo lote) y un `AbortSignal`, y devuelve la altura de cada uno en metros (`null` donde no haya dato). Si la línea cambia antes de que responda, la petición se aborta.
+
+```vue
+<script setup lang="ts">
+import type { ElevationProvider } from '@pedrocalasblasco/geoblocks/map'
+
+const line = ref<[number, number][] | null>(null)
+
+const elevation: ElevationProvider = async (points, signal) => {
+  const response = await fetch('/api/alturas', {
+    method: 'POST',
+    body: JSON.stringify(points),
+    signal,
+  })
+  return response.json()
+}
+</script>
+
+<template>
+  <GBMap>
+    <GBMapElevationProfile v-model:line="line" :elevation="elevation" :samples="200" />
+  </GBMap>
+</template>
+```
+
+- **Puntos** (`samples`, 100 por defecto): se reparten a la misma distancia a lo largo de la línea, con los dos extremos. La distancia se mide sobre la esfera.
+- **Unidades** (`units`): `'metric'` (m y km) o `'imperial'` (ft y mi).
+- **Gráfica propia**: un SVG sencillo, sin motor de gráficas. Al pasar el puntero o al recorrerla con las flechas (es un `slider`; Inicio, Fin, RePág y AvPág también sirven), se marca el punto en el mapa y se ven su distancia y su altura.
+- **Slot `chart`**: sustituye la gráfica, p. ej. por un `GBChart` del entry `/charts`. El dominio `map` no puede importar de `charts`, así que la integración la hace el proyecto. Recibe `{ profile, activeIndex, setActiveIndex }`: con `setActiveIndex` el punto se marca en el mapa.
+- **Eventos**: `update:line`, `profile-changed` (el perfil `{ points, stats }`, o `null`) y `profile-error` (la función falló o devolvió otro número de alturas).
 
 ### Popup del punto
 
@@ -1171,7 +1208,7 @@ const { tokens } = useTokens(container)
 watch(tokens, (t) => t && chart.setOption({ color: t.data.categorical }))
 ```
 
-Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates`, `GBMapFullscreenButton`, `GBMapFeatureInfo` y `GBMapSwipe` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
+Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates`, `GBMapFullscreenButton`, `GBMapFeatureInfo`, `GBMapSwipe` y `GBMapElevationProfile` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
 
 ## Idioma y formatos
 
