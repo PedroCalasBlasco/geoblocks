@@ -8,7 +8,7 @@
     :layers="featureInfoLayers"
   >
     <GBMapFeatureInfo v-bind="$attrs">
-      <template v-if="props.withActions" #actions="{ feature }">
+      <template #actions="{ feature }">
         <GBButton variant="ghost" size="sm" :icon="ICONS.crosshairsGps" @click="centerOn(feature)">
           Centrar aquí
         </GBButton>
@@ -30,7 +30,7 @@ import { featureInfoLayers } from '@/playground/utils/featureInfoExample'
 /**
  * `GBMapFeatureInfo` sobre un `GBMap` con embalses, ríos y una cuenca
  * sintéticos. El resto de props y los listeners pasan tal cual a la tarjeta.
- * Con `withActions`, el slot `actions` lleva un botón que centra el mapa.
+ * El slot `actions` lleva un botón que centra el mapa (se oculta con `showFooter`).
  */
 defineOptions({ inheritAttrs: false })
 
@@ -41,8 +41,6 @@ const INITIAL_ZOOM = 10
 
 const props = defineProps<{
   mapLibrary: MapLibraryOption
-  /** Enseñar el slot `actions`. */
-  withActions: boolean
 }>()
 
 const mapRef = ref<InstanceType<typeof GBMap> | null>(null)
