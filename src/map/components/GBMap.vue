@@ -592,7 +592,9 @@ async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
     maxZoom: props.maxZoom,
     maxBounds: props.maxBounds ? toMaplibreBounds(props.maxBounds) : undefined,
     interactive: props.interactive,
-    attributionControl: props.attributionControl ? undefined : false,
+    // `{}` y no `undefined`: MapLibre mezcla sus opciones por defecto con estas, y un
+    // `undefined` explícito pisaba la suya y dejaba el mapa sin atribución.
+    attributionControl: props.attributionControl ? {} : false,
     pitch: props.pitch,
     bearing: props.bearing,
   } as MapLibreMapOptions)
