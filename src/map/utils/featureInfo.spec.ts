@@ -4,7 +4,6 @@ import {
   featureRows,
   fieldsFor,
   formatValue,
-  highlightGraphics,
   isWebLink,
   layerConfigFor,
   resolveFieldType,
@@ -197,115 +196,6 @@ describe('featureRows', () => {
       { key: 'web', label: 'web', value: 'https://e.org', type: 'link', text: 'https://e.org' },
       { key: 'missing', label: 'missing', value: undefined, type: 'text', text: EMPTY_VALUE },
     ])
-  })
-})
-
-describe('highlightGraphics', () => {
-  it('draws a hollow halo around a point over a wider white casing', () => {
-    const geometry = { type: 'Point', coordinates: [-3, 40] as [number, number] }
-    expect(highlightGraphics(geometry, '#f00')).toEqual([
-      {
-        id: 'highlight-0-casing',
-        geometry,
-        style: { color: '#ffffff', fillOpacity: 0, weight: 8, radius: 11 },
-      },
-      {
-        id: 'highlight-0',
-        geometry,
-        style: { color: '#f00', fillOpacity: 0, weight: 4, radius: 11 },
-      },
-    ])
-  })
-
-  it('fills polygons lightly (not their casing) and leaves lines unfilled', () => {
-    const line = highlightGraphics(
-      {
-        type: 'LineString',
-        coordinates: [
-          [0, 0],
-          [1, 1],
-        ],
-      },
-      '#f00',
-    )
-    const polygon = highlightGraphics(
-      {
-        type: 'Polygon',
-        coordinates: [
-          [
-            [0, 0],
-            [1, 0],
-            [1, 1],
-            [0, 0],
-          ],
-        ],
-      },
-      '#f00',
-    )
-    expect(line.map((graphic) => graphic.style)).toEqual([
-      { color: '#ffffff', weight: 8, fillOpacity: 0 },
-      { color: '#f00', weight: 4, fillOpacity: 0 },
-    ])
-    expect(polygon.map((graphic) => graphic.style?.fillOpacity)).toEqual([0, 0.15])
-  })
-
-  it('splits multi geometries into a pair of graphics per part', () => {
-    const graphics = highlightGraphics(
-      {
-        type: 'MultiLineString',
-        coordinates: [
-          [
-            [0, 0],
-            [1, 1],
-          ],
-          [
-            [2, 2],
-            [3, 3],
-          ],
-        ],
-      },
-      '#f00',
-    )
-    expect(graphics.map((graphic) => [graphic.id, graphic.geometry.type])).toEqual([
-      ['highlight-0-casing', 'LineString'],
-      ['highlight-0', 'LineString'],
-      ['highlight-1-casing', 'LineString'],
-      ['highlight-1', 'LineString'],
-    ])
-    expect(
-      highlightGraphics(
-        {
-          type: 'MultiPoint',
-          coordinates: [
-            [0, 0],
-            [1, 1],
-          ],
-        },
-        '#f00',
-      ),
-    ).toHaveLength(4)
-    expect(
-      highlightGraphics(
-        {
-          type: 'MultiPolygon',
-          coordinates: [
-            [
-              [
-                [0, 0],
-                [1, 0],
-                [0, 0],
-              ],
-            ],
-          ],
-        },
-        '#f00',
-      ),
-    ).toHaveLength(2)
-  })
-
-  it('draws nothing without a geometry or with an unknown one', () => {
-    expect(highlightGraphics(null, '#f00')).toEqual([])
-    expect(highlightGraphics({ type: 'GeometryCollection', coordinates: [] }, '#f00')).toEqual([])
   })
 })
 

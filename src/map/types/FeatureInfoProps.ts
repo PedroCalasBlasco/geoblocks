@@ -104,7 +104,11 @@ export interface FeatureInfoProps {
   layers?: FeatureInfoLayer[]
   /** Enseñar el nombre de la capa bajo el título. @default true */
   showLayerName?: boolean
-  /** Resaltar el elemento en el mapa. @default true */
+  /**
+   * Marcar el elemento como seleccionado en su capa (brillo y algo más grande
+   * o más grueso), mientras la tarjeta lo enseña.
+   * @default true
+   */
   highlight?: boolean
   /** Cerrar la tarjeta con un clic en el mapa fuera de cualquier elemento. @default true */
   closeOnMapClick?: boolean
@@ -115,12 +119,6 @@ export interface FeatureInfoProps {
    * `GBMap`; dentro, lo toma del mapa.
    */
   mapAdapter?: MapAdapter
-  /**
-   * Color del resaltado. Tiene que ser un color concreto (no `var()`),
-   * porque lo pinta el motor de mapas.
-   * @default El color primario del tema (`--gb-color-primary`)
-   */
-  accentColor?: string
   /**
    * Color del icono de cerrar. Cualquier color CSS (`'#16a34a'`, `'var(--gb-color-primary)'`).
    * @default El color del texto del tema

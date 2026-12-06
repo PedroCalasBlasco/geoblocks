@@ -47,6 +47,7 @@ function fakeAdapter() {
     on: vi.fn(),
     off: vi.fn(),
     setGraphics: vi.fn(),
+    setSelectedFeature: vi.fn(),
     onFeatureSelected: (handler: MapSelectionHandler) => {
       handlers.add(handler)
       return () => handlers.delete(handler)
@@ -82,7 +83,9 @@ const rows = (wrapper: VueWrapper) =>
   wrapper
     .findAll('.gb-feature-info__row')
     .map((row) => [row.get('dt').text(), row.get('dd').text()])
-const lastGraphics = (adapter: FakeAdapter) => adapter.setGraphics.mock.lastCall?.[1]
+/** Las selecciones que la tarjeta ha marcado en el mapa, en orden. */
+const marked = (adapter: FakeAdapter) =>
+  adapter.setSelectedFeature.mock.calls.map(([value]) => value)
 
 afterEach(() => {
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
@@ -234,26 +237,33 @@ describe('GBMapFeatureInfo', () => {
     })
   })
 
-  describe('highlight', () => {
-    it('highlights the selected feature with the accent color and clears it on close', async () => {
-      const { wrapper, adapter } = mountInfo({ accentColor: '#ff0000' })
+  describe('selection on the map', () => {
+    it('marks the shown feature as selected and unmarks it on close', async () => {
+      const { wrapper, adapter } = mountInfo()
       await select(adapter, RIVER)
-      expect(lastGraphics(adapter)).toEqual([
-        expect.objectContaining({ geometry: RIVER.feature.geometry }),
-        expect.objectContaining({
-          geometry: RIVER.feature.geometry,
-          style: expect.objectContaining({ color: '#ff0000' }),
-        }),
-      ])
+      await select(adapter, RESERVOIR)
       await wrapper.get('button[aria-label="Cerrar"]').trigger('click')
-      await nextTick()
-      expect(lastGraphics(adapter)).toEqual([])
+      expect(marked(adapter)).toEqual([RIVER, RESERVOIR, null])
     })
 
-    it('does not highlight with highlight false', async () => {
-      const { adapter } = mountInfo({ highlight: false })
+    it('marks a feature given by v-model on mount', () => {
+      const { adapter } = mountInfo({ feature: RIVER })
+      expect(marked(adapter)).toEqual([RIVER])
+    })
+
+    it('does not touch the selection while it has marked nothing', async () => {
+      const { adapter } = mountInfo()
+      await select(adapter, null)
+      expect(adapter.setSelectedFeature).not.toHaveBeenCalled()
+    })
+
+    it('marks nothing with highlight false, and unmarks when it is turned off', async () => {
+      const { wrapper, adapter } = mountInfo({ highlight: false })
       await select(adapter, RIVER)
-      expect(lastGraphics(adapter)).toEqual([])
+      expect(adapter.setSelectedFeature).not.toHaveBeenCalled()
+      await wrapper.setProps({ highlight: true })
+      await wrapper.setProps({ highlight: false })
+      expect(marked(adapter)).toEqual([RIVER, null])
     })
   })
 
@@ -322,13 +332,13 @@ describe('GBMapFeatureInfo', () => {
     expect(style).toContain('--gb-feature-info-icon: #16a34a')
   })
 
-  it('stops listening and removes its highlight when unmounted', async () => {
+  it('stops listening and unmarks its feature when unmounted', async () => {
     const { wrapper, adapter } = mountInfo()
     await select(adapter, RESERVOIR)
     wrapper.unmount()
     mounted.splice(mounted.indexOf(wrapper), 1)
     expect(adapter.selectionListeners()).toBe(0)
-    expect(lastGraphics(adapter)).toEqual([])
+    expect(marked(adapter)).toEqual([RESERVOIR, null])
   })
 
   it('inherits provideTheme and lets the theme prop win', () => {
