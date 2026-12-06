@@ -1,4 +1,4 @@
-import type { FeatureInfoField } from '@/map/types/FeatureInfoProps'
+import type { FeatureInfoLayer } from '@/map/types/FeatureInfoProps'
 import type { GeoJsonFeatureCollection, LayerConfig } from '@/map/types/layers'
 
 /**
@@ -141,20 +141,31 @@ export const featureInfoLayers: LayerConfig[] = [
   },
 ]
 
-/** Atributos de cada capa, con nombre, unidad y decimales (los embalses y los ríos). */
-export const featureInfoFields: Record<string, FeatureInfoField[]> = {
-  reservoirs: [
-    { key: 'river', label: 'Río' },
-    { key: 'volume', label: 'Volumen', unit: 'hm³', maximumFractionDigits: 1 },
-    { key: 'capacity', label: 'Capacidad', unit: 'hm³', maximumFractionDigits: 1 },
-    { key: 'fill', label: 'Llenado', unit: '%', maximumFractionDigits: 1 },
-    { key: 'level', label: 'Cota', unit: 'm', maximumFractionDigits: 2 },
-    { key: 'spilling', label: 'Desembalsando' },
-    { key: 'updated', label: 'Actualizado' },
-    { key: 'web', label: 'Ficha' },
-  ],
-  rivers: [
-    { key: 'flow', label: 'Caudal', unit: 'm³/s', maximumFractionDigits: 2 },
-    { key: 'length', label: 'Longitud', unit: 'km', maximumFractionDigits: 1 },
-  ],
-}
+/**
+ * Capas que abren la tarjeta, con su título y sus atributos: los embalses y
+ * los ríos. La cuenca no está: un clic en ella no abre nada.
+ */
+export const featureInfoLayerConfig: FeatureInfoLayer[] = [
+  {
+    id: 'reservoirs',
+    title: '{name}',
+    fields: [
+      { key: 'river', label: 'Río' },
+      { key: 'volume', label: 'Volumen', unit: 'hm³', maximumFractionDigits: 1 },
+      { key: 'capacity', label: 'Capacidad', unit: 'hm³', maximumFractionDigits: 1 },
+      { key: 'fill', label: 'Llenado', unit: '%', maximumFractionDigits: 1 },
+      { key: 'level', label: 'Cota', unit: 'm', maximumFractionDigits: 2 },
+      { key: 'spilling', label: 'Desembalsando' },
+      { key: 'updated', label: 'Actualizado' },
+      { key: 'web', label: 'Ficha' },
+    ],
+  },
+  {
+    id: 'rivers',
+    title: 'Río {name}',
+    fields: [
+      { key: 'flow', label: 'Caudal', unit: 'm³/s', maximumFractionDigits: 2 },
+      { key: 'length', label: 'Longitud', unit: 'km', maximumFractionDigits: 1 },
+    ],
+  },
+]
