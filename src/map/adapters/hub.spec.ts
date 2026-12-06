@@ -323,6 +323,23 @@ describe('createMapAdapterHub', () => {
       expect(selectFeature.mock.calls).toEqual([[SELECTED], [null]])
       expect(() => createHub().adapter.setSelectedFeature?.(SELECTED)).not.toThrow()
     })
+
+    it('forwards layer clips to the given function', () => {
+      const clipLayer = vi.fn()
+      const hub = createMapAdapterHub({
+        fallbackView: () => ({ center: { lat: 1, lng: 2 }, zoom: 5 }),
+        defaultColor: () => '#2563eb',
+        clipLayer,
+      })
+      const rect = { x: 0, y: 0, width: 10, height: 20 }
+      hub.adapter.setLayerClip?.('flood', rect)
+      hub.adapter.setLayerClip?.('flood', null)
+      expect(clipLayer.mock.calls).toEqual([
+        ['flood', rect],
+        ['flood', null],
+      ])
+      expect(() => createHub().adapter.setLayerClip?.('flood', rect)).not.toThrow()
+    })
   })
 
   describe('pointer events', () => {
