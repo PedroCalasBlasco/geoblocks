@@ -299,6 +299,10 @@ const mapAdapterHub = createMapAdapterHub({
   }),
   defaultColor: resolveGraphicColor,
   layerName: (layerId) => props.layers.find((layer) => layer.id === layerId)?.name,
+  selectFeature: (selection) =>
+    layerManager.selectFeature(
+      selection ? { layerId: selection.layerId, feature: selection.feature } : null,
+    ),
 })
 provideMapAdapter(mapAdapterHub.adapter)
 
@@ -765,6 +769,22 @@ function getMapInstance(): L.Map | MapLibreMap | null {
      * con z-index) no lo necesita, pero no le afecta.
      */
     z-index: 0;
+
+    /*
+     * Elemento seleccionado de una capa en Leaflet: la clase la pone
+     * `setSelected` (src/map/layers/leaflet.ts) en el icono del marcador o en
+     * el <path>. Brilla, con un borde blanco que lo separa del fondo, y las
+     * líneas y polígonos engordan. En MapLibre lo pinta la propia capa
+     * (feature-state). El estilo por capa llegará con los estilos de capa.
+     */
+    :deep(.gb-feature--selected) {
+      filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 6px var(--gb-color-primary, #2563eb));
+    }
+
+    :deep(path.gb-feature--selected) {
+      stroke-width: 5px;
+      fill-opacity: 0.4;
+    }
   }
 
   &__error {

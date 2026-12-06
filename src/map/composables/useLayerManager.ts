@@ -3,8 +3,10 @@ import type { DeepReadonly, Ref } from 'vue'
 import type * as L from 'leaflet'
 import type { MapLibreMap } from 'maplibre-gl'
 import { getLayerRegistry, toErrorInstance } from '@/map/layers'
+import type { RenderedLayer } from '@/map/layers/types'
 import type {
   FeatureSelectedEvent,
+  GeoJsonFeature,
   LayerCapabilities,
   LayerConfig,
   LayerLoadedEvent,
@@ -58,6 +60,11 @@ export interface LayerManager {
   toggleLayerVisibility: (layerId: string) => void
   /** Capas cargadas que tienen una capacidad. */
   getLayersWithCapability: (capability: BooleanCapabilityKey) => LayerConfig[]
+  /**
+   * Marca un elemento de una capa como seleccionado (y desmarca el que lo
+   * estuviera, en esa u otra capa), o ninguno con `null`.
+   */
+  selectFeature: (selection: { layerId: string; feature: GeoJsonFeature } | null) => void
   /** Se suscribe a un evento; devuelve la función para darse de baja. */
   on: <E extends LayerManagerEventName>(event: E, callback: LayerManagerListener<E>) => () => void
   /** Da de baja un listener. */
@@ -99,7 +106,9 @@ export function useLayerManager(
   const errors = ref(new Map<string, Error>())
 
   /** Cómo quitar/ocultar cada capa cargada. No se expone: es un detalle de implementación. */
-  const rendered = new Map<string, { remove: () => void; setVisible: (visible: boolean) => void }>()
+  const rendered = new Map<string, Pick<RenderedLayer, 'remove' | 'setVisible' | 'setSelected'>>()
+  /** Capa con un elemento seleccionado, para desmarcarlo al seleccionar otro. */
+  let selectedLayerId: string | null = null
 
   const listeners = new Map<LayerManagerEventName, Set<AnyLayerManagerListener>>()
 
@@ -172,6 +181,7 @@ export function useLayerManager(
 
   /** Quita una capa del mapa y libera sus recursos. No hace nada si no está cargada. */
   function unloadLayer(layerId: string): void {
+    if (selectedLayerId === layerId) selectedLayerId = null
     rendered.get(layerId)?.remove()
     rendered.delete(layerId)
     if (layers.value.delete(layerId)) {
@@ -197,6 +207,7 @@ export function useLayerManager(
    * limpiarlos por segunda vez). Si el mapa sigue vivo, usa `unloadAll()`.
    */
   function reset(): void {
+    selectedLayerId = null
     rendered.clear()
     layers.value.clear()
     loadingLayers.value.clear()
@@ -220,6 +231,14 @@ export function useLayerManager(
     )
   }
 
+  function selectFeature(selection: { layerId: string; feature: GeoJsonFeature } | null): void {
+    if (selectedLayerId && selectedLayerId !== selection?.layerId) {
+      rendered.get(selectedLayerId)?.setSelected?.(null)
+    }
+    selectedLayerId = selection?.layerId ?? null
+    if (selection) rendered.get(selection.layerId)?.setSelected?.(selection.feature)
+  }
+
   return {
     layers: readonly(layers),
     loadingLayers: readonly(loadingLayers),
@@ -230,6 +249,7 @@ export function useLayerManager(
     reset,
     toggleLayerVisibility,
     getLayersWithCapability,
+    selectFeature,
     on,
     off,
   }

@@ -210,6 +210,12 @@ export interface MapAdapter {
   onFeatureSelected?(handler: MapSelectionHandler): () => void
   /** Nombre visible de una capa del mapa (su `LayerConfig.name`), si existe. */
   getLayerName?(layerId: string): string | undefined
+  /**
+   * Marca en su capa el elemento seleccionado (el de `onFeatureSelected`),
+   * con el aspecto de seleccionado de la capa; `null` lo desmarca. Solo hay
+   * uno a la vez en el mapa.
+   */
+  setSelectedFeature?(selection: FeatureSelectedEvent | null): void
 }
 
 /** Recibe la selección de {@link MapAdapter.onFeatureSelected}: un elemento, o `null` (clic en vacío). */

@@ -25,6 +25,8 @@ export interface MapAdapterHubOptions {
   defaultColor: () => string
   /** Nombre visible de una capa, por su id (de las `layers` de `GBMap`). */
   layerName?: (layerId: string) => string | undefined
+  /** Marca en su capa el elemento seleccionado, o ninguno (lo hace el gestor de capas de `GBMap`). */
+  selectFeature?: (selection: FeatureSelectedEvent | null) => void
 }
 
 /** Adaptador estable de un `GBMap`, con el motor que haya en cada momento debajo. */
@@ -131,6 +133,7 @@ function createAdapter(state: HubState): Required<MapAdapter> {
       return () => state.selectionHandlers.delete(handler)
     },
     getLayerName: (layerId) => state.options.layerName?.(layerId),
+    setSelectedFeature: (selection) => state.options.selectFeature?.(selection),
   }
 }
 
