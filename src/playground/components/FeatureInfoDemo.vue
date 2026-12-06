@@ -7,7 +7,7 @@
     :zoom="INITIAL_ZOOM"
     :layers="featureInfoLayers"
   >
-    <GBMapFeatureInfo v-bind="$attrs" :fields="fields">
+    <GBMapFeatureInfo v-bind="$attrs">
       <template v-if="props.withActions" #actions="{ feature }">
         <GBButton variant="ghost" size="sm" :icon="ICONS.crosshairsGps" @click="centerOn(feature)">
           Centrar aquí
@@ -18,14 +18,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import GBButton from '@/forms/components/GBButton.vue'
 import GBMap from '@/map/components/GBMap.vue'
 import GBMapFeatureInfo from '@/map/components/GBMapFeatureInfo.vue'
 import type { FeatureSelectedEvent } from '@/map/types/layers'
 import type { MapLibraryOption } from '@/playground/types'
 import { ICONS } from '@/core/icons/icons'
-import { featureInfoFields, featureInfoLayers } from '@/playground/utils/featureInfoExample'
+import { featureInfoLayers } from '@/playground/utils/featureInfoExample'
 
 /**
  * `GBMapFeatureInfo` sobre un `GBMap` con embalses, ríos y una cuenca
@@ -41,15 +41,11 @@ const INITIAL_ZOOM = 10
 
 const props = defineProps<{
   mapLibrary: MapLibraryOption
-  /** Atributos configurados por capa (`fields`) o todos. */
-  fieldsMode: 'configured' | 'all'
   /** Enseñar el slot `actions`. */
   withActions: boolean
 }>()
 
 const mapRef = ref<InstanceType<typeof GBMap> | null>(null)
-
-const fields = computed(() => (props.fieldsMode === 'configured' ? featureInfoFields : undefined))
 
 function centerOn(feature: FeatureSelectedEvent): void {
   const [lng, lat] = feature.coordinates

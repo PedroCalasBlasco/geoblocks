@@ -2,6 +2,7 @@ import type { MeasureUnit } from '@/core/utils/format'
 import type {
   FeatureInfoField,
   FeatureInfoFieldType,
+  FeatureInfoLayer,
   FeatureInfoRow,
 } from '@/map/types/FeatureInfoProps'
 import type { FeatureSelectedEvent, GeoJsonGeometry } from '@/map/types/layers'
@@ -14,6 +15,8 @@ import type { MapGraphic, MapGraphicGeometry, MapGraphicStyle } from '@/map/type
 
 /** Atributos que hacen de título si no se dice cuál, por orden. */
 export const DEFAULT_TITLE_KEYS = ['name', 'nombre', 'title', 'titulo', 'label']
+/** Atributo en una plantilla de título: `{name}`. */
+const TEMPLATE_KEY = /\{([^{}]+)\}/g
 /** Fecha ISO sin hora (`2026-10-18`). */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 /** Fecha ISO con hora (`2026-10-18T06:00`, con segundos y zona opcionales). */
@@ -48,39 +51,79 @@ export interface FeatureValueFormatters {
 }
 
 /**
- * Atributo que hace de título: `titleKey` si se da y, si no, el primero de
- * {@link DEFAULT_TITLE_KEYS} que tenga valor.
+ * La configuración de la capa de un elemento: la suya de `layers` o, sin
+ * lista, una vacía (todas las capas abren la tarjeta, con todo automático).
  *
- * @param properties - Atributos del elemento.
- * @param titleKey - Atributo elegido por el proyecto.
- * @returns La clave, o `undefined` si ninguno vale.
+ * @param layers - La prop `layers`.
+ * @param layerId - La capa del elemento clicado.
+ * @returns La configuración, o `undefined` si la capa no abre la tarjeta.
  */
-export function titleKeyOf(
-  properties: Record<string, unknown>,
-  titleKey?: string,
-): string | undefined {
-  if (titleKey) return titleKey
-  return DEFAULT_TITLE_KEYS.find((key) => hasValue(properties[key]))
+export function layerConfigFor(
+  layers: FeatureInfoLayer[] | undefined,
+  layerId: string,
+): FeatureInfoLayer | undefined {
+  if (!layers) return { id: layerId }
+  return layers.find((layer) => layer.id === layerId)
 }
 
 /**
- * Qué atributos enseñar de un elemento: la lista de su capa (o la común) y,
- * sin lista, todos menos el que ya hace de título.
+ * Atributos que salen en un título: los de la plantilla (`'{name} · {river}'`)
+ * o, sin plantilla, el primero de {@link DEFAULT_TITLE_KEYS} que tenga valor.
+ *
+ * @param properties - Atributos del elemento.
+ * @param title - La plantilla de la capa.
+ * @returns Las claves, en orden (vacío si ninguna vale).
+ */
+export function titleKeysOf(properties: Record<string, unknown>, title?: string): string[] {
+  if (title !== undefined) return [...title.matchAll(TEMPLATE_KEY)].map((match) => match[1] ?? '')
+  const key = DEFAULT_TITLE_KEYS.find((candidate) => hasValue(properties[candidate]))
+  return key ? [key] : []
+}
+
+/**
+ * Título de un elemento: la plantilla de su capa con los atributos puestos
+ * o, sin plantilla, el primero de {@link DEFAULT_TITLE_KEYS} con valor.
+ *
+ * @param properties - Atributos del elemento.
+ * @param title - La plantilla de la capa (`'Embalse de {name}'`).
+ * @param write - Cómo se escribe cada valor (p. ej. los números con el formato del idioma).
+ * @returns El título, o `''` si no sale ninguno (el widget usa entonces el nombre de la capa).
+ */
+export function resolveTitle(
+  properties: Record<string, unknown>,
+  title?: string,
+  write: (value: unknown) => string = String,
+): string {
+  if (title === undefined) {
+    const [key] = titleKeysOf(properties)
+    return key ? write(properties[key]) : ''
+  }
+  // Si ningún atributo tiene valor, el título sería solo el texto fijo («Embalse de »): mejor el de la capa.
+  const keys = titleKeysOf(properties, title)
+  if (keys.length > 0 && !keys.some((key) => hasValue(properties[key]))) return ''
+  return title
+    .replace(TEMPLATE_KEY, (_match, key: string) =>
+      hasValue(properties[key]) ? write(properties[key]) : '',
+    )
+    .trim()
+}
+
+/**
+ * Qué atributos enseñar de un elemento: los de su capa y, sin lista, todos
+ * menos los que ya salen en el título.
  *
  * @param event - El elemento seleccionado.
- * @param fields - La prop `fields`.
- * @param titleKey - Atributo del título, que no se repite en la lista automática.
+ * @param layer - La configuración de su capa.
  * @returns Los campos, en orden.
  */
 export function fieldsFor(
   event: FeatureSelectedEvent,
-  fields: FeatureInfoField[] | Record<string, FeatureInfoField[]> | undefined,
-  titleKey: string | undefined,
+  layer: FeatureInfoLayer,
 ): FeatureInfoField[] {
-  const configured = Array.isArray(fields) ? fields : fields?.[event.layerId]
-  if (configured) return configured
+  if (layer.fields) return layer.fields
+  const inTitle = new Set(titleKeysOf(event.properties, layer.title))
   return Object.keys(event.properties)
-    .filter((key) => key !== titleKey)
+    .filter((key) => !inTitle.has(key))
     .map((key) => ({ key }))
 }
 

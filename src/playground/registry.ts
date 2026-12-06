@@ -20,6 +20,7 @@ import GBMapZoomControls from '@/map/components/GBMapZoomControls.vue'
 import GBMapCoordinates from '@/map/components/GBMapCoordinates.vue'
 import GBMapFullscreenButton from '@/map/components/GBMapFullscreenButton.vue'
 import MapWidgetDemo from './components/MapWidgetDemo.vue'
+import { featureInfoLayerConfig } from './utils/featureInfoExample'
 import GBMapFeatureInfo from '@/map/components/GBMapFeatureInfo.vue'
 import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
@@ -1151,20 +1152,11 @@ const FULLSCREEN_BUTTON_SCHEMA: PropField[] = [
 ]
 
 /** Campos de la demo de GBMapFeatureInfo que no son props de la tarjeta (no salen en el código). */
-const FEATURE_INFO_DEMO_KEYS = ['mapLibrary', 'fieldsMode', 'withActions']
+const FEATURE_INFO_DEMO_KEYS = ['mapLibrary', 'withActions']
 
 /** Props editables de GBMapFeatureInfo, más el motor y las opciones de la demo. */
 const FEATURE_INFO_SCHEMA: PropField[] = [
   mapLibraryField(),
-  {
-    key: 'fieldsMode',
-    label: 'Atributos (de la demo)',
-    type: 'select',
-    options: ['configured', 'all'],
-    default: 'configured',
-    description:
-      'configured: `fields` por capa, con nombres, unidades y decimales (la cuenca no tiene y enseña todos). all: sin `fields`.',
-  },
   {
     key: 'withActions',
     label: 'Slot actions (de la demo)',
@@ -1173,11 +1165,14 @@ const FEATURE_INFO_SCHEMA: PropField[] = [
     description: 'Un botón «Centrar aquí» en el slot `actions`.',
   },
   {
-    key: 'titleKey',
-    label: 'Atributo del título',
-    type: 'string',
-    default: '',
-    description: 'Vacío: name, nombre, title, titulo o label; si no hay, el nombre de la capa.',
+    key: 'layers',
+    label: 'Capas (JSON)',
+    type: 'json',
+    default: featureInfoLayerConfig,
+    docType: 'FeatureInfoLayer[]',
+    snippetVar: 'layers',
+    description:
+      'Las que abren la tarjeta, cada una con `title` (atributos entre llaves) y `fields`. La cuenca ("basins") no está: añádela, o pon null para que abran todas con todo automático.',
   },
   { key: 'showLayerName', label: 'Nombre de la capa', type: 'boolean', default: true },
   { key: 'highlight', label: 'Resaltar en el mapa', type: 'boolean', default: true },
@@ -2281,7 +2276,7 @@ export const registry: RegistryEntry[] = [
     name: 'GBMapFeatureInfo',
     category: 'controls',
     description:
-      'Tarjeta con los atributos del elemento clicado en una capa: título, capa y la lista de atributos, escritos según su tipo (números con unidad, fechas, Sí/No, enlaces). Resalta el elemento y se cierra con su botón, con Esc o con un clic en vacío. Slots default, value y actions para cambiar la plantilla.',
+      'Tarjeta con los atributos del elemento clicado en las capas que elijas, cada una con su título y sus atributos, escritos según su tipo (números con unidad, fechas, Sí/No, enlaces). Resalta el elemento y se cierra con su botón, con Esc o con un clic en vacío. Slots default, value y actions para cambiar la plantilla.',
     propsSchema: FEATURE_INFO_SCHEMA,
     // La tarjeta con todos los atributos de un embalse necesita algo más de alto.
     stageHeight: 440,
@@ -2300,7 +2295,7 @@ export const registry: RegistryEntry[] = [
       },
     ],
     notes:
-      'Haz clic en un embalse, un tramo de río o la cuenca. Los embalses y los ríos tienen `fields` (nombres, unidades, decimales); la cuenca no, y enseña todos sus atributos con el título en "nombre". La tarjeta no se sale del mapa: con muchos atributos, hace scroll.',
+      'Haz clic en un embalse o un tramo de río: cada capa tiene su título (`{name}`, `Río {name}`) y sus atributos. La cuenca no está en `layers` y no abre nada; añade `{ "id": "basins" }` para que la abra con todos sus atributos y el título en "nombre". La tarjeta no se sale del mapa: con muchos atributos, hace scroll.',
     composer: {
       label: 'Info del elemento (GBMapFeatureInfo)',
       component: GBMapFeatureInfo,

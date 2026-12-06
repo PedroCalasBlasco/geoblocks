@@ -29,6 +29,35 @@ export interface FeatureInfoField {
   maximumFractionDigits?: number
 }
 
+/**
+ * Una capa que abre la tarjeta, con su título y sus atributos.
+ *
+ * @example
+ * ```ts
+ * const reservoirs: FeatureInfoLayer = {
+ *   id: 'reservoirs',
+ *   title: 'Embalse de {name}',
+ *   fields: [{ key: 'volume', label: 'Volumen', unit: 'hm³' }],
+ * }
+ * ```
+ */
+export interface FeatureInfoLayer {
+  /** Id de la capa (`LayerConfig.id`). */
+  id: string
+  /**
+   * Título de la tarjeta: un texto con atributos entre llaves (`'{name}'`,
+   * `'Embalse de {name}'`, `'Estación {code} · {river}'`). Si sale vacío
+   * (el atributo no tiene valor), se usa el nombre de la capa.
+   * @default El primero que exista de `name`, `nombre`, `title`, `titulo` y `label`; si no, el nombre de la capa
+   */
+  title?: string
+  /**
+   * Atributos que enseñar, en orden, con su nombre y su formato.
+   * @default Todos, menos los que ya salen en el título
+   */
+  fields?: FeatureInfoField[]
+}
+
 /** Un atributo ya resuelto, como se pinta en la tarjeta (y lo reciben los slots). */
 export interface FeatureInfoRow {
   key: string
@@ -51,7 +80,10 @@ export interface FeatureInfoRow {
  * ```vue
  * <GBMap :layers="layers">
  *   <GBMapFeatureInfo
- *     :fields="{ reservoirs: [{ key: 'volume', label: 'Volumen', unit: 'hm³' }] }"
+ *     :layers="[
+ *       { id: 'reservoirs', title: 'Embalse de {name}', fields: [{ key: 'volume', unit: 'hm³' }] },
+ *       { id: 'gauges', title: 'Estación {code}' },
+ *     ]"
  *   />
  * </GBMap>
  * ```
@@ -64,19 +96,12 @@ export interface FeatureInfoProps {
    * @default null
    */
   feature?: FeatureSelectedEvent | null
-  /** Ids de las capas que atiende; los clics en otras se ignoran. @default Todas */
-  layers?: string[]
   /**
-   * Qué atributos enseñar y cómo: una lista para todas las capas, o una por
-   * id de capa. Las capas sin lista enseñan todos sus atributos.
-   * @default Todos los atributos
+   * Capas que abren la tarjeta, cada una con su título y sus atributos. Un
+   * clic en una capa que no está en la lista no la abre.
+   * @default Todas, con el título y los atributos automáticos
    */
-  fields?: FeatureInfoField[] | Record<string, FeatureInfoField[]>
-  /**
-   * Atributo que hace de título. Sin él, el primero que exista de `name`,
-   * `nombre`, `title`, `titulo` y `label` y, si no, el nombre de la capa.
-   */
-  titleKey?: string
+  layers?: FeatureInfoLayer[]
   /** Enseñar el nombre de la capa bajo el título. @default true */
   showLayerName?: boolean
   /** Resaltar el elemento en el mapa. @default true */
