@@ -121,28 +121,57 @@ describe('GBMapFeatureInfo', () => {
       expect(wrapper.find('.gb-feature-info__layer').exists()).toBe(false)
     })
 
-    it('uses titleKey and hides the layer name with showLayerName false', async () => {
-      const { wrapper, adapter } = mountInfo({ titleKey: 'web', showLayerName: false })
+    it('fills the title template of the layer and hides the layer name with showLayerName false', async () => {
+      const { wrapper, adapter } = mountInfo({
+        layers: [{ id: 'reservoirs', title: '{name} · {volume} hm³' }],
+        showLayerName: false,
+      })
       await select(adapter, RESERVOIR)
-      expect(wrapper.get('.gb-feature-info__title').text()).toBe('https://e.org')
+      expect(wrapper.get('.gb-feature-info__title').text()).toBe(
+        'Embalse de Santillana · 41,25 hm³',
+      )
       expect(wrapper.find('.gb-feature-info__layer').exists()).toBe(false)
+      expect(rows(wrapper).map(([label]) => label)).toEqual(['full', 'web'])
     })
 
-    it('ignores layers that are not listed in layers', async () => {
-      const { wrapper, adapter } = mountInfo({ layers: ['reservoirs'] })
+    it('falls back to the layer name when the title template has no values', async () => {
+      const { wrapper, adapter } = mountInfo({ layers: [{ id: 'rivers', title: 'Río {name}' }] })
+      await select(adapter, RIVER)
+      expect(wrapper.get('.gb-feature-info__title').text()).toBe('Ríos')
+    })
+
+    it('only opens for the layers in the list', async () => {
+      const { wrapper, adapter } = mountInfo({ layers: [{ id: 'reservoirs' }] })
       await select(adapter, RIVER)
       expect(wrapper.find('section').exists()).toBe(false)
+      expect(wrapper.emitted('update:feature')).toBeUndefined()
       await select(adapter, RESERVOIR)
       expect(wrapper.find('section').exists()).toBe(true)
+    })
+
+    it('opens for no layer with an empty list', async () => {
+      const { wrapper, adapter } = mountInfo({ layers: [] })
+      await select(adapter, RESERVOIR)
+      expect(wrapper.find('section').exists()).toBe(false)
+    })
+
+    it('shows a feature of an unlisted layer given by v-model with everything automatic', () => {
+      const { wrapper } = mountInfo({ layers: [{ id: 'reservoirs' }], feature: RIVER })
+      expect(wrapper.get('.gb-feature-info__title').text()).toBe('Ríos')
+      expect(rows(wrapper)).toEqual([['flow', '3,5']])
     })
   })
 
   describe('fields', () => {
-    it('shows the fields of the layer with their labels and units', async () => {
+    it('shows the fields of each layer with their labels and units', async () => {
       const { wrapper, adapter } = mountInfo({
-        fields: {
-          reservoirs: [{ key: 'volume', label: 'Volumen', unit: 'hm³', maximumFractionDigits: 1 }],
-        },
+        layers: [
+          {
+            id: 'reservoirs',
+            fields: [{ key: 'volume', label: 'Volumen', unit: 'hm³', maximumFractionDigits: 1 }],
+          },
+          { id: 'rivers' },
+        ],
       })
       await select(adapter, RESERVOIR)
       expect(rows(wrapper)).toEqual([['Volumen', '41,3 hm³']])
@@ -151,14 +180,14 @@ describe('GBMapFeatureInfo', () => {
     })
 
     it('says so when the feature has no attributes to show', async () => {
-      const { wrapper, adapter } = mountInfo({ fields: [] })
+      const { wrapper, adapter } = mountInfo({ layers: [{ id: 'reservoirs', fields: [] }] })
       await select(adapter, RESERVOIR)
       expect(wrapper.get('.gb-feature-info__empty').text()).toBe('Sin atributos')
     })
 
     it('links web addresses only', async () => {
       const { wrapper, adapter } = mountInfo({
-        fields: [{ key: 'web' }, { key: 'evil', type: 'link' }],
+        layers: [{ id: 'reservoirs', fields: [{ key: 'web' }, { key: 'evil', type: 'link' }] }],
       })
       await select(adapter, {
         ...RESERVOIR,

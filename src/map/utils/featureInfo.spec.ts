@@ -6,8 +6,10 @@ import {
   formatValue,
   highlightGraphics,
   isWebLink,
+  layerConfigFor,
   resolveFieldType,
-  titleKeyOf,
+  resolveTitle,
+  titleKeysOf,
   type FeatureValueFormatters,
 } from './featureInfo'
 import type { FeatureSelectedEvent } from '@/map/types/layers'
@@ -33,39 +35,87 @@ function selected(
   }
 }
 
-describe('titleKeyOf', () => {
-  it('uses the given key', () => {
-    expect(titleKeyOf({ name: 'A' }, 'code')).toBe('code')
+describe('layerConfigFor', () => {
+  const layers = [{ id: 'reservoirs', title: '{name}' }]
+
+  it('opens every layer with an automatic configuration when there is no list', () => {
+    expect(layerConfigFor(undefined, 'rivers')).toEqual({ id: 'rivers' })
+  })
+
+  it('returns the configuration of a listed layer and nothing for the rest', () => {
+    expect(layerConfigFor(layers, 'reservoirs')).toBe(layers[0])
+    expect(layerConfigFor(layers, 'rivers')).toBeUndefined()
+    expect(layerConfigFor([], 'rivers')).toBeUndefined()
+  })
+})
+
+describe('titleKeysOf', () => {
+  it('reads the attributes of a template', () => {
+    expect(titleKeysOf({}, 'Estación {code} · {river}')).toEqual(['code', 'river'])
+    expect(titleKeysOf({ name: 'A' }, 'Embalses')).toEqual([])
   })
 
   it.each([
-    [{ name: 'A', nombre: 'B' }, 'name'],
-    [{ nombre: 'B', title: 'C' }, 'nombre'],
-    [{ name: '', titulo: 'D' }, 'titulo'],
-    [{ code: 1 }, undefined],
-  ])('picks the first default key with a value in %o', (properties, expected) => {
-    expect(titleKeyOf(properties)).toBe(expected)
+    [{ name: 'A', nombre: 'B' }, ['name']],
+    [{ nombre: 'B', title: 'C' }, ['nombre']],
+    [{ name: '', titulo: 'D' }, ['titulo']],
+    [{ code: 1 }, []],
+  ])(
+    'without a template, picks the first default key with a value in %o',
+    (properties, expected) => {
+      expect(titleKeysOf(properties)).toEqual(expected)
+    },
+  )
+})
+
+describe('resolveTitle', () => {
+  const properties = { name: 'Santillana', code: 'E-12', river: '', volume: 0 }
+
+  it.each([
+    ['{name}', 'Santillana'],
+    ['Embalse de {name}', 'Embalse de Santillana'],
+    ['Estación {code} · {volume}', 'Estación E-12 · 0'],
+    ['{code} {river}', 'E-12'],
+    ['Embalses', 'Embalses'],
+  ])('fills %s as %s', (title, expected) => {
+    expect(resolveTitle(properties, title)).toBe(expected)
+  })
+
+  it('gives nothing when none of the attributes of the template has a value', () => {
+    expect(resolveTitle(properties, 'Río {river}')).toBe('')
+    expect(resolveTitle(properties, 'Río {missing}')).toBe('')
+  })
+
+  it('writes each value with the given function', () => {
+    expect(resolveTitle({ volume: 41.25 }, '{volume} hm³', (value) => `<${String(value)}>`)).toBe(
+      '<41.25> hm³',
+    )
+  })
+
+  it('uses the default keys without a template', () => {
+    expect(resolveTitle(properties)).toBe('Santillana')
+    expect(resolveTitle({ code: 1 })).toBe('')
   })
 })
 
 describe('fieldsFor', () => {
-  const event = selected({ name: 'A', volume: 4, level: 2 })
+  const event = selected({ name: 'A', code: 'E-1', volume: 4, level: 2 })
 
-  it('lists every attribute but the title when there is no configuration', () => {
-    expect(fieldsFor(event, undefined, 'name')).toEqual([{ key: 'volume' }, { key: 'level' }])
-  })
-
-  it('uses a common list for every layer', () => {
-    const fields = [{ key: 'level', label: 'Cota' }]
-    expect(fieldsFor(event, fields, 'name')).toBe(fields)
-  })
-
-  it('uses the list of the layer, and every attribute for layers without one', () => {
-    const fields = { reservoirs: [{ key: 'volume' }] }
-    expect(fieldsFor(event, fields, 'name')).toEqual([{ key: 'volume' }])
-    expect(fieldsFor(selected({ name: 'R', flow: 3 }, 'rivers'), fields, 'name')).toEqual([
-      { key: 'flow' },
+  it('lists every attribute but the title when the layer has no fields', () => {
+    expect(fieldsFor(event, { id: 'reservoirs' })).toEqual([
+      { key: 'code' },
+      { key: 'volume' },
+      { key: 'level' },
     ])
+    expect(fieldsFor(event, { id: 'reservoirs', title: '{name} ({code})' })).toEqual([
+      { key: 'volume' },
+      { key: 'level' },
+    ])
+  })
+
+  it('uses the fields of the layer as they are', () => {
+    const fields = [{ key: 'level', label: 'Cota' }, { key: 'name' }]
+    expect(fieldsFor(event, { id: 'reservoirs', fields })).toBe(fields)
   })
 })
 

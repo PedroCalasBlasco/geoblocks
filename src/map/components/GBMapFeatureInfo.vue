@@ -86,7 +86,8 @@ import {
   fieldsFor,
   highlightGraphics,
   isWebLink,
-  titleKeyOf,
+  layerConfigFor,
+  resolveTitle,
   type FeatureValueFormatters,
 } from '@/map/utils/featureInfo'
 import { resolveAccentColor } from '@/map/utils/widgets'
@@ -94,9 +95,9 @@ import { resolveAccentColor } from '@/map/utils/widgets'
 /**
  * Tarjeta con los atributos del elemento clicado en una capa del mapa: se
  * abre con cada clic en un elemento (`feature-selected` de `GBMap`), lo
- * resalta y se cierra con su botón, con Esc o con un clic en vacío. Los
- * atributos se eligen y se escriben con `fields`, y la plantilla se cambia
- * por slots (`default`, `value`, `actions`).
+ * resalta y se cierra con su botón, con Esc o con un clic en vacío. Con
+ * `layers` se eligen las capas que la abren y, de cada una, el título y los
+ * atributos; la plantilla se cambia por slots (`default`, `value`, `actions`).
  *
  * Es un componente **controlado**: el elemento admite `v-model:feature`, y
  * la selección le llega por el `MapAdapter` del mapa, así que funciona igual
@@ -105,7 +106,11 @@ import { resolveAccentColor } from '@/map/utils/widgets'
  * @example
  * ```vue
  * <GBMap :layers="layers">
- *   <GBMapFeatureInfo :fields="{ reservoirs: [{ key: 'volume', label: 'Volumen', unit: 'hm³' }] }">
+ *   <GBMapFeatureInfo
+ *     :layers="[
+ *       { id: 'reservoirs', title: 'Embalse de {name}', fields: [{ key: 'volume', unit: 'hm³' }] },
+ *     ]"
+ *   >
  *     <template #actions="{ feature }">
  *       <GBButton @click="openStation(feature.properties.id)">Ver ficha</GBButton>
  *     </template>
@@ -117,8 +122,6 @@ import { resolveAccentColor } from '@/map/utils/widgets'
 const props = withDefaults(defineProps<FeatureInfoProps>(), {
   feature: null,
   layers: undefined,
-  fields: undefined,
-  titleKey: undefined,
   showLayerName: true,
   highlight: true,
   closeOnMapClick: true,
@@ -160,12 +163,12 @@ const layerName = computed(() =>
 const slotProps = computed<FeatureInfoSlotProps | null>(() => {
   const feature = current.value
   if (!feature) return null
-  const titleKey = titleKeyOf(feature.properties, props.titleKey)
-  const fields = fieldsFor(feature, props.fields, titleKey)
+  // Con v-model puede llegar un elemento de una capa sin configurar: se enseña con todo automático.
+  const layer = layerConfigFor(props.layers, feature.layerId) ?? { id: feature.layerId }
   return {
     feature,
-    rows: featureRows(feature, fields, formatters),
-    title: titleOf(feature, titleKey),
+    rows: featureRows(feature, fieldsFor(feature, layer), formatters),
+    title: resolveTitle(feature.properties, layer.title, writeTitleValue) || fallbackTitle(feature),
     layerName: layerName.value,
     close,
   }
@@ -212,7 +215,7 @@ function handleSelection(event: FeatureSelectedEvent | null): void {
     if (props.closeOnMapClick && current.value) setFeature(null)
     return
   }
-  if (props.layers && !props.layers.includes(event.layerId)) return
+  if (!layerConfigFor(props.layers, event.layerId)) return
   setFeature(event)
 }
 
@@ -229,9 +232,13 @@ function setFeature(value: FeatureSelectedEvent | null): void {
   emit('update:feature', value)
 }
 
-function titleOf(feature: FeatureSelectedEvent, titleKey: string | undefined): string {
-  const value = titleKey ? feature.properties[titleKey] : undefined
-  if (value !== undefined && value !== null && value !== '') return String(value)
+/** Un valor dentro del título: los números, con el formato del idioma. */
+function writeTitleValue(value: unknown): string {
+  return typeof value === 'number' ? formatNumber(value) : String(value)
+}
+
+/** Sin título en los atributos, el nombre de la capa (o «Elemento»). */
+function fallbackTitle(feature: FeatureSelectedEvent): string {
   return adapter.getLayerName?.(feature.layerId) ?? t('featureInfo.untitled')
 }
 
