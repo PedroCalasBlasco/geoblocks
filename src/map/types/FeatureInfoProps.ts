@@ -105,6 +105,12 @@ export interface FeatureInfoProps {
   /** Enseñar el nombre de la capa bajo el título. @default true */
   showLayerName?: boolean
   /**
+   * Enseñar el pie de la tarjeta con el slot `actions`. Sin ese slot no hay
+   * pie, valga lo que valga.
+   * @default true
+   */
+  showFooter?: boolean
+  /**
    * Marcar el elemento como seleccionado en su capa (brillo y algo más grande
    * o más grueso), mientras la tarjeta lo enseña.
    * @default true
