@@ -189,11 +189,17 @@ function handleKeydown(event: KeyboardEvent): void {
 
   &__map {
     display: block;
+    /* Los panes de Leaflet (z-index 400 y más) no deben tapar el botón. */
+    isolation: isolate;
 
     &:focus-visible {
       outline: none;
-      box-shadow: inset var(--gb-focus-ring, 0 0 0 2px #2563eb);
     }
+  }
+
+  /* El anillo de foco va en el marco: dentro del minimapa lo taparían sus capas. */
+  &:has(.gb-map-minimap__map:focus-visible) {
+    box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
   }
 
   /* Solo para lectores de pantalla. */
