@@ -1,6 +1,7 @@
 import type * as L from 'leaflet'
 import type { GeoRaster, GeoRasterLayerOptions } from 'georaster-layer-for-leaflet'
 import { resolveNamespace } from '@/core/utils/resolveNamespace'
+import { TILE_CROSS_ORIGIN } from '@/map/adapters/capture'
 import type {
   COGOptions,
   GeoJSONOptions,
@@ -362,6 +363,7 @@ async function renderWMS(
       styles: options.style ?? '',
       opacity: layer.opacity ?? 1,
       pane: layer.id,
+      crossOrigin: TILE_CROSS_ORIGIN,
       ...(options.time ? { time: options.time } : {}),
     } as L.WMSOptions)
     wmsLayer.addTo(map)
@@ -434,6 +436,7 @@ async function renderTiles(
       minZoom: options.minZoom ?? 0,
       opacity: layer.opacity ?? 1,
       pane: layer.id,
+      crossOrigin: TILE_CROSS_ORIGIN,
     })
     tiles.addTo(map)
 
@@ -467,6 +470,7 @@ async function renderWMTS(
       minZoom: options.minZoom ?? 0,
       opacity: layer.opacity ?? 1,
       pane: layer.id,
+      crossOrigin: TILE_CROSS_ORIGIN,
     })
     tiles.addTo(map)
 

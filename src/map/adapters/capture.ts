@@ -4,6 +4,14 @@
  */
 
 /**
+ * `crossOrigin` de las teselas de Leaflet. Una imagen de otro origen sin CORS
+ * «ensucia» el canvas donde se dibuja, y entonces la vista ya no se puede
+ * exportar (`captureImage`). MapLibre pide siempre con CORS; Leaflet, solo
+ * si se le indica.
+ */
+export const TILE_CROSS_ORIGIN = 'anonymous'
+
+/**
  * Crea un canvas del tamaño dado, en píxeles de la imagen.
  *
  * @param width - Ancho en píxeles.

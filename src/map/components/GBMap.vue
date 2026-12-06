@@ -24,6 +24,7 @@ import { useLayerManager } from '@/map/composables/useLayerManager'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
 import { readTokenColor } from '@/core/utils/readTokens'
 import { createMapAdapterHub } from '@/map/adapters/hub'
+import { TILE_CROSS_ORIGIN } from '@/map/adapters/capture'
 import { createLeafletEngine } from '@/map/adapters/leaflet'
 import { createMaplibreEngine } from '@/map/adapters/maplibre'
 import { ensureCogProtocol } from '@/map/layers'
@@ -543,6 +544,7 @@ async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
   Leaflet.tileLayer(base.tileLayer, {
     attribution: base.attribution,
     maxZoom: 19,
+    crossOrigin: TILE_CROSS_ORIGIN,
   }).addTo(map)
 
   if (!props.interactive) disableLeafletInteractions(map)
