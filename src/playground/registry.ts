@@ -2536,6 +2536,8 @@ export const registry: RegistryEntry[] = [
     description:
       'Mapa de situación: un mapa pequeño, con menos zoom, que sigue la vista y la enseña como un recuadro. Un clic centra ahí el mapa y arrastrar el recuadro lo mueve; enfocado, las flechas lo mueven y + y − cambian el zoom. Es una segunda instancia del mismo motor, con la capa base del mapa o una propia, y se puede plegar.',
     propsSchema: MINIMAP_SCHEMA,
+    // Con el alto por defecto, el minimapa taparía media vista.
+    stageHeight: 440,
     staticProps: { widget: markRaw(GBMapMinimap) },
     toSnippet: mapWidgetSnippet('GBMapMinimap', MINIMAP_SCHEMA),
     events: [
