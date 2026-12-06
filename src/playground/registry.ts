@@ -26,6 +26,7 @@ import { ELEVATION_SAMPLE_LINE, createDemoElevation } from './utils/elevationExa
 import GBMapFeatureInfo from '@/map/components/GBMapFeatureInfo.vue'
 import GBMapSwipe from '@/map/components/GBMapSwipe.vue'
 import GBMapExport from '@/map/components/GBMapExport.vue'
+import GBMapMinimap from '@/map/components/GBMapMinimap.vue'
 import GBMapElevationProfile from '@/map/components/GBMapElevationProfile.vue'
 import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
 import SwipeDemo from './components/SwipeDemo.vue'
@@ -1187,6 +1188,41 @@ const FEATURE_INFO_SCHEMA: PropField[] = [
   { key: 'closeOnMapClick', label: 'Cerrar con un clic en vacío', type: 'boolean', default: true },
   { key: 'width', label: 'Ancho (px)', type: 'number', default: 300, min: 220, max: 480, step: 20 },
   ...overlayFields('top-right'),
+]
+
+/** Props editables de GBMapMinimap, más el motor de la demo. */
+const MINIMAP_SCHEMA: PropField[] = [
+  mapLibraryField(),
+  {
+    key: 'zoomOffset',
+    label: 'Niveles por debajo del mapa',
+    type: 'number',
+    default: 5,
+    min: 1,
+    max: 8,
+    step: 1,
+  },
+  { key: 'width', label: 'Ancho (px)', type: 'number', default: 200, min: 120, max: 360, step: 20 },
+  { key: 'height', label: 'Alto (px)', type: 'number', default: 150, min: 90, max: 300, step: 10 },
+  { key: 'collapsed', label: 'Plegado', type: 'boolean', default: false },
+  { key: 'collapsible', label: 'Botón para plegarlo', type: 'boolean', default: true },
+  {
+    key: 'basemap',
+    label: 'Capa base propia (JSON)',
+    type: 'json',
+    default: {},
+    docType: 'MapBaseLayer',
+    description:
+      '{}: la del mapa. P. ej. { "tileLayer": "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png" }.',
+  },
+  {
+    key: 'accentColor',
+    label: 'Color del recuadro',
+    type: 'string',
+    default: '',
+    description: 'Color concreto (no `var()`): lo pinta el motor. Vacío: el primario del tema.',
+  },
+  ...overlayFields('bottom-right'),
 ]
 
 /** Props editables de GBMapExport, más el motor de la demo. */
@@ -2490,6 +2526,38 @@ export const registry: RegistryEntry[] = [
       'onUpdate:modelValue': (value) => {
         values.modelValue = value
         log('update:modelValue', value)
+      },
+    }),
+  },
+  {
+    id: 'minimap',
+    name: 'GBMapMinimap',
+    category: 'controls',
+    description:
+      'Mapa de situación: un mapa pequeño, con menos zoom, que sigue la vista y la enseña como un recuadro. Un clic centra ahí el mapa y arrastrar el recuadro lo mueve; enfocado, las flechas lo mueven y + y − cambian el zoom. Es una segunda instancia del mismo motor, con la capa base del mapa o una propia, y se puede plegar.',
+    propsSchema: MINIMAP_SCHEMA,
+    staticProps: { widget: markRaw(GBMapMinimap) },
+    toSnippet: mapWidgetSnippet('GBMapMinimap', MINIMAP_SCHEMA),
+    events: [
+      {
+        name: 'update:collapsed',
+        payload: 'boolean',
+        description:
+          'Se plegó (true) o se desplegó (false) con su botón. Úsalo con v-model:collapsed.',
+      },
+    ],
+    notes:
+      'Arrastra el recuadro, haz clic fuera de él o enfoca el minimapa con Tab y usa las flechas y + / −. Cambia el motor de la demo: el minimapa se recrea con el nuevo. Con MapLibre girado (Ctrl + arrastre), el recuadro gira con la vista.',
+    composer: {
+      label: 'Mapa de situación (GBMapMinimap)',
+      component: GBMapMinimap,
+      omitProps: ['position', 'offset', 'mapLibrary'],
+    },
+    component: MapWidgetDemo,
+    bindings: (values, log) => ({
+      'onUpdate:collapsed': (value) => {
+        values.collapsed = value
+        log('update:collapsed', value)
       },
     }),
   },
