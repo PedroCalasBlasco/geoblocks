@@ -22,10 +22,13 @@ import GBMapFullscreenButton from '@/map/components/GBMapFullscreenButton.vue'
 import MapWidgetDemo from './components/MapWidgetDemo.vue'
 import { featureInfoLayerConfig } from './utils/featureInfoExample'
 import { SWIPE_LEFT_LAYERS, SWIPE_RIGHT_LAYERS } from './utils/swipeExample'
+import { ELEVATION_SAMPLE_LINE, createDemoElevation } from './utils/elevationExample'
 import GBMapFeatureInfo from '@/map/components/GBMapFeatureInfo.vue'
 import GBMapSwipe from '@/map/components/GBMapSwipe.vue'
+import GBMapElevationProfile from '@/map/components/GBMapElevationProfile.vue'
 import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
 import SwipeDemo from './components/SwipeDemo.vue'
+import ElevationProfileDemo from './components/ElevationProfileDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
@@ -1230,6 +1233,80 @@ const SWIPE_SCHEMA: PropField[] = [
   THEME_FIELD,
 ]
 
+/** Campos de la demo de GBMapElevationProfile que no son props del widget (no salen en el código). */
+const ELEVATION_DEMO_KEYS = ['mapLibrary', 'withChartSlot', 'failRequests']
+
+/** Props editables de GBMapElevationProfile, más el motor y las opciones de la demo. */
+const ELEVATION_SCHEMA: PropField[] = [
+  mapLibraryField(),
+  {
+    key: 'withChartSlot',
+    label: 'Slot chart con GBChart (de la demo)',
+    type: 'boolean',
+    default: false,
+    description:
+      'Sustituye la gráfica propia por un `GBChart` en el slot `chart` (clic en la gráfica para marcar un punto).',
+  },
+  {
+    key: 'failRequests',
+    label: 'Que falle la función de alturas (de la demo)',
+    type: 'boolean',
+    default: false,
+  },
+  {
+    key: 'elevation',
+    label: 'elevation',
+    type: 'string',
+    default: '',
+    docType: 'ElevationProvider',
+    description:
+      'La función de alturas del proyecto: (points: [lng, lat][], signal) => Promise<(number | null)[]>. En la demo, un modelo sintético de la sierra.',
+    docOnly: true,
+  },
+  {
+    key: 'line',
+    label: 'Línea (v-model:line)',
+    type: 'json',
+    default: ELEVATION_SAMPLE_LINE,
+    docType: '[number, number][] | null',
+    snippetVar: 'line',
+    description: '[lng, lat] de cada vértice, o null sin perfil. Dibuja otra con el botón.',
+  },
+  {
+    key: 'samples',
+    label: 'Puntos del perfil',
+    type: 'number',
+    default: 100,
+    min: 10,
+    max: 400,
+    step: 10,
+  },
+  {
+    key: 'units',
+    label: 'Unidades',
+    type: 'select',
+    default: 'metric',
+    options: ['metric', 'imperial'],
+  },
+  {
+    key: 'chartHeight',
+    label: 'Alto de la gráfica (px)',
+    type: 'number',
+    default: 120,
+    min: 80,
+    max: 240,
+    step: 10,
+  },
+  {
+    key: 'accentColor',
+    label: 'Color de la línea y del perfil',
+    type: 'string',
+    default: '',
+    description: 'Color concreto (no `var()`): lo pinta el motor de mapas.',
+  },
+  ...overlayFields('top-right'),
+]
+
 /** Convierte los valores del panel de GBMapMeasure en props (tools es texto; tool vacío es null). */
 function measureToProps(values: Record<string, unknown>): Record<string, unknown> {
   const tools = String(values.tools ?? '')
@@ -2382,6 +2459,57 @@ export const registry: RegistryEntry[] = [
         values.modelValue = value
         log('update:modelValue', value)
       },
+    }),
+  },
+  {
+    id: 'elevation-profile',
+    name: 'GBMapElevationProfile',
+    category: 'controls',
+    description:
+      'Perfil de elevación a lo largo de una línea que se dibuja en el mapa (o que da el proyecto), con las alturas de una función del proyecto. Franja abajo con la longitud, las alturas mínima y máxima, los desniveles y una gráfica propia en SVG que, al recorrerla, marca el punto en el mapa. El slot chart la sustituye (p. ej. por GBChart).',
+    propsSchema: ELEVATION_SCHEMA,
+    stageHeight: 460,
+    toSnippet: (values) =>
+      buildSnippet(
+        'GBMapElevationProfile',
+        ELEVATION_SCHEMA.filter((field) => !ELEVATION_DEMO_KEYS.includes(field.key)),
+        values,
+      ),
+    events: [
+      {
+        name: 'update:line',
+        payload: '[number, number][] | null',
+        description: 'Se dibujó otra línea o se cerró el perfil (null). Úsalo con v-model:line.',
+      },
+      {
+        name: 'profile-changed',
+        payload: 'ElevationProfile | null',
+        description:
+          'Llegó el perfil ({ points, stats }) o se quitó la línea (null). En el log, solo stats.',
+      },
+      {
+        name: 'profile-error',
+        payload: 'unknown',
+        description: 'La función de alturas falló (o devolvió otro número de alturas).',
+      },
+    ],
+    notes:
+      'Sale con una línea de la meseta a Peñalara. Pulsa el botón de la montaña y haz clic en el mapa para dibujar otra (doble clic o Intro para terminar, Esc para cancelar, Retroceso para quitar el último vértice). Pasa el ratón por el perfil, o enfócalo con Tab y usa las flechas, para marcar el punto en el mapa. Las alturas son sintéticas y tardan un poco, como un servicio real.',
+    composer: {
+      label: 'Perfil de elevación (GBMapElevationProfile)',
+      component: GBMapElevationProfile,
+      omitProps: ['position', 'offset', 'line', ...ELEVATION_DEMO_KEYS],
+      staticProps: () => ({ elevation: createDemoElevation(() => false) }),
+    },
+    component: ElevationProfileDemo,
+    bindings: (values, log) => ({
+      'onUpdate:line': (value) => {
+        values.line = value
+        log('update:line', value)
+      },
+      'onProfile-changed': (profile) =>
+        log('profile-changed', (profile as { stats?: unknown } | null)?.stats ?? null),
+      'onProfile-error': (error) => log('profile-error', String(error)),
     }),
   },
   {

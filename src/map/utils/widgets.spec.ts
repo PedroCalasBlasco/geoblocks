@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { flyOptionsFor, resolveAccentColor } from './widgets'
+import { flyOptionsFor, isEditable, resolveAccentColor } from './widgets'
 
 // jsdom no resuelve `var()` al calcular un color: se simula la lectura del token.
 const readTokenColor = vi.hoisted(() => vi.fn((_element: Element, _name: string) => ''))
@@ -30,5 +30,23 @@ describe('resolveAccentColor', () => {
   it('falls back to a fixed blue without element or token', () => {
     expect(resolveAccentColor(null)).toBe('#2563eb')
     expect(resolveAccentColor(document.createElement('div'))).toBe('#2563eb')
+  })
+})
+
+describe('isEditable', () => {
+  it.each(['input', 'textarea', 'select'])('is true in a %s', (tag) => {
+    expect(isEditable(document.createElement(tag))).toBe(true)
+  })
+
+  it('is true in an editable element', () => {
+    const div = document.createElement('div')
+    Object.defineProperty(div, 'isContentEditable', { value: true })
+    expect(isEditable(div)).toBe(true)
+  })
+
+  it('is false elsewhere', () => {
+    expect(isEditable(document.createElement('button'))).toBe(false)
+    expect(isEditable(window)).toBe(false)
+    expect(isEditable(null)).toBe(false)
   })
 })
