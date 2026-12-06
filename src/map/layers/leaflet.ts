@@ -120,6 +120,9 @@ function setPaneVisible(map: L.Map, paneId: string, visible: boolean): void {
   if (pane) pane.style.display = visible ? '' : 'none'
 }
 
+/** z-index de los panes de las capas de teselas (ráster y MVT): sobre `tilePane` (200, el mapa base) y bajo `overlayPane` (400, las capas GeoJSON). */
+const RASTER_PANE_Z_INDEX = 300
+
 /**
  * Crea el pane dedicado de una capa de teselas (WMS/Tiles/WMTS) si todavía no
  * existe. Sin esto, pasar `pane: layer.id` a `L.TileLayer`/`L.TileLayer.WMS`
@@ -129,7 +132,10 @@ function setPaneVisible(map: L.Map, paneId: string, visible: boolean): void {
  * animaciones de zoom posteriores).
  */
 function ensurePane(map: L.Map, paneId: string): void {
-  if (!map.getPane(paneId)) map.createPane(paneId)
+  if (map.getPane(paneId)) return
+  // Leaflet da a todo pane nuevo el z-index de `overlayPane` (400), y al crearse después lo tapaba:
+  // un WMS acababa encima de todas las capas GeoJSON. Entre el mapa base (200) y ellas.
+  map.createPane(paneId).style.zIndex = String(RASTER_PANE_Z_INDEX)
 }
 
 /**
