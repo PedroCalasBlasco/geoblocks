@@ -24,6 +24,7 @@ import { useLayerManager } from '@/map/composables/useLayerManager'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
 import { readTokenColor } from '@/core/utils/readTokens'
 import { createMapAdapterHub } from '@/map/adapters/hub'
+import { buildRasterStyle, type ResolvedBaseLayer } from '@/map/adapters/basemap'
 import { TILE_CROSS_ORIGIN } from '@/map/adapters/capture'
 import { createLeafletEngine } from '@/map/adapters/leaflet'
 import { createMaplibreEngine } from '@/map/adapters/maplibre'
@@ -420,22 +421,6 @@ function createDefaultBasemap(): BasemapOption & { tileLayer: string } {
   }
 }
 
-/** Construye un estilo mínimo de MapLibre que pinta teselas ráster (p. ej. de OpenStreetMap). */
-function buildRasterStyle(tileUrl: string, attribution: string): Record<string, unknown> {
-  return {
-    version: 8,
-    sources: {
-      'raster-tiles': {
-        type: 'raster',
-        tiles: [tileUrl],
-        tileSize: 256,
-        attribution,
-      },
-    },
-    layers: [{ id: 'raster-tiles', type: 'raster', source: 'raster-tiles' }],
-  }
-}
-
 /** Convierte nuestro formato de bbox `[[latSur, lngOeste], [latNorte, lngEste]]` al de MapLibre (`[[lng, lat], [lng, lat]]`). */
 function toMaplibreBounds(
   bounds: [[number, number], [number, number]],
@@ -515,11 +500,7 @@ function resolveBasemap(): BasemapOption {
 }
 
 /** Resuelve la capa base final a partir del basemap activo. */
-function resolveBaseLayer(): {
-  tileLayer: string
-  style?: string | Record<string, unknown>
-  attribution: string
-} {
+function resolveBaseLayer(): ResolvedBaseLayer {
   const active = resolveBasemap()
   return {
     tileLayer: active.tileLayer ?? createDefaultBasemap().tileLayer,
@@ -567,7 +548,9 @@ async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
     mapAdapterHub.select(null)
   })
 
-  mapAdapterHub.attach(createLeafletEngine(map, Leaflet, { interactive: props.interactive }))
+  mapAdapterHub.attach(
+    createLeafletEngine(map, Leaflet, { interactive: props.interactive, baseLayer: base }),
+  )
   return map
 }
 
@@ -638,7 +621,13 @@ async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
   // `map-ready` a que termine de resolverse un DEM remoto.
   if (props.terrain) void applyTerrain(map, props.terrain)
 
-  mapAdapterHub.attach(createMaplibreEngine(map, { interactive: props.interactive }))
+  mapAdapterHub.attach(
+    createMaplibreEngine(map, {
+      interactive: props.interactive,
+      baseLayer: base,
+      MapClass: maplibregl.Map,
+    }),
+  )
   return map
 }
 

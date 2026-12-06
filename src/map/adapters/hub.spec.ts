@@ -7,7 +7,7 @@ import type {
 } from '@/map/types/map'
 import type { FeatureSelectedEvent } from '@/map/types/layers'
 import { createMapAdapterHub } from './hub'
-import type { MapEngine, ResolvedGraphic } from './types'
+import type { MapEngine, ResolvedGraphic, ResolvedMinimapOptions } from './types'
 
 const CENTER = { lat: 40, lng: -3 }
 
@@ -48,6 +48,10 @@ function fakeEngine() {
       height: 50,
       pixelRatio: 2,
       attribution: '© OSM',
+    })),
+    createMinimap: vi.fn((_container: HTMLElement, _options: ResolvedMinimapOptions) => ({
+      resize: vi.fn(),
+      destroy: vi.fn(),
     })),
     destroy: vi.fn(),
   } satisfies MapEngine
@@ -360,6 +364,71 @@ describe('createMapAdapterHub', () => {
 
     it('fails while there is no map', async () => {
       await expect(createHub().adapter.captureImage()).rejects.toThrow()
+    })
+  })
+
+  describe('createMinimap', () => {
+    const OPTIONS = { zoomOffset: 5, minZoom: 0, maxZoom: 18 }
+
+    it('asks the engine for a minimap, with the footprint in the color of the theme', () => {
+      const hub = createHub()
+      const fake = fakeEngine()
+      hub.attach(fake.engine)
+      const container = document.createElement('div')
+      hub.adapter.createMinimap(container, OPTIONS)
+      expect(fake.engine.createMinimap).toHaveBeenCalledWith(container, {
+        ...OPTIONS,
+        footprint: {
+          color: '#2563eb',
+          fillColor: '#2563eb',
+          fillOpacity: 0.15,
+          weight: 2,
+          radius: 6,
+          dashed: false,
+        },
+      })
+    })
+
+    it('keeps the footprint style it is given', () => {
+      const hub = createHub()
+      const fake = fakeEngine()
+      hub.attach(fake.engine)
+      hub.adapter.createMinimap(document.createElement('div'), {
+        ...OPTIONS,
+        footprint: { color: '#f00', fillOpacity: 0 },
+      })
+      expect(fake.engine.createMinimap.mock.calls[0]?.[1].footprint).toMatchObject({
+        color: '#f00',
+        fillColor: '#f00',
+        fillOpacity: 0,
+      })
+    })
+
+    it('creates the minimap when the map arrives and again with a new engine', () => {
+      const hub = createHub()
+      const minimap = hub.adapter.createMinimap(document.createElement('div'), OPTIONS)
+      const first = fakeEngine()
+      hub.attach(first.engine)
+      expect(first.engine.createMinimap).toHaveBeenCalledTimes(1)
+      const firstHandle = first.engine.createMinimap.mock.results[0]?.value
+      const second = fakeEngine()
+      hub.attach(second.engine)
+      expect(firstHandle.destroy).toHaveBeenCalled()
+      expect(second.engine.createMinimap).toHaveBeenCalledTimes(1)
+      minimap.resize()
+      expect(second.engine.createMinimap.mock.results[0]?.value.resize).toHaveBeenCalled()
+    })
+
+    it('forgets a destroyed minimap', () => {
+      const hub = createHub()
+      const fake = fakeEngine()
+      hub.attach(fake.engine)
+      const minimap = hub.adapter.createMinimap(document.createElement('div'), OPTIONS)
+      minimap.destroy()
+      expect(fake.engine.createMinimap.mock.results[0]?.value.destroy).toHaveBeenCalled()
+      const next = fakeEngine()
+      hub.attach(next.engine)
+      expect(next.engine.createMinimap).not.toHaveBeenCalled()
     })
   })
 

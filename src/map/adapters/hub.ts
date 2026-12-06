@@ -13,10 +13,13 @@ import type {
   MapSelectionHandler,
   MapTarget,
   MapViewState,
+  MinimapHandle,
+  MinimapOptions,
   ScreenRect,
 } from '@/map/types/map'
 import type { FeatureSelectedEvent } from '@/map/types/layers'
-import type { MapEngine, ResolvedGraphic } from './types'
+import { prefersReducedMotion } from '@/map/utils/motion'
+import type { MapEngine, ResolvedGraphic, ResolvedMinimapOptions } from './types'
 
 /** Opciones de {@link createMapAdapterHub}. */
 export interface MapAdapterHubOptions {
@@ -57,6 +60,15 @@ const POINTER_EVENTS: MapPointerEventType[] = [
 const DEFAULT_WEIGHT = 2
 const DEFAULT_POINT_RADIUS = 6
 const DEFAULT_POLYGON_FILL_OPACITY = 0.2
+/** El recuadro del minimapa deja ver el mapa debajo. */
+const MINIMAP_FOOTPRINT_FILL_OPACITY = 0.15
+
+/** Un minimapa pedido: dónde y cómo, y el del motor actual (se recrea con cada motor). */
+interface MinimapEntry {
+  container: HTMLElement
+  options: MinimapOptions
+  handle: MinimapHandle | null
+}
 
 interface HubState {
   options: MapAdapterHubOptions
@@ -71,6 +83,7 @@ interface HubState {
   selectionHandlers: Set<MapSelectionHandler>
   /** Vuelo pedido antes de que hubiera mapa: se aplica (sin animación) al conectarlo. */
   pendingTarget: MapTarget | null
+  minimaps: Set<MinimapEntry>
 }
 
 /**
@@ -92,6 +105,7 @@ export function createMapAdapterHub(options: MapAdapterHubOptions): MapAdapterHu
     pointerHandlers: new Map(),
     selectionHandlers: new Set(),
     pendingTarget: null,
+    minimaps: new Set(),
   }
   const adapter = createAdapter(state)
   return {
@@ -140,6 +154,7 @@ function createAdapter(state: HubState): Required<MapAdapter> {
     setLayerClip: (layerId, rect) => state.options.clipLayer?.(layerId, rect),
     captureImage: () =>
       state.engine?.captureImage() ?? Promise.reject(new Error('El mapa todavía no está listo')),
+    createMinimap: (container, minimapOptions) => createMinimap(state, container, minimapOptions),
   }
 }
 
@@ -160,6 +175,10 @@ function boundsAround(center: LatLng): MapBounds {
 function attachEngine(state: HubState, engine: MapEngine | null): void {
   for (const unsubscribe of state.unsubscribers) unsubscribe()
   state.unsubscribers = []
+  for (const minimap of state.minimaps) {
+    minimap.handle?.destroy()
+    minimap.handle = null
+  }
   state.engine?.destroy()
   state.engine = engine
   if (!engine) return
@@ -179,6 +198,44 @@ function attachEngine(state: HubState, engine: MapEngine | null): void {
     engine.flyTo(state.pendingTarget, { animate: false })
     state.pendingTarget = null
   }
+  for (const minimap of state.minimaps) minimap.handle = buildMinimap(state, minimap)
+}
+
+function createMinimap(
+  state: HubState,
+  container: HTMLElement,
+  options: MinimapOptions,
+): MinimapHandle {
+  const entry: MinimapEntry = { container, options, handle: null }
+  state.minimaps.add(entry)
+  entry.handle = buildMinimap(state, entry)
+  return {
+    resize: () => entry.handle?.resize(),
+    destroy: () => {
+      entry.handle?.destroy()
+      entry.handle = null
+      state.minimaps.delete(entry)
+    },
+  }
+}
+
+/** El minimapa en el motor actual, con el recuadro del color del tema si no trae uno. */
+function buildMinimap(state: HubState, entry: MinimapEntry): MinimapHandle | null {
+  if (!state.engine) return null
+  const footprint = entry.options.footprint ?? {}
+  const color = footprint.color ?? state.options.defaultColor()
+  const resolved: ResolvedMinimapOptions = {
+    ...entry.options,
+    footprint: {
+      color,
+      fillColor: footprint.fillColor ?? color,
+      fillOpacity: footprint.fillOpacity ?? MINIMAP_FOOTPRINT_FILL_OPACITY,
+      weight: footprint.weight ?? DEFAULT_WEIGHT,
+      radius: footprint.radius ?? DEFAULT_POINT_RADIUS,
+      dashed: footprint.dashed ?? false,
+    },
+  }
+  return state.engine.createMinimap(entry.container, resolved)
 }
 
 function dispatchView(state: HubState, event: MapAdapterEvent): void {
@@ -195,15 +252,6 @@ function dispatchView(state: HubState, event: MapAdapterEvent): void {
 
 function dispatchPointer(state: HubState, type: MapPointerEventType, latlng: LatLng): void {
   for (const handler of state.pointerHandlers.get(type) ?? []) handler({ type, latlng })
-}
-
-/** Si el sistema pide reducir el movimiento, los vuelos se hacen sin animación. */
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
 }
 
 function flyTo(state: HubState, target: MapTarget, flyOptions: FlyToOptions = {}): void {

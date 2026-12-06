@@ -26,6 +26,7 @@ export { default as GBMapFeatureInfo } from './components/GBMapFeatureInfo.vue'
 export { default as GBMapSwipe } from './components/GBMapSwipe.vue'
 export { default as GBMapElevationProfile } from './components/GBMapElevationProfile.vue'
 export { default as GBMapExport } from './components/GBMapExport.vue'
+export { default as GBMapMinimap } from './components/GBMapMinimap.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -93,6 +94,9 @@ export type {
   ScreenPoint,
   ScreenRect,
   MapImage,
+  MapBaseLayer,
+  MinimapOptions,
+  MinimapHandle,
 } from './types/map'
 export type { PointPopupContent, PointAddress, PointAddressStatus } from './types/pointPopup'
 export type {
@@ -180,6 +184,7 @@ export type {
 } from './types/FeatureInfoProps'
 export type { SwipeOrientation, SwipeProps, SwipeEmits } from './types/SwipeProps'
 export type { ExportPosition, ExportProps, ExportEmits } from './types/ExportProps'
+export type { MinimapPosition, MinimapProps, MinimapEmits } from './types/MinimapProps'
 export type {
   ElevationProfilePosition,
   ElevationProvider,

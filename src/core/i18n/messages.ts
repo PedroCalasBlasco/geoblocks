@@ -160,6 +160,11 @@ export const es = {
   'mapExport.done': 'Imagen del mapa descargada',
   'mapExport.error': 'No se pudo exportar el mapa',
   'mapExport.fileName': 'mapa',
+  'minimap.label': 'Mapa de situación',
+  'minimap.hint':
+    'Clic para centrar ahí el mapa; arrastra el recuadro para moverlo. Con el teclado: flechas para moverlo, + y − para el zoom.',
+  'minimap.expand': 'Mostrar el mapa de situación',
+  'minimap.collapse': 'Ocultar el mapa de situación',
   'featureInfo.card': 'Información del elemento',
   'featureInfo.close': 'Cerrar',
   'featureInfo.untitled': 'Elemento',
@@ -509,6 +514,11 @@ export const en: Messages = {
   'mapExport.done': 'Map image downloaded',
   'mapExport.error': 'The map could not be exported',
   'mapExport.fileName': 'map',
+  'minimap.label': 'Overview map',
+  'minimap.hint':
+    'Click to centre the map there; drag the box to move it. With the keyboard: arrows to move it, + and − to zoom.',
+  'minimap.expand': 'Show the overview map',
+  'minimap.collapse': 'Hide the overview map',
   'featureInfo.card': 'Feature information',
   'featureInfo.close': 'Close',
   'featureInfo.untitled': 'Feature',

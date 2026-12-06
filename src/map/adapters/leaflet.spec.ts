@@ -71,9 +71,14 @@ function fakeLeaflet() {
 }
 
 function engineFor(fake = fakeMap(), leaflet = fakeLeaflet(), interactive = true) {
-  const engine = createLeafletEngine(fake.map as unknown as L.Map, leaflet.Leaflet, { interactive })
+  const engine = createLeafletEngine(fake.map as unknown as L.Map, leaflet.Leaflet, {
+    interactive,
+    baseLayer: BASE_LAYER,
+  })
   return { engine, fake, leaflet }
 }
+
+const BASE_LAYER = { tileLayer: 'https://tiles.example.com/{z}/{x}/{y}.png', attribution: '© OSM' }
 
 const GRAPHIC: ResolvedGraphic = {
   id: 'locate:position',

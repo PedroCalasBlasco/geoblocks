@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MapLibreMap } from 'maplibre-gl'
 import { createMaplibreEngine } from './maplibre'
+import type { MaplibreMapConstructor } from './maplibreMinimap'
 import type { ResolvedGraphic } from './types'
 
 type Handler = (event?: unknown) => void
@@ -74,8 +75,20 @@ function fakeMap({ styleLoaded = true } = {}) {
   }
 }
 
+/** Opciones del motor; el constructor del minimapa no se usa en estos tests. */
+function engineOptions(interactive: boolean) {
+  return {
+    interactive,
+    baseLayer: { tileLayer: 'https://tiles.example.com/{z}/{x}/{y}.png', attribution: '© OSM' },
+    MapClass: vi.fn() as unknown as MaplibreMapConstructor,
+  }
+}
+
 function engineFor(fake = fakeMap(), interactive = true) {
-  const engine = createMaplibreEngine(fake.map as unknown as MapLibreMap, { interactive })
+  const engine = createMaplibreEngine(
+    fake.map as unknown as MapLibreMap,
+    engineOptions(interactive),
+  )
   return { engine, fake }
 }
 
@@ -278,12 +291,12 @@ describe('createMaplibreEngine', () => {
 
   it('reads, turns and reports whether the map can rotate', () => {
     const { map } = fakeMap()
-    const engine = createMaplibreEngine(map as unknown as MapLibreMap, { interactive: true })
+    const engine = createMaplibreEngine(map as unknown as MapLibreMap, engineOptions(true))
     expect(engine.getBearing()).toBe(45)
     expect(engine.canRotate()).toBe(true)
     engine.setBearing(0, { animate: true, duration: 300 })
     expect(map.rotateTo).toHaveBeenCalledWith(0, { animate: true, duration: 300 })
-    const still = createMaplibreEngine(map as unknown as MapLibreMap, { interactive: false })
+    const still = createMaplibreEngine(map as unknown as MapLibreMap, engineOptions(false))
     expect(still.canRotate()).toBe(false)
   })
 
