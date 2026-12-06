@@ -51,7 +51,7 @@
           <p v-else class="gb-feature-info__empty">{{ t('featureInfo.empty') }}</p>
         </slot>
       </div>
-      <footer v-if="slots.actions" class="gb-feature-info__actions">
+      <footer v-if="hasFooter" class="gb-feature-info__actions">
         <slot name="actions" v-bind="slotProps" />
       </footer>
     </section>
@@ -123,6 +123,7 @@ const props = withDefaults(defineProps<FeatureInfoProps>(), {
   feature: null,
   layers: undefined,
   showLayerName: true,
+  showFooter: true,
   highlight: true,
   closeOnMapClick: true,
   width: 300,
@@ -173,6 +174,7 @@ const slotProps = computed<FeatureInfoSlotProps | null>(() => {
 const isLayerNameShown = computed(
   () => props.showLayerName && !!layerName.value && layerName.value !== slotProps.value?.title,
 )
+const hasFooter = computed(() => props.showFooter && !!slots.actions)
 
 const rootStyle = computed(() => {
   const resolved = typeof props.offset === 'number' ? `${props.offset}px` : props.offset

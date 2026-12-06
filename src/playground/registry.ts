@@ -1152,18 +1152,11 @@ const FULLSCREEN_BUTTON_SCHEMA: PropField[] = [
 ]
 
 /** Campos de la demo de GBMapFeatureInfo que no son props de la tarjeta (no salen en el código). */
-const FEATURE_INFO_DEMO_KEYS = ['mapLibrary', 'withActions']
+const FEATURE_INFO_DEMO_KEYS = ['mapLibrary']
 
 /** Props editables de GBMapFeatureInfo, más el motor y las opciones de la demo. */
 const FEATURE_INFO_SCHEMA: PropField[] = [
   mapLibraryField(),
-  {
-    key: 'withActions',
-    label: 'Slot actions (de la demo)',
-    type: 'boolean',
-    default: true,
-    description: 'Un botón «Centrar aquí» en el slot `actions`.',
-  },
   {
     key: 'layers',
     label: 'Capas (JSON)',
@@ -1175,6 +1168,13 @@ const FEATURE_INFO_SCHEMA: PropField[] = [
       'Las que abren la tarjeta, cada una con `title` (atributos entre llaves) y `fields`. La cuenca ("basins") no está: añádela, o pon null para que abran todas con todo automático.',
   },
   { key: 'showLayerName', label: 'Nombre de la capa', type: 'boolean', default: true },
+  {
+    key: 'showFooter',
+    label: 'Pie (slot actions)',
+    type: 'boolean',
+    default: true,
+    description: 'En la demo, el slot `actions` lleva un botón «Centrar aquí».',
+  },
   { key: 'highlight', label: 'Marcar como seleccionado', type: 'boolean', default: true },
   { key: 'closeOnMapClick', label: 'Cerrar con un clic en vacío', type: 'boolean', default: true },
   { key: 'width', label: 'Ancho (px)', type: 'number', default: 300, min: 220, max: 480, step: 20 },

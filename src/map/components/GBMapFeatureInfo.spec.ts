@@ -295,6 +295,32 @@ describe('GBMapFeatureInfo', () => {
     })
   })
 
+  describe('footer', () => {
+    const ACTIONS = {
+      actions: '<template #actions><button class="see">Ver ficha</button></template>',
+    }
+
+    it('shows the actions in the footer by default', async () => {
+      const { wrapper, adapter } = mountInfo({}, fakeAdapter(), ACTIONS)
+      await select(adapter, RIVER)
+      expect(wrapper.get('footer .see').text()).toBe('Ver ficha')
+    })
+
+    it('hides the footer with showFooter false, and shows it again when turned on', async () => {
+      const { wrapper, adapter } = mountInfo({ showFooter: false }, fakeAdapter(), ACTIONS)
+      await select(adapter, RIVER)
+      expect(wrapper.find('footer').exists()).toBe(false)
+      await wrapper.setProps({ showFooter: true })
+      expect(wrapper.find('footer .see').exists()).toBe(true)
+    })
+
+    it('has no footer without the actions slot', async () => {
+      const { wrapper, adapter } = mountInfo({ showFooter: true })
+      await select(adapter, RIVER)
+      expect(wrapper.find('footer').exists()).toBe(false)
+    })
+  })
+
   it('works with v-model:feature', async () => {
     const adapter = fakeAdapter()
     const feature = ref<FeatureSelectedEvent | null>(RIVER)
