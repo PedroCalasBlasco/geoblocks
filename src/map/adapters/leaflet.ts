@@ -6,6 +6,7 @@ import type {
   MapPointerEventType,
   MapTarget,
 } from '@/map/types/map'
+import { captureLeafletView } from './leafletCapture'
 import type { MapEngine, ResolvedGraphic } from './types'
 
 /**
@@ -94,6 +95,7 @@ export function createLeafletEngine(
     getBearing: () => 0,
     setBearing: () => {},
     canRotate: () => false,
+    captureImage: () => captureLeafletView(map),
     destroy: () => {
       graphicsLayer?.remove()
       graphicsLayer = null

@@ -4,6 +4,7 @@ import type {
   MapBounds,
   MapGraphicGeometry,
   MapGraphicStyle,
+  MapImage,
   MapPointerEventType,
   MapTarget,
   ScreenPoint,
@@ -51,6 +52,8 @@ export interface MapEngine {
   setBearing(bearing: number, options: { animate: boolean; duration?: number }): void
   /** Si el motor puede girar la vista. */
   canRotate(): boolean
+  /** La vista actual como imagen, con capas y gráficos (`MapAdapter.captureImage`). */
+  captureImage(): Promise<MapImage>
   /** Quita los gráficos y los listeners propios. El mapa lo destruye `GBMap`. */
   destroy(): void
 }

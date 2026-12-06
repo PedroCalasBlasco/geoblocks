@@ -25,9 +25,11 @@ import { SWIPE_LEFT_LAYERS, SWIPE_RIGHT_LAYERS } from './utils/swipeExample'
 import { ELEVATION_SAMPLE_LINE, createDemoElevation } from './utils/elevationExample'
 import GBMapFeatureInfo from '@/map/components/GBMapFeatureInfo.vue'
 import GBMapSwipe from '@/map/components/GBMapSwipe.vue'
+import GBMapExport from '@/map/components/GBMapExport.vue'
 import GBMapElevationProfile from '@/map/components/GBMapElevationProfile.vue'
 import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
 import SwipeDemo from './components/SwipeDemo.vue'
+import ExportDemo from './components/ExportDemo.vue'
 import ElevationProfileDemo from './components/ElevationProfileDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
@@ -1184,6 +1186,36 @@ const FEATURE_INFO_SCHEMA: PropField[] = [
   { key: 'highlight', label: 'Marcar como seleccionado', type: 'boolean', default: true },
   { key: 'closeOnMapClick', label: 'Cerrar con un clic en vacío', type: 'boolean', default: true },
   { key: 'width', label: 'Ancho (px)', type: 'number', default: 300, min: 220, max: 480, step: 20 },
+  ...overlayFields('top-right'),
+]
+
+/** Props editables de GBMapExport, más el motor de la demo. */
+const EXPORT_SCHEMA: PropField[] = [
+  mapLibraryField(),
+  {
+    key: 'title',
+    label: 'Título de la imagen',
+    type: 'string',
+    default: 'Crecida del Tajo en Aranjuez',
+    description: 'Vacío: la imagen empieza en el mapa.',
+  },
+  {
+    key: 'fileName',
+    label: 'Nombre del archivo',
+    type: 'string',
+    default: '',
+    description: 'Sin «.png». Vacío: «mapa» (o «map» en inglés).',
+  },
+  { key: 'showLegend', label: 'Leyenda', type: 'boolean', default: true },
+  { key: 'showScale', label: 'Escala', type: 'boolean', default: true },
+  { key: 'showAttribution', label: 'Atribución', type: 'boolean', default: true },
+  {
+    key: 'units',
+    label: 'Unidades de la escala',
+    type: 'select',
+    options: ['metric', 'imperial'],
+    default: 'metric',
+  },
   ...overlayFields('top-right'),
 ]
 
@@ -2459,6 +2491,42 @@ export const registry: RegistryEntry[] = [
         values.modelValue = value
         log('update:modelValue', value)
       },
+    }),
+  },
+  {
+    id: 'export',
+    name: 'GBMapExport',
+    category: 'controls',
+    description:
+      'Botón que descarga la vista del mapa como PNG: las capas y los gráficos tal como se ven, con la leyenda de "layers", una escala gráfica, la atribución de las capas y un título opcional. Funciona con los dos motores; en Leaflet, que no pinta en un único canvas, recompone la vista a partir de sus teselas, sus SVG y sus marcadores.',
+    propsSchema: EXPORT_SCHEMA,
+    // Alto para ver la leyenda, el botón y la miniatura de la última imagen sin que se tapen.
+    stageHeight: 460,
+    toSnippet: mapWidgetSnippet('GBMapExport', EXPORT_SCHEMA),
+    events: [
+      {
+        name: 'exported',
+        payload: 'Blob',
+        description: 'La imagen se generó y se descargó: llega el PNG.',
+      },
+      {
+        name: 'export-error',
+        payload: 'unknown',
+        description:
+          'No se pudo generar: sin mapa todavía, o una capa de otro origen sin CORS que el navegador no deja leer.',
+      },
+    ],
+    notes:
+      'La última imagen exportada sale en miniatura abajo a la izquierda (clic para abrirla). Expone exportImage() para obtener el PNG sin descargarlo. Las capas de otro origen tienen que servirse con CORS: en Leaflet, las que no lo tienen no salen en la imagen; en MapLibre ni siquiera se ven.',
+    composer: {
+      label: 'Exportar imagen (GBMapExport)',
+      component: GBMapExport,
+      omitProps: ['mapLibrary'],
+    },
+    component: ExportDemo,
+    bindings: (_values, log) => ({
+      onExported: (image) => log('exported', image),
+      'onExport-error': (error) => log('export-error', error),
     }),
   },
   {

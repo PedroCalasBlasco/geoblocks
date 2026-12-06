@@ -24,6 +24,7 @@ import { useLayerManager } from '@/map/composables/useLayerManager'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
 import { readTokenColor } from '@/core/utils/readTokens'
 import { createMapAdapterHub } from '@/map/adapters/hub'
+import { TILE_CROSS_ORIGIN } from '@/map/adapters/capture'
 import { createLeafletEngine } from '@/map/adapters/leaflet'
 import { createMaplibreEngine } from '@/map/adapters/maplibre'
 import { ensureCogProtocol } from '@/map/layers'
@@ -543,6 +544,7 @@ async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
   Leaflet.tileLayer(base.tileLayer, {
     attribution: base.attribution,
     maxZoom: 19,
+    crossOrigin: TILE_CROSS_ORIGIN,
   }).addTo(map)
 
   if (!props.interactive) disableLeafletInteractions(map)
@@ -590,7 +592,9 @@ async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
     maxZoom: props.maxZoom,
     maxBounds: props.maxBounds ? toMaplibreBounds(props.maxBounds) : undefined,
     interactive: props.interactive,
-    attributionControl: props.attributionControl ? undefined : false,
+    // `{}` y no `undefined`: MapLibre mezcla sus opciones por defecto con estas, y un
+    // `undefined` explícito pisaba la suya y dejaba el mapa sin atribución.
+    attributionControl: props.attributionControl ? {} : false,
     pitch: props.pitch,
     bearing: props.bearing,
   } as MapLibreMapOptions)

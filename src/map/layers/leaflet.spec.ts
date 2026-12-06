@@ -1,6 +1,29 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Feature } from 'geojson'
-import { withOpacity } from './leaflet'
+import type * as L from 'leaflet'
+import type { LayerConfig } from '@/map/types/layers'
+import { leafletLayerRegistry, withOpacity } from './leaflet'
+
+const tileLayer = vi.hoisted(() => {
+  const create = () => ({ addTo: () => undefined, remove: () => undefined })
+  return Object.assign(vi.fn(create), { wms: vi.fn(create) })
+})
+vi.mock('leaflet', () => ({ default: { tileLayer } }))
+
+/** Mapa de Leaflet simulado, con lo que usan las capas de teselas. */
+function fakeMap() {
+  const panes = new Map<string, HTMLElement>()
+  return {
+    getPane: (name: string) => panes.get(name),
+    createPane: (name: string) => {
+      const pane = document.createElement('div')
+      panes.set(name, pane)
+      return pane
+    },
+    on: () => undefined,
+    off: () => undefined,
+  } as unknown as L.Map
+}
 
 const feature = { type: 'Feature', properties: {}, geometry: null } as unknown as Feature
 
@@ -28,4 +51,25 @@ describe('withOpacity', () => {
       fillOpacity: 0.3,
     })
   })
+})
+
+describe('tile layers', () => {
+  const hooks = {}
+
+  it.each([
+    ['tiles', { url: 'https://tiles.example.com/{z}/{x}/{y}.png' }, tileLayer],
+    ['wmts', { url: 'https://wmts.example.com', layer: 'ortho' }, tileLayer],
+    ['wms', { url: 'https://wms.example.com', layers: 'flood' }, tileLayer.wms],
+  ] as const)(
+    'asks for %s with CORS, so the map can be exported',
+    async (type, options, factory) => {
+      factory.mockClear()
+      const layer = { id: type, name: type, type, options } as unknown as LayerConfig
+      await leafletLayerRegistry[type].render(fakeMap(), layer, hooks)
+      expect(factory).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ crossOrigin: 'anonymous' }),
+      )
+    },
+  )
 })
