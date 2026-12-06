@@ -201,7 +201,8 @@ function saveFile(image: Blob): void {
   const url = URL.createObjectURL(image)
   const link = document.createElement('a')
   link.href = url
-  link.download = `${props.fileName ?? t('mapExport.fileName')}.png`
+  // Un nombre vacío daría «.png»: vale lo mismo que no darlo.
+  link.download = `${props.fileName || t('mapExport.fileName')}.png`
   link.click()
   setTimeout(() => URL.revokeObjectURL(url))
 }

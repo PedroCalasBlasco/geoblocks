@@ -149,6 +149,13 @@ describe('GBMapExport', () => {
       expect(downloads).toEqual(['crecida-ebro.png'])
     })
 
+    it('names the file after the language with an empty fileName', async () => {
+      const { button } = mountExport({ fileName: '' })
+      await button.trigger('click')
+      await flushPromises()
+      expect(downloads).toEqual(['mapa.png'])
+    })
+
     it('leaves out the legend, scale and attribution when asked', async () => {
       const { button } = mountExport({
         showLegend: false,
