@@ -105,6 +105,8 @@ function resolveListeners(
  * - `legend`: en vez de su `layers` de demo (vacío), recibe las `layers`
  *   reales activas en este mismo `GBMap`, para que muestre de verdad la
  *   leyenda de lo que esté activado en "Capas de ejemplo".
+ * - `export`: como `legend`, la leyenda de la imagen sale de las `layers`
+ *   activas en este `GBMap`.
  * - `swipe`: sus capas de demo no existen en este mapa; compara todas las
  *   capas activas (a la derecha) con el mapa base (a la izquierda).
  */
@@ -128,7 +130,7 @@ function resolvePlacementProps(placement: WidgetPlacement): Record<string, unkno
     merged.center = liveCenter.value
     merged.zoom = liveZoom.value
   }
-  if (placement.widgetType === 'legend') {
+  if (placement.widgetType === 'legend' || placement.widgetType === 'export') {
     merged.layers = props.layers
   }
   if (placement.widgetType === 'swipe') {
