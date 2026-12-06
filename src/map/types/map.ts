@@ -7,6 +7,8 @@
  * para "traducir" estas operaciones genéricas a la librería de mapas real.
  */
 
+import type { FeatureSelectedEvent } from './layers'
+
 /** Coordenada geográfica genérica. */
 export interface LatLng {
   lat: number
@@ -199,7 +201,19 @@ export interface MapAdapter {
    * actuar a la vez.
    */
   isCapturingClicks?(): boolean
+  /**
+   * Escucha la selección con un clic: el elemento de una capa que se clicó
+   * (lo mismo que el evento `feature-selected` de `GBMap`), o `null` si el
+   * clic cayó en un sitio sin elementos. No llega mientras otro widget se
+   * queda los clics. Devuelve la función que deja de escuchar.
+   */
+  onFeatureSelected?(handler: MapSelectionHandler): () => void
+  /** Nombre visible de una capa del mapa (su `LayerConfig.name`), si existe. */
+  getLayerName?(layerId: string): string | undefined
 }
+
+/** Recibe la selección de {@link MapAdapter.onFeatureSelected}: un elemento, o `null` (clic en vacío). */
+export type MapSelectionHandler = (event: FeatureSelectedEvent | null) => void
 
 /** Motor de mapas que instancia `GBMap`. */
 export type MapLibraryOption = 'leaflet' | 'maplibre'

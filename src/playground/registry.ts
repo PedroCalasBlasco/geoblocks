@@ -20,6 +20,8 @@ import GBMapZoomControls from '@/map/components/GBMapZoomControls.vue'
 import GBMapCoordinates from '@/map/components/GBMapCoordinates.vue'
 import GBMapFullscreenButton from '@/map/components/GBMapFullscreenButton.vue'
 import MapWidgetDemo from './components/MapWidgetDemo.vue'
+import GBMapFeatureInfo from '@/map/components/GBMapFeatureInfo.vue'
+import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
@@ -1148,6 +1150,49 @@ const FULLSCREEN_BUTTON_SCHEMA: PropField[] = [
   ...overlayFields('top-right'),
 ]
 
+/** Campos de la demo de GBMapFeatureInfo que no son props de la tarjeta (no salen en el código). */
+const FEATURE_INFO_DEMO_KEYS = ['mapLibrary', 'fieldsMode', 'withActions']
+
+/** Props editables de GBMapFeatureInfo, más el motor y las opciones de la demo. */
+const FEATURE_INFO_SCHEMA: PropField[] = [
+  mapLibraryField(),
+  {
+    key: 'fieldsMode',
+    label: 'Atributos (de la demo)',
+    type: 'select',
+    options: ['configured', 'all'],
+    default: 'configured',
+    description:
+      'configured: `fields` por capa, con nombres, unidades y decimales (la cuenca no tiene y enseña todos). all: sin `fields`.',
+  },
+  {
+    key: 'withActions',
+    label: 'Slot actions (de la demo)',
+    type: 'boolean',
+    default: true,
+    description: 'Un botón «Centrar aquí» en el slot `actions`.',
+  },
+  {
+    key: 'titleKey',
+    label: 'Atributo del título',
+    type: 'string',
+    default: '',
+    description: 'Vacío: name, nombre, title, titulo o label; si no hay, el nombre de la capa.',
+  },
+  { key: 'showLayerName', label: 'Nombre de la capa', type: 'boolean', default: true },
+  { key: 'highlight', label: 'Resaltar en el mapa', type: 'boolean', default: true },
+  { key: 'closeOnMapClick', label: 'Cerrar con un clic en vacío', type: 'boolean', default: true },
+  { key: 'width', label: 'Ancho (px)', type: 'number', default: 300, min: 220, max: 480, step: 20 },
+  {
+    key: 'accentColor',
+    label: 'Color del resaltado',
+    type: 'string',
+    default: '',
+    description: 'Color concreto (no `var()`): lo pinta el motor de mapas.',
+  },
+  ...overlayFields('top-right'),
+]
+
 /** Convierte los valores del panel de GBMapMeasure en props (tools es texto; tool vacío es null). */
 function measureToProps(values: Record<string, unknown>): Record<string, unknown> {
   const tools = String(values.tools ?? '')
@@ -2229,6 +2274,41 @@ export const registry: RegistryEntry[] = [
     bindings: (_values, log) => ({
       'onFullscreen-changed': (value) => log('fullscreen-changed', value),
       'onFullscreen-error': (error) => log('fullscreen-error', error),
+    }),
+  },
+  {
+    id: 'feature-info',
+    name: 'GBMapFeatureInfo',
+    category: 'controls',
+    description:
+      'Tarjeta con los atributos del elemento clicado en una capa: título, capa y la lista de atributos, escritos según su tipo (números con unidad, fechas, Sí/No, enlaces). Resalta el elemento y se cierra con su botón, con Esc o con un clic en vacío. Slots default, value y actions para cambiar la plantilla.',
+    propsSchema: FEATURE_INFO_SCHEMA,
+    // La tarjeta con todos los atributos de un embalse necesita algo más de alto.
+    stageHeight: 440,
+    toSnippet: (values) =>
+      buildSnippet(
+        'GBMapFeatureInfo',
+        FEATURE_INFO_SCHEMA.filter((field) => !FEATURE_INFO_DEMO_KEYS.includes(field.key)),
+        values,
+      ),
+    events: [
+      {
+        name: 'update:feature',
+        payload: 'FeatureSelectedEvent | null',
+        description:
+          'Se abrió con otro elemento ({ layerId, feature, properties, coordinates }) o se cerró (null). Úsalo con v-model:feature.',
+      },
+    ],
+    notes:
+      'Haz clic en un embalse, un tramo de río o la cuenca. Los embalses y los ríos tienen `fields` (nombres, unidades, decimales); la cuenca no, y enseña todos sus atributos con el título en "nombre". La tarjeta no se sale del mapa: con muchos atributos, hace scroll.',
+    composer: {
+      label: 'Info del elemento (GBMapFeatureInfo)',
+      component: GBMapFeatureInfo,
+      omitProps: ['position', 'offset', ...FEATURE_INFO_DEMO_KEYS],
+    },
+    component: FeatureInfoDemo,
+    bindings: (_values, log) => ({
+      'onUpdate:feature': (value) => log('update:feature', value),
     }),
   },
   {

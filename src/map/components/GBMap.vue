@@ -298,6 +298,7 @@ const mapAdapterHub = createMapAdapterHub({
     zoom: props.zoom,
   }),
   defaultColor: resolveGraphicColor,
+  layerName: (layerId) => props.layers.find((layer) => layer.id === layerId)?.name,
 })
 provideMapAdapter(mapAdapterHub.adapter)
 
@@ -310,7 +311,9 @@ layerManager.on('layer-error', (event) => emit('layer-error', event))
 layerManager.on('layer-unloaded', (event) => emit('layer-unloaded', event))
 layerManager.on('layer-visibility-changed', (event) => emit('layer-visibility-changed', event))
 layerManager.on('feature-selected', (event) => {
-  if (!mapAdapterHub.isCapturingClicks()) emit('feature-selected', event)
+  if (mapAdapterHub.isCapturingClicks()) return
+  emit('feature-selected', event)
+  mapAdapterHub.select(event)
 })
 layerManager.on('capability-detected', (event) => emit('capability-detected', event))
 
@@ -554,6 +557,7 @@ async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
     // (src/map/layers/leaflet.ts): si este handler se dispara, no encontró ninguno.
     if (mapAdapterHub.isCapturingClicks()) return
     emit('map-click', { coordinates: [event.latlng.lng, event.latlng.lat] })
+    mapAdapterHub.select(null)
   })
 
   mapAdapterHub.attach(createLeafletEngine(map, Leaflet, { interactive: props.interactive }))
@@ -617,6 +621,7 @@ async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
     const features = map.queryRenderedFeatures(event.point)
     if (features.length === 0) {
       emit('map-click', { coordinates: [event.lngLat.lng, event.lngLat.lat] })
+      mapAdapterHub.select(null)
     }
   })
 
