@@ -105,6 +105,8 @@ function resolveListeners(
  * - `legend`: en vez de su `layers` de demo (vacío), recibe las `layers`
  *   reales activas en este mismo `GBMap`, para que muestre de verdad la
  *   leyenda de lo que esté activado en "Capas de ejemplo".
+ * - `swipe`: sus capas de demo no existen en este mapa; compara todas las
+ *   capas activas (a la derecha) con el mapa base (a la izquierda).
  */
 function resolvePlacementProps(placement: WidgetPlacement): Record<string, unknown> {
   const entry = getWidgetEntry(placement.widgetType)
@@ -128,6 +130,10 @@ function resolvePlacementProps(placement: WidgetPlacement): Record<string, unkno
   }
   if (placement.widgetType === 'legend') {
     merged.layers = props.layers
+  }
+  if (placement.widgetType === 'swipe') {
+    merged.leftLayers = []
+    merged.rightLayers = props.layers.map((layer) => layer.id)
   }
   return merged
 }

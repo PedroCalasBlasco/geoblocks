@@ -21,8 +21,11 @@ import GBMapCoordinates from '@/map/components/GBMapCoordinates.vue'
 import GBMapFullscreenButton from '@/map/components/GBMapFullscreenButton.vue'
 import MapWidgetDemo from './components/MapWidgetDemo.vue'
 import { featureInfoLayerConfig } from './utils/featureInfoExample'
+import { SWIPE_LEFT_LAYERS, SWIPE_RIGHT_LAYERS } from './utils/swipeExample'
 import GBMapFeatureInfo from '@/map/components/GBMapFeatureInfo.vue'
+import GBMapSwipe from '@/map/components/GBMapSwipe.vue'
 import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
+import SwipeDemo from './components/SwipeDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
@@ -1181,6 +1184,52 @@ const FEATURE_INFO_SCHEMA: PropField[] = [
   ...overlayFields('top-right'),
 ]
 
+/** Campos de la demo de GBMapSwipe que no son props de la cortinilla (no salen en el código). */
+const SWIPE_DEMO_KEYS = ['mapLibrary']
+
+/** Props editables de GBMapSwipe, más el motor de la demo. */
+const SWIPE_SCHEMA: PropField[] = [
+  mapLibraryField(),
+  {
+    key: 'leftLayers',
+    label: 'Capas a la izquierda (arriba)',
+    type: 'json',
+    default: SWIPE_LEFT_LAYERS,
+    docType: 'string[]',
+    description:
+      'Ids de las capas del lado izquierdo (arriba, en horizontal). En la demo: "channel" (cauce ordinario).',
+  },
+  {
+    key: 'rightLayers',
+    label: 'Capas a la derecha (abajo)',
+    type: 'json',
+    default: SWIPE_RIGHT_LAYERS,
+    docType: 'string[]',
+    description:
+      'Ids del otro lado. En la demo: "flood-imagery" (ortofoto) y "flood" (mancha de inundación).',
+  },
+  {
+    key: 'modelValue',
+    label: 'Posición (v-model)',
+    type: 'number',
+    default: 0.5,
+    min: 0,
+    max: 1,
+    step: 0.05,
+  },
+  {
+    key: 'orientation',
+    label: 'Orientación',
+    type: 'select',
+    default: 'vertical',
+    options: ['vertical', 'horizontal'],
+  },
+  { key: 'leftLabel', label: 'Etiqueta izquierda', type: 'string', default: 'Antes' },
+  { key: 'rightLabel', label: 'Etiqueta derecha', type: 'string', default: 'Después' },
+  { key: 'iconColor', label: 'Color del icono', type: 'string', default: '' },
+  THEME_FIELD,
+]
+
 /** Convierte los valores del panel de GBMapMeasure en props (tools es texto; tool vacío es null). */
 function measureToProps(values: Record<string, unknown>): Record<string, unknown> {
   const tools = String(values.tools ?? '')
@@ -2297,6 +2346,42 @@ export const registry: RegistryEntry[] = [
     component: FeatureInfoDemo,
     bindings: (_values, log) => ({
       'onUpdate:feature': (value) => log('update:feature', value),
+    }),
+  },
+  {
+    id: 'swipe',
+    name: 'GBMapSwipe',
+    category: 'controls',
+    description:
+      'Cortinilla para comparar capas (antes y después de una crecida): una barra que se arrastra, o se mueve con el teclado, deja ver unas capas a un lado y otras al otro. Cada capa se recorta en el propio motor de mapas, raster o vectorial; las que no están en ninguna lista, como el mapa base, se ven enteras.',
+    propsSchema: SWIPE_SCHEMA,
+    toSnippet: (values) =>
+      buildSnippet(
+        'GBMapSwipe',
+        SWIPE_SCHEMA.filter((field) => !SWIPE_DEMO_KEYS.includes(field.key)),
+        values,
+      ),
+    events: [
+      {
+        name: 'update:modelValue',
+        payload: 'number',
+        description:
+          'La barra se movió: su posición, de 0 (izquierda o arriba) a 1. Úsalo con v-model.',
+      },
+    ],
+    notes:
+      'Arrastra la barra o enfócala con Tab y usa las flechas, RePág/AvPág, Inicio y Fin. A la izquierda se ve el cauce ordinario del Tajo; a la derecha, la ortofoto y la mancha de la crecida (con dos puntos, para ver el recorte de los marcadores). En el compositor, si no le pasas listas, compara todas las capas activas con el mapa base.',
+    composer: {
+      label: 'Cortinilla (GBMapSwipe)',
+      component: GBMapSwipe,
+      omitProps: ['leftLayers', 'rightLayers', ...SWIPE_DEMO_KEYS],
+    },
+    component: SwipeDemo,
+    bindings: (values, log) => ({
+      'onUpdate:modelValue': (value) => {
+        values.modelValue = value
+        log('update:modelValue', value)
+      },
     }),
   },
   {
