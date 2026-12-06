@@ -71,7 +71,7 @@ import type {
 } from '@/map/types/MeasureProps'
 import { ICONS } from '@/core/icons/icons'
 import { TWO_POINT_TOOLS, buildMeasureGraphics, measureQuantities } from '@/map/utils/measure'
-import { resolveAccentColor } from '@/map/utils/widgets'
+import { isEditable, resolveAccentColor } from '@/map/utils/widgets'
 
 /**
  * Barra de medida: línea, polígono, rectángulo y círculo. Con una
@@ -300,11 +300,6 @@ function summarize(result: MeasureResult): string {
       return `${t(`measure.${quantity}`)}: ${text}`
     })
     .join(', ')
-}
-
-function isEditable(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
 function drawGraphics(): void {

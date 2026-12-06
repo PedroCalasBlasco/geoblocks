@@ -35,3 +35,15 @@ export function resolveAccentColor(element: Element | null, accent?: string): st
   const fromTheme = element ? readTokenColor(element, 'color-primary') : ''
   return fromTheme || FALLBACK_ACCENT
 }
+
+/**
+ * Si el foco está en un campo donde se escribe: los atajos de teclado de un
+ * widget de dibujo (Intro, Esc, Retroceso) no deben pisarlo.
+ *
+ * @param target El destino del evento de teclado.
+ * @returns `true` en un `input`, `textarea`, `select` o elemento editable.
+ */
+export function isEditable(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+}
