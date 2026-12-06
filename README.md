@@ -41,6 +41,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue) | `/map`    | Tarjeta con los atributos del elemento clicado, con plantilla por slot       | —                                   |
 | [`GBMapSwipe`](src/map/components/GBMapSwipe.vue)                       | `/map`    | Cortinilla para comparar capas (antes y después de una crecida)              | —                                   |
 | [`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue) | `/map`    | Perfil de elevación de una línea dibujada, con alturas que aporta el proyecto | —                                   |
+| [`GBMapExport`](src/map/components/GBMapExport.vue)                     | `/map`    | Descarga la vista del mapa como PNG, con leyenda, escala y atribución        | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -103,6 +104,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue)**: tarjeta con los atributos del elemento clicado en las capas que elijas, cada una con su título y sus atributos, escritos según su tipo y con el elemento marcado como seleccionado en su capa. La plantilla se cambia por slots. Ver [Información del elemento](#información-del-elemento).
 - **[`GBMapSwipe`](src/map/components/GBMapSwipe.vue)**: cortinilla para comparar capas, p. ej. antes y después de una crecida. Una barra que se arrastra deja ver unas capas a un lado y otras al otro. Ver [Cortinilla](#cortinilla).
 - **[`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue)**: perfil de elevación a lo largo de una línea que se dibuja en el mapa (o que da el proyecto), con las alturas de una función del proyecto. Ver [Perfil de elevación](#perfil-de-elevación).
+- **[`GBMapExport`](src/map/components/GBMapExport.vue)**: botón que descarga la vista del mapa como PNG, con la leyenda, una escala gráfica, la atribución de las capas y un título opcional. Ver [Exportar el mapa](#exportar-el-mapa).
 
 ### Por qué es agnóstica del mapa
 
@@ -133,6 +135,9 @@ adapter.project?.({ lat: 40.4168, lng: -3.7038 }) // { x: 512, y: 300 }
 
 // Recortar una capa a un rectángulo de la pantalla (lo que hace GBMapSwipe); null lo quita.
 adapter.setLayerClip?.('orto-crecida', { x: 0, y: 0, width: 300, height: 400 })
+
+// La vista como imagen, con capas y gráficos pero sin widgets (lo que usa GBMapExport).
+const image = await adapter.captureImage?.() // { canvas, width, height, pixelRatio, attribution }
 ```
 
 `onPointer` admite `click`, `dblclick`, `pointermove`, `pointerleave` (el cursor sale del mapa) y `contextmenu`.
@@ -436,6 +441,33 @@ const elevation: ElevationProvider = async (points, signal) => {
 - **Gráfica propia**: un SVG sencillo, sin motor de gráficas. Al pasar el puntero o al recorrerla con las flechas (es un `slider`; Inicio, Fin, RePág y AvPág también sirven), se marca el punto en el mapa y se ven su distancia y su altura.
 - **Slot `chart`**: sustituye la gráfica, p. ej. por un `GBChart` del entry `/charts`. El dominio `map` no puede importar de `charts`, así que la integración la hace el proyecto. Recibe `{ profile, activeIndex, setActiveIndex }`: con `setActiveIndex` el punto se marca en el mapa.
 - **Eventos**: `update:line`, `profile-changed` (el perfil `{ points, stats }`, o `null`) y `profile-error` (la función falló o devolvió otro número de alturas).
+
+### Exportar el mapa
+
+`GBMapExport` es un botón que descarga la vista del mapa como PNG: las capas y los gráficos de los widgets (una medición, un perfil) tal como se ven, más lo que el mapa enseña en HTML y ningún motor incluye en su imagen:
+
+- **Leyenda** de `layers` (el mismo array que la prop `layers` de `GBMap`): las capas visibles con leyenda, como en `GBMapLegend`. Va en la esquina inferior derecha del mapa o, si encima no cabe, a su derecha.
+- **Escala gráfica**, en `units` (`'metric'` o `'imperial'`), medida en el centro de la vista.
+- **Atribución** de las capas, al pie: la que enseña el control de atribución del mapa.
+- **Título** (`title`), en una banda encima del mapa.
+
+Cada pieza se quita con `show-legend`, `show-scale` y `show-attribution`. La imagen tiene la densidad de la pantalla (el doble de píxeles en una pantalla retina) y los paneles salen con los colores del tema del widget.
+
+```vue
+<GBMap :layers="layers">
+  <GBMapExport
+    :layers="layers"
+    title="Crecida del Tajo en Aranjuez"
+    file-name="crecida-aranjuez"
+    @exported="(png) => subirAlInforme(png)"
+  />
+</GBMap>
+```
+
+- **Eventos**: `exported` (el PNG, como `Blob`) y `export-error` (sin mapa todavía, o el navegador no deja leer una imagen).
+- **Sin descargar**: el ref del componente expone `exportImage()`, que devuelve el PNG, y `download()`.
+- **CORS**: el navegador no deja leer desde un canvas las imágenes de otro origen que no se sirven con CORS. MapLibre siempre pide con CORS, y `GBMap` también lo hace con las teselas de Leaflet (mapa base, Tiles, WMTS y WMS). Por eso un servidor de teselas sin CORS no se ve en ninguno de los dos motores. Las imágenes de otro origen que no se piden con CORS (p. ej. el icono de un marcador) se ven en Leaflet, pero no salen en la imagen.
+- **Leaflet** no pinta en un único canvas: la imagen se recompone con sus teselas, el SVG de las capas vectoriales y los iconos de los marcadores, con su opacidad y el recorte de `GBMapSwipe`. Los popups, los tooltips y los iconos HTML (`divIcon`) no salen.
 
 ### Popup del punto
 
@@ -1208,7 +1240,7 @@ const { tokens } = useTokens(container)
 watch(tokens, (t) => t && chart.setOption({ color: t.data.categorical }))
 ```
 
-Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates`, `GBMapFullscreenButton`, `GBMapFeatureInfo`, `GBMapSwipe` y `GBMapElevationProfile` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
+Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates`, `GBMapFullscreenButton`, `GBMapFeatureInfo`, `GBMapSwipe`, `GBMapElevationProfile` y `GBMapExport` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
 
 ## Idioma y formatos
 
