@@ -98,7 +98,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapZoomControls`](src/map/components/GBMapZoomControls.vue)**: acercar, alejar y vista inicial con el estilo de la librería, para sustituir a los botones nativos del motor. En MapLibre añade una brújula que lo devuelve al norte. Ver [Zoom y vista](#zoom-y-vista).
 - **[`GBMapCoordinates`](src/map/components/GBMapCoordinates.vue)**: coordenadas del cursor en vivo (grados o decimales) y el zoom. Un clic las fija con un marcador y deja copiarlas. Ver [Coordenadas del cursor](#coordenadas-del-cursor).
 - **[`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue)**: pone el mapa, con sus widgets, a pantalla completa. Ver [Pantalla completa](#pantalla-completa).
-- **[`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue)**: tarjeta con los atributos del elemento clicado en una capa, escritos según su tipo, con el elemento resaltado en el mapa. La plantilla se cambia por slots. Ver [Información del elemento](#información-del-elemento).
+- **[`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue)**: tarjeta con los atributos del elemento clicado en las capas que elijas, cada una con su título y sus atributos, escritos según su tipo y con el elemento resaltado en el mapa. La plantilla se cambia por slots. Ver [Información del elemento](#información-del-elemento).
 
 ### Por qué es agnóstica del mapa
 
@@ -323,32 +323,45 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 
 ### Información del elemento
 
-`GBMapFeatureInfo` es una tarjeta, anclada en una esquina, con los atributos del elemento clicado en una capa del mapa. Se abre con cada clic en un elemento (el mismo que da `feature-selected` en `GBMap`), resalta el elemento y se cierra con su botón, con Esc o con un clic en un sitio sin elementos.
+`GBMapFeatureInfo` es una tarjeta, anclada en una esquina, con los atributos del elemento clicado en una capa del mapa. Se abre con cada clic en un elemento de las capas que elijas (el mismo que da `feature-selected` en `GBMap`), resalta el elemento y se cierra con su botón, con Esc o con un clic en un sitio sin elementos.
+
+Con `layers` se dice qué capas abren la tarjeta y, de cada una, el título y los atributos:
 
 ```vue
-<GBMap :layers="layers">
-  <GBMapFeatureInfo
-    v-model:feature="selected"
-    :fields="{
-      reservoirs: [
-        { key: 'volume', label: 'Volumen', unit: 'hm³', maximumFractionDigits: 1 },
-        { key: 'updated', label: 'Actualizado' },
-      ],
-    }"
-  >
-    <template #actions="{ feature }">
-      <GBButton @click="openStation(feature.properties.id)">Ver ficha</GBButton>
-    </template>
-  </GBMapFeatureInfo>
-</GBMap>
+<script setup lang="ts">
+import type { FeatureInfoLayer } from '@pedrocalasblasco/geoblocks/map'
+
+const infoLayers: FeatureInfoLayer[] = [
+  {
+    id: 'reservoirs',
+    title: 'Embalse de {name}',
+    fields: [
+      { key: 'volume', label: 'Volumen', unit: 'hm³', maximumFractionDigits: 1 },
+      { key: 'updated', label: 'Actualizado' },
+    ],
+  },
+  { id: 'gauges', title: 'Estación {code} · {river}' },
+]
+</script>
+
+<template>
+  <GBMap :layers="layers">
+    <GBMapFeatureInfo v-model:feature="selected" :layers="infoLayers">
+      <template #actions="{ feature }">
+        <GBButton @click="openStation(feature.properties.id)">Ver ficha</GBButton>
+      </template>
+    </GBMapFeatureInfo>
+  </GBMap>
+</template>
 ```
 
-- **Título**: el atributo `titleKey` o, sin él, el primero que exista de `name`, `nombre`, `title`, `titulo` y `label`. Si no hay ninguno, el nombre de la capa (`LayerConfig.name`), que también sale bajo el título (`showLayerName`).
-- **`fields`**: qué atributos enseñar y cómo (`label`, `unit`, `maximumFractionDigits`, `type`). Puede ser una lista para todas las capas o una por id de capa; las capas sin lista enseñan todos sus atributos.
+- **Capas** (`layers`): solo las de la lista abren la tarjeta; un clic en otra no hace nada. Sin `layers`, la abren todas, con el título y los atributos automáticos.
+- **Título** (`title`): un texto con atributos entre llaves. Los números salen con el formato del idioma. Si ninguno de esos atributos tiene valor, o la capa no tiene `title` y no hay ningún `name`, `nombre`, `title`, `titulo` o `label`, el título es el nombre de la capa (`LayerConfig.name`). El nombre de la capa sale también bajo el título (`showLayerName`).
+- **Atributos** (`fields`): cuáles, en qué orden y cómo (`label`, `unit`, `maximumFractionDigits`, `type`). Sin `fields`, todos menos los que ya salen en el título.
 - **Formato** según el tipo (`type: 'auto'` por defecto): los números, con el formato del idioma y su unidad; `true`/`false`, como Sí/No; las fechas ISO, como fecha u hora local; las URL `http(s)`, como enlace (nunca otro esquema, p. ej. `javascript:`); y sin valor, «—».
 - **Slots**: `default` sustituye la lista de atributos, `value` el valor de cada uno y `actions` añade acciones al pie. Todos reciben `{ feature, rows, title, layerName, close }` (`value`, `{ row, feature }`).
-- `layers` limita las capas que atiende. `highlight: false` no resalta el elemento, y `closeOnMapClick: false` no cierra la tarjeta con un clic en vacío.
-- Con `v-model:feature` el proyecto sabe qué elemento se enseña, y puede abrir la tarjeta con uno (p. ej. al elegirlo en una lista). Sin él, el widget lleva su propio estado.
+- `highlight: false` no resalta el elemento, y `closeOnMapClick: false` no cierra la tarjeta con un clic en vacío.
+- Con `v-model:feature` el proyecto sabe qué elemento se enseña, y puede abrir la tarjeta con uno (p. ej. al elegirlo en una lista), aunque su capa no esté en `layers`: entonces sale con todo automático. Sin `v-model`, el widget lleva su propio estado.
 - La tarjeta no se sale del mapa: con muchos atributos, su cuerpo hace scroll. La selección le llega por el adaptador (`MapAdapter.onFeatureSelected`), así que no hay que conectar el evento de `GBMap`. Mientras otro widget se queda los clics (midiendo, por ejemplo), no se abre.
 
 ### Popup del punto
