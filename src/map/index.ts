@@ -25,6 +25,7 @@ export { default as GBMapFullscreenButton } from './components/GBMapFullscreenBu
 export { default as GBMapFeatureInfo } from './components/GBMapFeatureInfo.vue'
 export { default as GBMapSwipe } from './components/GBMapSwipe.vue'
 export { default as GBMapElevationProfile } from './components/GBMapElevationProfile.vue'
+export { default as GBMapExport } from './components/GBMapExport.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -178,6 +179,7 @@ export type {
   FeatureInfoSlots,
 } from './types/FeatureInfoProps'
 export type { SwipeOrientation, SwipeProps, SwipeEmits } from './types/SwipeProps'
+export type { ExportPosition, ExportProps, ExportEmits } from './types/ExportProps'
 export type {
   ElevationProfilePosition,
   ElevationProvider,
