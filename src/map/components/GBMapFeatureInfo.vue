@@ -1,6 +1,5 @@
 <template>
   <div
-    ref="rootEl"
     class="gb-feature-info"
     :class="[`gb-feature-info--${props.position}`, `gb-feature-info--${resolvedTheme}`]"
     :style="rootStyle"
@@ -84,18 +83,16 @@ import { ICONS } from '@/core/icons/icons'
 import {
   featureRows,
   fieldsFor,
-  highlightGraphics,
   isWebLink,
   layerConfigFor,
   resolveTitle,
   type FeatureValueFormatters,
 } from '@/map/utils/featureInfo'
-import { resolveAccentColor } from '@/map/utils/widgets'
 
 /**
  * Tarjeta con los atributos del elemento clicado en una capa del mapa: se
  * abre con cada clic en un elemento (`feature-selected` de `GBMap`), lo
- * resalta y se cierra con su botón, con Esc o con un clic en vacío. Con
+ * marca como seleccionado en su capa y se cierra con su botón, con Esc o con un clic en vacío. Con
  * `layers` se eligen las capas que la abren y, de cada una, el título y los
  * atributos; la plantilla se cambia por slots (`default`, `value`, `actions`).
  *
@@ -119,6 +116,9 @@ import { resolveAccentColor } from '@/map/utils/widgets'
  * ```
  */
 
+/** Si la tarjeta ha marcado un elemento en el mapa (para desmarcarlo al cerrar o desmontar). */
+let hasMarked = false
+
 const props = withDefaults(defineProps<FeatureInfoProps>(), {
   feature: null,
   layers: undefined,
@@ -127,7 +127,6 @@ const props = withDefaults(defineProps<FeatureInfoProps>(), {
   closeOnMapClick: true,
   width: 300,
   mapAdapter: undefined,
-  accentColor: undefined,
   iconColor: undefined,
   position: 'top-right',
   offset: 20,
@@ -142,7 +141,6 @@ const resolvedTheme = useResolvedTheme(() => props.theme)
 const { t, formatNumber, formatUnit, formatDate } = useLocale()
 const adapter = useMapAdapter(props.mapAdapter)
 const instanceId = ++instanceCount
-const ownerId = `gb-feature-info-${instanceId}`
 const titleId = `gb-feature-info-title-${instanceId}`
 const layerId = `gb-feature-info-layer-${instanceId}`
 const formatters: FeatureValueFormatters = {
@@ -152,7 +150,6 @@ const formatters: FeatureValueFormatters = {
   formatBoolean: (value) => t(value ? 'featureInfo.yes' : 'featureInfo.no'),
 }
 
-const rootEl = ref<HTMLElement | null>(null)
 /** Copia local de `feature`: sin `v-model`, el widget lleva su propio estado. */
 const current = shallowRef<FeatureSelectedEvent | null>(props.feature)
 const announcement = ref('')
@@ -197,17 +194,15 @@ watch(
     current.value = value
   },
 )
-watch([current, () => props.highlight, () => props.accentColor, resolvedTheme], drawHighlight, {
-  flush: 'post',
-})
+watch([current, () => props.highlight], markSelected)
 
 const stopListening = adapter.onFeatureSelected?.(handleSelection)
 
-onMounted(drawHighlight)
+onMounted(markSelected)
 
 onBeforeUnmount(() => {
   stopListening?.()
-  adapter.setGraphics?.(ownerId, [])
+  if (hasMarked) adapter.setSelectedFeature?.(null)
 })
 
 function handleSelection(event: FeatureSelectedEvent | null): void {
@@ -242,14 +237,13 @@ function fallbackTitle(feature: FeatureSelectedEvent): string {
   return adapter.getLayerName?.(feature.layerId) ?? t('featureInfo.untitled')
 }
 
-function drawHighlight(): void {
-  const geometry = current.value?.feature.geometry ?? null
-  if (!props.highlight || !geometry) {
-    adapter.setGraphics?.(ownerId, [])
-    return
-  }
-  const color = resolveAccentColor(rootEl.value, props.accentColor)
-  adapter.setGraphics?.(ownerId, highlightGraphics(geometry, color))
+/** Marca el elemento en su capa (o lo desmarca al cerrar), con el aspecto de seleccionado de la capa. */
+function markSelected(): void {
+  const selection = props.highlight ? current.value : null
+  // Sin haber marcado nada, no se desmarca: podría ser la selección de otro.
+  if (!selection && !hasMarked) return
+  adapter.setSelectedFeature?.(selection)
+  hasMarked = selection !== null
 }
 </script>
 

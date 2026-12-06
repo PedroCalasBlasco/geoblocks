@@ -5,12 +5,11 @@ import type {
   FeatureInfoLayer,
   FeatureInfoRow,
 } from '@/map/types/FeatureInfoProps'
-import type { FeatureSelectedEvent, GeoJsonGeometry } from '@/map/types/layers'
-import type { MapGraphic, MapGraphicGeometry, MapGraphicStyle } from '@/map/types/map'
+import type { FeatureSelectedEvent } from '@/map/types/layers'
 
 /**
- * Lógica pura de `GBMapFeatureInfo`: qué atributos enseñar, el título, cómo
- * se escribe cada valor y los gráficos del resaltado.
+ * Lógica pura de `GBMapFeatureInfo`: qué atributos enseñar, el título y cómo
+ * se escribe cada valor.
  */
 
 /** Atributos que hacen de título si no se dice cuál, por orden. */
@@ -25,17 +24,6 @@ const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\
 const URL_PATTERN = /^https?:\/\/\S+$/i
 /** Texto de un atributo sin valor. */
 export const EMPTY_VALUE = '—'
-
-/** Estilo del resaltado: un halo alrededor del punto, la línea más gruesa y el borde del polígono. */
-const HIGHLIGHT_POINT_RADIUS = 11
-const HIGHLIGHT_WEIGHT = 4
-const HIGHLIGHT_POLYGON_FILL_OPACITY = 0.15
-/**
- * Borde blanco bajo el resaltado, más ancho que él: lo separa del elemento
- * aunque la capa use el mismo color (el primario, por defecto, en las dos).
- */
-const HIGHLIGHT_CASING_COLOR = '#ffffff'
-const HIGHLIGHT_CASING_EXTRA = 4
 
 /** Los formateadores del idioma activo (los de `useLocale`). */
 export interface FeatureValueFormatters {
@@ -196,72 +184,6 @@ export function formatValue(
   if (type === 'date' || type === 'datetime') return formatDateValue(value, type, formatters)
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
-}
-
-/**
- * Gráficos del resaltado de una geometría GeoJSON: un halo en los puntos,
- * la línea más gruesa y el borde de los polígonos, cada uno sobre un borde
- * blanco más ancho. Las geometrías múltiples dan un par por parte.
- *
- * @param geometry - La geometría del elemento (puede faltar).
- * @param color - Color concreto del resaltado.
- * @returns Los gráficos para `MapAdapter.setGraphics` (vacío si no se sabe pintar).
- */
-export function highlightGraphics(geometry: GeoJsonGeometry | null, color: string): MapGraphic[] {
-  return geometryParts(geometry).flatMap((part, index) => [
-    {
-      id: `highlight-${index}-casing`,
-      geometry: part,
-      style: highlightStyle(part.type, HIGHLIGHT_CASING_COLOR, true),
-    },
-    { id: `highlight-${index}`, geometry: part, style: highlightStyle(part.type, color, false) },
-  ])
-}
-
-/** Estilo del resaltado de una parte: el borde blanco (`casing`) va debajo, sin relleno. */
-function highlightStyle(
-  type: MapGraphicGeometry['type'],
-  color: string,
-  casing: boolean,
-): MapGraphicStyle {
-  const weight = HIGHLIGHT_WEIGHT + (casing ? HIGHLIGHT_CASING_EXTRA : 0)
-  const isFilled = type === 'Polygon' && !casing
-  const style: MapGraphicStyle = {
-    color,
-    weight,
-    fillOpacity: isFilled ? HIGHLIGHT_POLYGON_FILL_OPACITY : 0,
-  }
-  if (type === 'Point') style.radius = HIGHLIGHT_POINT_RADIUS
-  return style
-}
-
-/** Parte una geometría GeoJSON en las simples que saben pintar los motores. */
-function geometryParts(geometry: GeoJsonGeometry | null): MapGraphicGeometry[] {
-  if (!geometry) return []
-  const { type, coordinates } = geometry
-  switch (type) {
-    case 'Point':
-    case 'LineString':
-    case 'Polygon':
-      return [{ type, coordinates } as MapGraphicGeometry]
-    case 'MultiPoint':
-      return (coordinates as [number, number][]).map((point) => ({
-        type: 'Point',
-        coordinates: point,
-      }))
-    case 'MultiLineString':
-      return (coordinates as [number, number][][]).map((line) => ({
-        type: 'LineString',
-        coordinates: line,
-      }))
-    case 'MultiPolygon':
-      return (coordinates as [number, number][][][]).map((polygon) => ({
-        type: 'Polygon',
-        coordinates: polygon,
-      }))
-    default:
-      return []
-  }
 }
 
 /**

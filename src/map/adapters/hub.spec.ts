@@ -310,6 +310,19 @@ describe('createMapAdapterHub', () => {
       expect(hub.adapter.getLayerName('other')).toBeUndefined()
       expect(createHub().adapter.getLayerName('reservoirs')).toBeUndefined()
     })
+
+    it('forwards the selected feature to the given function', () => {
+      const selectFeature = vi.fn()
+      const hub = createMapAdapterHub({
+        fallbackView: () => ({ center: { lat: 1, lng: 2 }, zoom: 5 }),
+        defaultColor: () => '#2563eb',
+        selectFeature,
+      })
+      hub.adapter.setSelectedFeature?.(SELECTED)
+      hub.adapter.setSelectedFeature?.(null)
+      expect(selectFeature.mock.calls).toEqual([[SELECTED], [null]])
+      expect(() => createHub().adapter.setSelectedFeature?.(SELECTED)).not.toThrow()
+    })
   })
 
   describe('pointer events', () => {

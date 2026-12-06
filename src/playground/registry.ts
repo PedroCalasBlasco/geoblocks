@@ -1175,16 +1175,9 @@ const FEATURE_INFO_SCHEMA: PropField[] = [
       'Las que abren la tarjeta, cada una con `title` (atributos entre llaves) y `fields`. La cuenca ("basins") no está: añádela, o pon null para que abran todas con todo automático.',
   },
   { key: 'showLayerName', label: 'Nombre de la capa', type: 'boolean', default: true },
-  { key: 'highlight', label: 'Resaltar en el mapa', type: 'boolean', default: true },
+  { key: 'highlight', label: 'Marcar como seleccionado', type: 'boolean', default: true },
   { key: 'closeOnMapClick', label: 'Cerrar con un clic en vacío', type: 'boolean', default: true },
   { key: 'width', label: 'Ancho (px)', type: 'number', default: 300, min: 220, max: 480, step: 20 },
-  {
-    key: 'accentColor',
-    label: 'Color del resaltado',
-    type: 'string',
-    default: '',
-    description: 'Color concreto (no `var()`): lo pinta el motor de mapas.',
-  },
   ...overlayFields('top-right'),
 ]
 
@@ -2276,7 +2269,7 @@ export const registry: RegistryEntry[] = [
     name: 'GBMapFeatureInfo',
     category: 'controls',
     description:
-      'Tarjeta con los atributos del elemento clicado en las capas que elijas, cada una con su título y sus atributos, escritos según su tipo (números con unidad, fechas, Sí/No, enlaces). Resalta el elemento y se cierra con su botón, con Esc o con un clic en vacío. Slots default, value y actions para cambiar la plantilla.',
+      'Tarjeta con los atributos del elemento clicado en las capas que elijas, cada una con su título y sus atributos, escritos según su tipo (números con unidad, fechas, Sí/No, enlaces). Marca el elemento como seleccionado en su capa y se cierra con su botón, con Esc o con un clic en vacío. Slots default, value y actions para cambiar la plantilla.',
     propsSchema: FEATURE_INFO_SCHEMA,
     // La tarjeta con todos los atributos de un embalse necesita algo más de alto.
     stageHeight: 440,
