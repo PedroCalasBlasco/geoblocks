@@ -13,6 +13,7 @@ import type {
   MapSelectionHandler,
   MapTarget,
   MapViewState,
+  ScreenRect,
 } from '@/map/types/map'
 import type { FeatureSelectedEvent } from '@/map/types/layers'
 import type { MapEngine, ResolvedGraphic } from './types'
@@ -27,6 +28,8 @@ export interface MapAdapterHubOptions {
   layerName?: (layerId: string) => string | undefined
   /** Marca en su capa el elemento seleccionado, o ninguno (lo hace el gestor de capas de `GBMap`). */
   selectFeature?: (selection: FeatureSelectedEvent | null) => void
+  /** Recorta una capa a un rectángulo de la pantalla (`MapAdapter.setLayerClip`). */
+  clipLayer?: (layerId: string, rect: ScreenRect | null) => void
 }
 
 /** Adaptador estable de un `GBMap`, con el motor que haya en cada momento debajo. */
@@ -134,6 +137,7 @@ function createAdapter(state: HubState): Required<MapAdapter> {
     },
     getLayerName: (layerId) => state.options.layerName?.(layerId),
     setSelectedFeature: (selection) => state.options.selectFeature?.(selection),
+    setLayerClip: (layerId, rect) => state.options.clipLayer?.(layerId, rect),
   }
 }
 

@@ -1,3 +1,4 @@
+import type { ScreenRect } from '@/map/types/map'
 import type {
   FeatureSelectedEvent,
   GeoJsonFeature,
@@ -31,6 +32,12 @@ export interface RenderedLayer {
    * es el que llegó en `onFeatureSelected`.
    */
   setSelected?: (feature: GeoJsonFeature | null) => void
+  /**
+   * Recorta la capa a un rectángulo de la pantalla (píxeles del contenedor
+   * del mapa), o quita el recorte con `null`. Fuera del rectángulo la capa
+   * no se ve ni recibe clics.
+   */
+  setClip?: (rect: ScreenRect | null) => void
 }
 
 /**

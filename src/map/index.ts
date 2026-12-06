@@ -23,6 +23,7 @@ export { default as GBMapZoomControls } from './components/GBMapZoomControls.vue
 export { default as GBMapCoordinates } from './components/GBMapCoordinates.vue'
 export { default as GBMapFullscreenButton } from './components/GBMapFullscreenButton.vue'
 export { default as GBMapFeatureInfo } from './components/GBMapFeatureInfo.vue'
+export { default as GBMapSwipe } from './components/GBMapSwipe.vue'
 
 export { provideMapAdapter, useMapAdapter, useMapView } from './composables/useMapAdapter'
 export {
@@ -88,6 +89,7 @@ export type {
   MapGraphicStyle,
   MapInteraction,
   ScreenPoint,
+  ScreenRect,
 } from './types/map'
 export type { PointPopupContent, PointAddress, PointAddressStatus } from './types/pointPopup'
 export type {
@@ -173,6 +175,7 @@ export type {
   FeatureInfoSlotProps,
   FeatureInfoSlots,
 } from './types/FeatureInfoProps'
+export type { SwipeOrientation, SwipeProps, SwipeEmits } from './types/SwipeProps'
 export type {
   DayIntervalAlert,
   DayIntervalSelection,

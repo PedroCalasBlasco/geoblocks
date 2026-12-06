@@ -11,7 +11,7 @@ import type {
   LayerConfig,
   LayerLoadedEvent,
 } from '@/map/types/layers'
-import type { MapLibraryOption } from '@/map/types/map'
+import type { MapLibraryOption, ScreenRect } from '@/map/types/map'
 
 /** Eventos que emite {@link useLayerManager}, con su payload tipado. */
 export interface LayerManagerEvents {
@@ -65,6 +65,12 @@ export interface LayerManager {
    * estuviera, en esa u otra capa), o ninguno con `null`.
    */
   selectFeature: (selection: { layerId: string; feature: GeoJsonFeature } | null) => void
+  /**
+   * Recorta una capa a un rectángulo de la pantalla, o quita el recorte con
+   * `null`. Se guarda por id y sobrevive a `reset` y a las recargas: una capa
+   * que carga después (o se vuelve a cargar al recrear el mapa) sale ya recortada.
+   */
+  setLayerClip: (layerId: string, rect: ScreenRect | null) => void
   /** Se suscribe a un evento; devuelve la función para darse de baja. */
   on: <E extends LayerManagerEventName>(event: E, callback: LayerManagerListener<E>) => () => void
   /** Da de baja un listener. */
@@ -106,7 +112,12 @@ export function useLayerManager(
   const errors = ref(new Map<string, Error>())
 
   /** Cómo quitar/ocultar cada capa cargada. No se expone: es un detalle de implementación. */
-  const rendered = new Map<string, Pick<RenderedLayer, 'remove' | 'setVisible' | 'setSelected'>>()
+  const rendered = new Map<
+    string,
+    Pick<RenderedLayer, 'remove' | 'setVisible' | 'setSelected' | 'setClip'>
+  >()
+  /** Recorte de cada capa, por id (también de las que aún no han cargado). */
+  const clips = new Map<string, ScreenRect>()
   /** Capa con un elemento seleccionado, para desmarcarlo al seleccionar otro. */
   let selectedLayerId: string | null = null
 
@@ -165,6 +176,8 @@ export function useLayerManager(
       }
 
       result.setVisible(resolvedConfig.visible)
+      const clip = clips.get(layerConfig.id)
+      if (clip) result.setClip?.(clip)
       rendered.set(layerConfig.id, result)
       layers.value.set(layerConfig.id, resolvedConfig)
 
@@ -239,6 +252,12 @@ export function useLayerManager(
     if (selection) rendered.get(selection.layerId)?.setSelected?.(selection.feature)
   }
 
+  function setLayerClip(layerId: string, rect: ScreenRect | null): void {
+    if (rect) clips.set(layerId, rect)
+    else clips.delete(layerId)
+    rendered.get(layerId)?.setClip?.(rect)
+  }
+
   return {
     layers: readonly(layers),
     loadingLayers: readonly(loadingLayers),
@@ -250,6 +269,7 @@ export function useLayerManager(
     toggleLayerVisibility,
     getLayersWithCapability,
     selectFeature,
+    setLayerClip,
     on,
     off,
   }

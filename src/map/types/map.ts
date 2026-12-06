@@ -80,6 +80,17 @@ export interface ScreenPoint {
   y: number
 }
 
+/**
+ * Un rectángulo de la pantalla, en píxeles desde la esquina superior
+ * izquierda del mapa (p. ej. la parte del mapa donde se ve una capa recortada).
+ */
+export interface ScreenRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 /** Un evento de puntero sobre el mapa. */
 export interface MapPointerEvent {
   type: MapPointerEventType
@@ -216,6 +227,13 @@ export interface MapAdapter {
    * uno a la vez en el mapa.
    */
   setSelectedFeature?(selection: FeatureSelectedEvent | null): void
+  /**
+   * Recorta una capa del mapa a un rectángulo de la pantalla: fuera de él no
+   * se ve ni recibe clics. `null` quita el recorte. El recorte se guarda por
+   * id: si la capa aún no ha cargado (o se recarga), se aplica al cargar.
+   * Lo usa `GBMapSwipe`.
+   */
+  setLayerClip?(layerId: string, rect: ScreenRect | null): void
 }
 
 /** Recibe la selección de {@link MapAdapter.onFeatureSelected}: un elemento, o `null` (clic en vacío). */

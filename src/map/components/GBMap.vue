@@ -303,6 +303,7 @@ const mapAdapterHub = createMapAdapterHub({
     layerManager.selectFeature(
       selection ? { layerId: selection.layerId, feature: selection.feature } : null,
     ),
+  clipLayer: (layerId, rect) => layerManager.setLayerClip(layerId, rect),
 })
 provideMapAdapter(mapAdapterHub.adapter)
 
