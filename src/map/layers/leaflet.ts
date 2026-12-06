@@ -28,6 +28,8 @@ import { resolveTopoJsonData } from './topojson'
 import { resolveKmlData } from './kml'
 import { buildWmtsTileUrl } from './wmts'
 import { interpolateColorScale } from './cog'
+import { withLayerClipRegistry } from './clip'
+import { createLeafletLayerClip } from './leafletClip'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -599,7 +601,7 @@ async function renderMVT(
   }
 }
 
-export const leafletLayerRegistry: Record<LayerType, LayerRenderer<L.Map>> = {
+const baseRegistry: Record<LayerType, LayerRenderer<L.Map>> = {
   geojson: { render: renderGeoJSON, detectCapabilities: detectGeoJSONCapabilities },
   topojson: { render: renderTopoJSON, detectCapabilities: detectGeoJSONCapabilities },
   kml: { render: renderKML, detectCapabilities: detectGeoJSONCapabilities },
@@ -610,3 +612,9 @@ export const leafletLayerRegistry: Record<LayerType, LayerRenderer<L.Map>> = {
   cog: { render: renderCOG, detectCapabilities: detectTilesCapabilities },
   mvt: { render: renderMVT, detectCapabilities: detectGeoJSONCapabilities },
 }
+
+export const leafletLayerRegistry = withLayerClipRegistry(baseRegistry, {
+  createClip: (map, layer, rendered) =>
+    createLeafletLayerClip(map, layer.id, rendered.event.instance),
+  project: (map, [lng, lat]) => map.latLngToContainerPoint([lat, lng]),
+})

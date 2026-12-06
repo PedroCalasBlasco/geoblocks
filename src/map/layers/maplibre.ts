@@ -34,6 +34,8 @@ import { resolveTopoJsonData } from './topojson'
 import { resolveKmlData } from './kml'
 import { buildWmtsTileUrl } from './wmts'
 import { interpolateColorScale } from './cog'
+import { withLayerClipRegistry } from './clip'
+import { createMaplibreLayerClip } from './maplibreClip'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -711,7 +713,7 @@ async function renderMVT(
   }
 }
 
-export const maplibreLayerRegistry: Record<LayerType, LayerRenderer<MapLibreMap>> = {
+const baseRegistry: Record<LayerType, LayerRenderer<MapLibreMap>> = {
   geojson: { render: renderGeoJSON, detectCapabilities: detectGeoJSONCapabilities },
   topojson: { render: renderTopoJSON, detectCapabilities: detectGeoJSONCapabilities },
   kml: { render: renderKML, detectCapabilities: detectGeoJSONCapabilities },
@@ -722,3 +724,18 @@ export const maplibreLayerRegistry: Record<LayerType, LayerRenderer<MapLibreMap>
   cog: { render: renderCOG, detectCapabilities: detectTilesCapabilities },
   mvt: { render: renderMVT, detectCapabilities: detectGeoJSONCapabilities },
 }
+
+/** Las capas de estilo que pintan una capa, según el `instance` de su evento de carga. */
+function styleLayerIdsOf(instance: unknown): string[] {
+  if (typeof instance !== 'object' || instance === null) return []
+  if ('layerIds' in instance && Array.isArray(instance.layerIds))
+    return instance.layerIds as string[]
+  if ('layerId' in instance && typeof instance.layerId === 'string') return [instance.layerId]
+  return []
+}
+
+export const maplibreLayerRegistry = withLayerClipRegistry(baseRegistry, {
+  createClip: (map, layer, rendered) =>
+    createMaplibreLayerClip(map, layer.id, styleLayerIdsOf(rendered.event.instance)),
+  project: (map, [lng, lat]) => map.project([lng, lat]),
+})
