@@ -138,6 +138,8 @@ function createAdapter(state: HubState): Required<MapAdapter> {
     getLayerName: (layerId) => state.options.layerName?.(layerId),
     setSelectedFeature: (selection) => state.options.selectFeature?.(selection),
     setLayerClip: (layerId, rect) => state.options.clipLayer?.(layerId, rect),
+    captureImage: () =>
+      state.engine?.captureImage() ?? Promise.reject(new Error('El mapa todavía no está listo')),
   }
 }
 

@@ -91,6 +91,23 @@ export interface ScreenRect {
   height: number
 }
 
+/**
+ * La vista del mapa como imagen (`MapAdapter.captureImage`): lo que se ve,
+ * con sus capas y gráficos, sin los widgets que hay encima.
+ */
+export interface MapImage {
+  /** La imagen, de `width × pixelRatio` por `height × pixelRatio` píxeles. */
+  canvas: HTMLCanvasElement
+  /** Ancho de la vista en px CSS. */
+  width: number
+  /** Alto de la vista en px CSS. */
+  height: number
+  /** Píxeles de la imagen por px CSS (el `devicePixelRatio` con el que pinta el motor). */
+  pixelRatio: number
+  /** Atribución de las capas visibles (lo que muestra el control de atribución), o `''`. */
+  attribution: string
+}
+
 /** Un evento de puntero sobre el mapa. */
 export interface MapPointerEvent {
   type: MapPointerEventType
@@ -234,6 +251,13 @@ export interface MapAdapter {
    * Lo usa `GBMapSwipe`.
    */
   setLayerClip?(layerId: string, rect: ScreenRect | null): void
+  /**
+   * Dibuja la vista actual en una imagen, con sus capas y los gráficos de los
+   * widgets, pero sin los widgets. Las imágenes de otro origen sin CORS no
+   * se pueden leer desde un canvas, así que no salen. Lo usa `GBMapExport`.
+   * Falla si todavía no hay mapa.
+   */
+  captureImage?(): Promise<MapImage>
 }
 
 /** Recibe la selección de {@link MapAdapter.onFeatureSelected}: un elemento, o `null` (clic en vacío). */

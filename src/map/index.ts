@@ -91,6 +91,7 @@ export type {
   MapInteraction,
   ScreenPoint,
   ScreenRect,
+  MapImage,
 } from './types/map'
 export type { PointPopupContent, PointAddress, PointAddressStatus } from './types/pointPopup'
 export type {

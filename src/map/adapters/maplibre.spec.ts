@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MapLibreMap } from 'maplibre-gl'
 import { createMaplibreEngine } from './maplibre'
 import type { ResolvedGraphic } from './types'
@@ -12,6 +12,7 @@ function fakeMap({ styleLoaded = true } = {}) {
   const sources = new Map<string, { setData: ReturnType<typeof vi.fn>; spec: unknown }>()
   const layerIds: string[] = []
   const canvas = document.createElement('canvas')
+  const container = document.createElement('div')
   let loaded = styleLoaded
   const map = {
     getZoom: () => 10,
@@ -43,6 +44,8 @@ function fakeMap({ styleLoaded = true } = {}) {
       layerIds.push(id)
     }),
     getCanvas: () => canvas,
+    getContainer: () => container,
+    triggerRepaint: vi.fn(),
     getBearing: () => 45,
     rotateTo: vi.fn(),
     dragRotate: { isEnabled: () => true },
@@ -57,6 +60,8 @@ function fakeMap({ styleLoaded = true } = {}) {
     sources,
     layerIds,
     canvas,
+    container,
+    once,
     fire: (event: string, payload?: unknown) => handlers.get(event)?.forEach((h) => h(payload)),
     finishLoading: () => {
       loaded = true
@@ -206,6 +211,47 @@ describe('createMaplibreEngine', () => {
       engine.setDoubleClickZoom(true)
       expect(fake.map.doubleClickZoom.enable).not.toHaveBeenCalled()
       expect(fake.map.doubleClickZoom.disable).toHaveBeenCalled()
+    })
+  })
+
+  describe('captureImage', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    it('copies the canvas on the next frame, with the attribution', async () => {
+      const drawImage = vi.fn()
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+        drawImage,
+      } as unknown as CanvasRenderingContext2D)
+      const { engine, fake } = engineFor()
+      fake.canvas.width = 800
+      fake.canvas.height = 400
+      Object.defineProperty(fake.canvas, 'clientWidth', { value: 400 })
+      Object.defineProperty(fake.canvas, 'clientHeight', { value: 200 })
+      fake.container.innerHTML =
+        '<div class="maplibregl-ctrl-attrib-inner">© MapLibre <b>© OpenStreetMap</b></div>'
+
+      const capture = engine.captureImage()
+      expect(fake.map.triggerRepaint).toHaveBeenCalled()
+      expect(drawImage).not.toHaveBeenCalled()
+      fake.once.get('render')?.()
+      const image = await capture
+
+      expect(drawImage).toHaveBeenCalledWith(fake.canvas, 0, 0)
+      expect(image).toMatchObject({
+        width: 400,
+        height: 200,
+        pixelRatio: 2,
+        attribution: '© MapLibre © OpenStreetMap',
+      })
+      expect(image.canvas.width).toBe(800)
+    })
+
+    it('fails when the browser cannot draw on a canvas', async () => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+      const { engine, fake } = engineFor()
+      const capture = engine.captureImage()
+      fake.once.get('render')?.()
+      await expect(capture).rejects.toThrow()
     })
   })
 

@@ -9,9 +9,11 @@ import type {
   LatLng,
   MapAdapterEvent,
   MapBounds,
+  MapImage,
   MapPointerEventType,
   MapTarget,
 } from '@/map/types/map'
+import { createCaptureCanvas, readAttribution } from './capture'
 import type { MapEngine, ResolvedGraphic } from './types'
 
 /** Fuente GeoJSON con todos los gráficos de los widgets. */
@@ -24,6 +26,7 @@ const GRAPHICS_LAYERS = {
   point: 'gb-graphics-point',
 } as const
 const DASH_PATTERN = [2, 2]
+const ATTRIBUTION_SELECTOR = '.maplibregl-ctrl-attrib-inner'
 
 /** Eventos de MapLibre para cada evento de puntero. El `click` de MapLibre ya llega encima de las capas. */
 const POINTER_EVENTS = {
@@ -113,11 +116,46 @@ export function createMaplibreEngine(map: MapLibreMap, options: MaplibreEngineOp
         ...withoutUndefined({ duration: rotateOptions.duration }),
       }),
     canRotate: () => options.interactive && map.dragRotate.isEnabled(),
+    captureImage: () => captureView(map),
     destroy: () => {
       pending = null
       if (isStyleReady) removeGraphics(map)
       map.getCanvas().style.cursor = ''
     },
+  }
+}
+
+/**
+ * La vista como imagen. MapLibre no conserva el dibujo del canvas WebGL
+ * (`preserveDrawingBuffer: false`, que es más rápido): se lee justo en el
+ * evento `render`, antes de que el navegador lo descarte, forzando un
+ * fotograma con `triggerRepaint`.
+ */
+function captureView(map: MapLibreMap): Promise<MapImage> {
+  return new Promise((resolve, reject) => {
+    map.once('render', () => {
+      try {
+        resolve(copyCanvas(map))
+      } catch (error) {
+        reject(error)
+      }
+    })
+    map.triggerRepaint()
+  })
+}
+
+function copyCanvas(map: MapLibreMap): MapImage {
+  const source = map.getCanvas()
+  const width = source.clientWidth || source.width
+  const height = source.clientHeight || source.height
+  const { canvas, context } = createCaptureCanvas(source.width, source.height)
+  context.drawImage(source, 0, 0)
+  return {
+    canvas,
+    width,
+    height,
+    pixelRatio: source.width / width,
+    attribution: readAttribution(map.getContainer(), ATTRIBUTION_SELECTOR),
   }
 }
 

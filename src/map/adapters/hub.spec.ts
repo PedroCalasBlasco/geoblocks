@@ -42,6 +42,13 @@ function fakeEngine() {
     getBearing: vi.fn(() => 30),
     setBearing: vi.fn(),
     canRotate: vi.fn(() => true),
+    captureImage: vi.fn(async () => ({
+      canvas: document.createElement('canvas'),
+      width: 100,
+      height: 50,
+      pixelRatio: 2,
+      attribution: '© OSM',
+    })),
     destroy: vi.fn(),
   } satisfies MapEngine
   return {
@@ -339,6 +346,20 @@ describe('createMapAdapterHub', () => {
         ['flood', null],
       ])
       expect(() => createHub().adapter.setLayerClip?.('flood', rect)).not.toThrow()
+    })
+  })
+
+  describe('captureImage', () => {
+    it('asks the engine for the image of the view', async () => {
+      const hub = createHub()
+      const fake = fakeEngine()
+      hub.attach(fake.engine)
+      await expect(hub.adapter.captureImage()).resolves.toMatchObject({ attribution: '© OSM' })
+      expect(fake.engine.captureImage).toHaveBeenCalled()
+    })
+
+    it('fails while there is no map', async () => {
+      await expect(createHub().adapter.captureImage()).rejects.toThrow()
     })
   })
 
