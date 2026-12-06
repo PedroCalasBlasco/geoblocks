@@ -88,18 +88,21 @@ export function createMaplibreMinimap(
   }
 }
 
+/** Estilo del minimapa: el de su capa base propia, si trae estilo o teselas; si no, el del mapa. */
 function minimapStyle(
   options: ResolvedMinimapOptions,
   baseLayer: ResolvedBaseLayer,
 ): StyleSpecification | string {
   const own = options.baseLayer
-  const style = own ? own.style : baseLayer.style
-  if (style) return style as StyleSpecification | string
-  const tiles = own?.tileLayer ?? baseLayer.tileLayer
-  return buildRasterStyle(
-    tiles,
-    own?.attribution ?? baseLayer.attribution,
-  ) as unknown as StyleSpecification
+  if (own?.style) return own.style as StyleSpecification | string
+  if (own?.tileLayer) return rasterStyle(own.tileLayer, own.attribution ?? '')
+  if (baseLayer.style) return baseLayer.style as StyleSpecification | string
+  return rasterStyle(baseLayer.tileLayer, baseLayer.attribution)
+}
+
+function rasterStyle(tiles: string, attribution: string): StyleSpecification {
+  // El estilo ráster es un objeto plano; MapLibre lo valida al cargarlo.
+  return buildRasterStyle(tiles, attribution) as unknown as StyleSpecification
 }
 
 function zoomFor(main: MapLibreMap, options: ResolvedMinimapOptions): number {

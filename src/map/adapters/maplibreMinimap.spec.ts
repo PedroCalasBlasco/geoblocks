@@ -102,6 +102,16 @@ describe('createMaplibreMinimap', () => {
     expect(JSON.stringify(mini.options.style)).toContain('main.example.com')
   })
 
+  it('uses the tiles of its own base layer', () => {
+    const { mini } = setup({ ...OPTIONS, baseLayer: { tileLayer: 'https://own.example.com' } })
+    expect(JSON.stringify(mini.options.style)).toContain('own.example.com')
+  })
+
+  it('takes an empty base layer as none', () => {
+    const { mini } = setup({ ...OPTIONS, baseLayer: {} })
+    expect(JSON.stringify(mini.options.style)).toContain('main.example.com')
+  })
+
   it('uses the MapLibre style of its own base layer', () => {
     const { mini } = setup({ ...OPTIONS, baseLayer: { style: 'https://style.example.com' } })
     expect(mini.options.style).toBe('https://style.example.com')
