@@ -108,6 +108,38 @@ export interface MapImage {
   attribution: string
 }
 
+/** Capa base de un mapa: teselas ráster o, en MapLibre, un estilo. */
+export interface MapBaseLayer {
+  /** URL de teselas (plantilla `{z}/{x}/{y}`). */
+  tileLayer?: string
+  /** Estilo de MapLibre GL JS; en ese motor, tiene prioridad sobre `tileLayer`. */
+  style?: string | Record<string, unknown>
+  /** Atribución de la capa. */
+  attribution?: string
+}
+
+/** Cómo es el minimapa que crea {@link MapAdapter.createMinimap}. */
+export interface MinimapOptions {
+  /** Niveles de zoom por debajo del mapa principal. */
+  zoomOffset: number
+  /** Zoom mínimo del minimapa. */
+  minZoom: number
+  /** Zoom máximo del minimapa. */
+  maxZoom: number
+  /** Capa base propia. Sin ella, la del mapa principal. */
+  baseLayer?: MapBaseLayer
+  /** Aspecto del recuadro de la vista. El color, por defecto, es el primario del tema. */
+  footprint?: MapGraphicStyle
+}
+
+/** Un minimapa ya creado. */
+export interface MinimapHandle {
+  /** Reajusta el minimapa a su contenedor, si ha cambiado de tamaño. */
+  resize(): void
+  /** Quita el minimapa y sus listeners. */
+  destroy(): void
+}
+
 /** Un evento de puntero sobre el mapa. */
 export interface MapPointerEvent {
   type: MapPointerEventType
@@ -258,6 +290,14 @@ export interface MapAdapter {
    * Falla si todavía no hay mapa.
    */
   captureImage?(): Promise<MapImage>
+  /**
+   * Crea en `container` un minimapa: una segunda instancia del mismo motor,
+   * con un zoom menor, que sigue la vista y la enseña como un recuadro. Un
+   * clic en él centra ahí el mapa; arrastrar el recuadro lo mueve. Si el
+   * mapa se recrea (otro motor u otro basemap), el minimapa también. Lo usa
+   * `GBMapMinimap`.
+   */
+  createMinimap?(container: HTMLElement, options: MinimapOptions): MinimapHandle
 }
 
 /** Recibe la selección de {@link MapAdapter.onFeatureSelected}: un elemento, o `null` (clic en vacío). */

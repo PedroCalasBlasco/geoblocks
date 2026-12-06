@@ -548,7 +548,9 @@ async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
     mapAdapterHub.select(null)
   })
 
-  mapAdapterHub.attach(createLeafletEngine(map, Leaflet, { interactive: props.interactive }))
+  mapAdapterHub.attach(
+    createLeafletEngine(map, Leaflet, { interactive: props.interactive, baseLayer: base }),
+  )
   return map
 }
 
@@ -619,7 +621,13 @@ async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
   // `map-ready` a que termine de resolverse un DEM remoto.
   if (props.terrain) void applyTerrain(map, props.terrain)
 
-  mapAdapterHub.attach(createMaplibreEngine(map, { interactive: props.interactive }))
+  mapAdapterHub.attach(
+    createMaplibreEngine(map, {
+      interactive: props.interactive,
+      baseLayer: base,
+      MapClass: maplibregl.Map,
+    }),
+  )
   return map
 }
 

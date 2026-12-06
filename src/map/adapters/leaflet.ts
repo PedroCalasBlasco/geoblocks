@@ -6,7 +6,9 @@ import type {
   MapPointerEventType,
   MapTarget,
 } from '@/map/types/map'
+import type { ResolvedBaseLayer } from './basemap'
 import { captureLeafletView } from './leafletCapture'
+import { createLeafletMinimap } from './leafletMinimap'
 import type { MapEngine, ResolvedGraphic } from './types'
 
 /**
@@ -35,6 +37,8 @@ const POINTER_EVENTS: Record<MapPointerEventType, string> = {
 export interface LeafletEngineOptions {
   /** Si el mapa admite interacción (prop `interactive` de `GBMap`). */
   interactive: boolean
+  /** Capa base del mapa, para el minimapa. */
+  baseLayer: ResolvedBaseLayer
 }
 
 /**
@@ -96,6 +100,8 @@ export function createLeafletEngine(
     setBearing: () => {},
     canRotate: () => false,
     captureImage: () => captureLeafletView(map),
+    createMinimap: (container, minimapOptions) =>
+      createLeafletMinimap(map, Leaflet, container, minimapOptions, options.baseLayer),
     destroy: () => {
       graphicsLayer?.remove()
       graphicsLayer = null

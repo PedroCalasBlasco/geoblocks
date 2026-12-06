@@ -5,6 +5,8 @@ import type {
   MapGraphicGeometry,
   MapGraphicStyle,
   MapImage,
+  MinimapHandle,
+  MinimapOptions,
   MapPointerEventType,
   MapTarget,
   ScreenPoint,
@@ -16,6 +18,11 @@ export interface ResolvedGraphic {
   id: string
   geometry: MapGraphicGeometry
   style: Required<MapGraphicStyle>
+}
+
+/** Opciones del minimapa con el estilo del recuadro ya completo. */
+export interface ResolvedMinimapOptions extends Omit<MinimapOptions, 'footprint'> {
+  footprint: Required<MapGraphicStyle>
 }
 
 /**
@@ -54,6 +61,8 @@ export interface MapEngine {
   canRotate(): boolean
   /** La vista actual como imagen, con capas y gráficos (`MapAdapter.captureImage`). */
   captureImage(): Promise<MapImage>
+  /** Un minimapa del mismo motor en `container` (`MapAdapter.createMinimap`). */
+  createMinimap(container: HTMLElement, options: ResolvedMinimapOptions): MinimapHandle
   /** Quita los gráficos y los listeners propios. El mapa lo destruye `GBMap`. */
   destroy(): void
 }
