@@ -17,7 +17,14 @@
           :alt="row.item.label"
         />
         <span v-else-if="row.item.symbol" class="gb-legend-items__symbol">
+          <GBMapMarkerSymbol
+            v-if="row.marker"
+            :symbol="row.marker"
+            :width="row.markerWidth"
+            :opacity="row.item.symbol.opacity"
+          />
           <span
+            v-else
             class="gb-legend-items__swatch"
             :class="`gb-legend-items__swatch--${row.item.symbol.type}`"
             :style="row.swatch"
@@ -31,7 +38,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import GBMapMarkerSymbol from './GBMapMarkerSymbol.vue'
 import type { LegendItem, LegendRamp } from '@/map/types/legend'
+import { legendMarker, type MarkerSymbol } from '@/map/utils/markerSymbol'
 
 /**
  * Filas de la leyenda de una capa (pieza interna de `GBMapLegend`): símbolos,
@@ -47,18 +56,40 @@ import type { LegendItem, LegendRamp } from '@/map/types/legend'
  */
 type Row =
   | { kind: 'group'; key: string; label: string }
-  | { kind: 'item'; key: string; item: LegendItem; swatch: Record<string, string>; ramp?: string }
+  | {
+      kind: 'item'
+      key: string
+      item: LegendItem
+      swatch: Record<string, string>
+      ramp?: string
+      /** El marcador, si la fila es de un marcador o un icono de `LayerStyle`. */
+      marker?: MarkerSymbol
+      markerWidth?: number
+    }
 
 /** Lado del símbolo sin tamaño propio, en píxeles (el mismo que el CSS). */
 const DEFAULT_SWATCH = 14
 /** Tamaño máximo de un símbolo, para que un círculo enorme no rompa el panel. */
 const MAX_SWATCH = 40
 const MIN_SWATCH = 2
+/**
+ * Ancho del mayor marcador de la lista: en el mapa suelen medir 24-32 px, y
+ * a ese tamaño cada fila de la leyenda sería el doble de alta. Todos se
+ * reducen en la misma proporción, para que los tamaños sigan comparándose.
+ */
+const MAX_MARKER_WIDTH = 20
 
 const props = defineProps<{
   /** Filas de la leyenda de una capa, en orden. */
   items: LegendItem[]
 }>()
+
+/** Cuánto se reducen los marcadores de la lista (ver {@link MAX_MARKER_WIDTH}). */
+const markerScale = computed(() => {
+  const widths = props.items.map((item) => (item.symbol?.type === 'marker' ? item.symbol.size : 0))
+  const largest = Math.max(0, ...widths)
+  return largest > MAX_MARKER_WIDTH ? MAX_MARKER_WIDTH / largest : 1
+})
 
 const rows = computed<Row[]>(() => {
   const result: Row[] = []
@@ -68,18 +99,33 @@ const rows = computed<Row[]>(() => {
       result.push({ kind: 'group', key: `group-${item.id}`, label: item.group })
     }
     previousGroup = item.group
-    result.push({ kind: 'item', key: item.id, item, swatch: swatchStyle(item), ramp: rampOf(item) })
+    const marker = legendMarker(item.symbol)
+    result.push({
+      kind: 'item',
+      key: item.id,
+      item,
+      swatch: swatchStyle(item),
+      ramp: rampOf(item),
+      marker,
+      markerWidth: marker ? marker.size * markerScale.value : undefined,
+    })
   }
   return result
 })
 
 /** Ancho de la columna de símbolos: el del mayor, para alinear los textos. */
 const listStyle = computed(() => {
-  const sizes = props.items.map((item) =>
-    typeof item.size === 'number' ? clampSize(item.size) : 0,
-  )
+  const sizes = props.items.map((item) => clampSize(symbolWidth(item)))
   return { '--gb-legend-symbol-width': `${Math.max(DEFAULT_SWATCH, ...sizes)}px` }
 })
+
+/** Ancho del símbolo de una fila: su tamaño propio o, en un marcador, su caja con el borde. */
+function symbolWidth(item: LegendItem): number {
+  if (item.symbol?.type === 'marker') {
+    return (item.symbol.size + (item.symbol.strokeWidth ?? 0)) * markerScale.value
+  }
+  return typeof item.size === 'number' ? item.size : 0
+}
 
 function swatchStyle(item: LegendItem): Record<string, string> {
   const symbol = item.symbol

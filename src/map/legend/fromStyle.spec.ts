@@ -255,6 +255,138 @@ describe('legendFromStyle', () => {
   })
 })
 
+describe('legendFromStyle · markers', () => {
+  const GAUGE = 'M12 2L2 22h20z'
+  const WAVES = 'M4 4h16v16H4z'
+
+  it('draws the marker of the layer with its shape, icon and colors', () => {
+    const [item] = legendFromStyle(
+      { point: { type: 'marker', shape: 'square', color: 'red', icon: GAUGE, size: 20 } },
+      { label: 'Estaciones' },
+    )
+    expect(item?.symbol).toEqual({
+      type: 'marker',
+      shape: 'square',
+      color: 'red',
+      size: 20,
+      opacity: 1,
+      strokeColor: '#ffffff',
+      strokeWidth: 1.5,
+      icon: GAUGE,
+      iconColor: '#ffffff',
+    })
+  })
+
+  it('explains icons by category with one row per icon', () => {
+    const style: LayerStyle = {
+      point: {
+        type: 'marker',
+        color: 'red',
+        icon: {
+          property: 'tipo',
+          match: { aforo: GAUGE, embalse: WAVES },
+          default: GAUGE,
+          legend: { title: 'Tipo', labels: { aforo: 'Aforo', embalse: 'Embalse' } },
+        },
+      },
+    }
+    const items = legendFromStyle(style, { label: 'Estaciones' })
+    expect(labels(items)).toEqual(['Aforo', 'Embalse', 'Otros'])
+    expect(items.map((item) => item.symbol?.icon)).toEqual([GAUGE, WAVES, GAUGE])
+    expect(items.every((item) => item.group === 'Tipo' && item.symbol?.color === 'red')).toBe(true)
+  })
+
+  it('explains the color and the icon in separate groups, each one neutral in the other', () => {
+    const style: LayerStyle = {
+      point: {
+        type: 'marker',
+        color: { property: 'nivel', match: { rojo: 'red' }, default: 'green' },
+        icon: { property: 'tipo', match: { aforo: GAUGE }, default: WAVES },
+      },
+    }
+    const items = legendFromStyle(style, { label: 'Estaciones' })
+    const colorRows = items.filter((item) => item.group === 'nivel')
+    const iconRows = items.filter((item) => item.group === 'tipo')
+    expect(colorRows.map((item) => item.symbol?.icon)).toEqual(['', ''])
+    expect(iconRows.map((item) => item.symbol?.color)).toEqual([NEUTRAL, NEUTRAL])
+  })
+
+  it('joins the color and the icon of the same property in one group', () => {
+    const style: LayerStyle = {
+      point: {
+        type: 'marker',
+        color: {
+          property: 'tipo',
+          match: { aforo: 'blue', embalse: 'green' },
+          default: 'gray',
+          legend: { title: 'Tipo' },
+        },
+        icon: {
+          property: 'tipo',
+          match: { aforo: GAUGE, pluviometro: WAVES },
+          default: WAVES,
+          legend: { labels: { aforo: 'Aforo' } },
+        },
+      },
+    }
+    const items = legendFromStyle(style, { label: 'Estaciones' })
+    expect(labels(items)).toEqual(['Aforo', 'embalse', 'pluviometro', 'Otros'])
+    expect(items.map((item) => [item.symbol?.color, item.symbol?.icon])).toEqual([
+      ['blue', GAUGE],
+      ['green', WAVES],
+      ['gray', WAVES],
+      ['gray', WAVES],
+    ])
+    expect(items.every((item) => item.group === 'Tipo')).toBe(true)
+  })
+
+  it('keeps the default icon of a bare icon in the color rows', () => {
+    const style: LayerStyle = {
+      point: {
+        type: 'icon',
+        color: { property: 'nivel', match: { rojo: 'red' }, default: 'green' },
+        icon: { property: 'tipo', match: { aforo: GAUGE }, default: WAVES },
+      },
+    }
+    const colorRows = legendFromStyle(style, { label: 'x' }).filter(
+      (item) => item.group === 'nivel',
+    )
+    expect(colorRows.map((item) => item.symbol?.icon)).toEqual([WAVES, WAVES])
+  })
+
+  it('shows the size samples of markers at their width', () => {
+    const style: LayerStyle = {
+      point: {
+        type: 'marker',
+        size: {
+          property: 'caudal',
+          interpolate: [
+            [0, 10],
+            [100, 40],
+          ],
+        },
+      },
+    }
+    const items = legendFromStyle(style, { label: 'x' })
+    expect(items[0]?.size).toBe(40)
+    expect(items[0]?.symbol?.size).toBe(40)
+  })
+
+  it('uses the icon resolver of the context for icon names', () => {
+    const context: LegendContext = {
+      t: (key) => en[key],
+      formatNumber: (value) => formatNumber(value),
+      formatUnit: (value, unit) => formatUnit(value, unit),
+      resolveIcon: (icon) => (icon === 'mdi:gauge' ? GAUGE : ''),
+    }
+    const [item] = legendFromStyle(
+      { point: { type: 'marker', icon: 'mdi:gauge' } },
+      { label: 'x', context },
+    )
+    expect(item?.symbol?.icon).toBe(GAUGE)
+  })
+})
+
 describe('featureGeometries', () => {
   it('returns the geometries found, in point-line-polygon order', () => {
     const features = [

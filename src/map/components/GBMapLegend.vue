@@ -41,11 +41,13 @@
 import { computed, ref, watch } from 'vue'
 import GBMapLegendItems from './GBMapLegendItems.vue'
 import { useLocale } from '@/core/composables/useLocale'
+import { useIconResolver } from '@/core/composables/useIcons'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import type { LegendProps } from '@/map/types/LegendProps'
 import type { LayerConfig } from '@/map/types/layers'
 import type { LegendItem, LegendRamp } from '@/map/types/legend'
 import { generateLegend, getLegendCapabilities } from '@/map/legend'
+import { createIconPathResolver } from '@/map/utils/markerSymbol'
 
 /**
  * Leyenda de las capas dinámicas del mapa: por cada capa de `layers` genera
@@ -85,6 +87,8 @@ const resolvedTheme = useResolvedTheme(() => props.theme)
 
 /** Textos en el idioma de `provideLocale` (español por defecto). */
 const { t, formatNumber, formatUnit, locale } = useLocale()
+// Los iconos de los marcadores, también por nombre, como los resuelve GBMap.
+const resolveIcon = createIconPathResolver(useIconResolver())
 
 const sections = ref<LegendSection[]>([])
 const isCollapsed = ref(false)
@@ -107,7 +111,7 @@ async function resolveSections(layers: LayerConfig[]): Promise<void> {
     candidates.map(async (layer) => ({
       layerId: layer.id,
       layerName: layer.name,
-      result: await generateLegend(layer, { t, formatNumber, formatUnit }),
+      result: await generateLegend(layer, { t, formatNumber, formatUnit, resolveIcon }),
     })),
   )
   sections.value = resolved.filter(
