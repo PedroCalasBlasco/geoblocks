@@ -1,8 +1,5 @@
 import type {
-  ExpressionSpecification,
-  FilterSpecification,
   GetResourceResponse,
-  LayerSpecification,
   MapLayerMouseEvent,
   MapLibreMap,
   RequestParameters,
@@ -36,6 +33,8 @@ import { buildWmtsTileUrl } from './wmts'
 import { interpolateColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createMaplibreLayerClip } from './maplibreClip'
+import { resolveLayerStyle } from './style/resolve'
+import { applyMaplibrePaint, toMaplibreLayers, type MaplibreStyleLayers } from './style/maplibre'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -47,14 +46,11 @@ import {
  * Registro de renderers de capas dinámicas para MapLibre GL JS.
  *
  * MapLibre no tiene clases de capa equivalentes a `L.GeoJSON`/`L.TileLayer.WMS`:
- * todo se modela como `source` + `layer` declarativos dentro de su style.
- * Por eso el `style`/`pointToLayer`/`onEachFeature` por feature de
- * {@link GeoJSONOptions} (funciones JS que Leaflet invoca al vuelo) son una
- * capacidad **exclusiva de Leaflet** aquí: MapLibre estiliza con expresiones
- * declarativas (`paint`), no con un callback por feature. Este registro
- * aplica un estilo por defecto razonable (mismo color/opacidad para toda la
- * capa); para estilos data-driven, usa expresiones de MapLibre basadas en
- * `properties` sobre el `instance.layerIds` devuelto.
+ * todo se modela como `source` + `layer` declarativos dentro de su style. Las
+ * capas vectoriales se pintan con el `LayerStyle` de la capa, traducido a
+ * expresiones (`style/maplibre.ts`). El `style`/`pointToLayer`/`onEachFeature`
+ * por feature de {@link GeoJSONOptions} (funciones que Leaflet invoca al
+ * vuelo, ya obsoletas) no tienen equivalente aquí.
  */
 
 /** Solo lo que se necesita de `maplibre-gl` aquí: registrar el protocolo `cog://` (ver `MaplibreNamespace` en `GBMap.vue` para el mismo patrón). */
@@ -115,135 +111,41 @@ function waitForStyleLoaded(map: MapLibreMap): Promise<void> {
   })
 }
 
-/** Color de las capas vectoriales mientras no haya estilos por capa. */
-const VECTOR_COLOR = '#2563eb'
-/** Si el elemento está seleccionado (feature-state que pone `setSelected`). */
-const IS_SELECTED: ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false]
-/** Aspecto del elemento seleccionado: más grande o más grueso, con borde blanco y un brillo alrededor. */
-const SELECTED_STYLE = {
-  circleRadius: 7,
-  circleStroke: 2,
-  circleGlowRadius: 15,
-  /** Con 1, el difuminado empieza en el centro y casi no asoma bajo el círculo. */
-  circleGlowBlur: 0.5,
-  lineWidth: 4,
-  lineGlowWidth: 12,
-  lineGlowBlur: 6,
-  glowOpacity: 0.55,
-  fillOpacity: 0.5,
+/** Sin `resolveColor`, los colores del estilo pasan tal cual. */
+function keepColor(color: string): string {
+  return color
 }
-const DEFAULT_STYLE = { circleRadius: 5, lineWidth: 2, fillOpacity: 0.35 }
 
-/** Las capas de estilo de una fuente vectorial: todas, y las que reciben clics (no los brillos). */
+/** Las capas de estilo de una fuente vectorial y cómo volver a pintarlas. */
 interface VectorStyleLayers {
   layerIds: string[]
+  /** Las que reciben clics (no los brillos). */
   interactiveIds: string[]
+  restyle: () => void
 }
 
 /**
- * Añade las capas de estilo `fill`/`line`/`circle` (filtradas por tipo de
- * geometría) de una fuente ya añadida, para representar cualquier mezcla de
- * puntos, líneas y polígonos, más un brillo bajo las líneas y los puntos que
- * solo se ve en el elemento seleccionado (grosor y radio 0 en el resto, para
- * que no reciba clics ni salga en `queryRenderedFeatures`). Con
- * `sourceLayer` (fuentes `vector`, MVT), cada capa lleva su `source-layer`.
+ * Añade las capas de estilo de una fuente ya añadida, traducidas del
+ * `LayerStyle` de la capa (ver `style/maplibre.ts`). Con `sourceLayer`
+ * (fuentes `vector`, MVT), cada capa lleva su `source-layer`.
  */
 function addVectorStyleLayers(
   map: MapLibreMap,
-  sourceId: string,
-  opacity: number,
+  layer: LayerConfig,
+  hooks: LayerRenderHooks,
   sourceLayer?: string,
 ): VectorStyleLayers {
-  const ids = {
-    fill: `${sourceId}-fill`,
-    lineGlow: `${sourceId}-line-glow`,
-    line: `${sourceId}-line`,
-    circleGlow: `${sourceId}-circle-glow`,
-    circle: `${sourceId}-circle`,
+  function build(): MaplibreStyleLayers {
+    const style = resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor)
+    return toMaplibreLayers(style, { sourceId: layer.id, sourceLayer, opacity: layer.opacity ?? 1 })
   }
-  const base = { source: sourceId, ...(sourceLayer ? { 'source-layer': sourceLayer } : {}) }
-  const isPolygon: FilterSpecification = ['==', ['geometry-type'], 'Polygon']
-  const isLine: FilterSpecification = [
-    'in',
-    ['geometry-type'],
-    ['literal', ['LineString', 'Polygon']],
-  ]
-  const isPoint: FilterSpecification = ['==', ['geometry-type'], 'Point']
-  const layers: LayerSpecification[] = [
-    {
-      ...base,
-      id: ids.fill,
-      type: 'fill',
-      filter: isPolygon,
-      paint: {
-        'fill-color': VECTOR_COLOR,
-        'fill-opacity': [
-          'case',
-          IS_SELECTED,
-          SELECTED_STYLE.fillOpacity * opacity,
-          DEFAULT_STYLE.fillOpacity * opacity,
-        ],
-      },
-    },
-    {
-      ...base,
-      id: ids.lineGlow,
-      type: 'line',
-      filter: isLine,
-      paint: {
-        'line-color': VECTOR_COLOR,
-        'line-width': ['case', IS_SELECTED, SELECTED_STYLE.lineGlowWidth, 0],
-        'line-blur': SELECTED_STYLE.lineGlowBlur,
-        'line-opacity': SELECTED_STYLE.glowOpacity * opacity,
-      },
-    },
-    {
-      ...base,
-      id: ids.line,
-      type: 'line',
-      filter: isLine,
-      paint: {
-        'line-color': VECTOR_COLOR,
-        'line-width': ['case', IS_SELECTED, SELECTED_STYLE.lineWidth, DEFAULT_STYLE.lineWidth],
-        'line-opacity': opacity,
-      },
-    },
-    {
-      ...base,
-      id: ids.circleGlow,
-      type: 'circle',
-      filter: isPoint,
-      paint: {
-        'circle-color': VECTOR_COLOR,
-        'circle-radius': ['case', IS_SELECTED, SELECTED_STYLE.circleGlowRadius, 0],
-        'circle-blur': SELECTED_STYLE.circleGlowBlur,
-        'circle-opacity': SELECTED_STYLE.glowOpacity * opacity,
-      },
-    },
-    {
-      ...base,
-      id: ids.circle,
-      type: 'circle',
-      filter: isPoint,
-      paint: {
-        'circle-color': VECTOR_COLOR,
-        'circle-radius': [
-          'case',
-          IS_SELECTED,
-          SELECTED_STYLE.circleRadius,
-          DEFAULT_STYLE.circleRadius,
-        ],
-        'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': ['case', IS_SELECTED, SELECTED_STYLE.circleStroke, 0],
-        'circle-opacity': opacity,
-        'circle-stroke-opacity': opacity,
-      },
-    },
-  ]
-  for (const layer of layers) map.addLayer(layer)
+  const built = build()
+  for (const styleLayer of built.layers) map.addLayer(styleLayer)
   return {
-    layerIds: layers.map((layer) => layer.id),
-    interactiveIds: [ids.fill, ids.line, ids.circle],
+    layerIds: built.layers.map((styleLayer) => styleLayer.id),
+    interactiveIds: built.interactiveIds,
+    // Las reglas no cambian al repintar: salen las mismas capas, con otro `paint`.
+    restyle: () => applyMaplibrePaint(map, build().layers),
   }
 }
 
@@ -355,7 +257,7 @@ async function renderGeoJsonFeatureCollection(
   await waitForStyleLoaded(map)
   const sourceId = layer.id
   addGeoJsonSource(map, sourceId, data)
-  const { layerIds, interactiveIds } = addVectorStyleLayers(map, sourceId, layer.opacity ?? 1)
+  const { layerIds, interactiveIds, restyle } = addVectorStyleLayers(map, layer, hooks)
   const unbind = hooks.onFeatureSelected
     ? interactiveIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
     : []
@@ -373,6 +275,7 @@ async function renderGeoJsonFeatureCollection(
     },
     setVisible: (visible) => setLayersVisible(map, layerIds, visible),
     setSelected: createFeatureSelection(map, sourceId),
+    restyle,
   }
 }
 
@@ -503,7 +406,7 @@ async function renderWFS(
     const data = await fetchWfsFeatures(options)
     const sourceId = layer.id
     addGeoJsonSource(map, sourceId, data as unknown as GeoJSON.GeoJSON)
-    const { layerIds, interactiveIds } = addVectorStyleLayers(map, sourceId, layer.opacity ?? 1)
+    const { layerIds, interactiveIds, restyle } = addVectorStyleLayers(map, layer, hooks)
     const unbind =
       options.editable && hooks.onFeatureSelected
         ? interactiveIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
@@ -522,6 +425,7 @@ async function renderWFS(
       },
       setVisible: (visible) => setLayersVisible(map, layerIds, visible),
       setSelected: createFeatureSelection(map, sourceId),
+      restyle,
     }
   } catch (error) {
     return toErrorResult(layer, detectWFSCapabilities(layer), error)
@@ -684,10 +588,10 @@ async function renderMVT(
       maxzoom: options.maxZoom ?? 14,
       ...(options.attribution ? { attribution: options.attribution } : {}),
     })
-    const { layerIds, interactiveIds } = addVectorStyleLayers(
+    const { layerIds, interactiveIds, restyle } = addVectorStyleLayers(
       map,
-      sourceId,
-      layer.opacity ?? 1,
+      layer,
+      hooks,
       options.sourceLayer,
     )
     const unbind = hooks.onFeatureSelected
@@ -707,6 +611,7 @@ async function renderMVT(
       },
       setVisible: (visible) => setLayersVisible(map, layerIds, visible),
       setSelected: createFeatureSelection(map, sourceId, options.sourceLayer),
+      restyle,
     }
   } catch (error) {
     return toErrorResult(layer, capabilities, error)

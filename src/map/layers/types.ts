@@ -17,6 +17,12 @@ import type {
 export interface LayerRenderHooks {
   /** Se invoca cuando el usuario selecciona (click) un feature de la capa. */
   onFeatureSelected?: (event: FeatureSelectedEvent) => void
+  /**
+   * Convierte un color CSS del estilo (también `var(--gb-*)` o `light-dark()`)
+   * en uno que entienda el motor, con el tema del mapa. Sin él, los colores
+   * pasan tal cual.
+   */
+  resolveColor?: (color: string) => string
 }
 
 /** Resultado de renderizar una capa: el evento de carga y cómo controlarla después. */
@@ -38,6 +44,12 @@ export interface RenderedLayer {
    * no se ve ni recibe clics.
    */
   setClip?: (rect: ScreenRect | null) => void
+  /**
+   * Vuelve a pintar la capa con su estilo, resolviendo de nuevo los colores
+   * (p. ej. al cambiar el tema), sin volver a pedir sus datos. Solo las capas
+   * con `LayerStyle` lo tienen.
+   */
+  restyle?: () => void
 }
 
 /**

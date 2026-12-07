@@ -1,4 +1,5 @@
 import type { LatLng } from './map'
+import type { LayerStyle } from './style'
 
 /**
  * Tipos de capa soportados por el sistema de capas dinámicas de `GBMap`.
@@ -85,9 +86,17 @@ export interface LayerCapabilities {
 export interface GeoJSONOptions {
   /** Colección de features ya resuelta, o una URL desde la que cargarla. */
   data: GeoJsonFeatureCollection | string
-  /** Estilo por feature. El tipo de retorno depende del motor de mapas subyacente. */
+  /**
+   * Estilo por feature con las opciones de Leaflet. MapLibre lo ignora.
+   *
+   * @deprecated Usa `LayerConfig.style`, que se aplica igual en los dos motores.
+   */
   style?: (feature: GeoJsonFeature) => Record<string, unknown>
-  /** Fábrica de la capa a usar para features de tipo punto. */
+  /**
+   * Fábrica de la capa a usar para features de tipo punto (solo Leaflet).
+   *
+   * @deprecated Usa `LayerConfig.style.point`, que se aplica igual en los dos motores.
+   */
   pointToLayer?: (feature: GeoJsonFeature, latlng: LatLng) => unknown
   /** Hook por feature (p. ej. para enlazar popups o listeners). */
   onEachFeature?: (feature: GeoJsonFeature, layer: unknown) => void
@@ -121,9 +130,17 @@ export interface TopoJSONOptions {
    * topología.
    */
   object?: string | string[]
-  /** Estilo por feature. El tipo de retorno depende del motor de mapas subyacente. */
+  /**
+   * Estilo por feature con las opciones de Leaflet. MapLibre lo ignora.
+   *
+   * @deprecated Usa `LayerConfig.style`, que se aplica igual en los dos motores.
+   */
   style?: (feature: GeoJsonFeature) => Record<string, unknown>
-  /** Fábrica de la capa a usar para features de tipo punto. */
+  /**
+   * Fábrica de la capa a usar para features de tipo punto (solo Leaflet).
+   *
+   * @deprecated Usa `LayerConfig.style.point`, que se aplica igual en los dos motores.
+   */
   pointToLayer?: (feature: GeoJsonFeature, latlng: LatLng) => unknown
   /** Hook por feature (p. ej. para enlazar popups o listeners). */
   onEachFeature?: (feature: GeoJsonFeature, layer: unknown) => void
@@ -137,9 +154,17 @@ export interface TopoJSONOptions {
 export interface KMLOptions {
   /** URL de un `.kml`/`.kmz`, o contenido KML/XML ya cargado como texto. */
   data: string
-  /** Estilo por feature. El tipo de retorno depende del motor de mapas subyacente. */
+  /**
+   * Estilo por feature con las opciones de Leaflet. MapLibre lo ignora.
+   *
+   * @deprecated Usa `LayerConfig.style`, que se aplica igual en los dos motores.
+   */
   style?: (feature: GeoJsonFeature) => Record<string, unknown>
-  /** Fábrica de la capa a usar para features de tipo punto. */
+  /**
+   * Fábrica de la capa a usar para features de tipo punto (solo Leaflet).
+   *
+   * @deprecated Usa `LayerConfig.style.point`, que se aplica igual en los dos motores.
+   */
   pointToLayer?: (feature: GeoJsonFeature, latlng: LatLng) => unknown
   /** Hook por feature (p. ej. para enlazar popups o listeners). */
   onEachFeature?: (feature: GeoJsonFeature, layer: unknown) => void
@@ -271,11 +296,10 @@ export interface MVTOptions {
   minZoom?: number
   maxZoom?: number
   /**
-   * Estilo por feature. Solo tiene efecto en Leaflet (vía la dependencia
-   * opcional `leaflet.vectorgrid`, que expone las propiedades del feature y
-   * el zoom actual, no un objeto GeoJSON completo); MapLibre estiliza con un
-   * `paint` fijo, mismo motivo/precedente que en GeoJSON/WFS (ver
-   * `src/map/layers/maplibre.ts`).
+   * Estilo por feature con las opciones de Leaflet (`leaflet.vectorgrid`, que
+   * pasa las propiedades del feature y el zoom). MapLibre lo ignora.
+   *
+   * @deprecated Usa `LayerConfig.style`, que se aplica igual en los dos motores.
    */
   style?: (properties: Record<string, unknown>, zoom: number) => Record<string, unknown>
 }
@@ -333,6 +357,20 @@ export interface LayerConfig {
   /** Orden de renderizado (mayor = más arriba). */
   zIndex?: number
   options: LayerTypeOptions
+  /**
+   * Estilo de las capas vectoriales (`geojson`, `topojson`, `kml`, `wfs` y
+   * `mvt`), igual en Leaflet y en MapLibre. Las capas ráster lo ignoran.
+   *
+   * Sin él, la capa se pinta con el color primario del tema. Si no lo tiene
+   * pero sí un `options.style` o un `options.pointToLayer` (obsoletos), Leaflet
+   * sigue usándolos.
+   *
+   * @example
+   * ```ts
+   * style: { color: 'var(--gb-data-cat-2)', point: { radius: 6 } }
+   * ```
+   */
+  style?: LayerStyle
   /** Detectadas automáticamente; no se espera que se escriban a mano. */
   capabilities?: LayerCapabilities
 }

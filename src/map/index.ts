@@ -33,6 +33,7 @@ export {
   useLayerManager,
   type LayerManager,
   type LayerManagerEvents,
+  type LayerManagerOptions,
 } from './composables/useLayerManager'
 export { provideGeocoder, useGeocoder } from './composables/useGeocoder'
 export {

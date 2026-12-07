@@ -31,6 +31,8 @@ import { buildWmtsTileUrl } from './wmts'
 import { interpolateColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createLeafletLayerClip } from './leafletClip'
+import { resolveLayerStyle, type ResolvedLayerStyle } from './style/resolve'
+import { createLeafletStyler, vectorTileGeometry, type LeafletStyler } from './style/leaflet'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -197,6 +199,7 @@ interface FeatureSublayer {
   getElement?: () => Element | undefined
   setZIndexOffset?: (offset: number) => unknown
   bringToFront?: () => unknown
+  setStyle?: (style: L.PathOptions) => unknown
 }
 
 /** Selección de una capa `L.GeoJSON`: marca la sub-capa del elemento y la vuelve a marcar al reaparecer. */
@@ -204,20 +207,27 @@ interface FeatureSelection {
   setSelected: (feature: GeoJsonFeature | null) => void
   /** Vuelve a poner la clase (un marcador estrena elemento cada vez que se añade al mapa). */
   refresh: () => void
+  /** Si una sub-capa es la del elemento seleccionado. */
+  isSelected: (sublayer: FeatureSublayer) => boolean
 }
 
 /**
  * Marca como seleccionado un elemento de una capa `L.GeoJSON`: una clase en
  * su elemento (el icono del marcador o el `<path>`) y, encima de los demás.
  * Busca la sub-capa por el mismo objeto `feature` que dio el clic y, si no,
- * por su `id`.
+ * por su `id`. `onMark` permite además cambiar su estilo (las capas con
+ * `LayerStyle` lo agrandan como en MapLibre).
  */
-function createFeatureSelection(geoJsonLayer: L.GeoJSON): FeatureSelection {
+function createFeatureSelection(
+  geoJsonLayer: L.GeoJSON,
+  onMark?: (sublayer: FeatureSublayer, isSelected: boolean) => void,
+): FeatureSelection {
   let selected: FeatureSublayer | null = null
 
   function mark(sublayer: FeatureSublayer, isSelected: boolean): void {
     sublayer.getElement?.()?.classList.toggle(SELECTED_FEATURE_CLASS, isSelected)
     sublayer.setZIndexOffset?.(isSelected ? SELECTED_MARKER_Z_OFFSET : 0)
+    onMark?.(sublayer, isSelected)
     if (isSelected) sublayer.bringToFront?.()
   }
 
@@ -238,6 +248,7 @@ function createFeatureSelection(geoJsonLayer: L.GeoJSON): FeatureSelection {
     refresh: () => {
       if (selected) mark(selected, true)
     },
+    isSelected: (sublayer) => sublayer === selected,
   }
 }
 
@@ -261,6 +272,104 @@ interface GeoJsonLikeOptions {
   onEachFeature?: GeoJSONOptions['onEachFeature']
 }
 
+/** Sin `resolveColor`, los colores del estilo pasan tal cual. */
+function keepColor(color: string): string {
+  return color
+}
+
+/**
+ * Si la capa se pinta con `LayerStyle`: siempre que lo tenga, y también sin
+ * él salvo que use las funciones de Leaflet obsoletas (`options.style`,
+ * `options.pointToLayer`), que se respetan para no romper a quien las usa.
+ */
+function usesLayerStyle(layer: LayerConfig, options: GeoJsonLikeOptions): boolean {
+  return layer.style !== undefined || (!options.style && !options.pointToLayer)
+}
+
+/** Una capa `L.GeoJSON` ya creada, con su selección y, si tiene `LayerStyle`, cómo repintarla. */
+interface GeoJsonLayerHandle {
+  geoJsonLayer: L.GeoJSON
+  selection: FeatureSelection
+  restyle?: () => void
+  /** Suelta los listeners que haya puesto en el mapa. */
+  dispose: () => void
+}
+
+/** Crea la capa `L.GeoJSON` de unos datos, con `LayerStyle` o con las funciones obsoletas. */
+function createGeoJsonLayer(
+  Leaflet: typeof L,
+  map: L.Map,
+  layer: LayerConfig,
+  hooks: LayerRenderHooks,
+  data: GeoJsonFeatureCollection,
+  options: GeoJsonLikeOptions,
+): GeoJsonLayerHandle {
+  if (!usesLayerStyle(layer, options)) {
+    const geoJsonLayer = Leaflet.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
+      style: withOpacity(options.style, layer.opacity),
+      pointToLayer: options.pointToLayer as L.GeoJSONOptions['pointToLayer'],
+      onEachFeature: options.onEachFeature as L.GeoJSONOptions['onEachFeature'],
+    })
+    return { geoJsonLayer, selection: createFeatureSelection(geoJsonLayer), dispose: () => {} }
+  }
+  return createStyledGeoJsonLayer(Leaflet, map, layer, hooks, data, options.onEachFeature)
+}
+
+/**
+ * Crea una capa `L.GeoJSON` pintada con el `LayerStyle` de la capa: círculos
+ * para los puntos y trazados para el resto, con la selección agrandándolos
+ * como en MapLibre. Si algún valor depende del zoom, se repinta al hacer zoom.
+ */
+function createStyledGeoJsonLayer(
+  Leaflet: typeof L,
+  map: L.Map,
+  layer: LayerConfig,
+  hooks: LayerRenderHooks,
+  data: GeoJsonFeatureCollection,
+  onEachFeature: GeoJSONOptions['onEachFeature'],
+): GeoJsonLayerHandle {
+  let resolved = resolveStyle()
+  let styler = createLeafletStyler(resolved, layer.opacity ?? 1)
+
+  function resolveStyle(): ResolvedLayerStyle {
+    return resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor)
+  }
+  function styleOf(feature: unknown, isSelected = false): L.PathOptions {
+    return styler.featureStyle(feature as GeoJsonFeature, map.getZoom(), isSelected)
+  }
+
+  const geoJsonLayer = Leaflet.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
+    style: (feature) => styleOf(feature),
+    pointToLayer: (feature, latlng) => Leaflet.circleMarker(latlng, styleOf(feature)),
+    onEachFeature: onEachFeature as L.GeoJSONOptions['onEachFeature'],
+  })
+  const selection = createFeatureSelection(geoJsonLayer, apply)
+
+  function apply(sublayer: FeatureSublayer, isSelected: boolean): void {
+    if (sublayer.feature) sublayer.setStyle?.(styleOf(sublayer.feature, isSelected))
+  }
+  function applyAll(): void {
+    for (const sublayer of geoJsonLayer.getLayers() as FeatureSublayer[]) {
+      apply(sublayer, selection.isSelected(sublayer))
+    }
+  }
+  function handleZoom(): void {
+    if (resolved.usesZoom) applyAll()
+  }
+
+  map.on('zoomend', handleZoom)
+  return {
+    geoJsonLayer,
+    selection,
+    restyle: () => {
+      resolved = resolveStyle()
+      styler = createLeafletStyler(resolved, layer.opacity ?? 1)
+      applyAll()
+    },
+    dispose: () => map.off('zoomend', handleZoom),
+  }
+}
+
 /**
  * Vuelca un `FeatureCollection` GeoJSON ya resuelto (venga directamente de una
  * capa `'geojson'`, o convertido desde TopoJSON/KML) como capa Leaflet. El
@@ -277,23 +386,29 @@ function renderGeoJsonFeatureCollection(
   options: GeoJsonLikeOptions,
   capabilities: LayerCapabilities,
 ): RenderedLayer {
-  const geoJsonLayer = Leaflet.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
-    style: withOpacity(options.style, layer.opacity),
-    pointToLayer: options.pointToLayer as L.GeoJSONOptions['pointToLayer'],
-    onEachFeature: options.onEachFeature as L.GeoJSONOptions['onEachFeature'],
-  })
+  const { geoJsonLayer, selection, restyle, dispose } = createGeoJsonLayer(
+    Leaflet,
+    map,
+    layer,
+    hooks,
+    data,
+    options,
+  )
   geoJsonLayer.addTo(map)
   bindFeatureClick(Leaflet, geoJsonLayer, layer.id, hooks)
-  const selection = createFeatureSelection(geoJsonLayer)
 
   return {
     event: { layerId: layer.id, type: layer.type, capabilities, instance: geoJsonLayer },
-    remove: () => geoJsonLayer.remove(),
+    remove: () => {
+      dispose()
+      geoJsonLayer.remove()
+    },
     setVisible: (visible) => {
       setLayerAttached(map, geoJsonLayer, visible)
       if (visible) selection.refresh()
     },
     setSelected: selection.setSelected,
+    restyle,
   }
 }
 
@@ -392,15 +507,19 @@ async function renderWFS(
   try {
     const Leaflet = await loadLeaflet()
     const data = await fetchWfsFeatures(options)
-    const geoJsonLayer = Leaflet.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
-      style: withOpacity(undefined, layer.opacity),
-    })
+    const { geoJsonLayer, selection, restyle, dispose } = createStyledGeoJsonLayer(
+      Leaflet,
+      map,
+      layer,
+      hooks,
+      data as unknown as GeoJsonFeatureCollection,
+      undefined,
+    )
     geoJsonLayer.addTo(map)
 
     if (options.editable) {
       bindFeatureClick(Leaflet, geoJsonLayer, layer.id, hooks)
     }
-    const selection = createFeatureSelection(geoJsonLayer)
 
     return {
       event: {
@@ -409,12 +528,16 @@ async function renderWFS(
         capabilities: detectWFSCapabilities(layer),
         instance: geoJsonLayer,
       },
-      remove: () => geoJsonLayer.remove(),
+      remove: () => {
+        dispose()
+        geoJsonLayer.remove()
+      },
       setVisible: (visible) => {
         setLayerAttached(map, geoJsonLayer, visible)
         if (visible) selection.refresh()
       },
       setSelected: selection.setSelected,
+      restyle,
     }
   } catch (error) {
     return toErrorResult(layer, detectWFSCapabilities(layer), error)
@@ -543,8 +666,52 @@ async function renderCOG(
   }
 }
 
-/** Estilo por defecto de una capa MVT si no se indica `options.style`. */
-const DEFAULT_MVT_STYLE: L.PathOptions = { color: '#2563eb', weight: 2, fillColor: '#2563eb' }
+/** Estilo de una capa MVT antes de los cambios de `options.style` (obsoleto). */
+const LEGACY_MVT_STYLE: L.PathOptions = { color: '#2563eb', weight: 2, fillColor: '#2563eb' }
+
+/**
+ * Estilo de los elementos de una capa MVT en `leaflet.vectorgrid`, que lo pide
+ * con sus propiedades y el zoom. Con `LayerStyle` (o sin `options.style`, que
+ * está obsoleto), el de la capa, con la geometría que dice su estilo (ver
+ * `vectorTileGeometry`); si no, el de antes con los cambios de `options.style`.
+ */
+interface MvtStyle {
+  styleOf: (properties: Record<string, unknown>, zoom: number) => L.PathOptions
+  /** Resuelve de nuevo el estilo (los colores del tema). Devuelve si hay que repintar. */
+  refresh: () => boolean
+}
+
+function createMvtStyle(layer: LayerConfig, hooks: LayerRenderHooks): MvtStyle {
+  const options = layer.options as MVTOptions
+  const legacyStyle = layer.style === undefined ? options.style : undefined
+  const opacity = layer.opacity ?? 1
+  if (legacyStyle) {
+    return {
+      styleOf: (properties, zoom) => ({
+        ...LEGACY_MVT_STYLE,
+        opacity,
+        fillOpacity: opacity * 0.35,
+        ...legacyStyle(properties, zoom),
+      }),
+      refresh: () => false,
+    }
+  }
+  function build(): LeafletStyler {
+    return createLeafletStyler(
+      resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor),
+      opacity,
+    )
+  }
+  const geometry = vectorTileGeometry(layer.style)
+  let styler = build()
+  return {
+    styleOf: (properties, zoom) => styler.vectorTileStyle(properties, zoom, geometry),
+    refresh: () => {
+      styler = build()
+      return true
+    },
+  }
+}
 
 async function renderMVT(
   map: L.Map,
@@ -559,15 +726,9 @@ async function renderMVT(
     ensurePane(map, layer.id)
 
     const interactive = Boolean(hooks.onFeatureSelected)
+    const mvtStyle = createMvtStyle(layer, hooks)
     const vectorGridLayer = Leaflet.vectorGrid.protobuf(options.url, {
-      vectorTileLayerStyles: {
-        [options.sourceLayer]: (properties: Record<string, string>, zoom: number) => ({
-          ...DEFAULT_MVT_STYLE,
-          opacity: layer.opacity ?? 1,
-          fillOpacity: (layer.opacity ?? 1) * 0.35,
-          ...(options.style?.(properties, zoom) ?? {}),
-        }),
-      },
+      vectorTileLayerStyles: { [options.sourceLayer]: mvtStyle.styleOf },
       interactive,
       minZoom: options.minZoom ?? 0,
       maxZoom: options.maxZoom ?? 14,
@@ -599,6 +760,10 @@ async function renderMVT(
       event: { layerId: layer.id, type: 'mvt', capabilities, instance: vectorGridLayer },
       remove: () => vectorGridLayer.remove(),
       setVisible: (visible) => setPaneVisible(map, layer.id, visible),
+      // `redraw` vuelve a crear las teselas, que piden de nuevo su estilo.
+      restyle: () => {
+        if (mvtStyle.refresh()) vectorGridLayer.redraw()
+      },
     }
   } catch (error) {
     return toErrorResult(layer, capabilities, error)
