@@ -150,6 +150,56 @@ minimap?.destroy()
 
 El mismo vuelo está en el ref de `GBMap`: `mapRef.value.flyTo(target)`.
 
+### Estilo de las capas
+
+Las capas vectoriales (`geojson`, `topojson`, `kml`, `wfs` y `mvt`) se pintan con `LayerConfig.style`, un `LayerStyle`. Es un objeto JSON, sin funciones, que se aplica igual en Leaflet y en MapLibre, así que se puede guardar o mandar desde un backend. Sin `style`, la capa usa el color primario del tema.
+
+```ts
+import type { LayerConfig } from '@pedrocalasblasco/geoblocks/map'
+
+const estaciones: LayerConfig = {
+  id: 'estaciones',
+  name: 'Estaciones',
+  type: 'geojson',
+  visible: true,
+  options: { data: '/datos/estaciones.geojson' },
+  style: {
+    color: 'var(--gb-data-cat-1)',
+    point: {
+      radius: { property: 'caudal', interpolate: [[0, 4], [500, 14]] },
+      stroke: { color: '#ffffff', width: 2 },
+    },
+    line: { width: { zoom: [[6, 1], [14, 4]] }, dash: [2, 1] },
+    polygon: { fillOpacity: 0.3 },
+    rules: [
+      { label: 'En aviso', filter: ['in', 'nivel', ['naranja', 'rojo']], style: { color: 'var(--gb-alert-rojo)' } },
+    ],
+  },
+}
+```
+
+- **Por geometría**:
+  - `point`: un círculo, con `radius`, `color`, `opacity` y `stroke`.
+  - `line`: `color`, `width`, `opacity`, `dash`, `cap` y `join`.
+  - `polygon`: `fill`, `fillOpacity` y `stroke` (con `dash`).
+  - `color` es el común: lo usa todo lo que no tenga uno propio.
+- **Valores calculados**: cualquier propiedad visual puede ser un valor fijo o depender de los datos o del zoom.
+  - Por categoría: `{ property, match: { valor: resultado }, default }`.
+  - Por clases: `{ property, steps: [[umbral, resultado]], default }`.
+  - Una rampa: `{ property, interpolate: [[valor, resultado]] }`. Los colores se interpolan en RGB.
+  - Por zoom: `{ zoom: [[zoom, resultado]] }`.
+- **Reglas** (`rules`): cada elemento usa la primera cuyo `filter` cumple. Su `style` se mezcla sobre el de la capa, y los que no cumplen ninguna usan el estilo de la capa.
+  - Filtros: `['==', prop, valor]`, `!=`, `>`, `>=`, `<`, `<=`, `in`, `!in`, `has`, `!has`, y para combinarlos `all`, `any` y `!`.
+  - Las comparaciones de orden solo se cumplen con números.
+- **Tema**:
+  - Los colores admiten tokens (`var(--gb-data-cat-3)`, `var(--gb-alert-rojo)`), que `GBMap` resuelve con el tema del mapa.
+  - Al cambiar de tema, repinta las capas sin volver a pedir sus datos.
+- **Selección**: el elemento seleccionado crece y gana un borde o un brillo, a partir de su propio estilo. En los dos motores se ve igual.
+
+`evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md).
+
+> `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
+
 ### Geocodificación
 
 Los widgets de búsqueda de direcciones y de «¿qué hay aquí?» usan **Nominatim** (OpenStreetMap) por defecto. El servidor se elige con `provideGeocoder` en la raíz de la app, o por widget con la prop `geocoder`:
