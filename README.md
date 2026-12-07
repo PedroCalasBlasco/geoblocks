@@ -179,7 +179,7 @@ const estaciones: LayerConfig = {
 ```
 
 - **Por geometría**:
-  - `point`: un círculo, con `radius`, `color`, `opacity` y `stroke`.
+  - `point`: un círculo, con `radius`, `color`, `opacity` y `stroke`; o un marcador o un icono (ver abajo).
   - `line`: `color`, `width`, `opacity`, `dash`, `cap` y `join`.
   - `polygon`: `fill`, `fillOpacity` y `stroke` (con `dash`).
   - `color` es el común: lo usa todo lo que no tenga uno propio.
@@ -196,6 +196,28 @@ const estaciones: LayerConfig = {
   - Al cambiar de tema, repinta las capas sin volver a pedir sus datos.
 - **Selección**: el elemento seleccionado crece y gana un borde o un brillo, a partir de su propio estilo. En los dos motores se ve igual.
 
+**Marcadores e iconos**: con `point.type: 'marker'`, cada punto es una forma (`shape`: `pin`, `circle`, `square` o `diamond`) con un icono dentro; con `'icon'`, solo el icono, recoloreable y con `stroke` como contorno.
+
+```ts
+import { mdiGauge, mdiWaves } from '@mdi/js'
+
+style: {
+  point: {
+    type: 'marker',
+    shape: 'pin',
+    size: 30,
+    color: { property: 'nivel', match: { rojo: 'var(--gb-alert-rojo)' }, default: 'var(--gb-alert-normal)' },
+    icon: { property: 'tipo', match: { aforo: mdiGauge, embalse: mdiWaves }, default: mdiGauge },
+    rotation: { property: 'viento', interpolate: [[0, 0], [360, 360]] },
+  },
+}
+```
+
+- `icon`: un trazado SVG de 24 × 24 (el formato de `@mdi/js`) o un nombre (`'mdi:waves'`) que traduce el resolvedor de `provideIcons` a `{ path }`. Fijo o por categorías o clases. Un nombre que no dé un trazado se queda sin icono y avisa una vez en consola.
+- `size` (ancho en píxeles; 28 en los marcadores y 24 en los iconos), `iconColor` (blanco por defecto), `rotation` (grados, en el sentido de las agujas del reloj) y `anchor` (`'bottom'` en el pin, `'center'` en el resto).
+- Los colores y el borde de un marcador no pueden depender del zoom: solo el tamaño, el giro y la opacidad.
+- Leaflet los pinta como SVG en un `L.divIcon` (cada marcador es un elemento HTML, así que con miles conviene usar círculos), y MapLibre como imágenes que dibuja la primera vez que las necesita. El seleccionado crece, gana un borde blanco y brilla.
+
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
@@ -206,6 +228,7 @@ const estaciones: LayerConfig = {
 
 - **Una fila por regla** (su `label`) y una «Otros» para los elementos que no cumplen ninguna.
 - **Un grupo por cada valor que dependa de los datos**: las categorías de un `match`, las clases de un `steps` («Menos de 10 mm», «10 mm – 50 mm»...), una rampa para un color `interpolate` y tres tamaños con valores redondos para un radio o un grosor `interpolate`.
+- **Marcadores**: se dibujan con su forma, su icono y sus colores. Los iconos por categoría tienen su grupo; si el color y el icono dependen de la misma propiedad, van juntos en cada fila.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
 - Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
 
@@ -1422,9 +1445,9 @@ formatNumber(12345.6) // "12.345,6"
 
 **Estilos** (`StylesPage.vue`, `#styles/<preset>`): banco de pruebas de `LayerStyle` sobre datos sintéticos (estaciones, ríos y subcuencas).
 
-- **Catálogo** (`utils/stylePresets.ts`): un preset por pieza del lenguaje (valores fijos, `match`, reglas, `interpolate`, `steps`, zoom, filtros compuestos, ayudantes temáticos), agrupados por tipo y cada uno con una miniatura SVG (`StyleThumbnail.vue`) dibujada con el propio estilo, que sigue al tema.
+- **Catálogo** (`utils/stylePresets.ts`): un preset por pieza del lenguaje (valores fijos, `match`, reglas, `interpolate`, `steps`, zoom, filtros compuestos, marcadores e iconos, ayudantes temáticos), agrupados por tipo y cada uno con una miniatura SVG (`StyleThumbnail.vue`) dibujada con el propio estilo, que sigue al tema.
 - **Editor JSON en vivo** del estilo, con el motor (Leaflet, MapLibre o **Comparar**: los dos lado a lado, con la vista sincronizada), los datos, el mapa base y la opacidad de la capa a elegir.
-- **Rendimiento**: el preset «10 000 puntos» usa un juego de datos determinista; bajo cada mapa sale el tiempo que tarda el motor en cargar la capa.
+- **Rendimiento**: los presets «10 000 puntos» y «10 000 marcadores» usan un juego de datos determinista; bajo cada mapa sale el tiempo que tarda el motor en cargar la capa.
 - **Selección**: un clic en un elemento muestra su estado seleccionado y sus propiedades.
 - **Código**: el `LayerConfig` resultante, listo para copiar. El tema y el idioma son los de la barra superior.
 
