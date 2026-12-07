@@ -13,7 +13,9 @@ import type {
   MapPointerEventType,
   MapTarget,
 } from '@/map/types/map'
+import type { ResolvedBaseLayer } from './basemap'
 import { createCaptureCanvas, readAttribution } from './capture'
+import { createMaplibreMinimap, type MaplibreMapConstructor } from './maplibreMinimap'
 import type { MapEngine, ResolvedGraphic } from './types'
 
 /** Fuente GeoJSON con todos los gráficos de los widgets. */
@@ -41,6 +43,10 @@ const POINTER_EVENTS = {
 export interface MaplibreEngineOptions {
   /** Si el mapa admite interacción (prop `interactive` de `GBMap`). */
   interactive: boolean
+  /** Capa base del mapa, para el minimapa. */
+  baseLayer: ResolvedBaseLayer
+  /** El constructor `Map` de MapLibre, para crear el minimapa. */
+  MapClass: MaplibreMapConstructor
 }
 
 /**
@@ -117,6 +123,8 @@ export function createMaplibreEngine(map: MapLibreMap, options: MaplibreEngineOp
       }),
     canRotate: () => options.interactive && map.dragRotate.isEnabled(),
     captureImage: () => captureView(map),
+    createMinimap: (container, minimapOptions) =>
+      createMaplibreMinimap(map, options.MapClass, container, minimapOptions, options.baseLayer),
     destroy: () => {
       pending = null
       if (isStyleReady) removeGraphics(map)

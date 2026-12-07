@@ -42,6 +42,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapSwipe`](src/map/components/GBMapSwipe.vue)                       | `/map`    | Cortinilla para comparar capas (antes y después de una crecida)              | —                                   |
 | [`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue) | `/map`    | Perfil de elevación de una línea dibujada, con alturas que aporta el proyecto | —                                   |
 | [`GBMapExport`](src/map/components/GBMapExport.vue)                     | `/map`    | Descarga la vista del mapa como PNG, con leyenda, escala y atribución        | —                                   |
+| [`GBMapMinimap`](src/map/components/GBMapMinimap.vue)                   | `/map`    | Mapa de situación con el recuadro de la vista; clic y arrastre para moverla  | —                                   |
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
@@ -105,6 +106,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapSwipe`](src/map/components/GBMapSwipe.vue)**: cortinilla para comparar capas, p. ej. antes y después de una crecida. Una barra que se arrastra deja ver unas capas a un lado y otras al otro. Ver [Cortinilla](#cortinilla).
 - **[`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue)**: perfil de elevación a lo largo de una línea que se dibuja en el mapa (o que da el proyecto), con las alturas de una función del proyecto. Ver [Perfil de elevación](#perfil-de-elevación).
 - **[`GBMapExport`](src/map/components/GBMapExport.vue)**: botón que descarga la vista del mapa como PNG, con la leyenda, una escala gráfica, la atribución de las capas y un título opcional. Ver [Exportar el mapa](#exportar-el-mapa).
+- **[`GBMapMinimap`](src/map/components/GBMapMinimap.vue)**: mapa de situación pequeño, con menos zoom, que enseña la vista como un recuadro. Un clic centra ahí el mapa y arrastrar el recuadro lo mueve. Ver [Mapa de situación](#mapa-de-situación).
 
 ### Por qué es agnóstica del mapa
 
@@ -138,6 +140,10 @@ adapter.setLayerClip?.('orto-crecida', { x: 0, y: 0, width: 300, height: 400 })
 
 // La vista como imagen, con capas y gráficos pero sin widgets (lo que usa GBMapExport).
 const image = await adapter.captureImage?.() // { canvas, width, height, pixelRatio, attribution }
+
+// Un minimapa del mismo motor en un elemento (lo que usa GBMapMinimap); se recrea con el mapa.
+const minimap = adapter.createMinimap?.(element, { zoomOffset: 5, minZoom: 0, maxZoom: 18 })
+minimap?.destroy()
 ```
 
 `onPointer` admite `click`, `dblclick`, `pointermove`, `pointerleave` (el cursor sale del mapa) y `contextmenu`.
@@ -468,6 +474,23 @@ Cada pieza se quita con `show-legend`, `show-scale` y `show-attribution`. La ima
 - **Sin descargar**: el ref del componente expone `exportImage()`, que devuelve el PNG, y `download()`.
 - **CORS**: el navegador no deja leer desde un canvas las imágenes de otro origen que no se sirven con CORS. MapLibre siempre pide con CORS, y `GBMap` también lo hace con las teselas de Leaflet (mapa base, Tiles, WMTS y WMS). Por eso un servidor de teselas sin CORS no se ve en ninguno de los dos motores. Las imágenes de otro origen que no se piden con CORS (p. ej. el icono de un marcador) se ven en Leaflet, pero no salen en la imagen.
 - **Leaflet** no pinta en un único canvas: la imagen se recompone con sus teselas, el SVG de las capas vectoriales y los iconos de los marcadores, con su opacidad y el recorte de `GBMapSwipe`. Los popups, los tooltips y los iconos HTML (`divIcon`) no salen.
+
+### Mapa de situación
+
+`GBMapMinimap` es un mapa pequeño, con un zoom `zoom-offset` niveles menor (5 por defecto), que sigue la vista y la enseña como un recuadro. Es una segunda instancia del mismo motor que el mapa: si `GBMap` cambia de motor o de basemap, el minimapa se recrea con él.
+
+```vue
+<GBMap>
+  <GBMapMinimap v-model:collapsed="isMinimapCollapsed" :zoom-offset="4" accent-color="#16a34a" />
+</GBMap>
+```
+
+- **Puntero**: un clic centra ahí el mapa (sin animación si el sistema pide reducir el movimiento); arrastrar el recuadro mueve el mapa en vivo.
+- **Teclado**: enfocado, las flechas mueven el mapa media vista y `+` y `−` cambian su zoom.
+- **Capa base**: la activa del mapa o una propia con `basemap` (`{ tileLayer }` o, en MapLibre, `{ style }`), p. ej. un mapa más sencillo.
+- **Recuadro**: del color primario del tema o de `accent-color` (un color concreto, porque lo pinta el motor). Con MapLibre girado o inclinado, el recuadro es el trozo de terreno que se ve.
+- **Plegar**: su botón lo pliega y despliega (`v-model:collapsed`; `collapsible` lo quita). Plegado, el minimapa se destruye.
+- **Tamaño**: `width` × `height` (200 × 150 por defecto), en la esquina de `position` (`'bottom-right'`).
 
 ### Popup del punto
 
@@ -1240,7 +1263,7 @@ const { tokens } = useTokens(container)
 watch(tokens, (t) => t && chart.setOption({ color: t.data.categorical }))
 ```
 
-Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates`, `GBMapFullscreenButton`, `GBMapFeatureInfo`, `GBMapSwipe`, `GBMapElevationProfile` y `GBMapExport` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
+Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates`, `GBMapFullscreenButton`, `GBMapFeatureInfo`, `GBMapSwipe`, `GBMapElevationProfile`, `GBMapExport` y `GBMapMinimap` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
 
 ## Idioma y formatos
 
