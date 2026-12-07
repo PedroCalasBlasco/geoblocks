@@ -288,7 +288,7 @@ const emit = defineEmits<{
 }>()
 
 /** Textos en el idioma de `provideLocale` (español por defecto). */
-const { t } = useLocale()
+const { t, intlLocale } = useLocale()
 
 const containerEl = ref<HTMLDivElement | null>(null)
 const mapInstance = shallowRef<L.Map | MapLibreMap | null>(null)
@@ -301,7 +301,7 @@ const resolveIcon = createIconPathResolver(useIconResolver())
 const layerManager = useLayerManager(
   mapInstance,
   computed(() => props.mapLibrary),
-  { resolveColor, resolveIcon },
+  { resolveColor, resolveIcon, locale: () => intlLocale.value },
 )
 const mapAdapterHub = createMapAdapterHub({
   fallbackView: () => ({
@@ -338,6 +338,8 @@ const loadError = ref<string | null>(null)
 
 watch(() => props.mapLibrary, createMap)
 watch(() => props.layers, syncLayers, { deep: true })
+// Los números de las etiquetas se escriben en el idioma activo.
+watch(intlLocale, () => layerManager.restyleLayers())
 watch(
   () => props.bounds,
   (next) => {
