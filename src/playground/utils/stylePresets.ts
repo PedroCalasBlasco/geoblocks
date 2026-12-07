@@ -1,3 +1,4 @@
+import { mdiGauge, mdiMapMarker, mdiNavigation, mdiWaves, mdiWeatherPouring } from '@mdi/js'
 import { defined } from '@/core/utils/defined'
 import type { LayerStyle } from '@/map/types/style'
 import { choropleth, proportionalSymbols, styleByCategory } from '@/map/utils/thematic'
@@ -11,12 +12,13 @@ import { TESTBED_DATA, type TestbedDataset } from './styleTestbedData'
  * cambien con el tema.
  */
 /** Grupo del catálogo, por lo que enseña el preset. */
-export type StylePresetGroup = 'basics' | 'data' | 'rules' | 'helpers' | 'performance'
+export type StylePresetGroup = 'basics' | 'data' | 'markers' | 'rules' | 'helpers' | 'performance'
 
 /** Título de cada grupo, en el orden en que salen en el catálogo. */
 export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   basics: 'Básicos',
   data: 'Según los datos',
+  markers: 'Marcadores e iconos',
   rules: 'Reglas y filtros',
   helpers: 'Ayudantes',
   performance: 'Rendimiento',
@@ -35,6 +37,29 @@ export interface StylePreset {
    * nombre y la llamada, para enseñarla en el código mientras no se edite el JSON.
    */
   helper?: { name: string; call: string }
+}
+
+/** Icono de cada tipo de estación, en trazados de `@mdi/js`. */
+const STATION_ICONS = {
+  property: 'kind',
+  match: { aforo: mdiGauge, pluviometro: mdiWeatherPouring, embalse: mdiWaves },
+  default: mdiMapMarker,
+  legend: {
+    title: 'Tipo',
+    labels: { aforo: 'Aforo', pluviometro: 'Pluviómetro', embalse: 'Embalse' },
+  },
+}
+
+/** Color de cada tipo de estación, con la paleta categórica. */
+const KIND_COLORS = {
+  property: 'kind',
+  match: {
+    aforo: 'var(--gb-data-cat-1)',
+    pluviometro: 'var(--gb-data-cat-3)',
+    embalse: 'var(--gb-data-cat-5)',
+  },
+  default: '#888888',
+  legend: { title: 'Tipo' },
 }
 
 export const STYLE_PRESETS: StylePreset[] = [
@@ -343,6 +368,123 @@ export const STYLE_PRESETS: StylePreset[] = [
     },
   },
   {
+    id: 'markers-alert',
+    group: 'markers',
+    name: 'Pins por aviso e icono por tipo',
+    description:
+      'El color del pin dice el nivel de aviso y el icono, el tipo de estación (trazados de @mdi/js). Los colores de aviso van siempre con icono o texto, y el icono usa el token `-text` de cada nivel para contrastar con su relleno. La leyenda explica los dos canales por separado. Haz clic en un pin para verlo seleccionado.',
+    dataset: 'stations',
+    style: {
+      point: {
+        type: 'marker',
+        shape: 'pin',
+        size: 30,
+        color: {
+          property: 'alert',
+          match: {
+            normal: 'var(--gb-alert-normal)',
+            amarillo: 'var(--gb-alert-amarillo)',
+            naranja: 'var(--gb-alert-naranja)',
+            rojo: 'var(--gb-alert-rojo)',
+          },
+          default: 'var(--gb-data-cat-1)',
+          legend: {
+            title: 'Nivel de aviso',
+            labels: { normal: 'Normal', amarillo: 'Amarillo', naranja: 'Naranja', rojo: 'Rojo' },
+          },
+        },
+        iconColor: {
+          property: 'alert',
+          match: {
+            normal: 'var(--gb-alert-normal-text)',
+            amarillo: 'var(--gb-alert-amarillo-text)',
+            naranja: 'var(--gb-alert-naranja-text)',
+            rojo: 'var(--gb-alert-rojo-text)',
+          },
+          default: '#ffffff',
+        },
+        icon: STATION_ICONS,
+      },
+    },
+  },
+  {
+    id: 'markers-shapes',
+    group: 'markers',
+    name: 'Formas por regla',
+    description:
+      'Una forma por tipo de estación con reglas: círculo para los aforos, cuadrado para los pluviómetros y rombo para los embalses, cada una con su color y su icono. Cada regla es una fila de la leyenda.',
+    dataset: 'stations',
+    style: {
+      point: { type: 'marker', shape: 'circle', size: 26, icon: mdiGauge },
+      color: 'var(--gb-data-cat-1)',
+      rules: [
+        {
+          label: 'Pluviómetros',
+          filter: ['==', 'kind', 'pluviometro'],
+          style: {
+            color: 'var(--gb-data-cat-3)',
+            point: { shape: 'square', icon: mdiWeatherPouring },
+          },
+        },
+        {
+          label: 'Embalses',
+          filter: ['==', 'kind', 'embalse'],
+          style: { color: 'var(--gb-data-cat-5)', point: { shape: 'diamond', icon: mdiWaves } },
+        },
+      ],
+    },
+  },
+  {
+    id: 'icons-wind',
+    group: 'markers',
+    name: 'Iconos girados (viento)',
+    description:
+      'Solo el icono, sin forma de fondo, girado según la dirección del viento de cada estación (`wind`, en grados desde el norte). El borde blanco hace de contorno para que se lea sobre cualquier mapa base. El tamaño crece con el zoom.',
+    dataset: 'stations',
+    style: {
+      point: {
+        type: 'icon',
+        icon: mdiNavigation,
+        color: 'var(--gb-data-cat-2)',
+        stroke: { color: '#ffffff', width: 1.5 },
+        rotation: {
+          property: 'wind',
+          interpolate: [
+            [0, 0],
+            [360, 360],
+          ],
+        },
+        size: {
+          zoom: [
+            [6, 16],
+            [12, 34],
+          ],
+        },
+      },
+    },
+  },
+  {
+    id: 'icon-names',
+    group: 'markers',
+    name: 'Iconos por nombre',
+    description:
+      'Los mismos iconos por tipo, pero con nombres (`mdi:gauge`...) en vez de trazados: los traduce el resolvedor que el proyecto registra con `provideIcons`. Así el estilo es un JSON corto que puede venir de un backend. Un nombre que no dé un trazado se queda sin icono y avisa en consola.',
+    dataset: 'stations',
+    style: {
+      point: {
+        type: 'marker',
+        shape: 'circle',
+        size: 26,
+        color: KIND_COLORS,
+        icon: {
+          property: 'kind',
+          match: { aforo: 'mdi:gauge', pluviometro: 'mdi:weather-pouring', embalse: 'mdi:waves' },
+          default: 'mdi:map-marker',
+        },
+      },
+    },
+  },
+  {
     id: 'stress',
     group: 'performance',
     name: '10 000 puntos',
@@ -372,6 +514,17 @@ export const STYLE_PRESETS: StylePreset[] = [
         },
         opacity: 0.8,
       },
+    },
+  },
+  {
+    id: 'stress-markers',
+    group: 'performance',
+    name: '10 000 marcadores',
+    description:
+      'Los mismos diez mil puntos como marcadores con icono. Aquí se ve la diferencia: Leaflet crea un elemento HTML por marcador y tarda varios segundos (con tantos, mejor círculos o, más adelante, clusters); MapLibre dibuja una imagen por combinación de color e icono y la reutiliza.',
+    dataset: 'stress',
+    style: {
+      point: { type: 'marker', shape: 'circle', size: 16, color: KIND_COLORS, icon: STATION_ICONS },
     },
   },
 ]

@@ -7,7 +7,8 @@ import type { GeoJsonFeatureCollection } from '@/map/types/layers'
  * torno a Zaragoza con estaciones (puntos), ríos (líneas) y subcuencas
  * (polígonos). Las propiedades están pensadas para probar cada forma de
  * `StyleValue`: categorías (`kind`, `alert`), números para rampas (`flow`,
- * `order`, `precipitation`) y huecos (`flow` ausente en algunas estaciones).
+ * `order`, `precipitation`), ángulos para girar marcadores (`wind`) y huecos
+ * (`flow` ausente en algunas estaciones).
  */
 
 /** Centro y zoom con los que se encuadran los datos de ejemplo. */
@@ -131,8 +132,14 @@ const RIVERS: RiverSeed[] = [
   },
 ]
 
-function stationFeature(seed: StationSeed): Feature<Point> {
-  const { lng, lat, ...properties } = seed
+/** Paso entre las direcciones del viento de dos estaciones seguidas: las reparte sin repetirse. */
+const WIND_STEP = 47
+const FULL_TURN = 360
+
+/** Una estación, con una dirección del viento sintética (grados desde el norte) para girar marcadores. */
+function stationFeature(seed: StationSeed, index: number): Feature<Point> {
+  const { lng, lat, ...rest } = seed
+  const properties = { ...rest, wind: (index * WIND_STEP) % FULL_TURN }
   return { type: 'Feature', properties, geometry: { type: 'Point', coordinates: [lng, lat] } }
 }
 
