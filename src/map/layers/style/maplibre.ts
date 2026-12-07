@@ -19,6 +19,7 @@ import {
   type ResolvedPointStyle,
   type ResolvedSymbolizer,
 } from './resolve'
+import { labelLayers } from './maplibreLabels'
 import { dataValue, toMaplibreValue, type PaintValue } from './maplibreValues'
 
 export { toMaplibreValue }
@@ -55,6 +56,9 @@ const SELECTED = {
   strokeWidth: 2,
 }
 
+/** Idioma de las etiquetas sin `target.locale`: el de referencia de la librería. */
+const DEFAULT_LABEL_LOCALE = 'es-ES'
+
 const IS_POINT: ExpressionSpecification = ['==', ['geometry-type'], 'Point']
 const IS_LINE: ExpressionSpecification = ['==', ['geometry-type'], 'LineString']
 const IS_POLYGON: ExpressionSpecification = ['==', ['geometry-type'], 'Polygon']
@@ -65,6 +69,8 @@ export interface MaplibreStyleTarget {
   sourceLayer?: string
   /** Opacidad de la capa, que multiplica todas las del estilo. */
   opacity: number
+  /** Idioma de `Intl` con que se escriben los números de las etiquetas. @default 'es-ES' */
+  locale?: string
 }
 
 /** Las capas de estilo de una capa: todas, y las que reciben clics (no los brillos). */
@@ -109,10 +115,30 @@ export function toMaplibreLayers(
   const built = groups.map((group) =>
     buildGroup(group.prefix, group.filter, group.symbolizer, target, style.selectionColor),
   )
+  // Las etiquetas, encima de todas las geometrías de la capa.
+  const labels = groups.flatMap((group) =>
+    group.symbolizer.label
+      ? labelLayers(group.symbolizer.label, {
+          base: sourceOf(target),
+          prefix: group.prefix,
+          filter: group.filter,
+          opacity: target.opacity,
+          locale: target.locale ?? DEFAULT_LABEL_LOCALE,
+        })
+      : [],
+  )
   return {
-    layers: built.flatMap((group) => group.layers),
+    layers: [...built.flatMap((group) => group.layers), ...labels],
     interactiveIds: built.flatMap((group) => group.interactiveIds),
     icons: Object.assign({}, ...built.map((group) => group.icons)) as Record<string, string>,
+  }
+}
+
+/** La fuente de las capas y, en MVT, su sub-capa. */
+function sourceOf(target: MaplibreStyleTarget): Record<string, string> {
+  return {
+    source: target.sourceId,
+    ...(target.sourceLayer ? { 'source-layer': target.sourceLayer } : {}),
   }
 }
 
@@ -144,10 +170,7 @@ function buildGroup(
   target: MaplibreStyleTarget,
   selectionColor: string,
 ): MaplibreStyleLayers {
-  const base = {
-    source: target.sourceId,
-    ...(target.sourceLayer ? { 'source-layer': target.sourceLayer } : {}),
-  }
+  const base = sourceOf(target)
   const ids = {
     fill: `${prefix}-fill`,
     outlineGlow: `${prefix}-outline-glow`,

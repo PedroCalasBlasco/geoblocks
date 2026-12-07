@@ -28,6 +28,12 @@ export interface LayerRenderHooks {
    * en un trazado SVG, o `''` si no puede. Sin él, solo valen los trazados.
    */
   resolveIcon?: (icon: string) => string
+  /**
+   * Idioma de `Intl` (`'es-ES'`...) con que se escriben los números de las
+   * etiquetas, leído cada vez que se pinta la capa (también en `restyle`).
+   * Sin él, español.
+   */
+  locale?: () => string
 }
 
 /** Resultado de renderizar una capa: el evento de carga y cómo controlarla después. */

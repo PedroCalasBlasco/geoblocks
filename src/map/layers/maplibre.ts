@@ -142,6 +142,7 @@ function addVectorStyleLayers(
       sourceId: layer.id,
       sourceLayer,
       opacity: layer.opacity ?? 1,
+      locale: hooks.locale?.(),
     })
     registerMarkerIcons(map, built.icons)
     return built
