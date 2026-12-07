@@ -1,21 +1,7 @@
 <template>
   <div class="st-page">
-    <aside class="st-page__presets" aria-label="Catálogo de estilos">
-      <h2 class="st-page__heading">Catálogo</h2>
-      <ul class="st-presets">
-        <li v-for="preset in STYLE_PRESETS" :key="preset.id">
-          <button
-            type="button"
-            class="st-presets__button"
-            :class="{ 'st-presets__button--active': preset.id === activePreset.id }"
-            :aria-pressed="preset.id === activePreset.id"
-            @click="selectPreset(preset.id)"
-          >
-            <span class="st-presets__name">{{ preset.name }}</span>
-            <span class="st-presets__data">{{ TESTBED_DATASET_LABELS[preset.dataset] }}</span>
-          </button>
-        </li>
-      </ul>
+    <aside class="st-page__presets">
+      <StylePresetCatalog :active-id="activePreset.id" @select="selectPreset" />
     </aside>
 
     <main class="st-page__main">
@@ -32,15 +18,15 @@
       <div class="st-toolbar">
         <div class="st-toggle" role="group" aria-label="Motor del mapa">
           <button
-            v-for="library in MAP_LIBRARIES"
-            :key="library"
+            v-for="mode in ENGINE_MODES"
+            :key="mode"
             type="button"
             class="st-toggle__button"
-            :class="{ 'st-toggle__button--active': mapLibrary === library }"
-            :aria-pressed="mapLibrary === library"
-            @click="mapLibrary = library"
+            :class="{ 'st-toggle__button--active': engineMode === mode }"
+            :aria-pressed="engineMode === mode"
+            @click="engineMode = mode"
           >
-            {{ LIBRARY_LABELS[library] }}
+            {{ ENGINE_MODE_LABELS[mode] }}
           </button>
         </div>
         <label class="st-toolbar__field">
@@ -67,24 +53,20 @@
         <span class="st-toolbar__value">Zoom {{ zoom.toFixed(1) }}</span>
       </div>
 
-      <div class="st-map">
-        <GBMap
-          :key="mapLibrary"
+      <div class="st-page__maps" :class="{ 'st-page__maps--compare': libraries.length > 1 }">
+        <StyleTestbedMap
+          v-for="library in libraries"
+          :key="library"
           v-model:center="center"
           v-model:zoom="zoom"
-          :map-library="mapLibrary"
+          :map-library="library"
           :layers="layers"
           :basemaps="basemaps"
           :basemap="basemap"
           @update:basemap="basemap = $event"
-          @layer-error="handleLayerError"
-          @layer-loaded="layerError = ''"
-        >
-          <StyleSelectionBridge @select="selected = $event" />
-          <GBMapLegend :layers="layers" position="bottom-right" :offset="12" />
-        </GBMap>
+          @select="selected = $event"
+        />
       </div>
-      <p v-if="layerError" class="st-page__error" role="alert">{{ layerError }}</p>
 
       <section class="st-page__selection" aria-label="Elemento seleccionado">
         <h2 class="st-page__heading">Elemento seleccionado</h2>
@@ -113,17 +95,16 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
-import GBMap from '@/map/components/GBMap.vue'
-import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import CodePreview from './CodePreview.vue'
 import JsonField from './JsonField.vue'
-import StyleSelectionBridge from './StyleSelectionBridge.vue'
+import StylePresetCatalog from './StylePresetCatalog.vue'
+import StyleTestbedMap from './StyleTestbedMap.vue'
 import type { FeatureSelectedEvent, LayerConfig } from '@/map/types/layers'
 import type { MapLibraryOption } from '@/map/types/map'
 import type { LayerStyle } from '@/map/types/style'
 import { defined } from '@/core/utils/defined'
 import { basemapExamples } from '../utils/basemapExamples'
-import { STYLE_PRESETS, getStylePreset } from '../utils/stylePresets'
+import { getStylePreset } from '../utils/stylePresets'
 import {
   TESTBED_CENTER,
   TESTBED_DATA,
@@ -135,13 +116,16 @@ import {
 /**
  * Banco de pruebas de estilos (vista "Estilos" del playground): un catálogo
  * de `LayerStyle` sobre datos sintéticos, con el JSON editable en vivo, el
- * motor a elegir y el `LayerConfig` resultante listo para copiar. El tema y
- * el idioma son los globales de la barra superior.
+ * motor a elegir (o los dos lado a lado) y el `LayerConfig` resultante listo
+ * para copiar. El tema y el idioma son los globales de la barra superior.
  */
-const MAP_LIBRARIES: MapLibraryOption[] = ['leaflet', 'maplibre']
-const LIBRARY_LABELS: Record<MapLibraryOption, string> = {
+/** Un motor, o los dos lado a lado con la vista sincronizada para ver si pintan igual. */
+type EngineMode = MapLibraryOption | 'compare'
+const ENGINE_MODES: EngineMode[] = ['leaflet', 'maplibre', 'compare']
+const ENGINE_MODE_LABELS: Record<EngineMode, string> = {
   leaflet: 'Leaflet',
   maplibre: 'MapLibre',
+  compare: 'Comparar',
 }
 const DATASETS = Object.keys(TESTBED_DATASET_LABELS) as TestbedDataset[]
 /** Los mapas base de CARTO ya piden clave de API: aquí solo los que funcionan sin ella. */
@@ -156,15 +140,18 @@ const props = defineProps<{
 const activePreset = shallowRef(getStylePreset(props.initialPresetId ?? ''))
 const style = shallowRef<LayerStyle>(structuredClone(activePreset.value.style))
 const dataset = ref<TestbedDataset>(activePreset.value.dataset)
-const mapLibrary = ref<MapLibraryOption>('leaflet')
+const engineMode = ref<EngineMode>('leaflet')
 const opacity = ref(1)
 const center = ref<[number, number]>([...TESTBED_CENTER])
 const zoom = ref(TESTBED_ZOOM)
 const selected = shallowRef<FeatureSelectedEvent | null>(null)
-const layerError = ref('')
 
 const basemaps = basemapExamples.filter(({ id }) => !KEYED_BASEMAPS.has(id))
 const basemap = ref(defined(basemaps[0], 'mapa base de ejemplo').id)
+
+const libraries = computed<MapLibraryOption[]>(() =>
+  engineMode.value === 'compare' ? ['leaflet', 'maplibre'] : [engineMode.value],
+)
 
 const layers = computed<LayerConfig[]>(() => [
   {
@@ -214,7 +201,7 @@ watch(activePreset, (preset) => history.replaceState(null, '', `#styles/${preset
   immediate: true,
 })
 // Otros datos u otro motor: la selección anterior ya no existe.
-watch([dataset, mapLibrary], () => (selected.value = null))
+watch([dataset, engineMode], () => (selected.value = null))
 
 function selectPreset(id: string): void {
   activePreset.value = getStylePreset(id)
@@ -232,10 +219,6 @@ function handleStyleChange(value: unknown): void {
   // salen abajo); cualquier otra cosa no es un estilo.
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return
   style.value = value as LayerStyle
-}
-
-function handleLayerError(event: { error: Error }): void {
-  layerError.value = `El motor no ha podido pintar la capa: ${event.error.message}`
 }
 </script>
 
@@ -279,10 +262,13 @@ function handleLayerError(event: { error: Error }): void {
     color: var(--pg-text-muted);
   }
 
-  &__error {
-    margin: 0;
-    font-size: 0.8rem;
-    color: #dc2626;
+  &__maps {
+    display: grid;
+    gap: 12px;
+
+    &--compare {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   &__properties {
@@ -313,50 +299,6 @@ function handleLayerError(event: { error: Error }): void {
   &__reset {
     border: 1px solid var(--pg-border);
     border-radius: 8px;
-  }
-}
-
-.st-presets {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  &__button {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: none;
-    color: var(--pg-text);
-    text-align: left;
-    cursor: pointer;
-
-    &:hover {
-      background-color: var(--pg-surface-muted);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--pg-primary);
-    }
-    &--active {
-      border-color: var(--pg-primary);
-      background-color: var(--pg-surface);
-    }
-  }
-
-  &__name {
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-
-  &__data {
-    font-size: 0.72rem;
-    color: var(--pg-text-muted);
   }
 }
 
@@ -406,14 +348,6 @@ function handleLayerError(event: { error: Error }): void {
       color: var(--pg-primary-contrast);
     }
   }
-}
-
-.st-map {
-  position: relative;
-  height: 480px;
-  border: 1px solid var(--pg-border);
-  border-radius: 12px;
-  overflow: hidden;
 }
 
 @media (max-width: 1100px) {
