@@ -9,7 +9,7 @@ import type {
   LayerConfig,
 } from '@/map/types/layers'
 import type { LayerStyle } from '@/map/types/style'
-import { leafletLayerRegistry, withOpacity } from './leaflet'
+import { leafletLayerRegistry, onlySourceLayer, withOpacity } from './leaflet'
 
 const tileLayer = vi.hoisted(() => {
   const create = () => ({ addTo: () => undefined, remove: () => undefined })
@@ -205,5 +205,14 @@ describe('vector layers with LayerStyle', () => {
     const off = vi.spyOn(map, 'off')
     rendered.remove()
     expect(off).toHaveBeenCalledWith('zoomend', expect.any(Function))
+  })
+})
+
+describe('onlySourceLayer', () => {
+  it('styles the source layer and skips every other one, as MapLibre does', () => {
+    const styleOf = () => ({ color: 'red' })
+    const styles = onlySourceLayer('countries', styleOf)
+    expect(styles.countries).toBe(styleOf)
+    expect(styles.centroids).toEqual([])
   })
 })

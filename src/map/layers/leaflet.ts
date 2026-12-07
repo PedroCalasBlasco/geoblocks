@@ -666,6 +666,24 @@ async function renderCOG(
   }
 }
 
+/** Función de estilo por elemento tal como la tipa `@types/leaflet.vectorgrid`. */
+type VectorTileStyleFunction = (properties: Record<string, string>, zoom: number) => L.PathOptions
+
+/**
+ * Estilos por sub-capa para `leaflet.vectorgrid` que solo pintan `sourceLayer`,
+ * como MapLibre. `vectorgrid` pinta todas las sub-capas de la tesela, y las que
+ * no tienen estilo salen con el azul por defecto de Leaflet; un estilo vacío
+ * (`[]`) hace que se salte sus elementos.
+ */
+export function onlySourceLayer(
+  sourceLayer: string,
+  styleOf: MvtStyle['styleOf'],
+): Record<string, VectorTileStyleFunction> {
+  return new Proxy({} as Record<string, VectorTileStyleFunction>, {
+    get: (_styles, layerName) => (layerName === sourceLayer ? styleOf : []),
+  })
+}
+
 /** Estilo de una capa MVT antes de los cambios de `options.style` (obsoleto). */
 const LEGACY_MVT_STYLE: L.PathOptions = { color: '#2563eb', weight: 2, fillColor: '#2563eb' }
 
@@ -728,7 +746,7 @@ async function renderMVT(
     const interactive = Boolean(hooks.onFeatureSelected)
     const mvtStyle = createMvtStyle(layer, hooks)
     const vectorGridLayer = Leaflet.vectorGrid.protobuf(options.url, {
-      vectorTileLayerStyles: { [options.sourceLayer]: mvtStyle.styleOf },
+      vectorTileLayerStyles: onlySourceLayer(options.sourceLayer, mvtStyle.styleOf),
       interactive,
       minZoom: options.minZoom ?? 0,
       maxZoom: options.maxZoom ?? 14,
