@@ -4,6 +4,7 @@
     <div v-if="loadError" class="gb-map-container__error">{{ loadError }}</div>
     <div class="gb-map-container__overlay">
       <slot />
+      <GBMapFeatureTooltip v-if="hasTooltips" :layers="layers" />
     </div>
   </div>
 </template>
@@ -20,6 +21,7 @@ import type {
   NavigationControl as MapLibreNavigationControl,
 } from 'maplibre-gl'
 import { resolveNamespace } from '@/core/utils/resolveNamespace'
+import GBMapFeatureTooltip from './GBMapFeatureTooltip.vue'
 import { provideMapAdapter } from '@/map/composables/useMapAdapter'
 import { useLayerManager } from '@/map/composables/useLayerManager'
 import { useMapColors } from '@/map/composables/useMapColors'
@@ -345,6 +347,9 @@ layerManager.on('capability-detected', (event) => emit('capability-detected', ev
 
 /** Mensaje de error legible cuando la librería de mapas elegida no está instalada. */
 const loadError = ref<string | null>(null)
+
+/** Si alguna capa saca un texto junto al puntero (`LayerStyle.tooltip`). */
+const hasTooltips = computed(() => props.layers.some((layer) => Boolean(layer.style?.tooltip)))
 
 watch(() => props.mapLibrary, createMap)
 watch(() => props.layers, syncLayers, { deep: true })

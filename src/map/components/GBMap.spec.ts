@@ -3,6 +3,7 @@ import { defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { provideLocale } from '@/core/composables/useLocale'
 import { useMapAdapter } from '@/map/composables/useMapAdapter'
+import type { LayerConfig } from '@/map/types/layers'
 import type { MapAdapter } from '@/map/types/map'
 
 /**
@@ -251,5 +252,25 @@ describe('GBMap · hovered feature', () => {
     report?.(null)
     expect(wrapper.emitted('feature-hovered')).toEqual([[HOVERED], [null]])
     expect(handler.mock.calls).toEqual([[HOVERED], [null]])
+  })
+})
+
+describe('GBMap · tooltip', () => {
+  const layer = (style: LayerConfig['style']): LayerConfig => ({
+    id: 'rios',
+    name: 'Ríos',
+    type: 'geojson',
+    visible: true,
+    options: { data: { type: 'FeatureCollection', features: [] } },
+    style,
+  })
+
+  it('mounts the tooltip only when a layer has one', async () => {
+    const wrapper = await mountMap()
+    expect(wrapper.find('.gb-map-tooltip-layer').exists()).toBe(false)
+    await wrapper.setProps({ layers: [layer({ color: 'red' })] })
+    expect(wrapper.find('.gb-map-tooltip-layer').exists()).toBe(false)
+    await wrapper.setProps({ layers: [layer({ tooltip: '{nombre}' })] })
+    expect(wrapper.find('.gb-map-tooltip-layer').exists()).toBe(true)
   })
 })
