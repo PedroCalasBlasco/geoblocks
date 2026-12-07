@@ -227,6 +227,25 @@ export type {
   FeatureSelectedEvent,
 } from './types/layers'
 export type {
+  StyleMatch,
+  StyleSteps,
+  StyleInterpolate,
+  StyleZoom,
+  StyleValue,
+  ColorValue,
+  NumberValue,
+  StyleFilterValue,
+  StyleFilter,
+  StrokeStyle,
+  PointStyle,
+  LineStyle,
+  PolygonStyle,
+  SymbolStyle,
+  StyleRule,
+  LayerStyle,
+} from './types/style'
+export { evaluateStyleValue, matchesFilter } from './utils/styleExpressions'
+export type {
   LegendType,
   LegendSource,
   LegendSymbol,
