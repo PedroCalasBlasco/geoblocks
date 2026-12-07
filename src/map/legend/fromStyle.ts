@@ -107,9 +107,12 @@ export function legendFromStyle(
   const geometries = options.geometries?.length ? options.geometries : styleGeometries(style)
   const primary = defaultGeometry(geometries)
   const groups = groupItems(resolved.base, geometries, context)
-  const rules = resolved.rules.map((rule, index) =>
-    ruleItem(rule, index, ruleGeometry(style?.rules?.[index]?.style, geometries, primary)),
-  )
+  // Una regla que solo cambia la etiqueta se pinta igual que el resto: no es una fila.
+  const rules = resolved.rules.flatMap((rule, index) => {
+    const own = style?.rules?.[index]?.style
+    if (own && onlyChangesLabel(own)) return []
+    return [ruleItem(rule, index, ruleGeometry(own, geometries, primary))]
+  })
   if (rules.length > 0) {
     const rest = groups.length > 0 ? groups : [otherItem(resolved.base, primary, context)]
     return [...rules, ...rest]
@@ -140,6 +143,11 @@ function geometryOfType(type: string | undefined): LegendGeometry | null {
   if (type === 'LineString' || type === 'MultiLineString') return 'line'
   if (type === 'Polygon' || type === 'MultiPolygon') return 'polygon'
   return null
+}
+
+function onlyChangesLabel(style: SymbolStyle): boolean {
+  const keys = Object.keys(style)
+  return keys.length > 0 && keys.every((key) => key === 'label')
 }
 
 /** Las geometrías que el estilo (o alguna regla) configura por separado. */
