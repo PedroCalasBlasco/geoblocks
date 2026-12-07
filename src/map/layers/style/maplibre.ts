@@ -5,22 +5,11 @@ import type {
   MapLibreMap,
 } from 'maplibre-gl'
 import type { StyleFilter, StyleValue } from '@/map/types/style'
-import {
-  MARKER_IMAGE_FIELDS,
-  MARKER_IMAGE_PREFIX,
-  MARKER_IMAGE_SEPARATOR,
-  markerIconKey,
-  type MarkerImageField,
-} from '@/map/utils/markerSymbol'
-import { isStyleZoom, mapStyleValue, sortStops } from '@/map/utils/styleExpressions'
-import {
-  SELECTED_MARKER,
-  type ResolvedLayerStyle,
-  type ResolvedPointStyle,
-  type ResolvedSymbolizer,
-} from './resolve'
+import type { ResolvedLayerStyle, ResolvedSymbolizer } from './resolve'
 import { labelLayers } from './maplibreLabels'
-import { dataValue, toMaplibreValue, type PaintValue } from './maplibreValues'
+import { markerLayers } from './maplibreMarkerLayers'
+import { glowColor, plus, stateValue, times, type StateContext } from './maplibreStates'
+import { toMaplibreValue, type PaintValue } from './maplibreValues'
 
 export { toMaplibreValue }
 
@@ -34,26 +23,14 @@ export { toMaplibreValue }
 /** Nombre de una propiedad de `paint`, como la espera `setPaintProperty`. */
 type PaintPropertyName = Parameters<MapLibreMap['setPaintProperty']>[1]
 
-/** Si el elemento está seleccionado (feature-state que pone `setSelected`). */
-const IS_SELECTED: ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false]
-
-/**
- * Aspecto del elemento seleccionado, relativo a su estilo: más grande o más
- * grueso, con borde blanco y un brillo alrededor.
- */
-const SELECTED = {
-  /** Píxeles que crecen el radio y el grosor. */
-  grow: 2,
-  /** Píxeles que el brillo sobresale del elemento seleccionado. */
-  glow: 8,
+/** Cómo se dibuja el brillo de los estados con `glow`. */
+const GLOW = {
+  /** Píxeles que el brillo sobresale del elemento. */
+  spread: 8,
   /** Con 1, el difuminado empieza en el centro y casi no asoma bajo el círculo. */
-  circleGlowBlur: 0.5,
-  lineGlowBlur: 6,
-  glowOpacity: 0.55,
-  /** Cuánto más opaco es el relleno del polígono seleccionado. */
-  fillOpacityBoost: 0.15,
-  strokeColor: '#ffffff',
-  strokeWidth: 2,
+  circleBlur: 0.5,
+  lineBlur: 6,
+  opacity: 0.55,
 }
 
 /** Idioma de las etiquetas sin `target.locale`: el de referencia de la librería. */
@@ -71,6 +48,13 @@ export interface MaplibreStyleTarget {
   opacity: number
   /** Idioma de `Intl` con que se escriben los números de las etiquetas. @default 'es-ES' */
   locale?: string
+  /**
+   * Si la capa tiene un elemento seleccionado y atenúa al resto
+   * (`states.dimmed`). Al cambiar, la capa vuelve a aplicar su `paint`.
+   *
+   * @default false
+   */
+  isDimming?: boolean
 }
 
 /** Las capas de estilo de una capa: todas, y las que reciben clics (no los brillos). */
@@ -112,8 +96,12 @@ export function toMaplibreLayers(
     filter: excluding(undefined, ruleFilters),
     symbolizer: style.base,
   })
+  const context = { states: style.states, isDimming: target.isDimming ?? false }
   const built = groups.map((group) =>
-    buildGroup(group.prefix, group.filter, group.symbolizer, target, style.selectionColor),
+    buildGroup(group.prefix, group.filter, group.symbolizer, target, {
+      selectionColor: style.selectionColor,
+      context,
+    }),
   )
   // Las etiquetas, encima de todas las geometrías de la capa.
   const labels = groups.flatMap((group) =>
@@ -124,6 +112,7 @@ export function toMaplibreLayers(
           filter: group.filter,
           opacity: target.opacity,
           locale: target.locale ?? DEFAULT_LABEL_LOCALE,
+          dimmedOpacity: context.isDimming ? (style.states.dimmed?.opacity ?? null) : null,
         })
       : [],
   )
@@ -168,7 +157,7 @@ function buildGroup(
   filter: ExpressionSpecification | undefined,
   symbolizer: ResolvedSymbolizer,
   target: MaplibreStyleTarget,
-  selectionColor: string,
+  options: { selectionColor: string; context: StateContext },
 ): MaplibreStyleLayers {
   const base = sourceOf(target)
   const ids = {
@@ -181,8 +170,22 @@ function buildGroup(
     circle: `${prefix}-circle`,
   }
   const { point, line, polygon } = symbolizer
-  const opacity = target.opacity
-  const lineLayout = { 'line-cap': line.cap, 'line-join': line.join }
+  const { context } = options
+  const layerOpacity = target.opacity
+  /** Una opacidad del estilo, con la de la capa y la del estado. */
+  function opacity(value: StyleValue<number>): PaintValue {
+    return stateValue(value, context, (output, state) =>
+      times(output, layerOpacity * (state?.opacity ?? 1)),
+    )
+  }
+  /** Un radio o un grosor, que crece en cada estado. */
+  function grown(value: StyleValue<number>): PaintValue {
+    return stateValue(value, context, (output, state) => plus(output, state?.grow ?? 0))
+  }
+  /** Un color, que el estado puede sustituir. */
+  function colored(value: StyleValue<string>): PaintValue {
+    return stateValue(value, context, (output, state) => state?.color ?? output)
+  }
   const layers: LayerSpecification[] = [
     {
       ...base,
@@ -190,11 +193,11 @@ function buildGroup(
       type: 'fill',
       filter: withGeometry(IS_POLYGON, filter),
       paint: {
-        'fill-color': toMaplibreValue(polygon.fill),
-        'fill-opacity': toMaplibreValue(polygon.fillOpacity, (value) =>
-          selected(
-            times(['min', 1, ['+', value, SELECTED.fillOpacityBoost]], opacity),
-            times(value, opacity),
+        'fill-color': colored(polygon.fill),
+        'fill-opacity': stateValue(polygon.fillOpacity, context, (output, state) =>
+          times(
+            state ? ['min', 1, ['+', output, state.fillOpacity]] : output,
+            layerOpacity * (state?.opacity ?? 1),
           ),
         ),
       },
@@ -208,8 +211,8 @@ function buildGroup(
       layout: { 'line-join': 'round' },
       paint: {
         'line-color': toMaplibreValue(polygon.strokeColor),
-        'line-width': toMaplibreValue(polygon.strokeWidth, grownWhenSelected),
-        'line-opacity': toMaplibreValue(polygon.strokeOpacity, (value) => times(value, opacity)),
+        'line-width': grown(polygon.strokeWidth),
+        'line-opacity': opacity(polygon.strokeOpacity),
         ...(polygon.strokeDash ? { 'line-dasharray': polygon.strokeDash } : {}),
       },
     } as unknown as LayerSpecification,
@@ -219,11 +222,11 @@ function buildGroup(
       id: ids.line,
       type: 'line',
       filter: withGeometry(IS_LINE, filter),
-      layout: lineLayout,
+      layout: { 'line-cap': line.cap, 'line-join': line.join },
       paint: {
-        'line-color': toMaplibreValue(line.color),
-        'line-width': toMaplibreValue(line.width, grownWhenSelected),
-        'line-opacity': toMaplibreValue(line.opacity, (value) => times(value, opacity)),
+        'line-color': colored(line.color),
+        'line-width': grown(line.width),
+        'line-opacity': opacity(line.opacity),
         ...(line.dash ? { 'line-dasharray': line.dash } : {}),
       },
     } as unknown as LayerSpecification,
@@ -231,13 +234,16 @@ function buildGroup(
   const points =
     point.type === 'circle'
       ? circleLayers()
-      : markerLayers({ ...base, filter: withGeometry(IS_POINT, filter) }, prefix, point, {
-          opacity,
-          selectionColor,
+      : markerLayers(point, {
+          base: { ...base, filter: withGeometry(IS_POINT, filter) },
+          prefix,
+          opacity: layerOpacity,
+          selectionColor: options.selectionColor,
+          context,
         })
   layers.push(...points.layers)
 
-  /** Círculo y, debajo, su brillo (solo con tamaño en el elemento seleccionado). */
+  /** Círculo y, debajo, su brillo (solo con tamaño en los estados que brillan). */
   function circleLayers(): MaplibreStyleLayers {
     return {
       layers: [
@@ -247,12 +253,12 @@ function buildGroup(
           type: 'circle',
           filter: withGeometry(IS_POINT, filter),
           paint: {
-            'circle-color': toMaplibreValue(point.color),
-            'circle-radius': toMaplibreValue(point.radius, (value) =>
-              selected(['+', value, SELECTED.grow + SELECTED.glow], 0),
+            'circle-color': stateValue(point.color, context, (output, state) =>
+              glowColor(state, output),
             ),
-            'circle-blur': SELECTED.circleGlowBlur,
-            'circle-opacity': SELECTED.glowOpacity * opacity,
+            'circle-radius': glowSize(point.radius),
+            'circle-blur': GLOW.circleBlur,
+            'circle-opacity': GLOW.opacity * layerOpacity,
           },
         } as unknown as LayerSpecification,
         {
@@ -261,18 +267,18 @@ function buildGroup(
           type: 'circle',
           filter: withGeometry(IS_POINT, filter),
           paint: {
-            'circle-color': toMaplibreValue(point.color),
-            'circle-radius': toMaplibreValue(point.radius, grownWhenSelected),
-            'circle-opacity': toMaplibreValue(point.opacity, (value) => times(value, opacity)),
-            'circle-stroke-color': toMaplibreValue(point.strokeColor, (value) =>
-              selected(SELECTED.strokeColor, value),
+            'circle-color': colored(point.color),
+            'circle-radius': grown(point.radius),
+            'circle-opacity': opacity(point.opacity),
+            'circle-stroke-color': stateValue(
+              point.strokeColor,
+              context,
+              (output, state) => state?.strokeColor ?? output,
             ),
-            'circle-stroke-width': toMaplibreValue(point.strokeWidth, (value) =>
-              selected(['max', SELECTED.strokeWidth, value], value),
+            'circle-stroke-width': stateValue(point.strokeWidth, context, (output, state) =>
+              state && state.strokeWidth > 0 ? ['max', state.strokeWidth, output] : output,
             ),
-            'circle-stroke-opacity': toMaplibreValue(point.strokeOpacity, (value) =>
-              times(value, opacity),
-            ),
+            'circle-stroke-opacity': opacity(point.strokeOpacity),
           },
         } as unknown as LayerSpecification,
       ],
@@ -281,7 +287,14 @@ function buildGroup(
     }
   }
 
-  /** Brillo bajo un borde o una línea: solo tiene grosor en el elemento seleccionado. */
+  /** Tamaño del brillo: el del elemento más lo que sobresale, solo en los estados que brillan. */
+  function glowSize(value: StyleValue<number>): PaintValue {
+    return stateValue(value, context, (output, state) =>
+      state?.glow ? ['+', output, state.grow + GLOW.spread] : 0,
+    )
+  }
+
+  /** Brillo bajo un borde o una línea: solo tiene grosor en los estados que brillan. */
   function glowLayer(
     id: string,
     geometry: ExpressionSpecification,
@@ -295,12 +308,10 @@ function buildGroup(
       filter: withGeometry(geometry, filter),
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
-        'line-color': toMaplibreValue(color),
-        'line-width': toMaplibreValue(width, (value) =>
-          selected(['+', value, SELECTED.grow + SELECTED.glow], 0),
-        ),
-        'line-blur': SELECTED.lineGlowBlur,
-        'line-opacity': SELECTED.glowOpacity * opacity,
+        'line-color': stateValue(color, context, (output, state) => glowColor(state, output)),
+        'line-width': glowSize(width),
+        'line-blur': GLOW.lineBlur,
+        'line-opacity': GLOW.opacity * layerOpacity,
       },
     } as unknown as LayerSpecification
   }
@@ -310,144 +321,6 @@ function buildGroup(
     interactiveIds: [ids.fill, ids.outline, ids.line, ...points.interactiveIds],
     icons: points.icons,
   }
-}
-
-/** Lo que comparten las capas de marcador de un grupo. */
-interface MarkerLayerOptions {
-  opacity: number
-  selectionColor: string
-}
-
-/**
- * Marcadores o iconos: una capa `symbol` con la imagen de cada elemento y,
- * encima, otra con la del seleccionado (más grande, con borde blanco y
- * brillo), visible solo en él. Hacen falta dos porque `icon-image` es de
- * `layout`, y ahí MapLibre no deja usar `feature-state`.
- */
-function markerLayers(
-  base: Record<string, unknown>,
-  prefix: string,
-  point: ResolvedPointStyle,
-  options: MarkerLayerOptions,
-): MaplibreStyleLayers {
-  const icons: Record<string, string> = {}
-  const iconKeys = mapStyleValue(point.icon, (icon) => {
-    const key = markerIconKey(icon)
-    if (key) icons[key] = icon
-    return key
-  })
-  const layout = {
-    'icon-size': markerScale(point.size),
-    'icon-rotate': toMaplibreValue(point.rotation),
-    'icon-rotation-alignment': 'map',
-    'icon-pitch-alignment': 'viewport',
-    'icon-allow-overlap': true,
-    'icon-ignore-placement': true,
-  }
-  function opacity(transform: (value: PaintValue) => PaintValue): PaintValue {
-    return toMaplibreValue(point.opacity, transform)
-  }
-  const ids = { marker: `${prefix}-marker`, selected: `${prefix}-marker-selected` }
-  const layers = [
-    {
-      ...base,
-      id: ids.marker,
-      type: 'symbol',
-      layout: { ...layout, 'icon-image': markerImage(point, iconKeys, '') },
-      paint: { 'icon-opacity': opacity((value) => times(value, options.opacity)) },
-    },
-    {
-      ...base,
-      id: ids.selected,
-      type: 'symbol',
-      layout: { ...layout, 'icon-image': markerImage(point, iconKeys, options.selectionColor) },
-      paint: { 'icon-opacity': opacity((value) => selected(times(value, options.opacity), 0)) },
-    },
-  ] as unknown as LayerSpecification[]
-  return { layers, interactiveIds: [ids.marker], icons }
-}
-
-/**
- * Id de la imagen de cada marcador, con los campos de `MARKER_IMAGE_FIELDS`:
- * el mismo marcador que compone Leaflet. Con `glow`, el del seleccionado.
- */
-function markerImage(
-  point: ResolvedPointStyle,
-  iconKeys: StyleValue<string>,
-  glow: string,
-): ExpressionSpecification {
-  const isSelected = glow !== ''
-  const strokeWidth = dataValue(point.strokeWidth)
-  const fields: Record<MarkerImageField, unknown> = {
-    shape: point.shape,
-    size: markerSizeText(point.size, isSelected ? SELECTED_MARKER.grow : 0),
-    color: colorText(point.color),
-    strokeColor: isSelected ? SELECTED_MARKER.strokeColor : colorText(point.strokeColor),
-    strokeWidth: [
-      'to-string',
-      isSelected ? ['max', SELECTED_MARKER.strokeWidth, strokeWidth] : strokeWidth,
-    ],
-    icon: dataValue(iconKeys),
-    iconColor: colorText(point.iconColor),
-    anchor: point.anchor,
-    glow,
-  }
-  const parts = MARKER_IMAGE_FIELDS.flatMap((field) => [MARKER_IMAGE_SEPARATOR, fields[field]])
-  return ['concat', MARKER_IMAGE_PREFIX, ...parts] as ExpressionSpecification
-}
-
-/**
- * Ancho de la imagen, como texto: el del elemento redondeado o, con un
- * tamaño por zoom, el mayor (y `icon-size` lo escala; ver `markerScale`).
- */
-function markerSizeText(size: StyleValue<number>, grow: number): unknown {
-  if (typeof size === 'object' && isStyleZoom(size)) {
-    return String(zoomSizeBase(size.zoom) + grow)
-  }
-  return ['to-string', ['+', ['round', dataValue(size)], grow]]
-}
-
-/** `icon-size`: 1, o la proporción de cada parada con la mayor si el tamaño cambia con el zoom. */
-function markerScale(size: StyleValue<number>): PaintValue {
-  if (typeof size !== 'object' || !isStyleZoom(size)) return 1
-  const base = zoomSizeBase(size.zoom)
-  const stops = sortStops(size.zoom).flatMap(([zoom, output]) => [
-    zoom,
-    base > 0 ? output / base : 1,
-  ])
-  return ['interpolate', ['linear'], ['zoom'], ...stops] as ExpressionSpecification
-}
-
-function zoomSizeBase(stops: [number, number][]): number {
-  return Math.round(Math.max(...stops.map(([, output]) => output)))
-}
-
-/**
- * Un color como texto (`rgba(...)`), para el id de la imagen. En una rampa,
- * MapLibre solo interpola colores: cada parada se convierte antes con `to-color`.
- */
-function colorText(value: StyleValue<string>): ExpressionSpecification {
-  return [
-    'to-string',
-    dataValue(value, (output) => ['to-color', output]),
-  ] as ExpressionSpecification
-}
-
-/**
- * `whenSelected` si el elemento está seleccionado; si no, `otherwise`. Los dos
- * pueden ser expresiones construidas aquí (listas sin tipar).
- */
-function selected(whenSelected: unknown, otherwise: unknown): ExpressionSpecification {
-  return ['case', IS_SELECTED, whenSelected, otherwise] as ExpressionSpecification
-}
-
-function times(value: unknown, factor: number): PaintValue {
-  if (factor === 1) return value as PaintValue
-  return ['*', value, factor] as ExpressionSpecification
-}
-
-function grownWhenSelected(value: PaintValue): PaintValue {
-  return selected(['+', value, SELECTED.grow] as ExpressionSpecification, value)
 }
 
 /**

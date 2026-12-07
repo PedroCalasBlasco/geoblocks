@@ -3,6 +3,7 @@ import { defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { provideLocale } from '@/core/composables/useLocale'
 import { useMapAdapter } from '@/map/composables/useMapAdapter'
+import type { LayerConfig } from '@/map/types/layers'
 import type { MapAdapter } from '@/map/types/map'
 
 /**
@@ -74,9 +75,17 @@ vi.mock('leaflet', () => {
   return { default: { map, tileLayer }, map, tileLayer }
 })
 
-/** Los gestores de capas que crea GBMap, con `restyleLayers` espiado y las opciones recibidas. */
+/**
+ * Los gestores de capas que crea GBMap, con `restyleLayers` espiado, las
+ * opciones recibidas y sus listeners (para simular lo que avisan las capas).
+ */
 const managers = vi.hoisted(
-  () => [] as { options: { locale?: () => string } | undefined; restyleLayers: () => void }[],
+  () =>
+    [] as {
+      options: { locale?: () => string } | undefined
+      restyleLayers: () => void
+      listeners: Map<string, (payload: unknown) => void>
+    }[],
 )
 vi.mock('@/map/composables/useLayerManager', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/map/composables/useLayerManager')>()
@@ -85,8 +94,13 @@ vi.mock('@/map/composables/useLayerManager', async (importOriginal) => {
     useLayerManager: (...args: Parameters<typeof actual.useLayerManager>) => {
       const manager = actual.useLayerManager(...args)
       const restyleLayers = vi.fn(manager.restyleLayers)
-      managers.push({ options: args[2], restyleLayers })
-      return { ...manager, restyleLayers }
+      const listeners = new Map<string, (payload: unknown) => void>()
+      const on: typeof manager.on = (event, callback) => {
+        listeners.set(event, callback as (payload: unknown) => void)
+        return manager.on(event, callback)
+      }
+      managers.push({ options: args[2], restyleLayers, listeners })
+      return { ...manager, restyleLayers, on }
     },
   }
 })
@@ -217,5 +231,46 @@ describe('GBMap · locale of the labels', () => {
     await flushPromises()
     expect(manager?.options?.locale?.()).toBe('en-GB')
     expect(manager?.restyleLayers).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('GBMap · hovered feature', () => {
+  const HOVERED = {
+    layerId: 'rios',
+    feature: { type: 'Feature' as const, geometry: null, properties: { nombre: 'Tajo' } },
+    properties: { nombre: 'Tajo' },
+    coordinates: [-3.7, 40.4] as [number, number],
+  }
+
+  it('emits feature-hovered and tells the widgets through the adapter', async () => {
+    managers.length = 0
+    const wrapper = await mountMap()
+    const handler = vi.fn()
+    exposedAdapter(wrapper).onFeatureHovered(handler)
+    const report = managers[0]?.listeners.get('feature-hovered')
+    report?.(HOVERED)
+    report?.(null)
+    expect(wrapper.emitted('feature-hovered')).toEqual([[HOVERED], [null]])
+    expect(handler.mock.calls).toEqual([[HOVERED], [null]])
+  })
+})
+
+describe('GBMap · tooltip', () => {
+  const layer = (style: LayerConfig['style']): LayerConfig => ({
+    id: 'rios',
+    name: 'Ríos',
+    type: 'geojson',
+    visible: true,
+    options: { data: { type: 'FeatureCollection', features: [] } },
+    style,
+  })
+
+  it('mounts the tooltip only when a layer has one', async () => {
+    const wrapper = await mountMap()
+    expect(wrapper.find('.gb-map-tooltip-layer').exists()).toBe(false)
+    await wrapper.setProps({ layers: [layer({ color: 'red' })] })
+    expect(wrapper.find('.gb-map-tooltip-layer').exists()).toBe(false)
+    await wrapper.setProps({ layers: [layer({ tooltip: '{nombre}' })] })
+    expect(wrapper.find('.gb-map-tooltip-layer').exists()).toBe(true)
   })
 })

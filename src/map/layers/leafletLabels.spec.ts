@@ -17,6 +17,7 @@ const STYLE: LeafletLabelStyle = {
   position: 'bottom',
   offset: 4,
   allowOverlap: false,
+  opacity: 1,
 }
 
 function point(name: string, lng: number, lat: number): GeoJsonFeature {

@@ -2,6 +2,7 @@ import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl'
 import type { LabelPosition } from '@/map/types/style'
 import { LABEL_FONT_FAMILIES, type LabelTextPart } from '@/map/utils/labelText'
 import type { ResolvedLabelStyle } from './resolve'
+import { IS_SELECTED } from './maplibreStates'
 import { toMaplibreValue, type PaintValue } from './maplibreValues'
 
 /**
@@ -25,6 +26,8 @@ export interface MaplibreLabelOptions {
   opacity: number
   /** Idioma de `Intl` con que se escriben los números. */
   locale: string
+  /** Opacidad del atenuado si la capa atenúa ahora; `null` si no (las etiquetas solo se atenúan). */
+  dimmedOpacity?: number | null
 }
 
 /**
@@ -65,7 +68,7 @@ export function labelLayers(
     ...options.base,
     type: 'symbol',
     ...(label.minZoom > 0 ? { minzoom: label.minZoom } : {}),
-    paint: labelPaint(label, options.opacity),
+    paint: labelPaint(label, options.opacity, options.dimmedOpacity ?? null),
   }
   const layout = {
     'text-field': labelTextField(label.parts, options.locale, label.decimals),
@@ -106,12 +109,20 @@ export function labelLayers(
   ] as unknown as LayerSpecification[]
 }
 
-function labelPaint(label: ResolvedLabelStyle, opacity: number): Record<string, PaintValue> {
+function labelPaint(
+  label: ResolvedLabelStyle,
+  opacity: number,
+  dimmedOpacity: number | null,
+): Record<string, PaintValue> {
+  const textOpacity =
+    dimmedOpacity === null
+      ? opacity
+      : (['case', IS_SELECTED, opacity, opacity * dimmedOpacity] as ExpressionSpecification)
   return {
     'text-color': toMaplibreValue(label.color),
     'text-halo-color': toMaplibreValue(label.haloColor),
     'text-halo-width': toMaplibreValue(label.haloWidth),
-    ...(opacity === 1 ? {} : { 'text-opacity': opacity }),
+    ...(textOpacity === 1 ? {} : { 'text-opacity': textOpacity }),
   }
 }
 

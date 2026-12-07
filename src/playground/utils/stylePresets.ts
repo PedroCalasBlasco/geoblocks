@@ -13,7 +13,7 @@ import { TESTBED_DATA, type TestbedDataset } from './styleTestbedData'
  */
 /** Grupo del catálogo, por lo que enseña el preset. */
 export type StylePresetGroup =
-  'basics' | 'data' | 'markers' | 'labels' | 'rules' | 'helpers' | 'performance'
+  'basics' | 'data' | 'markers' | 'labels' | 'states' | 'rules' | 'helpers' | 'performance'
 
 /** Título de cada grupo, en el orden en que salen en el catálogo. */
 export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
@@ -21,6 +21,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   data: 'Según los datos',
   markers: 'Marcadores e iconos',
   labels: 'Etiquetas',
+  states: 'Estados',
   rules: 'Reglas y filtros',
   helpers: 'Ayudantes',
   performance: 'Rendimiento',
@@ -569,6 +570,72 @@ export const STYLE_PRESETS: StylePreset[] = [
         fillOpacity: 0.6,
       },
       label: { text: '{name} · {precipitation} mm', size: 12, halo: { width: 2 } },
+    },
+  },
+  {
+    id: 'states-default',
+    group: 'states',
+    name: 'Señalado y seleccionado',
+    description:
+      'Sin `states`, el elemento bajo el puntero crece un poco y se perfila en blanco, y el seleccionado crece más y brilla con su color. Pasa el puntero por los ríos y haz clic en uno. El texto junto al puntero es el `tooltip` del estilo.',
+    dataset: 'rivers',
+    style: {
+      line: { color: 'var(--gb-data-seq-500)', width: 3 },
+      tooltip: '{name}',
+    },
+  },
+  {
+    id: 'states-custom',
+    group: 'states',
+    name: 'Estados a medida',
+    description:
+      'El señalado se tiñe del color primario del tema y brilla; el seleccionado, con un borde más grueso. Cada campo de un estado se mezcla sobre los valores por defecto.',
+    dataset: 'stations',
+    style: {
+      point: { color: KIND_COLORS, radius: 6 },
+      states: {
+        hover: { color: 'var(--gb-color-primary)', glow: true, grow: 2 },
+        selected: { strokeWidth: 3, grow: 3 },
+      },
+      tooltip: '{name} ({kind})',
+    },
+  },
+  {
+    id: 'states-dimmed',
+    group: 'states',
+    name: 'Atenuar el resto',
+    description:
+      'Con `dimmed: true`, al seleccionar una subcuenca las demás (y sus etiquetas) se atenúan para que destaque. Haz clic fuera para quitar la selección.',
+    dataset: 'basins',
+    style: {
+      polygon: {
+        fill: {
+          property: 'precipitation',
+          steps: [
+            [30, 'var(--gb-data-seq-300)'],
+            [60, 'var(--gb-data-seq-500)'],
+          ],
+          default: 'var(--gb-data-seq-100)',
+          legend: { title: 'Precipitación', unit: 'mm' },
+        },
+        fillOpacity: 0.6,
+      },
+      label: { text: '{name}', size: 12 },
+      states: { dimmed: true },
+      tooltip: '{name} · {precipitation} mm',
+    },
+  },
+  {
+    id: 'states-markers',
+    group: 'states',
+    name: 'Marcadores',
+    description:
+      'Los marcadores también tienen sus estados: crecen al pasar el puntero y al seleccionarlos, y los demás se atenúan. En MapLibre cada estado es una imagen propia.',
+    dataset: 'stations',
+    style: {
+      point: { type: 'marker', shape: 'pin', size: 28, color: KIND_COLORS, icon: STATION_ICONS },
+      states: { dimmed: { opacity: 0.25 } },
+      tooltip: '{name}',
     },
   },
   {

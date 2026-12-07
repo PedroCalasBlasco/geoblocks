@@ -4,6 +4,7 @@ import { resolveNamespace } from '@/core/utils/resolveNamespace'
 import { TILE_CROSS_ORIGIN } from '@/map/adapters/capture'
 import type {
   COGOptions,
+  FeatureSelectedEvent,
   GeoJSONOptions,
   GeoJsonFeature,
   GeoJsonFeatureCollection,
@@ -34,9 +35,12 @@ import { withLayerClipRegistry } from './clip'
 import { createLeafletLayerClip } from './leafletClip'
 import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
 import { resolveLayerStyle, type ResolvedLayerStyle } from './style/resolve'
+import type { FeatureState } from './style/resolve'
 import {
   createLeafletStyler,
+  featureStateOf,
   vectorTileGeometry,
+  type LeafletFeatureStyle,
   type LeafletMarkerStyle,
   type LeafletPointSymbol,
   type LeafletStyler,
@@ -168,6 +172,19 @@ function setLayerAttached(map: L.Map, layer: L.Layer, attached: boolean): void {
   else if (!attached && isAttached) map.removeLayer(layer)
 }
 
+/** El elemento de un evento del puntero sobre una capa `L.GeoJSON`, como lo reciben los hooks. */
+function toFeatureEvent(event: L.LeafletMouseEvent, layerId: string): FeatureSelectedEvent | null {
+  const source = event.propagatedFrom as (L.Layer & { feature?: GeoJsonFeature }) | undefined
+  const feature = source?.feature
+  if (!feature) return null
+  return {
+    layerId,
+    feature,
+    properties: (feature.properties ?? {}) as Record<string, unknown>,
+    coordinates: [event.latlng.lng, event.latlng.lat],
+  }
+}
+
 /**
  * Reenvía el click sobre un feature de una capa GeoJSON/WFS vía
  * `hooks.onFeatureSelected`. Corta la propagación del click hacia el mapa
@@ -183,23 +200,39 @@ function bindFeatureClick(
 ): void {
   if (!hooks.onFeatureSelected) return
   geoJsonLayer.on('click', (event: L.LeafletMouseEvent) => {
-    const source = event.propagatedFrom as (L.Layer & { feature?: GeoJsonFeature }) | undefined
-    const feature = source?.feature
-    if (!feature) return
+    const featureEvent = toFeatureEvent(event, layerId)
+    if (!featureEvent) return
     Leaflet.DomEvent.stopPropagation(event)
-    hooks.onFeatureSelected?.({
-      layerId,
-      feature,
-      properties: (feature.properties ?? {}) as Record<string, unknown>,
-      coordinates: [event.latlng.lng, event.latlng.lat],
-    })
+    hooks.onFeatureSelected?.(featureEvent)
   })
+}
+
+/**
+ * Avisa (vía `hooks.onFeatureHovered`) del elemento de la capa que entra
+ * bajo el puntero, y `null` al salir. Leaflet ya pone el cursor de mano en
+ * los elementos interactivos.
+ */
+function bindFeatureHover(geoJsonLayer: L.GeoJSON, layerId: string, hooks: LayerRenderHooks): void {
+  if (!hooks.onFeatureHovered) return
+  geoJsonLayer.on('mouseover', (event: L.LeafletMouseEvent) => {
+    const featureEvent = toFeatureEvent(event, layerId)
+    if (featureEvent) hooks.onFeatureHovered?.(featureEvent)
+  })
+  geoJsonLayer.on('mouseout', () => hooks.onFeatureHovered?.(null))
 }
 
 /** Clase del elemento seleccionado; su aspecto (brillo, grosor) está en los estilos de `GBMap`. */
 export const SELECTED_FEATURE_CLASS = 'gb-feature--selected'
-/** El marcador seleccionado, por encima de los demás. */
+/**
+ * Clase de un trazado con brillo (estados de `LayerStyle`): `GBMap` lo pinta
+ * con una sombra del color de {@link FEATURE_GLOW_VARIABLE}.
+ */
+export const FEATURE_GLOW_CLASS = 'gb-feature--glow'
+/** Variable CSS con el color del brillo de un trazado. */
+export const FEATURE_GLOW_VARIABLE = '--gb-feature-glow'
+/** El marcador seleccionado, por encima de los demás; el señalado, por encima del resto. */
 const SELECTED_MARKER_Z_OFFSET = 1000
+const HOVERED_MARKER_Z_OFFSET = 500
 
 /** Lo que tiene una sub-capa de un `L.GeoJSON` (marcador o trazado) que hace falta para marcarla. */
 interface FeatureSublayer {
@@ -212,36 +245,54 @@ interface FeatureSublayer {
   setOpacity?: (opacity: number) => unknown
 }
 
-/** Selección de una capa `L.GeoJSON`: marca la sub-capa del elemento y la vuelve a marcar al reaparecer. */
-interface FeatureSelection {
+/**
+ * Estados de los elementos de una capa `L.GeoJSON`: el seleccionado y el
+ * señalado, que se vuelven a marcar al reaparecer.
+ */
+interface FeatureStates {
   setSelected: (feature: GeoJsonFeature | null) => void
-  /** Vuelve a poner la clase (un marcador estrena elemento cada vez que se añade al mapa). */
+  setHovered: (feature: GeoJsonFeature | null) => void
+  /** Vuelve a marcarlos (un marcador o un trazado estrenan elemento cada vez que se añaden al mapa). */
   refresh: () => void
-  /** Si una sub-capa es la del elemento seleccionado. */
   isSelected: (sublayer: FeatureSublayer) => boolean
+  isHovered: (sublayer: FeatureSublayer) => boolean
+  /** El elemento seleccionado, o `null`. */
+  selectedFeature: () => GeoJsonFeature | null
+}
+
+/** Cómo pinta sus estados una capa con `LayerStyle`. */
+interface FeatureStateHooks {
+  /** Vuelve a pintar una sub-capa con su estado actual. */
+  apply: (sublayer: FeatureSublayer) => void
+  /** Si la capa atenúa al resto cuando tiene selección. */
+  isDimmable: () => boolean
+  /** La capa ha pasado a tener selección o ha dejado de tenerla (ya repintada). */
+  onDimmingChange: () => void
 }
 
 /**
- * Marca como seleccionado un elemento de una capa `L.GeoJSON`: una clase en
- * su elemento (el icono del marcador o el `<path>`) y, encima de los demás.
- * Busca la sub-capa por el mismo objeto `feature` que dio el clic y, si no,
- * por su `id`. `onMark` permite además cambiar su estilo (las capas con
- * `LayerStyle` lo agrandan como en MapLibre).
+ * Marca los elementos de una capa `L.GeoJSON`: una clase en el seleccionado
+ * (el icono del marcador o el `<path>`) y, encima de los demás, primero el
+ * seleccionado y luego el señalado. Busca la sub-capa por el mismo objeto
+ * `feature` que dio el evento y, si no, por su `id`. Con `hooks` (capas con
+ * `LayerStyle`) además las repinta, y a todas cuando cambia el atenuado.
  */
-function createFeatureSelection(
-  geoJsonLayer: L.GeoJSON,
-  onMark?: (sublayer: FeatureSublayer, isSelected: boolean) => void,
-): FeatureSelection {
+function createFeatureStates(geoJsonLayer: L.GeoJSON, hooks?: FeatureStateHooks): FeatureStates {
   let selected: FeatureSublayer | null = null
+  let hovered: FeatureSublayer | null = null
 
-  function mark(sublayer: FeatureSublayer, isSelected: boolean): void {
+  function mark(sublayer: FeatureSublayer): void {
     // Antes que la clase: un marcador con `LayerStyle` estrena elemento al cambiar de icono.
-    onMark?.(sublayer, isSelected)
+    hooks?.apply(sublayer)
+    const isSelected = sublayer === selected
     sublayer.getElement?.()?.classList.toggle(SELECTED_FEATURE_CLASS, isSelected)
-    sublayer.setZIndexOffset?.(isSelected ? SELECTED_MARKER_Z_OFFSET : 0)
-    if (isSelected) sublayer.bringToFront?.()
+    sublayer.setZIndexOffset?.(zIndexOffset(sublayer))
+    if (isSelected || sublayer === hovered) sublayer.bringToFront?.()
   }
-
+  function zIndexOffset(sublayer: FeatureSublayer): number {
+    if (sublayer === selected) return SELECTED_MARKER_Z_OFFSET
+    return sublayer === hovered ? HOVERED_MARKER_Z_OFFSET : 0
+  }
   function find(feature: GeoJsonFeature): FeatureSublayer | null {
     const sublayers = geoJsonLayer.getLayers() as FeatureSublayer[]
     const same = sublayers.find((sublayer) => sublayer.feature === feature)
@@ -249,18 +300,51 @@ function createFeatureSelection(
     if (feature.id === undefined) return null
     return sublayers.find((sublayer) => sublayer.feature?.id === feature.id) ?? null
   }
+  /** El seleccionado, siempre encima del señalado. */
+  function raiseSelected(): void {
+    selected?.bringToFront?.()
+  }
+  function setSelected(feature: GeoJsonFeature | null): void {
+    const previous = selected
+    selected = feature ? find(feature) : null
+    const isDimmingChanged = (previous === null) !== (selected === null)
+    if (isDimmingChanged && hooks?.isDimmable()) {
+      for (const sublayer of geoJsonLayer.getLayers() as FeatureSublayer[]) mark(sublayer)
+      raiseSelected()
+      hooks.onDimmingChange()
+      return
+    }
+    if (previous) mark(previous)
+    if (selected) mark(selected)
+  }
+  function setHovered(feature: GeoJsonFeature | null): void {
+    const previous = hovered
+    hovered = feature ? find(feature) : null
+    if (previous === hovered) return
+    if (previous) mark(previous)
+    if (hovered) mark(hovered)
+    raiseSelected()
+  }
 
   return {
-    setSelected: (feature) => {
-      if (selected) mark(selected, false)
-      selected = feature ? find(feature) : null
-      if (selected) mark(selected, true)
-    },
+    setSelected,
+    setHovered,
     refresh: () => {
-      if (selected) mark(selected, true)
+      if (hovered) mark(hovered)
+      if (selected) mark(selected)
     },
     isSelected: (sublayer) => sublayer === selected,
+    isHovered: (sublayer) => sublayer === hovered,
+    selectedFeature: () => selected?.feature ?? null,
   }
+}
+
+/** Pone o quita el brillo de un trazado (Leaflet no tiene sombras: va por CSS). */
+function setGlow(element: Element | undefined, color: string): void {
+  if (!(element instanceof SVGElement || element instanceof HTMLElement)) return
+  element.classList.toggle(FEATURE_GLOW_CLASS, color !== '')
+  if (color) element.style.setProperty(FEATURE_GLOW_VARIABLE, color)
+  else element.style.removeProperty(FEATURE_GLOW_VARIABLE)
 }
 
 /** Payload de error común a todos los `render*`: sin instancia, sin efecto al quitar/mostrar. */
@@ -300,7 +384,7 @@ function usesLayerStyle(layer: LayerConfig, options: GeoJsonLikeOptions): boolea
 /** Una capa `L.GeoJSON` ya creada, con su selección y, si tiene `LayerStyle`, cómo repintarla. */
 interface GeoJsonLayerHandle {
   geoJsonLayer: L.GeoJSON
-  selection: FeatureSelection
+  states: FeatureStates
   restyle?: () => void
   /** Etiquetas de la capa, si su estilo las tiene. */
   labels: LeafletLabels | null
@@ -325,7 +409,7 @@ function createGeoJsonLayer(
     })
     return {
       geoJsonLayer,
-      selection: createFeatureSelection(geoJsonLayer),
+      states: createFeatureStates(geoJsonLayer),
       labels: null,
       dispose: () => {},
     }
@@ -385,8 +469,8 @@ function createStyledGeoJsonLayer(
   function createStyler(): LeafletStyler {
     return createLeafletStyler(resolved, layer.opacity ?? 1, hooks.locale?.())
   }
-  function styleOf(feature: unknown, isSelected = false): L.PathOptions {
-    return styler.featureStyle(feature as GeoJsonFeature, map.getZoom(), isSelected)
+  function styleOf(feature: unknown, state: FeatureState = 'normal'): LeafletFeatureStyle {
+    return styler.featureStyle(feature as GeoJsonFeature, map.getZoom(), state)
   }
 
   const geoJsonLayer = Leaflet.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
@@ -399,34 +483,55 @@ function createStyledGeoJsonLayer(
       ),
     onEachFeature: onEachFeature as L.GeoJSONOptions['onEachFeature'],
   })
-  const selection = createFeatureSelection(geoJsonLayer, apply)
+  const states = createFeatureStates(geoJsonLayer, {
+    apply,
+    isDimmable: () => resolved.states.dimmed !== null,
+    onDimmingChange: () => labels?.update(),
+  })
   const labels = hasLabels(resolved)
     ? createLeafletLabels(map, {
         layerId: layer.id,
         features: data.features,
-        label: (feature, zoom) => styler.label(feature, zoom),
+        label: (feature, zoom) => styler.label(feature, zoom, labelStateOf(feature)),
         opacity: layer.opacity ?? 1,
       })
     : null
 
-  function apply(sublayer: FeatureSublayer, isSelected: boolean): void {
+  function stateOf(sublayer: FeatureSublayer): FeatureState {
+    return featureStateOf(resolved.states, {
+      isSelected: states.isSelected(sublayer),
+      isHovered: states.isHovered(sublayer),
+      isDimming: states.selectedFeature() !== null,
+    })
+  }
+  /** Las etiquetas solo siguen al atenuado: el señalado no cuenta. */
+  function labelStateOf(feature: GeoJsonFeature): FeatureState {
+    const selected = states.selectedFeature()
+    return featureStateOf(resolved.states, {
+      isSelected: feature === selected,
+      isHovered: false,
+      isDimming: selected !== null,
+    })
+  }
+  function apply(sublayer: FeatureSublayer): void {
     const feature = sublayer.feature
     if (!feature) return
+    const state = stateOf(sublayer)
     if (!sublayer.setIcon) {
-      sublayer.setStyle?.(styleOf(feature, isSelected))
+      const style = styleOf(feature, state)
+      sublayer.setStyle?.(style)
+      setGlow(sublayer.getElement?.(), style.glow ?? '')
       return
     }
-    const symbol = styler.pointSymbol(feature, map.getZoom(), isSelected)
+    // Los marcadores llevan el brillo dibujado en su icono.
+    const symbol = styler.pointSymbol(feature, map.getZoom(), state)
     if (symbol.type !== 'marker') return
     sublayer.setIcon(markerIcon(Leaflet, symbol.marker))
     sublayer.setOpacity?.(symbol.marker.opacity)
-    // El icono nuevo es otro elemento: recupera la clase de selección.
-    if (isSelected) sublayer.getElement?.()?.classList.add(SELECTED_FEATURE_CLASS)
   }
   function applyAll(): void {
-    for (const sublayer of geoJsonLayer.getLayers() as FeatureSublayer[]) {
-      apply(sublayer, selection.isSelected(sublayer))
-    }
+    for (const sublayer of geoJsonLayer.getLayers() as FeatureSublayer[]) apply(sublayer)
+    states.refresh()
   }
   function handleZoom(): void {
     if (resolved.usesZoom) applyAll()
@@ -435,7 +540,7 @@ function createStyledGeoJsonLayer(
   map.on('zoomend', handleZoom)
   return {
     geoJsonLayer,
-    selection,
+    states,
     restyle: () => {
       resolved = resolveStyle()
       styler = createStyler()
@@ -472,7 +577,7 @@ function renderGeoJsonFeatureCollection(
   options: GeoJsonLikeOptions,
   capabilities: LayerCapabilities,
 ): RenderedLayer {
-  const { geoJsonLayer, selection, restyle, labels, dispose } = createGeoJsonLayer(
+  const { geoJsonLayer, states, restyle, labels, dispose } = createGeoJsonLayer(
     Leaflet,
     map,
     layer,
@@ -482,6 +587,7 @@ function renderGeoJsonFeatureCollection(
   )
   geoJsonLayer.addTo(map)
   bindFeatureClick(Leaflet, geoJsonLayer, layer.id, hooks)
+  bindFeatureHover(geoJsonLayer, layer.id, hooks)
 
   return {
     event: { layerId: layer.id, type: layer.type, capabilities, instance: geoJsonLayer },
@@ -492,9 +598,10 @@ function renderGeoJsonFeatureCollection(
     setVisible: (visible) => {
       setLayerAttached(map, geoJsonLayer, visible)
       labels?.setVisible(visible)
-      if (visible) selection.refresh()
+      if (visible) states.refresh()
     },
-    setSelected: selection.setSelected,
+    setSelected: states.setSelected,
+    setHovered: states.setHovered,
     restyle,
   }
 }
@@ -594,7 +701,7 @@ async function renderWFS(
   try {
     const Leaflet = await loadLeaflet()
     const data = await fetchWfsFeatures(options)
-    const { geoJsonLayer, selection, restyle, labels, dispose } = createStyledGeoJsonLayer(
+    const { geoJsonLayer, states, restyle, labels, dispose } = createStyledGeoJsonLayer(
       Leaflet,
       map,
       layer,
@@ -604,8 +711,10 @@ async function renderWFS(
     )
     geoJsonLayer.addTo(map)
 
+    // Sin edición, una capa WFS solo se mira: ni clic ni puntero.
     if (options.editable) {
       bindFeatureClick(Leaflet, geoJsonLayer, layer.id, hooks)
+      bindFeatureHover(geoJsonLayer, layer.id, hooks)
     }
 
     return {
@@ -622,9 +731,10 @@ async function renderWFS(
       setVisible: (visible) => {
         setLayerAttached(map, geoJsonLayer, visible)
         labels?.setVisible(visible)
-        if (visible) selection.refresh()
+        if (visible) states.refresh()
       },
-      setSelected: selection.setSelected,
+      setSelected: states.setSelected,
+      setHovered: states.setHovered,
       restyle,
     }
   } catch (error) {
@@ -819,6 +929,47 @@ function createMvtStyle(layer: LayerConfig, hooks: LayerRenderHooks): MvtStyle {
   }
 }
 
+/**
+ * El elemento de un evento sobre una tesela MVT. `leaflet.vectorgrid` no
+ * tipa `event.layer` (el elemento, con sus `properties`): existe en runtime
+ * pero no en `@types/leaflet.vectorgrid`. Tampoco trae su geometría completa.
+ */
+function toVectorTileEvent(event: L.LeafletMouseEvent, layerId: string): FeatureSelectedEvent {
+  const properties =
+    (event as unknown as { layer?: { properties?: Record<string, unknown> } }).layer?.properties ??
+    {}
+  return {
+    layerId,
+    feature: { type: 'Feature', geometry: null, properties },
+    properties,
+    coordinates: [event.latlng.lng, event.latlng.lat],
+  }
+}
+
+/**
+ * Reenvía el clic y el puntero sobre las teselas MVT. Sin estados: las
+ * teselas de `leaflet.vectorgrid` no se pueden repintar elemento a elemento
+ * sin un id, así que en Leaflet una capa MVT solo avisa.
+ */
+function bindVectorTileEvents(
+  Leaflet: typeof L,
+  vectorGridLayer: L.Layer,
+  layerId: string,
+  hooks: LayerRenderHooks,
+): void {
+  if (hooks.onFeatureSelected) {
+    vectorGridLayer.on('click', (event: L.LeafletMouseEvent) => {
+      Leaflet.DomEvent.stopPropagation(event)
+      hooks.onFeatureSelected?.(toVectorTileEvent(event, layerId))
+    })
+  }
+  if (!hooks.onFeatureHovered) return
+  vectorGridLayer.on('mouseover', (event: L.LeafletMouseEvent) => {
+    hooks.onFeatureHovered?.(toVectorTileEvent(event, layerId))
+  })
+  vectorGridLayer.on('mouseout', () => hooks.onFeatureHovered?.(null))
+}
+
 async function renderMVT(
   map: L.Map,
   layer: LayerConfig,
@@ -831,7 +982,7 @@ async function renderMVT(
     await loadVectorGrid(Leaflet)
     ensurePane(map, layer.id)
 
-    const interactive = Boolean(hooks.onFeatureSelected)
+    const interactive = Boolean(hooks.onFeatureSelected || hooks.onFeatureHovered)
     const mvtStyle = createMvtStyle(layer, hooks)
     const vectorGridLayer = Leaflet.vectorGrid.protobuf(options.url, {
       vectorTileLayerStyles: onlySourceLayer(options.sourceLayer, mvtStyle.styleOf),
@@ -842,25 +993,7 @@ async function renderMVT(
       pane: layer.id,
     })
     vectorGridLayer.addTo(map)
-
-    if (interactive) {
-      vectorGridLayer.on('click', (event: L.LeafletMouseEvent) => {
-        // `leaflet.vectorgrid` no tipa `event.layer` (el feature clicado, con
-        // sus `properties`): existe en runtime pero no en `@types/leaflet.vectorgrid`.
-        const properties =
-          (event as unknown as { layer?: { properties?: Record<string, unknown> } }).layer
-            ?.properties ?? {}
-        Leaflet.DomEvent.stopPropagation(event)
-        hooks.onFeatureSelected?.({
-          layerId: layer.id,
-          // El evento de click solo trae las propiedades del feature, no su
-          // geometría completa: `leaflet.vectorgrid` no la expone ahí.
-          feature: { type: 'Feature', geometry: null, properties },
-          properties,
-          coordinates: [event.latlng.lng, event.latlng.lat],
-        })
-      })
-    }
+    bindVectorTileEvents(Leaflet, vectorGridLayer, layer.id, hooks)
 
     return {
       event: { layerId: layer.id, type: 'mvt', capabilities, instance: vectorGridLayer },

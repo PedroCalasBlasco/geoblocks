@@ -4,6 +4,7 @@
     <div v-if="loadError" class="gb-map-container__error">{{ loadError }}</div>
     <div class="gb-map-container__overlay">
       <slot />
+      <GBMapFeatureTooltip v-if="hasTooltips" :layers="layers" />
     </div>
   </div>
 </template>
@@ -20,6 +21,7 @@ import type {
   NavigationControl as MapLibreNavigationControl,
 } from 'maplibre-gl'
 import { resolveNamespace } from '@/core/utils/resolveNamespace'
+import GBMapFeatureTooltip from './GBMapFeatureTooltip.vue'
 import { provideMapAdapter } from '@/map/composables/useMapAdapter'
 import { useLayerManager } from '@/map/composables/useLayerManager'
 import { useMapColors } from '@/map/composables/useMapColors'
@@ -284,6 +286,8 @@ const emit = defineEmits<{
   'layer-unloaded': [event: { layerId: string }]
   'layer-visibility-changed': [event: { layerId: string; visible: boolean }]
   'feature-selected': [event: FeatureSelectedEvent]
+  /** El puntero entró en un elemento de una capa, o salió de todos (`null`). Solo cuando cambia. */
+  'feature-hovered': [event: FeatureSelectedEvent | null]
   'capability-detected': [event: { layerId: string; capability: LayerCapabilityName }]
 }>()
 
@@ -314,6 +318,10 @@ const mapAdapterHub = createMapAdapterHub({
     layerManager.selectFeature(
       selection ? { layerId: selection.layerId, feature: selection.feature } : null,
     ),
+  hoverFeature: (selection) =>
+    layerManager.hoverFeature(
+      selection ? { layerId: selection.layerId, feature: selection.feature } : null,
+    ),
   clipLayer: (layerId, rect) => layerManager.setLayerClip(layerId, rect),
 })
 provideMapAdapter(mapAdapterHub.adapter)
@@ -331,10 +339,17 @@ layerManager.on('feature-selected', (event) => {
   emit('feature-selected', event)
   mapAdapterHub.select(event)
 })
+layerManager.on('feature-hovered', (event) => {
+  emit('feature-hovered', event)
+  mapAdapterHub.hover(event)
+})
 layerManager.on('capability-detected', (event) => emit('capability-detected', event))
 
 /** Mensaje de error legible cuando la librería de mapas elegida no está instalada. */
 const loadError = ref<string | null>(null)
+
+/** Si alguna capa saca un texto junto al puntero (`LayerStyle.tooltip`). */
+const hasTooltips = computed(() => props.layers.some((layer) => Boolean(layer.style?.tooltip)))
 
 watch(() => props.mapLibrary, createMap)
 watch(() => props.layers, syncLayers, { deep: true })
@@ -776,21 +791,27 @@ function getMapInstance(): L.Map | MapLibreMap | null {
     z-index: 0;
 
     /*
-     * Elemento seleccionado de una capa en Leaflet: la clase la pone
-     * `setSelected` (src/map/layers/leaflet.ts) en el icono del marcador o en
-     * el <path>. Brilla, con un borde blanco que lo separa del fondo, y las
-     * líneas y polígonos engordan. En MapLibre lo pinta la propia capa
-     * (feature-state). El estilo por capa llegará con los estilos de capa.
+     * Elemento seleccionado de una capa en Leaflet sin `LayerStyle` (con las
+     * funciones obsoletas de `options`): la clase la pone `setSelected`
+     * (src/map/layers/leaflet.ts) en el icono del marcador o en el <path>.
+     * Brilla, con un borde blanco que lo separa del fondo, y las líneas y
+     * polígonos engordan. Las capas con `LayerStyle` (`gb-feature--styled` y
+     * `gb-feature-marker`) pintan sus estados desde el estilo, como en MapLibre.
      */
-    :deep(.gb-feature--selected) {
+    :deep(.gb-feature--selected:not(.gb-feature--styled):not(.gb-feature-marker)) {
       filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 6px var(--gb-color-primary, #2563eb));
     }
 
-    // Las capas con `LayerStyle` (`gb-feature--styled`) pintan su selección
-    // desde el estilo, como en MapLibre; esto es para las de `options.style`.
     :deep(path.gb-feature--selected:not(.gb-feature--styled)) {
       stroke-width: 5px;
       fill-opacity: 0.4;
+    }
+
+    // Brillo de un estado de `LayerStyle` en un trazado: Leaflet no tiene
+    // sombras, así que la capa pone la clase y el color en `--gb-feature-glow`.
+    // Los marcadores lo llevan dibujado en su icono.
+    :deep(path.gb-feature--glow) {
+      filter: drop-shadow(0 0 4px var(--gb-feature-glow, transparent));
     }
   }
 
@@ -817,6 +838,11 @@ function getMapInstance(): L.Map | MapLibreMap | null {
 
     & :deep(> *) {
       pointer-events: auto;
+    }
+
+    // El tooltip de las capas cubre el mapa entero para colocarse: no puede quedarse el puntero.
+    & :deep(> .gb-map-tooltip-layer) {
+      pointer-events: none;
     }
   }
 }

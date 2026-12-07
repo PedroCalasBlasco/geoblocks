@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { GeoJsonFeature } from '@/map/types/layers'
 import type { LayerStyle } from '@/map/types/style'
 import { resolveLayerStyle } from './resolve'
-import { createLeafletStyler, STYLED_FEATURE_CLASS, vectorTileGeometry } from './leaflet'
+import {
+  createLeafletStyler,
+  featureStateOf,
+  STYLED_FEATURE_CLASS,
+  vectorTileGeometry,
+} from './leaflet'
 
 function styler(style: LayerStyle | undefined, opacity = 1) {
   return createLeafletStyler(
@@ -28,6 +33,7 @@ describe('createLeafletStyler', () => {
         color: '#ffffff',
         weight: 0,
         opacity: 1,
+        glow: '',
       })
     })
 
@@ -83,14 +89,14 @@ describe('createLeafletStyler', () => {
 
     it('grows the selected feature as MapLibre does', () => {
       const style = styler({ point: { stroke: { width: 1, color: 'black' } } })
-      expect(style.featureStyle(feature('Point'), 10, true)).toMatchObject({
+      expect(style.featureStyle(feature('Point'), 10, 'selected')).toMatchObject({
         radius: 7,
         stroke: true,
         color: '#ffffff',
         weight: 2,
       })
-      expect(style.featureStyle(feature('LineString'), 10, true)).toMatchObject({ weight: 4 })
-      expect(style.featureStyle(feature('Polygon'), 10, true)).toMatchObject({
+      expect(style.featureStyle(feature('LineString'), 10, 'selected')).toMatchObject({ weight: 4 })
+      expect(style.featureStyle(feature('Polygon'), 10, 'selected')).toMatchObject({
         weight: 4,
         fillOpacity: 0.5,
       })
@@ -169,7 +175,7 @@ describe('createLeafletStyler', () => {
         ),
         1,
       )
-      const symbol = style.pointSymbol(feature('Point'), 10, true)
+      const symbol = style.pointSymbol(feature('Point'), 10, 'selected')
       if (symbol.type !== 'marker') throw new Error('Se esperaba un marcador')
       expect(symbol.marker.symbol).toMatchObject({
         size: 24,
@@ -288,5 +294,34 @@ describe('vectorTileGeometry', () => {
     ['polygons', { polygon: { fillOpacity: 1 } }, 'polygon'],
   ])('takes the geometry the style defines: %s', (_case, style, expected) => {
     expect(vectorTileGeometry(style)).toBe(expected)
+  })
+})
+
+describe('featureStateOf', () => {
+  const NONE = { isSelected: false, isHovered: false, isDimming: false }
+  const states = (style: LayerStyle) => resolveLayerStyle(style, (color) => color).states
+
+  it.each([
+    ['nothing', NONE, 'normal'],
+    ['selected', { ...NONE, isSelected: true }, 'selected'],
+    ['hovered', { ...NONE, isHovered: true }, 'hover'],
+    ['selected and hovered', { ...NONE, isSelected: true, isHovered: true }, 'selected'],
+    ['another one selected', { ...NONE, isDimming: true }, 'dimmed'],
+    [
+      'hovered while another one is selected',
+      { ...NONE, isHovered: true, isDimming: true },
+      'hover',
+    ],
+  ] as const)('gives the state of a feature: %s', (_case, flags, expected) => {
+    expect(featureStateOf(states({ states: { dimmed: true } }), flags)).toBe(expected)
+  })
+
+  it('does not dim without the dimmed state', () => {
+    expect(featureStateOf(states({}), { ...NONE, isDimming: true })).toBe('normal')
+  })
+
+  it('dims a hovered feature when the layer has no hover state', () => {
+    const flags = { ...NONE, isHovered: true, isDimming: true }
+    expect(featureStateOf(states({ states: { hover: false, dimmed: true } }), flags)).toBe('dimmed')
   })
 })

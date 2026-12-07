@@ -10,14 +10,16 @@ import {
   sortStops,
   type FeatureProperties,
 } from '@/map/utils/styleExpressions'
-import {
-  SELECTED_MARKER,
-  type ResolvedLabelStyle,
-  type ResolvedLayerStyle,
-  type ResolvedLineStyle,
-  type ResolvedPointStyle,
-  type ResolvedPolygonStyle,
-  type ResolvedSymbolizer,
+import type {
+  FeatureState,
+  ResolvedFeatureState,
+  ResolvedFeatureStates,
+  ResolvedLabelStyle,
+  ResolvedLayerStyle,
+  ResolvedLineStyle,
+  ResolvedPointStyle,
+  ResolvedPolygonStyle,
+  ResolvedSymbolizer,
 } from './resolve'
 
 /**
@@ -30,21 +32,15 @@ import {
 /** Clase de los trazados con estilo de `LayerStyle`: su selección no la pinta el CSS de GBMap. */
 export const STYLED_FEATURE_CLASS = 'gb-feature--styled'
 
-/** Aspecto del elemento seleccionado, relativo a su estilo (el mismo que en MapLibre). */
-const SELECTED = {
-  /** Píxeles que crecen el radio y el grosor. */
-  grow: 2,
-  /** Cuánto más opaco es el relleno del polígono seleccionado. */
-  fillOpacityBoost: 0.15,
-  strokeColor: '#ffffff',
-  strokeWidth: 2,
-}
-
 /** Geometría con que se pinta una sub-capa MVT en Leaflet. */
 export type VectorTileGeometry = 'point' | 'line' | 'polygon'
 
-/** Opciones de un elemento de Leaflet: trazado o círculo. */
-export type LeafletFeatureStyle = L.PathOptions & { radius?: number }
+/**
+ * Opciones de un elemento de Leaflet: trazado o círculo. `glow` es el color
+ * del brillo del estado (`''` sin brillo): Leaflet no lo entiende, y la capa
+ * lo pinta con CSS.
+ */
+export type LeafletFeatureStyle = L.PathOptions & { radius?: number; glow?: string }
 
 /** Un marcador de Leaflet, listo para `markerSvg` y `L.divIcon`. */
 export interface LeafletMarkerStyle {
@@ -77,6 +73,8 @@ export interface LeafletLabelStyle {
   position: LabelPosition
   offset: number
   allowOverlap: boolean
+  /** Opacidad del texto: la del atenuado, si el elemento lo está (las etiquetas solo se atenúan). */
+  opacity: number
 }
 
 /** Estilo de los elementos de una capa, según sus propiedades y el zoom. */
@@ -85,23 +83,51 @@ export interface LeafletStyler {
    * Estilo de un elemento de `L.GeoJSON`: un círculo para los puntos y un
    * trazado para líneas y polígonos.
    */
-  featureStyle(feature: GeoJsonFeature, zoom: number, isSelected?: boolean): LeafletFeatureStyle
+  featureStyle(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletFeatureStyle
   /**
    * Cómo se pinta un punto: un círculo o, con `type: 'marker'` o `'icon'`, un
    * marcador. Para un marcador, `featureStyle` da su aproximación como círculo.
    */
-  pointSymbol(feature: GeoJsonFeature, zoom: number, isSelected?: boolean): LeafletPointSymbol
+  pointSymbol(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletPointSymbol
   /**
    * Etiqueta de un elemento, o `null` si no tiene, si su texto queda vacío o
    * si el zoom no llega a su `minZoom`.
    */
-  label(feature: GeoJsonFeature, zoom: number): LeafletLabelStyle | null
+  label(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletLabelStyle | null
   /** Estilo de un elemento de tesela MVT (`leaflet.vectorgrid`), con la geometría de su sub-capa. */
   vectorTileStyle(
     properties: FeatureProperties,
     zoom: number,
     geometry: VectorTileGeometry,
   ): LeafletFeatureStyle
+}
+
+/** Lo que se sabe de un elemento para decidir su estado. */
+export interface FeatureStateFlags {
+  isSelected: boolean
+  isHovered: boolean
+  /** Si la capa tiene un elemento seleccionado (y atenúa al resto). */
+  isDimming: boolean
+}
+
+/**
+ * El estado con que se pinta un elemento, con la misma prioridad que en
+ * MapLibre: seleccionado, luego señalado (si la capa tiene ese estado) y
+ * luego atenuado (si la capa tiene selección y atenúa). Un elemento
+ * seleccionado sin estado `selected` se pinta normal, nunca atenuado.
+ *
+ * @param states - Estados resueltos de la capa.
+ * @param flags - Si está seleccionado o señalado y si la capa atenúa.
+ * @returns El estado para `LeafletStyler`.
+ */
+export function featureStateOf(
+  states: ResolvedFeatureStates,
+  flags: FeatureStateFlags,
+): FeatureState {
+  if (flags.isSelected) return 'selected'
+  if (flags.isHovered && states.hover) return 'hover'
+  if (flags.isDimming && states.dimmed) return 'dimmed'
+  return 'normal'
 }
 
 /**
@@ -122,44 +148,49 @@ export function createLeafletStyler(
     )
   }
 
+  function active(state: FeatureState): ResolvedFeatureState | null {
+    return state === 'normal' ? null : style.states[state]
+  }
+
   return {
-    featureStyle(feature, zoom, isSelected = false) {
+    featureStyle(feature, zoom, state = 'normal') {
       const properties = feature.properties ?? {}
       const symbolizer = symbolizerFor(properties)
       const evaluate = evaluatorFor(properties, zoom)
       switch (feature.geometry?.type) {
         case 'Point':
         case 'MultiPoint':
-          return circleStyle(symbolizer.point, evaluate, opacity, isSelected)
+          return circleStyle(symbolizer.point, evaluate, opacity, active(state))
         case 'LineString':
         case 'MultiLineString':
-          return lineStyle(symbolizer.line, evaluate, opacity, isSelected)
+          return lineStyle(symbolizer.line, evaluate, opacity, active(state))
         default:
-          return polygonStyle(symbolizer.polygon, evaluate, opacity, isSelected)
+          return polygonStyle(symbolizer.polygon, evaluate, opacity, active(state))
       }
     },
-    pointSymbol(feature, zoom, isSelected = false) {
+    pointSymbol(feature, zoom, state = 'normal') {
       const properties = feature.properties ?? {}
       const point = symbolizerFor(properties).point
       const evaluate = evaluatorFor(properties, zoom)
       if (point.type === 'circle') {
-        return { type: 'circle', style: circleStyle(point, evaluate, opacity, isSelected) }
+        return { type: 'circle', style: circleStyle(point, evaluate, opacity, active(state)) }
       }
-      const marker = markerStyle(point, evaluate, opacity, isSelected, style.selectionColor)
+      const marker = markerStyle(point, evaluate, opacity, active(state), style.selectionColor)
       return { type: 'marker', marker }
     },
-    label(feature, zoom) {
+    label(feature, zoom, state = 'normal') {
       const properties = feature.properties ?? {}
       const label = symbolizerFor(properties).label
       if (!label || zoom < label.minZoom) return null
-      return labelStyle(label, evaluatorFor(properties, zoom), properties, locale)
+      const fade = state === 'dimmed' ? (style.states.dimmed?.opacity ?? 1) : 1
+      return labelStyle(label, evaluatorFor(properties, zoom), properties, locale, fade)
     },
     vectorTileStyle(properties, zoom, geometry) {
       const symbolizer = symbolizerFor(properties)
       const evaluate = evaluatorFor(properties, zoom)
-      if (geometry === 'point') return circleStyle(symbolizer.point, evaluate, opacity, false)
-      if (geometry === 'line') return lineStyle(symbolizer.line, evaluate, opacity, false)
-      return polygonStyle(symbolizer.polygon, evaluate, opacity, false)
+      if (geometry === 'point') return circleStyle(symbolizer.point, evaluate, opacity, null)
+      if (geometry === 'line') return lineStyle(symbolizer.line, evaluate, opacity, null)
+      return polygonStyle(symbolizer.polygon, evaluate, opacity, null)
     },
   }
 }
@@ -205,31 +236,36 @@ function markerBaseSize(size: ResolvedPointStyle['size'], evaluate: Evaluator): 
   return Math.round(evaluate(size))
 }
 
+/** El color del brillo de un estado: el del elemento con `glow: true`, o `''` sin brillo. */
+function glowColor(state: ResolvedFeatureState | null, own: string): string {
+  if (!state?.glow) return ''
+  return state.glow === true ? own : state.glow
+}
+
 function markerStyle(
   point: ResolvedPointStyle,
   evaluate: Evaluator,
   opacity: number,
-  isSelected: boolean,
+  state: ResolvedFeatureState | null,
   selectionColor: string,
 ): LeafletMarkerStyle {
   const baseSize = markerBaseSize(point.size, evaluate)
   const isZoomSize = typeof point.size === 'object' && isStyleZoom(point.size)
-  const strokeWidth = evaluate(point.strokeWidth)
   return {
     symbol: {
       shape: point.shape,
-      size: isSelected ? baseSize + SELECTED_MARKER.grow : baseSize,
-      color: evaluate(point.color),
-      strokeColor: isSelected ? SELECTED_MARKER.strokeColor : evaluate(point.strokeColor),
-      strokeWidth: isSelected ? Math.max(SELECTED_MARKER.strokeWidth, strokeWidth) : strokeWidth,
+      size: baseSize + (state?.grow ?? 0) * 2,
+      color: state?.color ?? evaluate(point.color),
+      strokeColor: state?.strokeColor ?? evaluate(point.strokeColor),
+      strokeWidth: Math.max(state?.strokeWidth ?? 0, evaluate(point.strokeWidth)),
       icon: evaluate(point.icon),
       iconColor: evaluate(point.iconColor),
       anchor: point.anchor,
-      glow: isSelected ? selectionColor : '',
+      glow: glowColor(state, selectionColor),
     },
     scale: isZoomSize && baseSize > 0 ? evaluate(point.size) / baseSize : 1,
     rotation: evaluate(point.rotation),
-    opacity: evaluate(point.opacity) * opacity,
+    opacity: evaluate(point.opacity) * opacity * (state?.opacity ?? 1),
   }
 }
 
@@ -238,6 +274,7 @@ function labelStyle(
   evaluate: Evaluator,
   properties: FeatureProperties,
   locale: string,
+  opacity: number,
 ): LeafletLabelStyle | null {
   const text = formatLabelText(label.parts, properties, { locale, decimals: label.decimals })
   if (text.trim() === '') return null
@@ -253,6 +290,7 @@ function labelStyle(
     // En ems por el tamaño, como `text-radial-offset` (ver `offsetEm`).
     offset: evaluate(label.offsetEm) * size,
     allowOverlap: label.allowOverlap,
+    opacity,
   }
 }
 
@@ -260,22 +298,24 @@ function circleStyle(
   point: ResolvedPointStyle,
   evaluate: Evaluator,
   opacity: number,
-  isSelected: boolean,
+  state: ResolvedFeatureState | null,
 ): LeafletFeatureStyle {
   // Un marcador sin `L.marker` (teselas MVT) se aproxima con un círculo de su ancho.
   const radius = point.type === 'circle' ? evaluate(point.radius) : evaluate(point.size) / 2
-  const strokeWidth = evaluate(point.strokeWidth)
-  const weight = isSelected ? Math.max(SELECTED.strokeWidth, strokeWidth) : strokeWidth
+  const weight = Math.max(state?.strokeWidth ?? 0, evaluate(point.strokeWidth))
+  const color = state?.color ?? evaluate(point.color)
+  const factor = opacity * (state?.opacity ?? 1)
   return {
     className: STYLED_FEATURE_CLASS,
-    radius: isSelected ? radius + SELECTED.grow : radius,
+    radius: radius + (state?.grow ?? 0),
     fill: true,
-    fillColor: evaluate(point.color),
-    fillOpacity: evaluate(point.opacity) * opacity,
+    fillColor: color,
+    fillOpacity: evaluate(point.opacity) * factor,
     stroke: weight > 0,
-    color: isSelected ? SELECTED.strokeColor : evaluate(point.strokeColor),
+    color: state?.strokeColor ?? evaluate(point.strokeColor),
     weight,
-    opacity: evaluate(point.strokeOpacity) * opacity,
+    opacity: evaluate(point.strokeOpacity) * factor,
+    glow: glowColor(state, color),
   }
 }
 
@@ -283,19 +323,21 @@ function lineStyle(
   line: ResolvedLineStyle,
   evaluate: Evaluator,
   opacity: number,
-  isSelected: boolean,
+  state: ResolvedFeatureState | null,
 ): LeafletFeatureStyle {
   const width = evaluate(line.width)
+  const color = state?.color ?? evaluate(line.color)
   return {
     className: STYLED_FEATURE_CLASS,
     fill: false,
     stroke: true,
-    color: evaluate(line.color),
-    weight: isSelected ? width + SELECTED.grow : width,
-    opacity: evaluate(line.opacity) * opacity,
+    color,
+    weight: width + (state?.grow ?? 0),
+    opacity: evaluate(line.opacity) * opacity * (state?.opacity ?? 1),
     dashArray: dashArray(line.dash, width),
     lineCap: line.cap,
     lineJoin: line.join,
+    glow: glowColor(state, color),
   }
 }
 
@@ -303,22 +345,26 @@ function polygonStyle(
   polygon: ResolvedPolygonStyle,
   evaluate: Evaluator,
   opacity: number,
-  isSelected: boolean,
+  state: ResolvedFeatureState | null,
 ): LeafletFeatureStyle {
   const strokeWidth = evaluate(polygon.strokeWidth)
-  const weight = isSelected ? strokeWidth + SELECTED.grow : strokeWidth
-  const fillOpacity = evaluate(polygon.fillOpacity)
+  const weight = strokeWidth + (state?.grow ?? 0)
+  const factor = opacity * (state?.opacity ?? 1)
+  const ownFill = evaluate(polygon.fillOpacity)
+  // Como en MapLibre: el tope de 1 solo en los estados, que suben la opacidad.
+  const fillOpacity = state ? Math.min(1, ownFill + state.fillOpacity) : ownFill
+  const strokeColor = evaluate(polygon.strokeColor)
   return {
     className: STYLED_FEATURE_CLASS,
     fill: true,
-    fillColor: evaluate(polygon.fill),
-    fillOpacity:
-      (isSelected ? Math.min(1, fillOpacity + SELECTED.fillOpacityBoost) : fillOpacity) * opacity,
+    fillColor: state?.color ?? evaluate(polygon.fill),
+    fillOpacity: fillOpacity * factor,
     stroke: weight > 0,
-    color: evaluate(polygon.strokeColor),
+    color: strokeColor,
     weight,
-    opacity: evaluate(polygon.strokeOpacity) * opacity,
+    opacity: evaluate(polygon.strokeOpacity) * factor,
     dashArray: dashArray(polygon.strokeDash, strokeWidth),
     lineJoin: 'round',
+    glow: glowColor(state, state?.color ?? strokeColor),
   }
 }

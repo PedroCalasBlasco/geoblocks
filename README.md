@@ -135,6 +135,11 @@ const stop = adapter.onPointer?.('click', ({ latlng }) => console.log(latlng))
 // Píxeles de una coordenada dentro del mapa (null sin mapa), p. ej. para colocar un popup encima.
 adapter.project?.({ lat: 40.4168, lng: -3.7038 }) // { x: 512, y: 300 }
 
+// El elemento bajo el puntero (solo cuando cambia; null al salir), y señalarlo desde fuera,
+// p. ej. al pasar por su fila en una tabla. Lo mismo que el evento feature-hovered de GBMap.
+const stopHover = adapter.onFeatureHovered?.((event) => console.log(event?.properties))
+adapter.setHoveredFeature?.({ layerId: 'estaciones', feature, properties: {}, coordinates: [0, 0] })
+
 // Recortar una capa a un rectángulo de la pantalla (lo que hace GBMapSwipe); null lo quita.
 adapter.setLayerClip?.('orto-crecida', { x: 0, y: 0, width: 300, height: 400 })
 
@@ -195,7 +200,7 @@ const estaciones: LayerConfig = {
 - **Tema**:
   - Los colores admiten tokens (`var(--gb-data-cat-3)`, `var(--gb-alert-rojo)`), que `GBMap` resuelve con el tema del mapa.
   - Al cambiar de tema, repinta las capas sin volver a pedir sus datos.
-- **Selección**: el elemento seleccionado crece y gana un borde o un brillo, a partir de su propio estilo. En los dos motores se ve igual.
+- **Estados** y **tooltip**: ver abajo.
 
 **Marcadores e iconos**: con `point.type: 'marker'`, cada punto es una forma (`shape`: `pin`, `circle`, `square` o `diamond`) con un icono dentro; con `'icon'`, solo el icono, recoloreable y con `stroke` como contorno.
 
@@ -236,6 +241,27 @@ style: {
 - `minZoom` y `allowOverlap`: por defecto, las etiquetas que chocan con otra ya colocada se ocultan.
 - En una regla, `label` cambia solo lo que indica, y `label: false` quita la etiqueta. Una regla que solo cambia la etiqueta no sale en la leyenda.
 - MapLibre dibuja el texto con las fuentes del sistema: el estilo del mapa no necesita `glyphs`. Leaflet pinta las etiquetas en HTML, en un pane propio, y vuelve a decidir cuáles caben al terminar cada movimiento. Las capas MVT en Leaflet no tienen etiquetas.
+
+**Estados**: el elemento bajo el puntero (`hover`) y el seleccionado (`selected`) se resaltan a partir de su propio estilo, y con `dimmed` el resto se atenúa mientras hay selección. En los dos motores se ve igual.
+
+```ts
+style: {
+  states: {
+    hover: { color: 'var(--gb-color-primary)', glow: true },
+    selected: { strokeWidth: 3 },
+    dimmed: true,
+  },
+  tooltip: '{nombre} · {caudal} m³/s',
+}
+```
+
+- Por defecto, el señalado crece 1 px y se perfila en blanco, y el seleccionado crece 2 px, se perfila en blanco y brilla con su color. No se atenúa nada.
+- Cada estado admite `grow` (px que crece; el doble en los marcadores), `color`, `opacity`, `fillOpacity` (lo que se suma al relleno de los polígonos), `strokeColor`, `strokeWidth` y `glow` (`true` con el color del elemento, o un color). Sus campos se mezclan sobre los valores por defecto, y `false` quita el estado. `dimmed: true` atenúa al 35 %.
+- Prioridad: seleccionado, señalado y atenuado. El seleccionado nunca se atenúa, y el señalado tampoco, salvo con `hover: false`.
+- Las etiquetas solo siguen al atenuado.
+- `GBMap` emite `feature-hovered` (el elemento, o `null` al salir de todos) solo cuando cambia, y su adaptador lo da a los widgets (`onFeatureHovered`). `setHoveredFeature` señala un elemento desde fuera. Solo hay uno señalado y uno seleccionado en todo el mapa.
+- `tooltip`: un texto junto al puntero, con las propiedades entre llaves como en `label` y los números en el idioma activo. Se aparta de los bordes y no sale mientras un widget se queda los clics (p. ej. midiendo).
+- Las capas WFS sin `editable` no reaccionan al puntero. Las capas MVT en Leaflet avisan del puntero y del clic, pero no pintan estados.
 
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 

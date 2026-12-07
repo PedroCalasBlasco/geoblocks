@@ -200,6 +200,69 @@ describe('vector layers with LayerStyle', () => {
     expect(station.options.radius).toBe(6)
   })
 
+  describe('states', () => {
+    it('paints the hovered feature with the hover state, below the selected one', async () => {
+      const { rendered, sublayerOf } = await render()
+      rendered.setHovered?.(STATION)
+      expect(sublayerOf(STATION).options).toMatchObject({ radius: 6, weight: 1.5 })
+      rendered.setSelected?.(STATION)
+      expect(sublayerOf(STATION).options).toMatchObject({ radius: 7, weight: 2 })
+      rendered.setHovered?.(null)
+      rendered.setSelected?.(null)
+      expect(sublayerOf(STATION).options).toMatchObject({ radius: 5, weight: 0 })
+    })
+
+    it('dims the other features while there is a selection, if the style dims', async () => {
+      const { rendered, sublayerOf } = await render({ style: { states: { dimmed: true } } })
+      rendered.setSelected?.(STATION)
+      expect(sublayerOf(RIVER).options.opacity).toBeCloseTo(0.35)
+      expect(sublayerOf(STATION).options.opacity).toBe(1)
+      rendered.setSelected?.(null)
+      expect(sublayerOf(RIVER).options.opacity).toBe(1)
+    })
+
+    it('does not dim without the dimmed state', async () => {
+      const { rendered, sublayerOf } = await render()
+      rendered.setSelected?.(STATION)
+      expect(sublayerOf(RIVER).options.opacity).toBe(1)
+    })
+
+    it('marks the glow of a path with a class and its color in a CSS variable', async () => {
+      const { rendered, sublayerOf } = await render({ style: { line: { color: 'blue' } } })
+      const element = () => sublayerOf(RIVER).getElement() as SVGElement
+      rendered.setSelected?.(RIVER)
+      expect(element().classList).toContain('gb-feature--glow')
+      expect(element().style.getPropertyValue('--gb-feature-glow')).toBe('blue')
+      rendered.setSelected?.(null)
+      expect(element().classList).not.toContain('gb-feature--glow')
+      expect(element().style.getPropertyValue('--gb-feature-glow')).toBe('')
+    })
+
+    it('puts the glow back when the layer is shown again', async () => {
+      const { rendered, sublayerOf } = await render()
+      rendered.setSelected?.(RIVER)
+      rendered.setVisible(false)
+      rendered.setVisible(true)
+      expect(sublayerOf(RIVER).getElement()?.classList).toContain('gb-feature--glow')
+    })
+
+    it('reports the feature under the pointer and null on leaving', async () => {
+      const onFeatureHovered = vi.fn()
+      const { sublayerOf } = await render({}, { onFeatureHovered })
+      const river = sublayerOf(RIVER)
+      river.fire('mouseover', { latlng: Leaflet.latLng(40.5, -3.5) }, true)
+      river.fire('mouseout', {}, true)
+      expect(onFeatureHovered.mock.calls.map(([event]) => event?.feature.id ?? null)).toEqual([
+        2,
+        null,
+      ])
+      expect(onFeatureHovered.mock.calls[0]?.[0]).toMatchObject({
+        layerId: 'estaciones',
+        coordinates: [-3.5, 40.5],
+      })
+    })
+  })
+
   describe('markers', () => {
     const ICON = 'M12 2L2 22h20z'
     const MARKERS: LayerStyle = { point: { type: 'marker', color: 'red', icon: ICON } }
@@ -309,6 +372,25 @@ describe('vector layers with LayerStyle', () => {
       locale = 'es-ES'
       rendered.restyle?.()
       expect(texts()).toEqual(['Madrid 1500,5'])
+    })
+
+    it('dims the labels of the other features while there is a selection', async () => {
+      const dimming: LayerStyle = {
+        label: { text: 'x', allowOverlap: true },
+        states: { dimmed: true },
+      }
+      const { map, rendered } = await render({ style: dimming })
+      const opacities = () =>
+        [
+          ...(map
+            .getPane('estaciones-labels')
+            ?.querySelectorAll<HTMLElement>('.gb-feature-label') ?? []),
+        ].map((label) => label.style.opacity)
+      expect(opacities()).toEqual(['1', '1'])
+      rendered.setSelected?.(RIVER)
+      expect(opacities().sort()).toEqual(['0.35', '1'])
+      rendered.setSelected?.(null)
+      expect(opacities()).toEqual(['1', '1'])
     })
 
     it('removes the labels with the layer', async () => {
