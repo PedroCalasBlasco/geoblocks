@@ -1,17 +1,21 @@
 import type * as L from 'leaflet'
 import type { GeoJsonFeature } from '@/map/types/layers'
 import type { LayerStyle, StyleValue } from '@/map/types/style'
+import type { MarkerSymbol } from '@/map/utils/markerSymbol'
 import {
   evaluateStyleValue,
+  isStyleZoom,
   matchesFilter,
+  sortStops,
   type FeatureProperties,
 } from '@/map/utils/styleExpressions'
-import type {
-  ResolvedLayerStyle,
-  ResolvedLineStyle,
-  ResolvedPointStyle,
-  ResolvedPolygonStyle,
-  ResolvedSymbolizer,
+import {
+  SELECTED_MARKER,
+  type ResolvedLayerStyle,
+  type ResolvedLineStyle,
+  type ResolvedPointStyle,
+  type ResolvedPolygonStyle,
+  type ResolvedSymbolizer,
 } from './resolve'
 
 /**
@@ -40,6 +44,24 @@ export type VectorTileGeometry = 'point' | 'line' | 'polygon'
 /** Opciones de un elemento de Leaflet: trazado o círculo. */
 export type LeafletFeatureStyle = L.PathOptions & { radius?: number }
 
+/** Un marcador de Leaflet, listo para `markerSvg` y `L.divIcon`. */
+export interface LeafletMarkerStyle {
+  symbol: MarkerSymbol
+  /**
+   * Escala de dibujo: con un tamaño que cambia con el zoom, el marcador se
+   * compone al mayor y se escala (como `icon-size` en MapLibre).
+   */
+  scale: number
+  /** Giro, en grados. */
+  rotation: number
+  /** Opacidad del marcador entero, con la de la capa ya aplicada. */
+  opacity: number
+}
+
+/** Cómo se pinta un punto en Leaflet: un círculo (`L.circleMarker`) o un marcador (`L.marker`). */
+export type LeafletPointSymbol =
+  { type: 'circle'; style: LeafletFeatureStyle } | { type: 'marker'; marker: LeafletMarkerStyle }
+
 /** Estilo de los elementos de una capa, según sus propiedades y el zoom. */
 export interface LeafletStyler {
   /**
@@ -47,6 +69,11 @@ export interface LeafletStyler {
    * trazado para líneas y polígonos.
    */
   featureStyle(feature: GeoJsonFeature, zoom: number, isSelected?: boolean): LeafletFeatureStyle
+  /**
+   * Cómo se pinta un punto: un círculo o, con `type: 'marker'` o `'icon'`, un
+   * marcador. Para un marcador, `featureStyle` da su aproximación como círculo.
+   */
+  pointSymbol(feature: GeoJsonFeature, zoom: number, isSelected?: boolean): LeafletPointSymbol
   /** Estilo de un elemento de tesela MVT (`leaflet.vectorgrid`), con la geometría de su sub-capa. */
   vectorTileStyle(
     properties: FeatureProperties,
@@ -83,6 +110,16 @@ export function createLeafletStyler(style: ResolvedLayerStyle, opacity: number):
         default:
           return polygonStyle(symbolizer.polygon, evaluate, opacity, isSelected)
       }
+    },
+    pointSymbol(feature, zoom, isSelected = false) {
+      const properties = feature.properties ?? {}
+      const point = symbolizerFor(properties).point
+      const evaluate = evaluatorFor(properties, zoom)
+      if (point.type === 'circle') {
+        return { type: 'circle', style: circleStyle(point, evaluate, opacity, isSelected) }
+      }
+      const marker = markerStyle(point, evaluate, opacity, isSelected, style.selectionColor)
+      return { type: 'marker', marker }
     },
     vectorTileStyle(properties, zoom, geometry) {
       const symbolizer = symbolizerFor(properties)
@@ -124,13 +161,53 @@ function dashArray(dash: number[] | null, width: number): string | undefined {
   return dash ? dash.map((step) => step * width).join(' ') : undefined
 }
 
+/**
+ * Ancho con que se compone el marcador: el suyo, redondeado, o con un tamaño
+ * por zoom, el mayor de sus paradas (y se escala al dibujarlo).
+ */
+function markerBaseSize(size: ResolvedPointStyle['size'], evaluate: Evaluator): number {
+  if (typeof size === 'object' && isStyleZoom(size)) {
+    return Math.round(Math.max(...sortStops(size.zoom).map(([, output]) => output)))
+  }
+  return Math.round(evaluate(size))
+}
+
+function markerStyle(
+  point: ResolvedPointStyle,
+  evaluate: Evaluator,
+  opacity: number,
+  isSelected: boolean,
+  selectionColor: string,
+): LeafletMarkerStyle {
+  const baseSize = markerBaseSize(point.size, evaluate)
+  const isZoomSize = typeof point.size === 'object' && isStyleZoom(point.size)
+  const strokeWidth = evaluate(point.strokeWidth)
+  return {
+    symbol: {
+      shape: point.shape,
+      size: isSelected ? baseSize + SELECTED_MARKER.grow : baseSize,
+      color: evaluate(point.color),
+      strokeColor: isSelected ? SELECTED_MARKER.strokeColor : evaluate(point.strokeColor),
+      strokeWidth: isSelected ? Math.max(SELECTED_MARKER.strokeWidth, strokeWidth) : strokeWidth,
+      icon: evaluate(point.icon),
+      iconColor: evaluate(point.iconColor),
+      anchor: point.anchor,
+      glow: isSelected ? selectionColor : '',
+    },
+    scale: isZoomSize && baseSize > 0 ? evaluate(point.size) / baseSize : 1,
+    rotation: evaluate(point.rotation),
+    opacity: evaluate(point.opacity) * opacity,
+  }
+}
+
 function circleStyle(
   point: ResolvedPointStyle,
   evaluate: Evaluator,
   opacity: number,
   isSelected: boolean,
 ): LeafletFeatureStyle {
-  const radius = evaluate(point.radius)
+  // Un marcador sin `L.marker` (teselas MVT) se aproxima con un círculo de su ancho.
+  const radius = point.type === 'circle' ? evaluate(point.radius) : evaluate(point.size) / 2
   const strokeWidth = evaluate(point.strokeWidth)
   const weight = isSelected ? Math.max(SELECTED.strokeWidth, strokeWidth) : strokeWidth
   return {

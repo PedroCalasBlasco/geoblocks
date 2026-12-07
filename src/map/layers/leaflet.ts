@@ -18,6 +18,7 @@ import type {
   WMSOptions,
   WMTSOptions,
 } from '@/map/types/layers'
+import { markerGeometry, markerSvg } from '@/map/utils/markerSymbol'
 import {
   detectGeoJSONCapabilities,
   detectTilesCapabilities,
@@ -32,7 +33,13 @@ import { interpolateColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createLeafletLayerClip } from './leafletClip'
 import { resolveLayerStyle, type ResolvedLayerStyle } from './style/resolve'
-import { createLeafletStyler, vectorTileGeometry, type LeafletStyler } from './style/leaflet'
+import {
+  createLeafletStyler,
+  vectorTileGeometry,
+  type LeafletMarkerStyle,
+  type LeafletPointSymbol,
+  type LeafletStyler,
+} from './style/leaflet'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -200,6 +207,8 @@ interface FeatureSublayer {
   setZIndexOffset?: (offset: number) => unknown
   bringToFront?: () => unknown
   setStyle?: (style: L.PathOptions) => unknown
+  setIcon?: (icon: L.Icon | L.DivIcon) => unknown
+  setOpacity?: (opacity: number) => unknown
 }
 
 /** Selección de una capa `L.GeoJSON`: marca la sub-capa del elemento y la vuelve a marcar al reaparecer. */
@@ -225,9 +234,10 @@ function createFeatureSelection(
   let selected: FeatureSublayer | null = null
 
   function mark(sublayer: FeatureSublayer, isSelected: boolean): void {
+    // Antes que la clase: un marcador con `LayerStyle` estrena elemento al cambiar de icono.
+    onMark?.(sublayer, isSelected)
     sublayer.getElement?.()?.classList.toggle(SELECTED_FEATURE_CLASS, isSelected)
     sublayer.setZIndexOffset?.(isSelected ? SELECTED_MARKER_Z_OFFSET : 0)
-    onMark?.(sublayer, isSelected)
     if (isSelected) sublayer.bringToFront?.()
   }
 
@@ -315,10 +325,40 @@ function createGeoJsonLayer(
   return createStyledGeoJsonLayer(Leaflet, map, layer, hooks, data, options.onEachFeature)
 }
 
+/** Clase del icono de los marcadores de `LayerStyle` (sustituye al fondo de `leaflet-div-icon`). */
+export const STYLED_MARKER_CLASS = 'gb-feature-marker'
+
+/** El `L.divIcon` de un marcador, con el ancla en el centro de su caja (ver `markerGeometry`). */
+function markerIcon(Leaflet: typeof L, marker: LeafletMarkerStyle): L.DivIcon {
+  const geometry = markerGeometry(marker.symbol)
+  const width = geometry.width * marker.scale
+  const height = geometry.height * marker.scale
+  return Leaflet.divIcon({
+    html: markerSvg(marker.symbol, { scale: marker.scale, rotation: marker.rotation }),
+    className: STYLED_MARKER_CLASS,
+    iconSize: [width, height],
+    iconAnchor: [width / 2, height / 2],
+  })
+}
+
+/** La sub-capa de un punto: un círculo o un marcador. */
+function createPointLayer(
+  Leaflet: typeof L,
+  latlng: L.LatLng,
+  symbol: LeafletPointSymbol,
+): L.Layer {
+  if (symbol.type === 'circle') return Leaflet.circleMarker(latlng, symbol.style)
+  return Leaflet.marker(latlng, {
+    icon: markerIcon(Leaflet, symbol.marker),
+    opacity: symbol.marker.opacity,
+  })
+}
+
 /**
  * Crea una capa `L.GeoJSON` pintada con el `LayerStyle` de la capa: círculos
- * para los puntos y trazados para el resto, con la selección agrandándolos
- * como en MapLibre. Si algún valor depende del zoom, se repinta al hacer zoom.
+ * o marcadores para los puntos y trazados para el resto, con la selección
+ * agrandándolos como en MapLibre. Si algún valor depende del zoom, se
+ * repinta al hacer zoom.
  */
 function createStyledGeoJsonLayer(
   Leaflet: typeof L,
@@ -332,7 +372,7 @@ function createStyledGeoJsonLayer(
   let styler = createLeafletStyler(resolved, layer.opacity ?? 1)
 
   function resolveStyle(): ResolvedLayerStyle {
-    return resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor)
+    return resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor, hooks.resolveIcon)
   }
   function styleOf(feature: unknown, isSelected = false): L.PathOptions {
     return styler.featureStyle(feature as GeoJsonFeature, map.getZoom(), isSelected)
@@ -340,13 +380,29 @@ function createStyledGeoJsonLayer(
 
   const geoJsonLayer = Leaflet.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
     style: (feature) => styleOf(feature),
-    pointToLayer: (feature, latlng) => Leaflet.circleMarker(latlng, styleOf(feature)),
+    pointToLayer: (feature, latlng) =>
+      createPointLayer(
+        Leaflet,
+        latlng,
+        styler.pointSymbol(feature as unknown as GeoJsonFeature, map.getZoom()),
+      ),
     onEachFeature: onEachFeature as L.GeoJSONOptions['onEachFeature'],
   })
   const selection = createFeatureSelection(geoJsonLayer, apply)
 
   function apply(sublayer: FeatureSublayer, isSelected: boolean): void {
-    if (sublayer.feature) sublayer.setStyle?.(styleOf(sublayer.feature, isSelected))
+    const feature = sublayer.feature
+    if (!feature) return
+    if (!sublayer.setIcon) {
+      sublayer.setStyle?.(styleOf(feature, isSelected))
+      return
+    }
+    const symbol = styler.pointSymbol(feature, map.getZoom(), isSelected)
+    if (symbol.type !== 'marker') return
+    sublayer.setIcon(markerIcon(Leaflet, symbol.marker))
+    sublayer.setOpacity?.(symbol.marker.opacity)
+    // El icono nuevo es otro elemento: recupera la clase de selección.
+    if (isSelected) sublayer.getElement?.()?.classList.add(SELECTED_FEATURE_CLASS)
   }
   function applyAll(): void {
     for (const sublayer of geoJsonLayer.getLayers() as FeatureSublayer[]) {
@@ -716,7 +772,7 @@ function createMvtStyle(layer: LayerConfig, hooks: LayerRenderHooks): MvtStyle {
   }
   function build(): LeafletStyler {
     return createLeafletStyler(
-      resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor),
+      resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor, hooks.resolveIcon),
       opacity,
     )
   }
