@@ -12,13 +12,15 @@ import { TESTBED_DATA, type TestbedDataset } from './styleTestbedData'
  * cambien con el tema.
  */
 /** Grupo del catálogo, por lo que enseña el preset. */
-export type StylePresetGroup = 'basics' | 'data' | 'markers' | 'rules' | 'helpers' | 'performance'
+export type StylePresetGroup =
+  'basics' | 'data' | 'markers' | 'labels' | 'rules' | 'helpers' | 'performance'
 
 /** Título de cada grupo, en el orden en que salen en el catálogo. */
 export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   basics: 'Básicos',
   data: 'Según los datos',
   markers: 'Marcadores e iconos',
+  labels: 'Etiquetas',
   rules: 'Reglas y filtros',
   helpers: 'Ayudantes',
   performance: 'Rendimiento',
@@ -485,6 +487,91 @@ export const STYLE_PRESETS: StylePreset[] = [
     },
   },
   {
+    id: 'labels-stations',
+    group: 'labels',
+    name: 'Nombres de estaciones',
+    description:
+      'Cada estación con su nombre debajo, separado lo que mide el círculo. Las que chocan se ocultan: acerca el zoom para ver más. Las de aviso rojo, en negrita y con el color del aviso.',
+    dataset: 'stations',
+    style: {
+      point: { radius: 6, stroke: { color: '#ffffff', width: 1.5 } },
+      label: { text: '{name}' },
+      rules: [
+        {
+          label: 'Aviso rojo',
+          filter: ['==', 'alert', 'rojo'],
+          style: {
+            color: 'var(--gb-alert-rojo)',
+            label: { bold: true, color: 'var(--gb-alert-rojo-strong)' },
+          },
+        },
+      ],
+    },
+  },
+  {
+    id: 'labels-values',
+    group: 'labels',
+    name: 'Valores con unidad',
+    description:
+      'Pines con el caudal a la derecha, con los números en el formato del idioma activo. Solo desde el zoom 8. Los pluviómetros no tienen caudal: su texto queda vacío y no llevan etiqueta. La regla que añade la unidad solo cambia la etiqueta, así que no sale en la leyenda.',
+    dataset: 'stations',
+    style: {
+      point: { type: 'marker', color: KIND_COLORS, icon: STATION_ICONS },
+      label: { text: '{flow}', position: 'right', size: 13, bold: true, decimals: 1, minZoom: 8 },
+      rules: [
+        {
+          label: 'Con caudal',
+          filter: ['has', 'flow'],
+          style: { label: { text: '{flow} m³/s' } },
+        },
+      ],
+    },
+  },
+  {
+    id: 'labels-rivers',
+    group: 'labels',
+    name: 'Ríos',
+    description:
+      'El nombre de cada río en el centro de su cauce, girado con él y siempre legible (nunca boca abajo). El tamaño crece con el zoom.',
+    dataset: 'rivers',
+    style: {
+      line: { color: 'var(--gb-data-seq-500)', width: 3 },
+      label: {
+        text: '{name}',
+        color: 'var(--gb-data-seq-700)',
+        size: {
+          zoom: [
+            [7, 11],
+            [11, 16],
+          ],
+        },
+      },
+    },
+  },
+  {
+    id: 'labels-basins',
+    group: 'labels',
+    name: 'Subcuencas',
+    description:
+      'Coropletas con el nombre y la precipitación en el polo de inaccesibilidad de cada polígono (el punto interior más alejado del borde). Contorno blanco o del color de superficie del tema.',
+    dataset: 'basins',
+    style: {
+      polygon: {
+        fill: {
+          property: 'precipitation',
+          steps: [
+            [30, 'var(--gb-data-seq-300)'],
+            [60, 'var(--gb-data-seq-500)'],
+          ],
+          default: 'var(--gb-data-seq-100)',
+          legend: { title: 'Precipitación', unit: 'mm' },
+        },
+        fillOpacity: 0.6,
+      },
+      label: { text: '{name} · {precipitation} mm', size: 12, halo: { width: 2 } },
+    },
+  },
+  {
     id: 'stress',
     group: 'performance',
     name: '10 000 puntos',
@@ -525,6 +612,18 @@ export const STYLE_PRESETS: StylePreset[] = [
     dataset: 'stress',
     style: {
       point: { type: 'marker', shape: 'circle', size: 16, color: KIND_COLORS, icon: STATION_ICONS },
+    },
+  },
+  {
+    id: 'stress-labels',
+    group: 'performance',
+    name: '10 000 etiquetas',
+    description:
+      'Los diez mil puntos con su nombre. Solo se pintan las que caben sin chocar: en Leaflet, cada movimiento vuelve a decidir cuáles (en HTML); MapLibre las coloca en WebGL.',
+    dataset: 'stress',
+    style: {
+      point: { radius: 3, color: KIND_COLORS },
+      label: { text: '{name}', size: 11 },
     },
   },
 ]
