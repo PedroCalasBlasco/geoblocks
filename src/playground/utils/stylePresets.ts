@@ -1,6 +1,7 @@
 import { defined } from '@/core/utils/defined'
 import type { LayerStyle } from '@/map/types/style'
-import type { TestbedDataset } from './styleTestbedData'
+import { choropleth, proportionalSymbols, styleByCategory } from '@/map/utils/thematic'
+import { TESTBED_DATA, type TestbedDataset } from './styleTestbedData'
 
 /**
  * Catálogo de estilos del banco de pruebas ("Estilos" en el playground). Cada
@@ -16,6 +17,11 @@ export interface StylePreset {
   description: string
   dataset: TestbedDataset
   style: LayerStyle
+  /**
+   * Si el estilo sale de un ayudante (`choropleth`, `styleByCategory`...), su
+   * nombre y la llamada, para enseñarla en el código mientras no se edite el JSON.
+   */
+  helper?: { name: string; call: string }
 }
 
 export const STYLE_PRESETS: StylePreset[] = [
@@ -57,6 +63,10 @@ export const STYLE_PRESETS: StylePreset[] = [
             embalse: 'var(--gb-data-cat-5)',
           },
           default: '#888888',
+          legend: {
+            title: 'Tipo',
+            labels: { aforo: 'Aforo', pluviometro: 'Pluviómetro', embalse: 'Embalse' },
+          },
         },
         stroke: { color: '#ffffff', width: 1 },
       },
@@ -106,6 +116,7 @@ export const STYLE_PRESETS: StylePreset[] = [
             [100, 8],
             [1000, 18],
           ],
+          legend: { title: 'Caudal', unit: 'm³/s' },
         },
         stroke: { color: '#ffffff', width: 1 },
       },
@@ -134,6 +145,7 @@ export const STYLE_PRESETS: StylePreset[] = [
             [4, 6],
           ],
           default: 1,
+          legend: { title: 'Orden de Strahler' },
         },
         color: {
           property: 'flow',
@@ -142,6 +154,7 @@ export const STYLE_PRESETS: StylePreset[] = [
             [50, 'var(--gb-data-seq-400)'],
             [600, 'var(--gb-data-seq-700)'],
           ],
+          legend: { title: 'Caudal', unit: 'm³/s' },
         },
       },
     },
@@ -163,6 +176,7 @@ export const STYLE_PRESETS: StylePreset[] = [
             [100, 'var(--gb-data-seq-700)'],
           ],
           default: 'var(--gb-data-seq-100)',
+          legend: { title: 'Precipitación', unit: 'mm' },
         },
         fillOpacity: 0.7,
         stroke: { color: 'var(--gb-color-surface, #ffffff)', width: 1 },
@@ -235,6 +249,72 @@ export const STYLE_PRESETS: StylePreset[] = [
           style: { line: { width: 4, color: 'var(--gb-data-cat-1)', dash: [3, 1.5] } },
         },
       ],
+    },
+  },
+  {
+    id: 'helper-jenks',
+    name: 'Ayudante: choropleth (Jenks)',
+    description:
+      '`choropleth` calcula las clases a partir de los datos (cuantiles, intervalos iguales o cortes naturales de Jenks) y les da la rampa secuencial del tema. La leyenda sale del mismo estilo.',
+    dataset: 'basins',
+    style: choropleth('precipitation', {
+      data: TESTBED_DATA.basins,
+      classes: 4,
+      method: 'jenks',
+      legend: { title: 'Precipitación', unit: 'mm' },
+    }),
+    helper: {
+      name: 'choropleth',
+      call: [
+        "choropleth('precipitation', {",
+        '    data: basins,',
+        '    classes: 4,',
+        "    method: 'jenks',",
+        "    legend: { title: 'Precipitación', unit: 'mm' },",
+        '  })',
+      ].join('\n'),
+    },
+  },
+  {
+    id: 'helper-category',
+    name: 'Ayudante: styleByCategory',
+    description:
+      '`styleByCategory` da a cada categoría el siguiente color de la paleta categórica, en orden y sin ciclar: a partir de la 9.ª van a «Otros».',
+    dataset: 'stations',
+    style: styleByCategory('kind', ['aforo', 'pluviometro', 'embalse'], {
+      legend: { title: 'Tipo', labels: { pluviometro: 'Pluviómetro' } },
+    }),
+    helper: {
+      name: 'styleByCategory',
+      call: [
+        "styleByCategory('kind', ['aforo', 'pluviometro', 'embalse'], {",
+        "    legend: { title: 'Tipo', labels: { pluviometro: 'Pluviómetro' } },",
+        '  })',
+      ].join('\n'),
+    },
+  },
+  {
+    id: 'helper-proportional',
+    name: 'Ayudante: proportionalSymbols',
+    description:
+      '`proportionalSymbols` hace el área del círculo (no su radio) proporcional al caudal, que es como se comparan bien las cantidades. La leyenda enseña tres tamaños con valores redondos.',
+    dataset: 'stations',
+    style: proportionalSymbols('flow', {
+      data: TESTBED_DATA.stations,
+      maxRadius: 22,
+      color: 'var(--gb-data-cat-1)',
+      legend: { title: 'Caudal', unit: 'm³/s' },
+    }),
+    helper: {
+      name: 'proportionalSymbols',
+      call: [
+        "proportionalSymbols('flow', {",
+        '    data: stations,',
+        '    maxRadius: 22,',
+        "    color: 'var(--gb-data-cat-1)',",
+        "    legend: { title: 'Caudal', unit: 'm³/s' },",
+        '  })',
+      ].join('\n'),
     },
   },
 ]

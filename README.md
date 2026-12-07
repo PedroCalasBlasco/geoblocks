@@ -92,7 +92,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue)**: selector de intervalos horarios agrupados por día (p. ej. bloques de 6h × 3 días), coloreados según avisos/severidad.
 - **[`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue)**: selector de mapa base con miniaturas.
 - **[`GBMapScale`](src/map/components/GBMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
-- **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa.
+- **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa. La de las capas vectoriales sale de su `LayerConfig.style` (ver [Leyenda y mapas temáticos](#leyenda-y-mapas-temáticos)).
 - **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
 - **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación) y [Popup del punto](#popup-del-punto).
 - **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo para la latitud y otro para la longitud. Los valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas) y [Popup del punto](#popup-del-punto).
@@ -199,6 +199,32 @@ const estaciones: LayerConfig = {
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
+
+### Leyenda y mapas temáticos
+
+`GBMapLegend` saca la leyenda de las capas vectoriales de su `LayerConfig.style`, así que siempre coincide con el mapa:
+
+- **Una fila por regla** (su `label`) y una «Otros» para los elementos que no cumplen ninguna.
+- **Un grupo por cada valor que dependa de los datos**: las categorías de un `match`, las clases de un `steps` («Menos de 10 mm», «10 mm – 50 mm»...), una rampa para un color `interpolate` y tres tamaños con valores redondos para un radio o un grosor `interpolate`.
+- **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
+- Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
+
+Para los mapas temáticos de siempre hay ayudantes que devuelven un `LayerStyle` normal (JSON, igual en los dos motores):
+
+```ts
+import { choropleth, proportionalSymbols, styleByCategory } from '@pedrocalasblasco/geoblocks/map'
+
+// Coropletas: clases por cuantiles, intervalos iguales o cortes naturales (Jenks), con la rampa del tema.
+style: choropleth('precipitacion', { data: cuencas, classes: 5, method: 'jenks', legend: { unit: 'mm' } })
+
+// Un color por categoría, con la paleta categórica en orden (de la 9.ª en adelante, «Otros»).
+style: styleByCategory('tipo', ['aforo', 'pluviometro', 'embalse'], { legend: { title: 'Tipo' } })
+
+// Círculos con el área (no el radio) proporcional al valor.
+style: proportionalSymbols('caudal', { data: estaciones, maxRadius: 24, legend: { unit: 'm³/s' } })
+```
+
+`legendFromStyle(style, { label })` devuelve las filas de la leyenda fuera de `GBMapLegend`, y `classify(valores, método, clases)` los umbrales de una clasificación.
 
 ### Geocodificación
 

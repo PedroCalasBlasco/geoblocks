@@ -233,6 +233,7 @@ export type {
   StyleInterpolate,
   StyleZoom,
   StyleValue,
+  StyleValueLegend,
   ColorValue,
   NumberValue,
   StyleFilterValue,
@@ -246,6 +247,17 @@ export type {
   LayerStyle,
 } from './types/style'
 export { evaluateStyleValue, matchesFilter } from './utils/styleExpressions'
+export { classify, numericValues, type ClassificationMethod } from './utils/classify'
+export {
+  choropleth,
+  styleByCategory,
+  proportionalSymbols,
+  sequentialColors,
+  type ThematicData,
+  type ChoroplethOptions,
+  type CategoryStyleOptions,
+  type ProportionalSymbolsOptions,
+} from './utils/thematic'
 export type {
   LegendType,
   LegendSource,
@@ -254,6 +266,7 @@ export type {
   LegendRamp,
   LegendCapabilities,
   LegendAdapter,
+  LegendContext,
 } from './types/legend'
 export type {
   Geocoder,

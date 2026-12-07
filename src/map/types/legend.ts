@@ -1,3 +1,4 @@
+import type { LocaleContext } from '@/core/composables/useLocale'
 import type { LayerConfig, LayerType } from './layers'
 
 /** Forma de una entrada de leyenda: un símbolo puntual/lineal/de área, un degradado, una imagen ya renderizada por el servidor, o texto libre. */
@@ -12,6 +13,8 @@ export interface LegendSymbol {
   color: string
   size: number
   opacity: number
+  /** Opacidad solo del relleno (polígonos), sin tocar el borde. @default `opacity` */
+  fillOpacity?: number
   strokeColor?: string
   strokeWidth?: number
 }
@@ -29,6 +32,14 @@ export interface LegendItem {
   symbol?: LegendSymbol
   /** URL a una imagen ya renderizada (p. ej. un icono de WMS `GetLegendGraphic`). Solo con `type: 'image'`. */
   image?: string
+  /** Degradado de la fila. Solo con `type: 'ramp'`, dentro de una lista de filas. */
+  ramp?: LegendRamp
+  /**
+   * Grupo al que pertenece la fila dentro de la leyenda de su capa (p. ej.
+   * "Caudal" para los círculos proporcionales). Las filas seguidas del mismo
+   * grupo se muestran bajo un subtítulo.
+   */
+  group?: string
 }
 
 /** Leyenda de degradado continuo (p. ej. una capa COG de una sola banda con `colorScale`), en vez de una lista de {@link LegendItem} discretos. */
@@ -53,6 +64,12 @@ export interface LegendCapabilities {
 }
 
 /**
+ * Textos y formatos con los que un adapter escribe sus etiquetas, en el
+ * idioma activo. `GBMapLegend` pasa los de `useLocale()`; sin ellos, español.
+ */
+export type LegendContext = Pick<LocaleContext, 't' | 'formatNumber' | 'formatUnit'>
+
+/**
  * Adapter de leyenda: sabe cómo generar la leyenda de un {@link LayerType}
  * concreto (`supports`). `GBMapLegend` no conoce los detalles de cada
  * protocolo/formato de capa — delega en el adapter correspondiente, igual
@@ -64,6 +81,6 @@ export interface LegendAdapter {
   /** El `LayerType` que sabe manejar este adapter, p. ej. `'wms'`. */
   supports: LayerType
   canHandle(layer: LayerConfig): boolean
-  generateLegend(layer: LayerConfig): Promise<LegendItem[] | LegendRamp>
+  generateLegend(layer: LayerConfig, context?: LegendContext): Promise<LegendItem[] | LegendRamp>
   getCapabilities(layer: LayerConfig): LegendCapabilities
 }

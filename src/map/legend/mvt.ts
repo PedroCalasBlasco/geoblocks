@@ -1,20 +1,18 @@
 import type { MVTOptions } from '@/map/types/layers'
 import type { LegendAdapter } from '@/map/types/legend'
-import { buildGenericSymbolLegend } from './genericSymbol'
+import { generateVectorLegend } from './vector'
 
 /**
  * Una tesela MVT puede empaquetar varias sub-capas, pero cada `LayerConfig`
- * solo renderiza una (`options.sourceLayer`, ver `src/map/layers/maplibre.ts`):
- * igual que WFS, un único símbolo genérico con esa sub-capa como etiqueta.
+ * solo pinta una (`options.sourceLayer`): su leyenda sale de
+ * `LayerConfig.style`, con esa sub-capa como texto si hay un solo símbolo.
  */
 export const mvtLegendAdapter: LegendAdapter = {
   name: 'MVT',
   supports: 'mvt',
   canHandle: (layer) => layer.type === 'mvt',
-  generateLegend: (layer) => {
-    const options = layer.options as MVTOptions
-    return Promise.resolve(buildGenericSymbolLegend(options.sourceLayer))
-  },
+  generateLegend: (layer, context) =>
+    generateVectorLegend(layer, (layer.options as MVTOptions).sourceLayer, context),
   getCapabilities: () => ({
     canGenerateLegend: true,
     source: 'auto',

@@ -5,6 +5,7 @@ import type { GeoJsonFeature } from '@/map/types/layers'
 import { resolveLayerStyle } from '@/map/layers/style/resolve'
 import { toMaplibreLayers } from '@/map/layers/style/maplibre'
 import { createLeafletStyler } from '@/map/layers/style/leaflet'
+import { featureGeometries, legendFromStyle } from '@/map/legend/fromStyle'
 import { STYLE_PRESETS, getStylePreset } from './stylePresets'
 import { TESTBED_DATA } from './styleTestbedData'
 
@@ -30,6 +31,16 @@ describe('STYLE_PRESETS', () => {
         layers,
       } as unknown as StyleSpecification
       expect(validateStyleMin(style)).toEqual([])
+    })
+
+    it('builds a legend with a label on every row', () => {
+      const data = TESTBED_DATA[preset.dataset]
+      const items = legendFromStyle(preset.style, {
+        label: preset.name,
+        geometries: featureGeometries(data.features),
+      })
+      expect(items.length).toBeGreaterThan(0)
+      expect(items.every((item) => item.label.length > 0)).toBe(true)
     })
 
     it('styles every feature of its dataset in Leaflet', () => {

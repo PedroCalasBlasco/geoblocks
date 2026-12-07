@@ -225,6 +225,7 @@ const STATES_STYLE: LayerStyle = {
         [10_000_000, 'var(--gb-data-seq-700)'],
       ],
       default: 'var(--gb-data-seq-100)',
+      legend: { title: 'Población' },
     },
     fillOpacity: 0.7,
     stroke: { color: '#ffffff', width: 1 },
@@ -360,15 +361,31 @@ function buildDemoAlerts(): DayIntervalAlert[] {
   ]
 }
 
+/** Estilos con los que se muestran en la leyenda de ejemplo las capas vectoriales. */
+const LEGEND_DEMO_STYLES: Record<string, LayerStyle> = {
+  'demo-geojson-madrid': MADRID_STYLE,
+  'demo-wfs-states': STATES_STYLE,
+}
+
 /**
- * Cuatro capas de ejemplo (`layerExamples.ts`) elegidas para que `GBMapLegend`
- * muestre sus tres tipos de leyenda a la vez: imagen (WMS), degradado (COG)
- * y símbolo genérico (GeoJSON) — más una capa Tiles que a propósito no
- * genera leyenda, para mostrar también ese caso.
+ * Capas de ejemplo (`layerExamples.ts`) elegidas para que `GBMapLegend`
+ * muestre todos sus tipos de leyenda a la vez: imagen (WMS), degradado (COG),
+ * reglas (GeoJSON) y clases (WFS, desde su `LayerStyle`), más una capa Tiles
+ * que a propósito no genera leyenda, para mostrar también ese caso.
  */
 function buildLegendDemoLayers(): LayerConfig[] {
-  return ['demo-wms-osm', 'demo-cog-kriging', 'demo-geojson-madrid', 'demo-tiles-opentopo']
-    .map((id) => getLayerExample(id)?.config)
+  return [
+    'demo-wms-osm',
+    'demo-cog-kriging',
+    'demo-geojson-madrid',
+    'demo-wfs-states',
+    'demo-tiles-opentopo',
+  ]
+    .map((id) => {
+      const config = getLayerExample(id)?.config
+      const style = LEGEND_DEMO_STYLES[id]
+      return config && style ? { ...config, style } : config
+    })
     .filter((config): config is LayerConfig => Boolean(config))
 }
 
@@ -2066,7 +2083,7 @@ export const registry: RegistryEntry[] = [
     name: 'GBMapLegend',
     category: 'controls',
     description:
-      'Leyenda de las capas dinámicas del mapa: genera la leyenda de cada capa de `layers` con su adapter correspondiente (`src/map/legend/`) y la muestra como símbolos, una imagen del servidor (WMS `GetLegendGraphic`) o un degradado continuo (p. ej. un COG con `colorScale`). Componente controlado y agnóstico del motor de mapas: no lee el mapa ni sus capas ya renderizadas.',
+      'Leyenda de las capas dinámicas del mapa: genera la leyenda de cada capa de `layers` con su adapter correspondiente (`src/map/legend/`) y la muestra como símbolos, una imagen del servidor (WMS `GetLegendGraphic`) o un degradado continuo (p. ej. un COG con `colorScale`). Las capas vectoriales la sacan de su `LayerConfig.style` (`legendFromStyle`): una fila por regla, y un grupo por cada valor que dependa de los datos (categorías, clases, rampa o tamaños proporcionales). Componente controlado y agnóstico del motor de mapas: no lee el mapa ni sus capas ya renderizadas.',
     propsSchema: [
       { key: 'title', label: 'Título', type: 'string', default: 'Leyenda' },
       { key: 'collapsible', label: 'Colapsable', type: 'boolean', default: true },
@@ -2091,7 +2108,7 @@ export const registry: RegistryEntry[] = [
     events: [],
     staticProps: { layers: buildLegendDemoLayers() },
     notes:
-      'Se precargan 4 capas de ejemplo para ver los tres tipos de leyenda a la vez: imagen (WMS, vía `GetLegendGraphic`), degradado (COG con `colorScale`) y símbolo genérico (GeoJSON) — más una capa Tiles que a propósito NO aparece en la leyenda (su `canGenerateLegend` es `false`: no hay nada fiable que mostrar, así que no se rellena con un símbolo inventado). No emite eventos: es un simple indicador de lectura.',
+      'Se precargan 5 capas de ejemplo para ver todos los tipos de leyenda a la vez: imagen (WMS, vía `GetLegendGraphic`), degradado (COG con `colorScale`), reglas (GeoJSON con `LayerStyle`) y clases con su título (WFS con un `steps` de población) — más una capa Tiles que a propósito NO aparece en la leyenda (su `canGenerateLegend` es `false`: no hay nada fiable que mostrar, así que no se rellena con un símbolo inventado). Para probar cualquier estilo con su leyenda, la vista «Estilos». No emite eventos: es un simple indicador de lectura.',
     composer: {
       label: 'Leyenda (GBMapLegend)',
       // Solo el valor inicial: MapCanvas.vue sustituye `layers` por las capas
