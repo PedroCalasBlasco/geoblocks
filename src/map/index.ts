@@ -233,6 +233,7 @@ export type {
   StyleInterpolate,
   StyleZoom,
   StyleValue,
+  StyleValueLegend,
   ColorValue,
   NumberValue,
   StyleFilterValue,

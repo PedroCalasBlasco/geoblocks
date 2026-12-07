@@ -5,6 +5,7 @@ import type {
   StyleMatch,
   StyleSteps,
   StyleValue,
+  StyleValueLegend,
   StyleZoom,
 } from '@/map/types/style'
 
@@ -66,13 +67,19 @@ export function mapStyleValue<T extends Primitive, U extends Primitive>(
     const match = Object.fromEntries(
       Object.entries(value.match).map(([key, output]) => [key, transform(output)]),
     )
-    return { property: value.property, match, default: transform(value.default) }
+    return {
+      property: value.property,
+      match,
+      default: transform(value.default),
+      ...legendOf(value),
+    }
   }
   if (isStyleSteps(value)) {
     return {
       property: value.property,
       steps: sortStops(value.steps).map(([threshold, output]) => [threshold, transform(output)]),
       default: transform(value.default),
+      ...legendOf(value),
     }
   }
   if (isStyleInterpolate(value)) {
@@ -82,9 +89,15 @@ export function mapStyleValue<T extends Primitive, U extends Primitive>(
         input,
         transform(output),
       ]),
+      ...legendOf(value),
     }
   }
   return { zoom: sortStops(value.zoom).map(([zoom, output]) => [zoom, transform(output)]) }
+}
+
+/** La explicación para la leyenda de un valor calculado, si la tiene (para copiarla). */
+function legendOf(value: { legend?: StyleValueLegend }): { legend?: StyleValueLegend } {
+  return value.legend ? { legend: value.legend } : {}
 }
 
 /** Texto con el que se busca una categoría: así lo hace también `to-string` en MapLibre. */

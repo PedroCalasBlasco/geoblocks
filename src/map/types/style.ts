@@ -18,6 +18,19 @@
  * ```
  */
 
+/**
+ * Cómo se explica un valor calculado en la leyenda (`legendFromStyle`). No
+ * cambia cómo se pinta la capa.
+ */
+export interface StyleValueLegend {
+  /** Título del grupo en la leyenda. @default El nombre de la propiedad */
+  title?: string
+  /** Unidad de los valores (`'mm'`, `'m³/s'`...), formateada con el idioma activo. */
+  unit?: string
+  /** Texto de cada categoría de un `match`. @default La propia categoría */
+  labels?: Record<string, string>
+}
+
 /** Valor que depende de una propiedad del elemento, por categorías. */
 export interface StyleMatch<T> {
   /** Propiedad del elemento (`feature.properties`). */
@@ -26,6 +39,8 @@ export interface StyleMatch<T> {
   match: Record<string, T>
   /** Valor si la propiedad falta o no está en `match`. */
   default: T
+  /** Cómo se explica en la leyenda. */
+  legend?: StyleValueLegend
 }
 
 /** Valor que depende de una propiedad numérica, por clases (umbrales). */
@@ -39,6 +54,8 @@ export interface StyleSteps<T> {
   steps: [number, T][]
   /** Valor por debajo del primer umbral, o si la propiedad falta o no es un número. */
   default: T
+  /** Cómo se explica en la leyenda. */
+  legend?: StyleValueLegend
 }
 
 /** Valor que se interpola de forma continua según una propiedad numérica (una rampa). */
@@ -51,6 +68,8 @@ export interface StyleInterpolate<T> {
    * la propiedad falta o no es un número, el primero.
    */
   interpolate: [number, T][]
+  /** Cómo se explica en la leyenda. */
+  legend?: StyleValueLegend
 }
 
 /** Valor que cambia con el zoom del mapa, con interpolación lineal entre paradas. */
