@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest'
+import type { GeoJsonFeature } from '@/map/types/layers'
+import type { LayerStyle } from '@/map/types/style'
+import { resolveLayerStyle } from './resolve'
+import { createLeafletStyler, STYLED_FEATURE_CLASS, vectorTileGeometry } from './leaflet'
+
+function styler(style: LayerStyle | undefined, opacity = 1) {
+  return createLeafletStyler(
+    resolveLayerStyle(style, (color) => color),
+    opacity,
+  )
+}
+
+function feature(type: string, properties: Record<string, unknown> = {}): GeoJsonFeature {
+  return { type: 'Feature', geometry: { type, coordinates: [] }, properties }
+}
+
+describe('createLeafletStyler', () => {
+  describe('featureStyle', () => {
+    it('draws points as circles', () => {
+      expect(styler({ color: 'red' }).featureStyle(feature('Point'), 10)).toEqual({
+        className: STYLED_FEATURE_CLASS,
+        radius: 5,
+        fill: true,
+        fillColor: 'red',
+        fillOpacity: 1,
+        stroke: false,
+        color: '#ffffff',
+        weight: 0,
+        opacity: 1,
+      })
+    })
+
+    it('draws lines without fill, with their ends and dash in pixels', () => {
+      const style = styler({ line: { color: 'blue', width: 3, dash: [2, 1], cap: 'butt' } })
+      expect(style.featureStyle(feature('MultiLineString'), 10)).toMatchObject({
+        fill: false,
+        color: 'blue',
+        weight: 3,
+        dashArray: '6 3',
+        lineCap: 'butt',
+        lineJoin: 'round',
+      })
+    })
+
+    it('draws polygons with fill and outline', () => {
+      const style = styler({ polygon: { fill: 'green', fillOpacity: 0.5, stroke: { width: 1 } } })
+      expect(style.featureStyle(feature('Polygon'), 10)).toMatchObject({
+        fill: true,
+        fillColor: 'green',
+        fillOpacity: 0.5,
+        stroke: true,
+        color: 'green',
+        weight: 1,
+      })
+    })
+
+    it('multiplies every opacity by the layer opacity', () => {
+      const style = styler({ polygon: { fillOpacity: 0.4, stroke: { opacity: 0.8 } } }, 0.5)
+      expect(style.featureStyle(feature('Polygon'), 10)).toMatchObject({
+        fillOpacity: 0.2,
+        opacity: 0.4,
+      })
+    })
+
+    it('evaluates data-driven values with the properties and zoom', () => {
+      const style = styler({
+        point: {
+          color: { property: 'nivel', match: { rojo: 'red' }, default: 'grey' },
+          radius: {
+            zoom: [
+              [0, 2],
+              [10, 12],
+            ],
+          },
+        },
+      })
+      expect(style.featureStyle(feature('Point', { nivel: 'rojo' }), 5)).toMatchObject({
+        fillColor: 'red',
+        radius: 7,
+      })
+    })
+
+    it('grows the selected feature as MapLibre does', () => {
+      const style = styler({ point: { stroke: { width: 1, color: 'black' } } })
+      expect(style.featureStyle(feature('Point'), 10, true)).toMatchObject({
+        radius: 7,
+        stroke: true,
+        color: '#ffffff',
+        weight: 2,
+      })
+      expect(style.featureStyle(feature('LineString'), 10, true)).toMatchObject({ weight: 4 })
+      expect(style.featureStyle(feature('Polygon'), 10, true)).toMatchObject({
+        weight: 4,
+        fillOpacity: 0.5,
+      })
+    })
+
+    it('uses the first rule a feature matches, and the base style otherwise', () => {
+      const style = styler({
+        color: 'grey',
+        rules: [
+          { label: 'Rojo', filter: ['==', 'nivel', 'rojo'], style: { color: 'red' } },
+          { label: 'Alto', filter: ['>', 'q', 10], style: { color: 'orange' } },
+        ],
+      })
+      expect(style.featureStyle(feature('Point', { nivel: 'rojo', q: 50 }), 10).fillColor).toBe(
+        'red',
+      )
+      expect(style.featureStyle(feature('Point', { q: 50 }), 10).fillColor).toBe('orange')
+      expect(style.featureStyle(feature('Point', { q: 1 }), 10).fillColor).toBe('grey')
+    })
+
+    it('treats features without geometry as polygons', () => {
+      const empty: GeoJsonFeature = { type: 'Feature', geometry: null, properties: {} }
+      expect(styler(undefined).featureStyle(empty, 10)).toMatchObject({ fill: true })
+    })
+  })
+
+  describe('vectorTileStyle', () => {
+    it.each([
+      ['point', { radius: 5, fill: true }],
+      ['line', { fill: false, weight: 2 }],
+      ['polygon', { fill: true, fillOpacity: 0.35 }],
+    ] as const)('styles a tile feature of a %s source layer', (geometry, expected) => {
+      expect(styler(undefined).vectorTileStyle({}, 10, geometry)).toMatchObject(expected)
+    })
+
+    it('applies the rules to tile features too', () => {
+      const style = styler({
+        rules: [{ label: 'Rojo', filter: ['==', 'nivel', 'rojo'], style: { color: 'red' } }],
+      })
+      expect(style.vectorTileStyle({ nivel: 'rojo' }, 10, 'polygon').fillColor).toBe('red')
+    })
+  })
+})
+
+describe('vectorTileGeometry', () => {
+  it.each<[string, LayerStyle | undefined, string]>([
+    ['no style', undefined, 'polygon'],
+    ['only a color', { color: 'red' }, 'polygon'],
+    ['only points', { point: { radius: 3 } }, 'point'],
+    ['only lines', { line: { width: 3 } }, 'line'],
+    [
+      'lines in a rule',
+      { rules: [{ label: 'R', filter: ['has', 'x'], style: { line: { width: 1 } } }] },
+      'line',
+    ],
+    ['points and lines', { point: {}, line: {} }, 'polygon'],
+    ['polygons', { polygon: { fillOpacity: 1 } }, 'polygon'],
+  ])('takes the geometry the style defines: %s', (_case, style, expected) => {
+    expect(vectorTileGeometry(style)).toBe(expected)
+  })
+})
