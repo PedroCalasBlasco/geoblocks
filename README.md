@@ -1422,8 +1422,9 @@ formatNumber(12345.6) // "12.345,6"
 
 **Estilos** (`StylesPage.vue`, `#styles/<preset>`): banco de pruebas de `LayerStyle` sobre datos sintéticos (estaciones, ríos y subcuencas).
 
-- **Catálogo** (`utils/stylePresets.ts`): un preset por pieza del lenguaje (valores fijos, `match`, reglas, `interpolate`, `steps`, zoom, filtros compuestos).
-- **Editor JSON en vivo** del estilo, con el motor (Leaflet/MapLibre), los datos, el mapa base y la opacidad de la capa a elegir.
+- **Catálogo** (`utils/stylePresets.ts`): un preset por pieza del lenguaje (valores fijos, `match`, reglas, `interpolate`, `steps`, zoom, filtros compuestos, ayudantes temáticos), agrupados por tipo y cada uno con una miniatura SVG (`StyleThumbnail.vue`) dibujada con el propio estilo, que sigue al tema.
+- **Editor JSON en vivo** del estilo, con el motor (Leaflet, MapLibre o **Comparar**: los dos lado a lado, con la vista sincronizada), los datos, el mapa base y la opacidad de la capa a elegir.
+- **Rendimiento**: el preset «10 000 puntos» usa un juego de datos determinista; bajo cada mapa sale el tiempo que tarda el motor en cargar la capa.
 - **Selección**: un clic en un elemento muestra su estado seleccionado y sus propiedades.
 - **Código**: el `LayerConfig` resultante, listo para copiar. El tema y el idioma son los de la barra superior.
 
