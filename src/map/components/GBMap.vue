@@ -839,6 +839,11 @@ function getMapInstance(): L.Map | MapLibreMap | null {
     & :deep(> *) {
       pointer-events: auto;
     }
+
+    // El tooltip de las capas cubre el mapa entero para colocarse: no puede quedarse el puntero.
+    & :deep(> .gb-map-tooltip-layer) {
+      pointer-events: none;
+    }
   }
 }
 </style>
