@@ -1693,6 +1693,12 @@ export const registry: RegistryEntry[] = [
         description: 'El usuario hizo click en un feature de una capa.',
       },
       {
+        name: 'feature-hovered',
+        payload: 'FeatureSelectedEvent | null',
+        description:
+          'El puntero entró en un feature de una capa, o salió de todos (null). Solo cuando cambia.',
+      },
+      {
         name: 'map-click',
         payload: '{ coordinates: [number, number] }',
         description:
@@ -1736,6 +1742,7 @@ export const registry: RegistryEntry[] = [
           log('update:basemap', id)
         },
         onFeatureSelected: (event: FeatureSelectedEvent) => log('feature-selected', event),
+        onFeatureHovered: (event: FeatureSelectedEvent | null) => log('feature-hovered', event),
         onMapClick: (event: { coordinates: [number, number] }) => log('map-click', event),
         onLayerLoaded: (event: LayerLoadedEvent) =>
           log('layer-loaded', {
