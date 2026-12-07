@@ -28,7 +28,16 @@
       >
         Tokens de diseño
       </button>
-      <!-- Tema e idioma globales: aplican a la galería, al compositor y a los tokens. -->
+      <button
+        type="button"
+        class="pg-view-switch__button"
+        :class="{ 'pg-view-switch__button--active': viewMode === 'styles' }"
+        :aria-pressed="viewMode === 'styles'"
+        @click="viewMode = 'styles'"
+      >
+        Estilos
+      </button>
+      <!-- Tema e idioma globales: aplican a todas las vistas. -->
       <div class="pg-app__settings">
         <div class="pg-theme-toggle" role="group" aria-label="Idioma">
           <button
@@ -147,6 +156,11 @@
       </template>
 
       <WidgetPlayground v-else-if="viewMode === 'composer'" class="pg-app__composer" />
+      <StylesPage
+        v-else-if="viewMode === 'styles'"
+        class="pg-app__styles"
+        :initial-preset-id="hashView === 'styles' ? hashEntry : undefined"
+      />
       <TokensPage v-else class="pg-app__tokens" />
     </div>
   </div>
@@ -162,6 +176,7 @@ import DocsPanel from './components/DocsPanel.vue'
 import EventLog, { type LogEntry } from './components/EventLog.vue'
 import WidgetPlayground from './components/WidgetPlayground.vue'
 import TokensPage from './components/TokensPage.vue'
+import StylesPage from './components/StylesPage.vue'
 import { registry, getEntry } from './registry'
 import { buildSnippet, getCategory } from './propTypes'
 import PreviewCanvas from './components/PreviewCanvas.vue'
@@ -175,12 +190,16 @@ const modes: ThemeMode[] = ['light', 'dark', 'auto']
 const MODE_LABELS: Record<ThemeMode, string> = { light: 'Claro', dark: 'Oscuro', auto: 'Auto' }
 const locales: LocaleCode[] = ['es', 'en']
 
-/** Alterna entre la galería de un solo componente, el compositor de widgets sobre un mapa y los tokens de diseño. */
-type ViewMode = 'gallery' | 'composer' | 'tokens'
-const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'tokens']
+/**
+ * Alterna entre la galería de un solo componente, el compositor de widgets
+ * sobre un mapa, los tokens de diseño y el banco de pruebas de estilos.
+ */
+type ViewMode = 'gallery' | 'composer' | 'tokens' | 'styles'
+const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'tokens', 'styles']
 
 // La vista (y, en la galería, el componente) va en el hash para poder enlazar
-// directamente a ella: `#tokens`, `#composer`, `#gallery/gb-hydrograph-chart`.
+// directamente a ella: `#tokens`, `#composer`, `#gallery/gb-hydrograph-chart`,
+// `#styles/choropleth` (el banco de estilos escribe él mismo su preset).
 const [hashView, hashEntry] = window.location.hash.slice(1).split('/')
 let nextLogId = 0
 const ENGINE_LABELS: Record<string, string> = {
@@ -257,9 +276,10 @@ const code = computed(
     ),
 )
 
-watch([viewMode, activeId], ([view, id]) =>
-  history.replaceState(null, '', view === 'gallery' ? `#gallery/${id}` : `#${view}`),
-)
+watch([viewMode, activeId], ([view, id]) => {
+  if (view === 'styles') return
+  history.replaceState(null, '', view === 'gallery' ? `#gallery/${id}` : `#${view}`)
+})
 
 watch(activeId, resetState, { immediate: true })
 watch(activeId, () => (renderedWith.value = null))
@@ -327,7 +347,8 @@ function logEvent(name: string, payload?: unknown): void {
     min-height: 0;
   }
 
-  &__tokens {
+  &__tokens,
+  &__styles {
     grid-column: 1 / -1;
   }
 
