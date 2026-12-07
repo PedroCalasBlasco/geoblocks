@@ -208,6 +208,53 @@ describe('createLeafletStyler', () => {
     })
   })
 
+  describe('label', () => {
+    const style: LayerStyle = {
+      label: {
+        text: '{nombre} {q} m',
+        size: {
+          zoom: [
+            [4, 10],
+            [12, 18],
+          ],
+        },
+        minZoom: 6,
+      },
+      rules: [{ label: 'Sin', filter: ['has', 'oculta'], style: { label: false } }],
+    }
+
+    it('writes the text with the properties and evaluates the style at the zoom', () => {
+      const label = styler(style).label(feature('Point', { nombre: 'Ejea', q: 1500.5 }), 8)
+      expect(label).toMatchObject({ text: 'Ejea 1500,5 m', size: 14, position: 'bottom' })
+    })
+
+    it('writes the numbers in the locale of the styler', () => {
+      const english = createLeafletStyler(
+        resolveLayerStyle(style, (color) => color),
+        1,
+        'en-GB',
+      )
+      expect(english.label(feature('Point', { nombre: 'Ejea', q: 1500.5 }), 8)?.text).toBe(
+        'Ejea 1,500.5 m',
+      )
+    })
+
+    it('has no label below minZoom, in a rule without one or with an empty text', () => {
+      expect(styler(style).label(feature('Point', { nombre: 'Ejea' }), 5)).toBeNull()
+      expect(styler(style).label(feature('Point', { nombre: 'Ejea', oculta: 1 }), 8)).toBeNull()
+      expect(styler({ label: { text: '{nombre}' } }).label(feature('Point'), 8)).toBeNull()
+      expect(styler({}).label(feature('Point', { nombre: 'Ejea' }), 8)).toBeNull()
+    })
+
+    it('converts the offset from ems of each size to pixels', () => {
+      const label = styler({ label: { text: 'a', offset: 10, size: 20 } }).label(
+        feature('Point'),
+        8,
+      )
+      expect(label?.offset).toBeCloseTo(10, 5)
+    })
+  })
+
   describe('vectorTileStyle', () => {
     it.each([
       ['point', { radius: 5, fill: true }],

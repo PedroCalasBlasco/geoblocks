@@ -179,9 +179,10 @@ const GEOMETRIES: Geometry[] = ['Point', 'LineString', 'Polygon']
 /** Las capas generadas, con su `paint` y su filtro. */
 type TranslatedLayer = LayerSpecification & { paint: Record<string, unknown>; filter?: unknown }
 
-function translate(style: LayerStyle, opacity: number): TranslatedLayer[] {
+function translate(style: LayerStyle, opacity: number, locale?: string): TranslatedLayer[] {
   const resolved = resolveLayerStyle(style, resolveColor)
-  return toMaplibreLayers(resolved, { sourceId: 'capa', opacity }).layers as TranslatedLayer[]
+  const target = { sourceId: 'capa', opacity, locale }
+  return toMaplibreLayers(resolved, target).layers as TranslatedLayer[]
 }
 
 function propertySpec(layer: TranslatedLayer, property: string): StylePropertySpecification {
@@ -385,7 +386,7 @@ function evaluateSymbol(
   layer: TranslatedLayer & { layout: Record<string, unknown> },
   group: 'layout' | 'paint',
   property: string,
-  feature: { type: 1; properties: Record<string, unknown> },
+  feature: { type: 1 | 2 | 3; properties: Record<string, unknown> },
   zoom: number,
   isSelected: boolean,
 ): unknown {
@@ -494,3 +495,172 @@ describe('layer style markers · MapLibre and Leaflet parity', () => {
     expect(layerFor(layers, 'circle', other).id).toBe('capa-circle')
   })
 })
+
+const LABEL_STYLES: Record<string, LayerStyle> = {
+  'a default label': { label: { text: '{nombre}' } },
+  'a label with values and units': {
+    point: { radius: { property: 'caudal', steps: [[50, 9]], default: 4 } },
+    label: {
+      text: '{nombre}: {caudal} m³/s',
+      size: { property: 'nivel', match: { rojo: 15 }, default: 11 },
+      color: { property: 'nivel', match: { rojo: '#b00020' }, default: '#222222' },
+      halo: { color: '#ffeecc', width: 2 },
+      bold: true,
+      position: 'right',
+      decimals: 1,
+      allowOverlap: true,
+    },
+  },
+  'a label that grows with the zoom': {
+    point: { type: 'marker', shape: 'pin' },
+    label: {
+      text: '{caudal}',
+      size: {
+        zoom: [
+          [5, 10],
+          [12, 16],
+        ],
+      },
+      position: 'top',
+      halo: false,
+      minZoom: 8,
+    },
+  },
+  'labels changed by rules': {
+    label: { text: '{nombre}', color: '#333333' },
+    rules: [
+      { label: 'Rojo', filter: ['==', 'nivel', 'rojo'], style: { label: { bold: true } } },
+      { label: 'Sin etiqueta', filter: ['has', 'aforo'], style: { label: false } },
+      {
+        label: 'Caudal',
+        filter: ['>', 'caudal', 50],
+        style: { label: { text: '{caudal}', halo: { width: 3 } } },
+      },
+    ],
+  },
+}
+
+const LABEL_PROPERTIES: Record<string, unknown>[] = [
+  ...PROPERTIES,
+  { nombre: 'Zaragoza', caudal: 1234.567, nivel: 'rojo' },
+  { nombre: 'Ejea', caudal: 0.05 },
+  { nombre: 7, caudal: true },
+]
+
+const LABEL_SUFFIX: Record<Geometry, string> = {
+  Point: 'point-label',
+  LineString: 'line-label',
+  Polygon: 'polygon-label',
+}
+
+/** `text-anchor` que corresponde a cada `position` de un punto. */
+const ANCHOR_OF_POSITION: Record<string, string> = {
+  center: 'center',
+  top: 'bottom',
+  bottom: 'top',
+  left: 'right',
+  right: 'left',
+}
+
+describe('layer style labels · MapLibre and Leaflet parity', () => {
+  describe.each(Object.entries(LABEL_STYLES))('%s', (_name, style) => {
+    it('passes the MapLibre style validator', () => {
+      const errors = validateStyleMin({
+        version: 8,
+        sources: { capa: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
+        layers: translate(style, 0.5),
+      } as never)
+      expect(errors.map((error) => error.message)).toEqual([])
+    })
+
+    it.each(['es-ES', 'en-GB'])('writes and styles every label as Leaflet does (%s)', (locale) => {
+      const layers = translate(style, 1, locale)
+      const styler = createLeafletStyler(resolveLayerStyle(style, resolveColor), 1, locale)
+      const mismatches: string[] = []
+      for (const geometry of GEOMETRIES) {
+        for (const properties of LABEL_PROPERTIES) {
+          const feature = { type: GEOMETRY_TYPE[geometry], properties }
+          const geoJson: GeoJsonFeature = {
+            type: 'Feature',
+            geometry: { type: geometry, coordinates: [] },
+            properties,
+          }
+          const layer = labelLayerFor(layers, LABEL_SUFFIX[geometry], feature)
+          for (const zoom of ZOOMS) {
+            const id = `${geometry} ${JSON.stringify(properties)} z${zoom}`
+            const leaflet = styler.label(geoJson, zoom)
+            const isShown = layer !== null && zoom >= Number(layer.minzoom ?? 0)
+            const evaluate = (group: 'layout' | 'paint', property: string): unknown =>
+              layer && evaluateSymbol(layer, group, property, feature, zoom, false)
+            const text = isShown ? String(evaluate('layout', 'text-field')).trim() : ''
+            if (!leaflet) {
+              if (text !== '') mismatches.push(`${id}: MapLibre pinta «${text}»`)
+              continue
+            }
+            const expected: Record<string, unknown> = {
+              text: leaflet.text,
+              size: leaflet.size,
+              color: toRgba(leaflet.color),
+              haloColor: toRgba(leaflet.haloColor),
+              haloWidth: leaflet.haloWidth,
+              allowOverlap: leaflet.allowOverlap,
+              ...(geometry === 'Point'
+                ? { anchor: ANCHOR_OF_POSITION[leaflet.position], offset: leaflet.offset }
+                : {}),
+            }
+            const size = Number(evaluate('layout', 'text-size'))
+            const actual: Record<string, unknown> = {
+              text,
+              size,
+              color: toRgba(String(evaluate('paint', 'text-color'))),
+              haloColor: toRgba(String(evaluate('paint', 'text-halo-color'))),
+              haloWidth: evaluate('paint', 'text-halo-width'),
+              allowOverlap: evaluate('layout', 'text-allow-overlap'),
+              ...(geometry === 'Point'
+                ? {
+                    anchor: evaluate('layout', 'text-anchor'),
+                    offset:
+                      Math.round(Number(evaluate('layout', 'text-radial-offset')) * size * 1000) /
+                      1000,
+                  }
+                : {}),
+            }
+            if (geometry === 'Point') expected.offset = Math.round(leaflet.offset * 1000) / 1000
+            if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+              mismatches.push(`${id}: ${JSON.stringify(actual)} ≠ ${JSON.stringify(expected)}`)
+            }
+          }
+        }
+      }
+      // Una sola comprobación: miles de `expect` hacen el test muy lento.
+      expect(mismatches).toEqual([])
+    })
+  })
+
+  it('draws the labels above every geometry of the layer', () => {
+    const layers = translate(LABEL_STYLES['labels changed by rules'] as LayerStyle, 1)
+    const firstLabel = layers.findIndex((layer) => layer.id.endsWith('-label'))
+    const lastGeometry = layers.map((layer) => layer.id.endsWith('-label')).lastIndexOf(false)
+    expect(firstLabel).toBeGreaterThan(lastGeometry)
+  })
+})
+
+/** La capa de etiquetas que pinta un elemento, o `null` si ninguna (su regla no tiene etiqueta). */
+function labelLayerFor(
+  layers: TranslatedLayer[],
+  suffix: string,
+  feature: { type: 1 | 2 | 3; properties: Record<string, unknown> },
+): (TranslatedLayer & { layout: Record<string, unknown>; minzoom?: number }) | null {
+  const matching = layers.filter(
+    (layer) =>
+      layer.id.endsWith(`-${suffix}`) &&
+      featureFilter(layer.filter as FilterSpecification, `layers[0].filter`).filter(
+        { zoom: 10 },
+        feature as never,
+      ),
+  )
+  expect(matching.length, `capas ${suffix} que pintan el elemento`).toBeLessThanOrEqual(1)
+  return (
+    (matching[0] as (TranslatedLayer & { layout: Record<string, unknown> }) | undefined) ?? null
+  )
+}
