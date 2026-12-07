@@ -53,13 +53,27 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 - **Leaflet**: texto HTML en un pane propio (`<id>-labels`, por encima de los marcadores), que el recorte de la capa también recorta. Al terminar cada movimiento se miden las etiquetas que caen en pantalla (con un canvas, sin tocar el DOM) y se colocan en orden, ocultando las que chocan con otra ya colocada (`utils/labelPlacement.ts`, con el mismo margen de 2 px que `text-padding`). El centro de las líneas y el polo de los polígonos se calculan una vez en píxeles del zoom 0, porque la proyección conserva los ángulos y escala igual en todos los zooms. El polo es el algoritmo de cuadrículas de `polylabel`, escrito aquí para no añadir una dependencia.
 - **Halo**: en Leaflet, sombras sin difuminar alrededor del texto (`text-shadow`), que funcionan en todos los navegadores.
 
+### Estados (PR 6)
+
+`states` da el aspecto de tres estados: `hover` (bajo el puntero o señalado desde fuera), `selected` y `dimmed` (el resto, mientras hay selección). `resolveLayerStyle` mezcla los campos de cada uno sobre sus valores por defecto, y los dos motores aplican la misma prioridad: seleccionado, señalado (si la capa tiene ese estado) y atenuado (si tiene selección y atenúa). `engines.spec.ts` comprueba la paridad en todas las combinaciones.
+
+- **MapLibre**: `selected` y `hover` son `feature-state`, así que cambiar de elemento no repinta nada. Cada valor del `paint` es un `case` por estado, y si todos los estados dan lo mismo se queda en el valor sin `case`. El atenuado no puede ser un `feature-state`: afecta a todos los elementos menos uno. Es una constante de la capa (`isDimming`) y, cuando la capa pasa a tener selección o deja de tenerla, vuelve a aplicar su `paint` (solo si el estilo atenúa).
+- **Marcadores en MapLibre**: `icon-image` es de `layout` y no admite `feature-state`. Hay tres capas: la normal (con la imagen atenuada mientras se atenúa), la del señalado y la del seleccionado, visibles por `icon-opacity`. Nunca se ven dos a la vez sobre el mismo elemento, y solo la normal recibe clics.
+- **Leaflet**: cada sub-capa se repinta con su estado (`setStyle` o un icono nuevo). El brillo de los trazados va por CSS: una clase y el color en `--gb-feature-glow`, porque Leaflet no tiene sombras. Al atenuar o dejar de atenuar se repinta toda la capa.
+- **Un solo señalado en el mapa**: la capa no se pone el estado `hover` sola. Avisa del elemento bajo el puntero (`onFeatureHovered`) y el gestor de capas lo pone y quita el anterior, también en otra capa. Así el puntero y `setHoveredFeature` usan el mismo camino. La salida de una capa que ya no tiene el señalado no cuenta: el puntero ha pasado a otra que avisó antes.
+- **Sin transiciones**: los cambios de estado son inmediatos en los dos motores. En MapLibre las transiciones de `paint` no se aplican a cambios de `feature-state`, y en Leaflet se verían distintas.
+- **Tooltip**: lo pinta `GBMap` en HTML, igual para los dos motores. Sigue al puntero con `onPointer` y `project` del adaptador, y escribe la plantilla con `formatLabelText`, como las etiquetas de Leaflet.
+
 ## Diferencias entre motores
 
 | Qué | Leaflet | MapLibre |
 | --- | --- | --- |
 | Valores por zoom | Repinta los elementos al terminar el zoom | Interpolación continua durante el zoom |
 | `dash` | En píxeles: se multiplica por el grosor | En múltiplos del grosor (`line-dasharray`) |
-| Brillo de la selección | `drop-shadow` en CSS | Una capa de brillo bajo cada forma |
+| Brillo de los estados | `drop-shadow` en CSS (clase `gb-feature--glow` y `--gb-feature-glow`) | Una capa de brillo bajo cada forma |
+| Atenuado | Repinta cada elemento de la capa | Vuelve a aplicar el `paint` de la capa |
+| Estados en MVT | No hay: `leaflet.vectorgrid` no repinta un elemento sin id. Solo avisa del clic y del puntero | Sí, si las teselas traen `id` |
+| Elemento bajo el puntero en capas que se solapan | El de la capa de encima (Leaflet solo da el evento a ese elemento) | El último que avisa, aunque haya otro debajo |
 | MVT con varias geometrías en una sub-capa | `leaflet.vectorgrid` no dice la geometría de cada elemento: se usa la que define el estilo (solo `point` o solo `line`; si no, polígono) | Cada geometría con su estilo |
 | Puntos sin `LayerStyle` pero con `options.pointToLayer` (obsoleto) | Se respeta la función | Se ignora |
 | Marcadores | Un elemento HTML por marcador: con miles tarda segundos (preset «10 000 marcadores») | Una imagen por combinación, reutilizada |
