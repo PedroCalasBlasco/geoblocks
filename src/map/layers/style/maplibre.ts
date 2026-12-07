@@ -6,12 +6,26 @@ import type {
 } from 'maplibre-gl'
 import type { StyleFilter, StyleValue } from '@/map/types/style'
 import {
+  MARKER_IMAGE_FIELDS,
+  MARKER_IMAGE_PREFIX,
+  MARKER_IMAGE_SEPARATOR,
+  markerIconKey,
+  type MarkerImageField,
+} from '@/map/utils/markerSymbol'
+import {
   isStyleInterpolate,
   isStyleMatch,
   isStyleSteps,
   isStyleZoom,
+  mapStyleValue,
+  sortStops,
 } from '@/map/utils/styleExpressions'
-import type { ResolvedLayerStyle, ResolvedSymbolizer } from './resolve'
+import {
+  SELECTED_MARKER,
+  type ResolvedLayerStyle,
+  type ResolvedPointStyle,
+  type ResolvedSymbolizer,
+} from './resolve'
 
 /**
  * Traducción pura de un `ResolvedLayerStyle` a capas de estilo de MapLibre:
@@ -69,6 +83,11 @@ export interface MaplibreStyleTarget {
 export interface MaplibreStyleLayers {
   layers: LayerSpecification[]
   interactiveIds: string[]
+  /**
+   * Trazado de cada clave de icono de los marcadores (`markerIconKey`): las
+   * imágenes se dibujan cuando MapLibre las pide (`styleimagemissing`).
+   */
+  icons: Record<string, string>
 }
 
 /**
@@ -100,11 +119,12 @@ export function toMaplibreLayers(
     symbolizer: style.base,
   })
   const built = groups.map((group) =>
-    buildGroup(group.prefix, group.filter, group.symbolizer, target),
+    buildGroup(group.prefix, group.filter, group.symbolizer, target, style.selectionColor),
   )
   return {
     layers: built.flatMap((group) => group.layers),
     interactiveIds: built.flatMap((group) => group.interactiveIds),
+    icons: Object.assign({}, ...built.map((group) => group.icons)) as Record<string, string>,
   }
 }
 
@@ -134,6 +154,7 @@ function buildGroup(
   filter: ExpressionSpecification | undefined,
   symbolizer: ResolvedSymbolizer,
   target: MaplibreStyleTarget,
+  selectionColor: string,
 ): MaplibreStyleLayers {
   const base = {
     source: target.sourceId,
@@ -195,41 +216,59 @@ function buildGroup(
         ...(line.dash ? { 'line-dasharray': line.dash } : {}),
       },
     } as unknown as LayerSpecification,
-    {
-      ...base,
-      id: ids.circleGlow,
-      type: 'circle',
-      filter: withGeometry(IS_POINT, filter),
-      paint: {
-        'circle-color': toMaplibreValue(point.color),
-        'circle-radius': toMaplibreValue(point.radius, (value) =>
-          selected(['+', value, SELECTED.grow + SELECTED.glow], 0),
-        ),
-        'circle-blur': SELECTED.circleGlowBlur,
-        'circle-opacity': SELECTED.glowOpacity * opacity,
-      },
-    } as unknown as LayerSpecification,
-    {
-      ...base,
-      id: ids.circle,
-      type: 'circle',
-      filter: withGeometry(IS_POINT, filter),
-      paint: {
-        'circle-color': toMaplibreValue(point.color),
-        'circle-radius': toMaplibreValue(point.radius, grownWhenSelected),
-        'circle-opacity': toMaplibreValue(point.opacity, (value) => times(value, opacity)),
-        'circle-stroke-color': toMaplibreValue(point.strokeColor, (value) =>
-          selected(SELECTED.strokeColor, value),
-        ),
-        'circle-stroke-width': toMaplibreValue(point.strokeWidth, (value) =>
-          selected(['max', SELECTED.strokeWidth, value], value),
-        ),
-        'circle-stroke-opacity': toMaplibreValue(point.strokeOpacity, (value) =>
-          times(value, opacity),
-        ),
-      },
-    } as unknown as LayerSpecification,
   ]
+  const points =
+    point.type === 'circle'
+      ? circleLayers()
+      : markerLayers({ ...base, filter: withGeometry(IS_POINT, filter) }, prefix, point, {
+          opacity,
+          selectionColor,
+        })
+  layers.push(...points.layers)
+
+  /** Círculo y, debajo, su brillo (solo con tamaño en el elemento seleccionado). */
+  function circleLayers(): MaplibreStyleLayers {
+    return {
+      layers: [
+        {
+          ...base,
+          id: ids.circleGlow,
+          type: 'circle',
+          filter: withGeometry(IS_POINT, filter),
+          paint: {
+            'circle-color': toMaplibreValue(point.color),
+            'circle-radius': toMaplibreValue(point.radius, (value) =>
+              selected(['+', value, SELECTED.grow + SELECTED.glow], 0),
+            ),
+            'circle-blur': SELECTED.circleGlowBlur,
+            'circle-opacity': SELECTED.glowOpacity * opacity,
+          },
+        } as unknown as LayerSpecification,
+        {
+          ...base,
+          id: ids.circle,
+          type: 'circle',
+          filter: withGeometry(IS_POINT, filter),
+          paint: {
+            'circle-color': toMaplibreValue(point.color),
+            'circle-radius': toMaplibreValue(point.radius, grownWhenSelected),
+            'circle-opacity': toMaplibreValue(point.opacity, (value) => times(value, opacity)),
+            'circle-stroke-color': toMaplibreValue(point.strokeColor, (value) =>
+              selected(SELECTED.strokeColor, value),
+            ),
+            'circle-stroke-width': toMaplibreValue(point.strokeWidth, (value) =>
+              selected(['max', SELECTED.strokeWidth, value], value),
+            ),
+            'circle-stroke-opacity': toMaplibreValue(point.strokeOpacity, (value) =>
+              times(value, opacity),
+            ),
+          },
+        } as unknown as LayerSpecification,
+      ],
+      interactiveIds: [ids.circle],
+      icons: {},
+    }
+  }
 
   /** Brillo bajo un borde o una línea: solo tiene grosor en el elemento seleccionado. */
   function glowLayer(
@@ -257,8 +296,130 @@ function buildGroup(
 
   return {
     layers,
-    interactiveIds: [ids.fill, ids.outline, ids.line, ids.circle],
+    interactiveIds: [ids.fill, ids.outline, ids.line, ...points.interactiveIds],
+    icons: points.icons,
   }
+}
+
+/** Lo que comparten las capas de marcador de un grupo. */
+interface MarkerLayerOptions {
+  opacity: number
+  selectionColor: string
+}
+
+/**
+ * Marcadores o iconos: una capa `symbol` con la imagen de cada elemento y,
+ * encima, otra con la del seleccionado (más grande, con borde blanco y
+ * brillo), visible solo en él. Hacen falta dos porque `icon-image` es de
+ * `layout`, y ahí MapLibre no deja usar `feature-state`.
+ */
+function markerLayers(
+  base: Record<string, unknown>,
+  prefix: string,
+  point: ResolvedPointStyle,
+  options: MarkerLayerOptions,
+): MaplibreStyleLayers {
+  const icons: Record<string, string> = {}
+  const iconKeys = mapStyleValue(point.icon, (icon) => {
+    const key = markerIconKey(icon)
+    if (key) icons[key] = icon
+    return key
+  })
+  const layout = {
+    'icon-size': markerScale(point.size),
+    'icon-rotate': toMaplibreValue(point.rotation),
+    'icon-rotation-alignment': 'map',
+    'icon-pitch-alignment': 'viewport',
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true,
+  }
+  function opacity(transform: (value: PaintValue) => PaintValue): PaintValue {
+    return toMaplibreValue(point.opacity, transform)
+  }
+  const ids = { marker: `${prefix}-marker`, selected: `${prefix}-marker-selected` }
+  const layers = [
+    {
+      ...base,
+      id: ids.marker,
+      type: 'symbol',
+      layout: { ...layout, 'icon-image': markerImage(point, iconKeys, '') },
+      paint: { 'icon-opacity': opacity((value) => times(value, options.opacity)) },
+    },
+    {
+      ...base,
+      id: ids.selected,
+      type: 'symbol',
+      layout: { ...layout, 'icon-image': markerImage(point, iconKeys, options.selectionColor) },
+      paint: { 'icon-opacity': opacity((value) => selected(times(value, options.opacity), 0)) },
+    },
+  ] as unknown as LayerSpecification[]
+  return { layers, interactiveIds: [ids.marker], icons }
+}
+
+/**
+ * Id de la imagen de cada marcador, con los campos de `MARKER_IMAGE_FIELDS`:
+ * el mismo marcador que compone Leaflet. Con `glow`, el del seleccionado.
+ */
+function markerImage(
+  point: ResolvedPointStyle,
+  iconKeys: StyleValue<string>,
+  glow: string,
+): ExpressionSpecification {
+  const isSelected = glow !== ''
+  const strokeWidth = dataValue(point.strokeWidth)
+  const fields: Record<MarkerImageField, unknown> = {
+    shape: point.shape,
+    size: markerSizeText(point.size, isSelected ? SELECTED_MARKER.grow : 0),
+    color: colorText(point.color),
+    strokeColor: isSelected ? SELECTED_MARKER.strokeColor : colorText(point.strokeColor),
+    strokeWidth: [
+      'to-string',
+      isSelected ? ['max', SELECTED_MARKER.strokeWidth, strokeWidth] : strokeWidth,
+    ],
+    icon: dataValue(iconKeys),
+    iconColor: colorText(point.iconColor),
+    anchor: point.anchor,
+    glow,
+  }
+  const parts = MARKER_IMAGE_FIELDS.flatMap((field) => [MARKER_IMAGE_SEPARATOR, fields[field]])
+  return ['concat', MARKER_IMAGE_PREFIX, ...parts] as ExpressionSpecification
+}
+
+/**
+ * Ancho de la imagen, como texto: el del elemento redondeado o, con un
+ * tamaño por zoom, el mayor (y `icon-size` lo escala; ver `markerScale`).
+ */
+function markerSizeText(size: StyleValue<number>, grow: number): unknown {
+  if (typeof size === 'object' && isStyleZoom(size)) {
+    return String(zoomSizeBase(size.zoom) + grow)
+  }
+  return ['to-string', ['+', ['round', dataValue(size)], grow]]
+}
+
+/** `icon-size`: 1, o la proporción de cada parada con la mayor si el tamaño cambia con el zoom. */
+function markerScale(size: StyleValue<number>): PaintValue {
+  if (typeof size !== 'object' || !isStyleZoom(size)) return 1
+  const base = zoomSizeBase(size.zoom)
+  const stops = sortStops(size.zoom).flatMap(([zoom, output]) => [
+    zoom,
+    base > 0 ? output / base : 1,
+  ])
+  return ['interpolate', ['linear'], ['zoom'], ...stops] as ExpressionSpecification
+}
+
+function zoomSizeBase(stops: [number, number][]): number {
+  return Math.round(Math.max(...stops.map(([, output]) => output)))
+}
+
+/**
+ * Un color como texto (`rgba(...)`), para el id de la imagen. En una rampa,
+ * MapLibre solo interpola colores: cada parada se convierte antes con `to-color`.
+ */
+function colorText(value: StyleValue<string>): ExpressionSpecification {
+  return [
+    'to-string',
+    dataValue(value, (output) => ['to-color', output]),
+  ] as ExpressionSpecification
 }
 
 /**
@@ -300,37 +461,51 @@ export function toMaplibreValue<T extends number | string>(
   return transform(dataValue(value))
 }
 
-/** Un valor que no depende del zoom, como expresión. */
-function dataValue<T extends number | string>(value: StyleValue<T>): PaintValue {
-  if (typeof value !== 'object') return value
+/**
+ * Un valor que no depende del zoom, como expresión. `output` envuelve cada
+ * resultado (p. ej. con `to-color`).
+ */
+function dataValue<T extends number | string>(
+  value: StyleValue<T>,
+  output: (value: T) => unknown = (value) => value,
+): PaintValue {
+  if (typeof value !== 'object') return output(value) as PaintValue
+  const fallback = output(
+    isStyleInterpolate(value) ? firstStop(value.interpolate) : defaultOf(value),
+  )
   if (isStyleMatch(value)) {
-    const pairs = Object.entries(value.match).flatMap(([key, output]) => [key, output])
-    if (pairs.length === 0) return value.default
+    const pairs = Object.entries(value.match).flatMap(([key, result]) => [key, output(result)])
+    if (pairs.length === 0) return fallback as PaintValue
     return [
       'match',
       ['to-string', ['get', value.property]],
       ...pairs,
-      value.default,
+      fallback,
     ] as ExpressionSpecification
   }
   if (isStyleSteps(value)) {
-    if (value.steps.length === 0) return value.default
-    const stops = value.steps.flatMap(([threshold, output]) => [threshold, output])
-    return ifNumber(
-      value.property,
-      ['step', ['get', value.property], value.default, ...stops] as ExpressionSpecification,
-      value.default,
-    )
+    if (value.steps.length === 0) return fallback as PaintValue
+    const stops = value.steps.flatMap(([threshold, result]) => [threshold, output(result)])
+    const step = ['step', ['get', value.property], fallback, ...stops]
+    return ifNumber(value.property, step as ExpressionSpecification, fallback as PaintValue)
   }
   if (isStyleInterpolate(value)) {
-    const [first] = value.interpolate
-    if (!first) throw new Error('Una rampa del estilo necesita al menos una parada.')
-    const stops = value.interpolate.flatMap(([input, output]) => [input, output])
-    return ifNumber(
-      value.property,
-      ['interpolate', ['linear'], ['get', value.property], ...stops] as ExpressionSpecification,
-      first[1],
-    )
+    const stops = value.interpolate.flatMap(([input, result]) => [input, output(result)])
+    const ramp = ['interpolate', ['linear'], ['get', value.property], ...stops]
+    return ifNumber(value.property, ramp as ExpressionSpecification, fallback as PaintValue)
+  }
+  throw new Error('Un valor por zoom solo puede ir en el primer nivel.')
+}
+
+function firstStop<T>(stops: [number, T][]): T {
+  const [first] = stops
+  if (!first) throw new Error('Una rampa del estilo necesita al menos una parada.')
+  return first[1]
+}
+
+function defaultOf<T extends number | string>(value: StyleValue<T>): T {
+  if (typeof value === 'object' && (isStyleMatch(value) || isStyleSteps(value))) {
+    return value.default
   }
   throw new Error('Un valor por zoom solo puede ir en el primer nivel.')
 }
@@ -383,15 +558,23 @@ export function toMaplibreFilter(filter: StyleFilter): ExpressionSpecification {
   }
 }
 
+/** Nombre de una propiedad de `layout`, como la espera `setLayoutProperty`. */
+type LayoutPropertyName = Parameters<MapLibreMap['setLayoutProperty']>[1]
+
 /**
- * Vuelve a aplicar el `paint` de unas capas ya añadidas (p. ej. con los
- * colores del tema nuevo), sin quitarlas ni volver a cargar la fuente.
+ * Vuelve a aplicar el `paint` y el `layout` de unas capas ya añadidas (p. ej.
+ * con los colores del tema nuevo, que en los marcadores van en el id de su
+ * imagen), sin quitarlas ni volver a cargar la fuente. La visibilidad no se
+ * toca: el estilo no la define.
  */
 export function applyMaplibrePaint(map: MapLibreMap, layers: LayerSpecification[]): void {
   for (const layer of layers) {
-    if (!map.getLayer(layer.id) || !('paint' in layer) || !layer.paint) continue
-    for (const [property, value] of Object.entries(layer.paint)) {
+    if (!map.getLayer(layer.id)) continue
+    for (const [property, value] of Object.entries(('paint' in layer && layer.paint) || {})) {
       map.setPaintProperty(layer.id, property as PaintPropertyName, value)
+    }
+    for (const [property, value] of Object.entries(('layout' in layer && layer.layout) || {})) {
+      map.setLayoutProperty(layer.id, property as LayoutPropertyName, value)
     }
   }
 }

@@ -23,6 +23,7 @@ function fakeMap({ styleParsed, tilesLoading }: { styleParsed: boolean; tilesLoa
     getLayer: vi.fn(() => ({})),
     setFeatureState: vi.fn(),
     setPaintProperty: vi.fn(),
+    setLayoutProperty: vi.fn(),
   }
   return {
     map,
