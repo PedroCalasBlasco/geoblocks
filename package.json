@@ -118,6 +118,7 @@
     "@geomatico/maplibre-cog-protocol": "^0.9.1",
     "@iconify-json/tabler": "^1.2.42",
     "@iconify/vue": "^5.0.4",
+    "@maplibre/maplibre-gl-style-spec": "^26.11.0",
     "@mdi/font": "^7.4.47",
     "@mdi/js": "^7.4.47",
     "@tmcw/togeojson": "^7.1.2",
