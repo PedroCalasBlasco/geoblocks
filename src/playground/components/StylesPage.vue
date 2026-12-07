@@ -81,6 +81,7 @@
           @layer-loaded="layerError = ''"
         >
           <StyleSelectionBridge @select="selected = $event" />
+          <GBMapLegend :layers="layers" position="bottom-right" :offset="12" />
         </GBMap>
       </div>
       <p v-if="layerError" class="st-page__error" role="alert">{{ layerError }}</p>
@@ -113,6 +114,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import GBMap from '@/map/components/GBMap.vue'
+import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import CodePreview from './CodePreview.vue'
 import JsonField from './JsonField.vue'
 import StyleSelectionBridge from './StyleSelectionBridge.vue'
@@ -180,10 +182,21 @@ const layers = computed<LayerConfig[]>(() => [
 const descriptionChunks = computed(() => activePreset.value.description.split('`'))
 const selectedProperties = computed(() => JSON.stringify(selected.value?.properties ?? {}, null, 2))
 
+/** El ayudante del preset, mientras el estilo sea el que devuelve (sin editar). */
+const helper = computed(() => {
+  const presetHelper = activePreset.value.helper
+  const isUntouched = JSON.stringify(style.value) === JSON.stringify(activePreset.value.style)
+  return presetHelper && isUntouched ? presetHelper : null
+})
+
 const code = computed(() => {
-  const styleJson = JSON.stringify(style.value, null, 2).replace(/\n/g, '\n  ')
+  const styleCode =
+    helper.value?.call ?? JSON.stringify(style.value, null, 2).replace(/\n/g, '\n  ')
+  const importLine = helper.value
+    ? `import { ${helper.value.name}, type LayerConfig } from '@pedrocalasblasco/geoblocks/map'`
+    : "import type { LayerConfig } from '@pedrocalasblasco/geoblocks/map'"
   return [
-    "import type { LayerConfig } from '@pedrocalasblasco/geoblocks/map'",
+    importLine,
     '',
     'const layer: LayerConfig = {',
     `  id: '${LAYER_ID}',`,
@@ -192,7 +205,7 @@ const code = computed(() => {
     '  visible: true,',
     `  opacity: ${opacity.value},`,
     `  options: { data: ${dataset.value} },`,
-    `  style: ${styleJson},`,
+    `  style: ${styleCode},`,
     '}',
   ].join('\n')
 })
