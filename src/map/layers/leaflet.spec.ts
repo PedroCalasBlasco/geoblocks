@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Feature } from 'geojson'
 import * as Leaflet from 'leaflet'
 import type * as L from 'leaflet'
@@ -270,6 +270,56 @@ describe('vector layers with LayerStyle', () => {
       const resolveIcon = (icon: string) => (icon === 'mdi:waves' ? ICON : icon)
       const { sublayerOf } = await render({ style }, { resolveIcon })
       expect(iconOf(sublayerOf(STATION)).innerHTML).toContain(ICON)
+    })
+  })
+
+  describe('labels', () => {
+    const style: LayerStyle = { label: { text: '{nombre} {q}' } }
+    const named: GeoJsonFeature = { ...STATION, properties: { nombre: 'Madrid', q: 1500.5 } }
+
+    beforeEach(() => {
+      // jsdom no mide el mapa ni el texto. Un punto nuevo cada vez: Leaflet modifica el que recibe.
+      vi.spyOn(Leaflet.Map.prototype, 'getSize').mockImplementation(() => Leaflet.point(800, 600))
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    async function renderLabels(hooks: Parameters<typeof render>[1] = {}) {
+      const data: GeoJsonFeatureCollection = { type: 'FeatureCollection', features: [named] }
+      const result = await render({ style, options: { data } as LayerConfig['options'] }, hooks)
+      const pane = result.map.getPane('estaciones-labels')
+      const texts = () =>
+        [...(pane?.querySelectorAll('.gb-feature-label') ?? [])].map((label) => label.textContent)
+      return { ...result, texts }
+    }
+
+    it('draws the labels of the style, hidden and shown with the layer', async () => {
+      const { rendered, texts } = await renderLabels()
+      expect(texts()).toEqual(['Madrid 1500,5'])
+      rendered.setVisible(false)
+      expect(texts()).toEqual([])
+      rendered.setVisible(true)
+      expect(texts()).toEqual(['Madrid 1500,5'])
+    })
+
+    it('writes the numbers in the locale of the hooks, again on restyle', async () => {
+      let locale = 'en-GB'
+      const { rendered, texts } = await renderLabels({ locale: () => locale })
+      expect(texts()).toEqual(['Madrid 1,500.5'])
+      locale = 'es-ES'
+      rendered.restyle?.()
+      expect(texts()).toEqual(['Madrid 1500,5'])
+    })
+
+    it('removes the labels with the layer', async () => {
+      const { rendered, texts } = await renderLabels()
+      rendered.remove()
+      expect(texts()).toEqual([])
+    })
+
+    it('adds no label pane when the style has no labels', async () => {
+      const { map } = await render({ style: {} })
+      expect(map.getPane('estaciones-labels')).toBeUndefined()
     })
   })
 

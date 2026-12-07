@@ -32,6 +32,7 @@ import { buildWmtsTileUrl } from './wmts'
 import { interpolateColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createLeafletLayerClip } from './leafletClip'
+import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
 import { resolveLayerStyle, type ResolvedLayerStyle } from './style/resolve'
 import {
   createLeafletStyler,
@@ -301,7 +302,9 @@ interface GeoJsonLayerHandle {
   geoJsonLayer: L.GeoJSON
   selection: FeatureSelection
   restyle?: () => void
-  /** Suelta los listeners que haya puesto en el mapa. */
+  /** Etiquetas de la capa, si su estilo las tiene. */
+  labels: LeafletLabels | null
+  /** Suelta los listeners que haya puesto en el mapa (y quita las etiquetas). */
   dispose: () => void
 }
 
@@ -320,7 +323,12 @@ function createGeoJsonLayer(
       pointToLayer: options.pointToLayer as L.GeoJSONOptions['pointToLayer'],
       onEachFeature: options.onEachFeature as L.GeoJSONOptions['onEachFeature'],
     })
-    return { geoJsonLayer, selection: createFeatureSelection(geoJsonLayer), dispose: () => {} }
+    return {
+      geoJsonLayer,
+      selection: createFeatureSelection(geoJsonLayer),
+      labels: null,
+      dispose: () => {},
+    }
   }
   return createStyledGeoJsonLayer(Leaflet, map, layer, hooks, data, options.onEachFeature)
 }
@@ -369,10 +377,13 @@ function createStyledGeoJsonLayer(
   onEachFeature: GeoJSONOptions['onEachFeature'],
 ): GeoJsonLayerHandle {
   let resolved = resolveStyle()
-  let styler = createLeafletStyler(resolved, layer.opacity ?? 1)
+  let styler = createStyler()
 
   function resolveStyle(): ResolvedLayerStyle {
     return resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor, hooks.resolveIcon)
+  }
+  function createStyler(): LeafletStyler {
+    return createLeafletStyler(resolved, layer.opacity ?? 1, hooks.locale?.())
   }
   function styleOf(feature: unknown, isSelected = false): L.PathOptions {
     return styler.featureStyle(feature as GeoJsonFeature, map.getZoom(), isSelected)
@@ -389,6 +400,14 @@ function createStyledGeoJsonLayer(
     onEachFeature: onEachFeature as L.GeoJSONOptions['onEachFeature'],
   })
   const selection = createFeatureSelection(geoJsonLayer, apply)
+  const labels = hasLabels(resolved)
+    ? createLeafletLabels(map, {
+        layerId: layer.id,
+        features: data.features,
+        label: (feature, zoom) => styler.label(feature, zoom),
+        opacity: layer.opacity ?? 1,
+      })
+    : null
 
   function apply(sublayer: FeatureSublayer, isSelected: boolean): void {
     const feature = sublayer.feature
@@ -419,11 +438,22 @@ function createStyledGeoJsonLayer(
     selection,
     restyle: () => {
       resolved = resolveStyle()
-      styler = createLeafletStyler(resolved, layer.opacity ?? 1)
+      styler = createStyler()
       applyAll()
+      labels?.update()
     },
-    dispose: () => map.off('zoomend', handleZoom),
+    labels,
+    dispose: () => {
+      map.off('zoomend', handleZoom)
+      labels?.remove()
+    },
   }
+}
+
+function hasLabels(style: ResolvedLayerStyle): boolean {
+  return [style.base, ...style.rules.map((rule) => rule.symbolizer)].some(
+    (symbolizer) => symbolizer.label !== null,
+  )
 }
 
 /**
@@ -442,7 +472,7 @@ function renderGeoJsonFeatureCollection(
   options: GeoJsonLikeOptions,
   capabilities: LayerCapabilities,
 ): RenderedLayer {
-  const { geoJsonLayer, selection, restyle, dispose } = createGeoJsonLayer(
+  const { geoJsonLayer, selection, restyle, labels, dispose } = createGeoJsonLayer(
     Leaflet,
     map,
     layer,
@@ -461,6 +491,7 @@ function renderGeoJsonFeatureCollection(
     },
     setVisible: (visible) => {
       setLayerAttached(map, geoJsonLayer, visible)
+      labels?.setVisible(visible)
       if (visible) selection.refresh()
     },
     setSelected: selection.setSelected,
@@ -563,7 +594,7 @@ async function renderWFS(
   try {
     const Leaflet = await loadLeaflet()
     const data = await fetchWfsFeatures(options)
-    const { geoJsonLayer, selection, restyle, dispose } = createStyledGeoJsonLayer(
+    const { geoJsonLayer, selection, restyle, labels, dispose } = createStyledGeoJsonLayer(
       Leaflet,
       map,
       layer,
@@ -590,6 +621,7 @@ async function renderWFS(
       },
       setVisible: (visible) => {
         setLayerAttached(map, geoJsonLayer, visible)
+        labels?.setVisible(visible)
         if (visible) selection.refresh()
       },
       setSelected: selection.setSelected,

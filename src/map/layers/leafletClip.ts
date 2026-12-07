@@ -1,6 +1,7 @@
 import type * as L from 'leaflet'
 import type { ScreenRect } from '@/map/types/map'
 import type { ApplyLayerClip } from './clip'
+import { labelPaneName } from './leafletLabels'
 
 /** Eventos del mapa tras los que hay que recolocar el recorte (cambia el origen de las capas). */
 const REPOSITION_EVENTS = 'move zoom zoomend viewreset resize'
@@ -31,7 +32,8 @@ let clipPathCount = 0
  * - Las vectoriales (GeoJSON, TopoJSON, KML, WFS) no tienen pane propio (ver
  *   `setLayerAttached` en `leaflet.ts`): sus trazos comparten el SVG del mapa
  *   con las demás capas. Se recortan uno a uno con un `<clipPath>` dentro de
- *   ese SVG, y los iconos de los marcadores, con `clip-path` en cada uno.
+ *   ese SVG, y los iconos de los marcadores, con `clip-path` en cada uno. Sus
+ *   etiquetas, que sí tienen pane propio (`labelPaneName`), con el pane.
  *
  * El recorte llega en píxeles del contenedor; los panes y el SVG van en
  * coordenadas de capa, que se desplazan al mover el mapa: por eso se recoloca
@@ -50,7 +52,14 @@ export function createLeafletLayerClip(
   const pane = map.getPane(layerId)
   if (pane) return followMap(map, (rect) => clipPane(map, pane, rect))
   if (!isGroup(instance)) return undefined
-  return clipGroup(map, instance)
+  const clipFeatures = clipGroup(map, instance)
+  const labels = map.getPane(labelPaneName(layerId))
+  if (!labels) return clipFeatures
+  const clipLabels = followMap(map, (rect) => clipPane(map, labels, rect))
+  return (rect) => {
+    clipFeatures(rect)
+    clipLabels(rect)
+  }
 }
 
 /** Aplica el recorte ahora y con cada movimiento del mapa, hasta quitarlo. */

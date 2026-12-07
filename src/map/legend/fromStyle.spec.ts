@@ -103,6 +103,33 @@ describe('legendFromStyle', () => {
       expect(items.map((item) => item.color)).toEqual(['red', 'orange', 'green'])
     })
 
+    it('skips the rules that only change the label: they paint as the rest', () => {
+      const items = legendFromStyle(
+        {
+          ...style,
+          label: { text: '{name}' },
+          rules: [
+            ...(style.rules ?? []),
+            { label: 'Negrita', filter: ['has', 'flow'], style: { label: { bold: true } } },
+          ],
+        },
+        { label: 'Estaciones' },
+      )
+      expect(labels(items)).toEqual(['Rojo', 'Naranja', 'Otros'])
+    })
+
+    it('keeps a rule that changes the label and the symbol', () => {
+      const items = legendFromStyle(
+        {
+          rules: [
+            { label: 'Roja', filter: ['has', 'a'], style: { color: 'red', label: { text: 'a' } } },
+          ],
+        },
+        { label: 'Estaciones' },
+      )
+      expect(labels(items)).toEqual(['Roja', 'Otros'])
+    })
+
     it('draws each rule with the geometry it configures', () => {
       const items = legendFromStyle(
         {

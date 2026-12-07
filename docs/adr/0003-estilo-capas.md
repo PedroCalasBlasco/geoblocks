@@ -43,6 +43,16 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 - **Iconos**: solo trazados SVG, también como nombres que `provideIcons` traduce a `{ path }`. Un componente o una fuente de iconos no se pueden convertir en imagen; en Leaflet sí se podrían pintar, pero entonces el mismo estilo se vería distinto en cada motor.
 - **Por qué no imágenes SDF**: una imagen SDF admite un solo color. Un marcador con dos (forma e icono) necesitaría dos capas, y los iconos de los marcadores de atrás se pintarían encima de las formas de los de delante.
 
+### Etiquetas (PR 5)
+
+`label` pone un texto en cada elemento. La plantilla (`'{nombre} ({caudal} m³/s)'`) se divide una vez en trozos (`utils/labelText.ts`): MapLibre la recibe como expresión (`concat` con `number-format` para los números) y Leaflet la escribe en JS con `formatNumber`. Los dos usan `Intl` con el idioma de `provideLocale`, así que escriben lo mismo.
+
+- **Sin servidor de glifos**: desde MapLibre 5.11, si el estilo del mapa no tiene `glyphs`, el texto se dibuja con las fuentes del navegador (TinySDF). `text-font` se lee como una lista de familias CSS: las del sistema, como el resto de la interfaz. La negrita va con un primer nombre que contiene `Bold` (MapLibre lee el grosor de ahí) y que no empieza por `system-ui`, porque MapLibre no pone comillas y una palabra clave genérica no vale dentro de un nombre. Así no hace falta servir PBF de glifos ni una alternativa HTML en MapLibre. Si el mapa base es un estilo vectorial con sus propios `glyphs`, sus fuentes mandan: es un caso que no se da con los mapas base de la librería.
+- **Una capa `symbol` por geometría**: `symbol-placement` es de `layout` y no admite expresiones. Puntos con `text-anchor` (el contrario de `position`) y `text-radial-offset`; líneas con `line-center`; polígonos con colocación de punto, que MapLibre pone en el polo de inaccesibilidad. Van encima de todas las geometrías de la capa y no reciben clics.
+- **Separación en ems**: `text-radial-offset` va en ems del tamaño de letra. Con un tamaño por zoom, la división por el tamaño se hace en cada parada, y entre paradas se interpola en ems. `resolveLayerStyle` da la separación ya en ems (`offsetEm`), y Leaflet la convierte a píxeles con el mismo valor: los dos motores coinciden en cualquier zoom.
+- **Leaflet**: texto HTML en un pane propio (`<id>-labels`, por encima de los marcadores), que el recorte de la capa también recorta. Al terminar cada movimiento se miden las etiquetas que caen en pantalla (con un canvas, sin tocar el DOM) y se colocan en orden, ocultando las que chocan con otra ya colocada (`utils/labelPlacement.ts`, con el mismo margen de 2 px que `text-padding`). El centro de las líneas y el polo de los polígonos se calculan una vez en píxeles del zoom 0, porque la proyección conserva los ángulos y escala igual en todos los zooms. El polo es el algoritmo de cuadrículas de `polylabel`, escrito aquí para no añadir una dependencia.
+- **Halo**: en Leaflet, sombras sin difuminar alrededor del texto (`text-shadow`), que funcionan en todos los navegadores.
+
 ## Diferencias entre motores
 
 | Qué | Leaflet | MapLibre |
@@ -56,6 +66,10 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 | Marcadores en MVT | `leaflet.vectorgrid` solo pinta círculos: un círculo de su ancho y color | Marcador completo |
 | Brillo del marcador seleccionado | `drop-shadow` en CSS | Dibujado en la imagen con `shadowBlur` |
 | Giro de marcadores con el mapa rotado | Leaflet no rota el mapa | El giro es respecto al norte (`icon-rotation-alignment: map`) |
+| Colisión de etiquetas | Solo entre las etiquetas de la misma capa; se recalcula al terminar cada movimiento y se ocultan durante la animación del zoom | Entre todas las capas del mapa, de forma continua |
+| Etiquetas en MVT | No hay | Sí |
+| Etiquetas de polígonos grandes | Una por polígono, en su polo | MapLibre trocea los datos en teselas: el polo es el de cada trozo, y un polígono que cruza teselas puede llevar más de una |
+| Prioridad entre etiquetas | El orden de los datos | La de colocación de MapLibre (la capa de encima primero) |
 
 ## Consecuencias
 
@@ -65,4 +79,5 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 - **Cada capacidad nueva del estilo** (marcadores, etiquetas, estados, clusters...) se añade a `resolveLayerStyle` y a las dos traducciones. Si un motor no puede ofrecerla, se apunta en la tabla de arriba.
 - **Paridad comprobada**: `layers/style/engines.spec.ts` valida las capas generadas con `@maplibre/maplibre-gl-style-spec` (la misma especificación que usa MapLibre, como `devDependency`) y evalúa cada `paint` con su evaluador real para compararlo con lo que pinta Leaflet, con varias propiedades, zooms, opacidades y estados de selección. Una expresión mal formada o con otra semántica falla en el test, no en el mapa. Cada capacidad nueva se añade a ese test y a un preset del banco de estilos del playground.
 - **Marcadores** (PR 4): la leyenda los dibuja con la misma geometría (`GBMapMarkerSymbol`), y la paridad de `icon-image`, `icon-size`, `icon-rotate` e `icon-opacity` se comprueba en `engines.spec.ts` leyendo el id de la imagen que calcula MapLibre.
+- **Etiquetas** (PR 5): `engines.spec.ts` compara el texto, el tamaño, los colores, el halo, el ancla y la separación de cada etiqueta con el evaluador de MapLibre, en español y en inglés. La leyenda no las dibuja, y una regla que solo cambia la etiqueta no es una fila.
 - **Leyenda** (PR 2): `legendFromStyle` deriva la leyenda del mismo `LayerStyle` que pintan los motores, así que no depende del motor. Los valores que cambian con el zoom se dibujan en la leyenda con su valor a zoom 10 (`GBMapLegend` es controlado y no conoce el zoom del mapa). Los ayudantes temáticos (`choropleth`, `styleByCategory`, `proportionalSymbols`) devuelven un `LayerStyle` normal: no añaden nada que los motores tengan que traducir.

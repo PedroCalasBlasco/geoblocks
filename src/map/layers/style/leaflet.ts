@@ -1,6 +1,7 @@
 import type * as L from 'leaflet'
 import type { GeoJsonFeature } from '@/map/types/layers'
-import type { LayerStyle, StyleValue } from '@/map/types/style'
+import type { LabelPosition, LayerStyle, StyleValue } from '@/map/types/style'
+import { formatLabelText } from '@/map/utils/labelText'
 import type { MarkerSymbol } from '@/map/utils/markerSymbol'
 import {
   evaluateStyleValue,
@@ -11,6 +12,7 @@ import {
 } from '@/map/utils/styleExpressions'
 import {
   SELECTED_MARKER,
+  type ResolvedLabelStyle,
   type ResolvedLayerStyle,
   type ResolvedLineStyle,
   type ResolvedPointStyle,
@@ -62,6 +64,21 @@ export interface LeafletMarkerStyle {
 export type LeafletPointSymbol =
   { type: 'circle'; style: LeafletFeatureStyle } | { type: 'marker'; marker: LeafletMarkerStyle }
 
+/** La etiqueta de un elemento en Leaflet, con todo evaluado. */
+export interface LeafletLabelStyle {
+  /** Texto, ya escrito con las propiedades del elemento. */
+  text: string
+  size: number
+  color: string
+  haloColor: string
+  /** Grosor del contorno; `0` sin contorno. */
+  haloWidth: number
+  bold: boolean
+  position: LabelPosition
+  offset: number
+  allowOverlap: boolean
+}
+
 /** Estilo de los elementos de una capa, según sus propiedades y el zoom. */
 export interface LeafletStyler {
   /**
@@ -74,6 +91,11 @@ export interface LeafletStyler {
    * marcador. Para un marcador, `featureStyle` da su aproximación como círculo.
    */
   pointSymbol(feature: GeoJsonFeature, zoom: number, isSelected?: boolean): LeafletPointSymbol
+  /**
+   * Etiqueta de un elemento, o `null` si no tiene, si su texto queda vacío o
+   * si el zoom no llega a su `minZoom`.
+   */
+  label(feature: GeoJsonFeature, zoom: number): LeafletLabelStyle | null
   /** Estilo de un elemento de tesela MVT (`leaflet.vectorgrid`), con la geometría de su sub-capa. */
   vectorTileStyle(
     properties: FeatureProperties,
@@ -87,8 +109,13 @@ export interface LeafletStyler {
  *
  * @param style - Estilo resuelto.
  * @param opacity - Opacidad de la capa, que multiplica todas las del estilo.
+ * @param locale - Idioma de `Intl` de los números de las etiquetas. @default 'es-ES'
  */
-export function createLeafletStyler(style: ResolvedLayerStyle, opacity: number): LeafletStyler {
+export function createLeafletStyler(
+  style: ResolvedLayerStyle,
+  opacity: number,
+  locale = 'es-ES',
+): LeafletStyler {
   function symbolizerFor(properties: FeatureProperties): ResolvedSymbolizer {
     return (
       style.rules.find((rule) => matchesFilter(rule.filter, properties))?.symbolizer ?? style.base
@@ -120,6 +147,12 @@ export function createLeafletStyler(style: ResolvedLayerStyle, opacity: number):
       }
       const marker = markerStyle(point, evaluate, opacity, isSelected, style.selectionColor)
       return { type: 'marker', marker }
+    },
+    label(feature, zoom) {
+      const properties = feature.properties ?? {}
+      const label = symbolizerFor(properties).label
+      if (!label || zoom < label.minZoom) return null
+      return labelStyle(label, evaluatorFor(properties, zoom), properties, locale)
     },
     vectorTileStyle(properties, zoom, geometry) {
       const symbolizer = symbolizerFor(properties)
@@ -197,6 +230,29 @@ function markerStyle(
     scale: isZoomSize && baseSize > 0 ? evaluate(point.size) / baseSize : 1,
     rotation: evaluate(point.rotation),
     opacity: evaluate(point.opacity) * opacity,
+  }
+}
+
+function labelStyle(
+  label: ResolvedLabelStyle,
+  evaluate: Evaluator,
+  properties: FeatureProperties,
+  locale: string,
+): LeafletLabelStyle | null {
+  const text = formatLabelText(label.parts, properties, { locale, decimals: label.decimals })
+  if (text.trim() === '') return null
+  const size = evaluate(label.size)
+  return {
+    text,
+    size,
+    color: evaluate(label.color),
+    haloColor: evaluate(label.haloColor),
+    haloWidth: evaluate(label.haloWidth),
+    bold: label.bold,
+    position: label.position,
+    // En ems por el tamaño, como `text-radial-offset` (ver `offsetEm`).
+    offset: evaluate(label.offsetEm) * size,
+    allowOverlap: label.allowOverlap,
   }
 }
 

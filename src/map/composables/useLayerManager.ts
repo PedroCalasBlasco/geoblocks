@@ -95,6 +95,11 @@ export interface LayerManagerOptions {
    * `GBMap` usa el resolvedor de `provideIcons`. Sin él, solo valen los trazados.
    */
   resolveIcon?: (icon: string) => string
+  /**
+   * Idioma de `Intl` de los números de las etiquetas. `GBMap` pasa el de
+   * `provideLocale` y repinta las capas cuando cambia. Sin él, español.
+   */
+  locale?: () => string
 }
 
 /**
@@ -193,6 +198,7 @@ export function useLayerManager(
         onFeatureSelected: (event) => emit('feature-selected', event),
         resolveColor: options.resolveColor,
         resolveIcon: options.resolveIcon,
+        locale: options.locale,
       })
 
       if (result.event.error) {

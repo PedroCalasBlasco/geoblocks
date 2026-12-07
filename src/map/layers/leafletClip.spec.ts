@@ -123,6 +123,20 @@ describe('createLeafletLayerClip', () => {
     })
   })
 
+  it('also clips the pane of the labels of a vector layer', () => {
+    const labels = document.createElement('div')
+    const { map, pan } = fakeMap({ 'flood-labels': labels })
+    const { group, path } = fakeGroup()
+    const clip = createLeafletLayerClip(map, 'flood', group)
+    clip?.(RECT)
+    expect(path.hasAttribute('clip-path')).toBe(true)
+    expect(labels.style.clipPath).toBe('polygon(100px 0px, 150px 0px, 150px 80px, 100px 80px)')
+    pan(30, 0)
+    expect(labels.style.clipPath).toBe('polygon(70px 0px, 120px 0px, 120px 80px, 70px 80px)')
+    clip?.(null)
+    expect(labels.style.clipPath).toBe('')
+  })
+
   it('cannot clip a layer without pane that is not a group', () => {
     const { map } = fakeMap()
     expect(createLeafletLayerClip(map, 'other', {})).toBeUndefined()

@@ -150,4 +150,27 @@ describe('maplibreLayerRegistry · style', () => {
     rendered.restyle?.()
     expect(fake.map.setPaintProperty).toHaveBeenCalledWith('rios-line', 'line-color', 'dark:x')
   })
+
+  it('writes the numbers of the labels in the locale of the hooks, again on restyle', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    let locale = 'en-GB'
+    const layer: LayerConfig = { ...LAYER, style: { label: { text: '{q}' } } }
+    const rendered = await maplibreLayerRegistry.geojson.render(
+      fake.map as unknown as MapLibreMap,
+      layer,
+      { locale: () => locale },
+    )
+    const field = JSON.stringify(
+      fake.map.addLayer.mock.calls.find(
+        ([spec]) => (spec as { id: string }).id === 'rios-point-label',
+      )?.[0],
+    )
+    expect(field).toContain('"locale":"en-GB"')
+    locale = 'es-ES'
+    rendered.restyle?.()
+    const relaid = fake.map.setLayoutProperty.mock.calls.find(
+      ([id, property]) => id === 'rios-point-label' && property === 'text-field',
+    )
+    expect(JSON.stringify(relaid?.[2])).toContain('"locale":"es-ES"')
+  })
 })

@@ -75,6 +75,17 @@ describe('useLayerManager', () => {
       expect(renderHooks.get('rivers')?.resolveColor).toBe(resolveColor)
     })
 
+    it('hands the locale of the labels to every layer it renders', async () => {
+      const locale = () => 'en-GB'
+      const manager = useLayerManager(
+        shallowRef<MapLibreMap | null>({} as MapLibreMap),
+        'maplibre',
+        { locale },
+      )
+      await manager.loadLayer(layer('rivers'))
+      expect(renderHooks.get('rivers')?.locale).toBe(locale)
+    })
+
     it('repaints every loaded layer with restyleLayers', async () => {
       const manager = await managerWith('rivers', 'reservoirs')
       manager.restyleLayers()

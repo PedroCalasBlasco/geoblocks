@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
+import { provideLocale } from '@/core/composables/useLocale'
 import { useMapAdapter } from '@/map/composables/useMapAdapter'
 import type { MapAdapter } from '@/map/types/map'
 
@@ -71,6 +72,23 @@ vi.mock('leaflet', () => {
   }
   const tileLayer = () => ({ addTo: () => {} })
   return { default: { map, tileLayer }, map, tileLayer }
+})
+
+/** Los gestores de capas que crea GBMap, con `restyleLayers` espiado y las opciones recibidas. */
+const managers = vi.hoisted(
+  () => [] as { options: { locale?: () => string } | undefined; restyleLayers: () => void }[],
+)
+vi.mock('@/map/composables/useLayerManager', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/map/composables/useLayerManager')>()
+  return {
+    ...actual,
+    useLayerManager: (...args: Parameters<typeof actual.useLayerManager>) => {
+      const manager = actual.useLayerManager(...args)
+      const restyleLayers = vi.fn(manager.restyleLayers)
+      managers.push({ options: args[2], restyleLayers })
+      return { ...manager, restyleLayers }
+    },
+  }
 })
 
 const { default: GBMap } = await import('./GBMap.vue')
@@ -178,5 +196,26 @@ describe('GBMap · engine switch', () => {
 
     expect(errors).toEqual([])
     consoleError.mockRestore()
+  })
+})
+
+describe('GBMap · locale of the labels', () => {
+  it('hands the active locale to its layers and repaints them when it changes', async () => {
+    let setLocale: (code: 'es' | 'en') => void = () => {}
+    const Parent = defineComponent({
+      setup() {
+        setLocale = provideLocale('es').setLocale
+        return () => h(GBMap, { center: [40.4168, -3.7038], zoom: 6 })
+      },
+    })
+    managers.length = 0
+    mount(Parent)
+    await flushPromises()
+    const [manager] = managers
+    expect(manager?.options?.locale?.()).toBe('es-ES')
+    setLocale('en')
+    await flushPromises()
+    expect(manager?.options?.locale?.()).toBe('en-GB')
+    expect(manager?.restyleLayers).toHaveBeenCalledTimes(1)
   })
 })
