@@ -88,6 +88,7 @@ export type {
   MapPointerEvent,
   MapPointerHandler,
   MapSelectionHandler,
+  MapHoverHandler,
   MapGraphic,
   MapGraphicGeometry,
   MapGraphicStyle,
@@ -251,6 +252,8 @@ export type {
   LabelPosition,
   SymbolStyle,
   StyleRule,
+  FeatureStateStyle,
+  FeatureStates,
   LayerStyle,
 } from './types/style'
 export { evaluateStyleValue, matchesFilter } from './utils/styleExpressions'

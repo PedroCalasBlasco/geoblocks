@@ -7,6 +7,8 @@ import { useLayerManager } from './useLayerManager'
 
 /** Lo que cada capa simulada recibe en `setSelected`, por id de capa. */
 const selections = new Map<string, ReturnType<typeof vi.fn>>()
+/** Lo que cada capa simulada recibe en `setHovered`, por id de capa. */
+const hovers = new Map<string, ReturnType<typeof vi.fn>>()
 /** Lo que cada capa simulada recibe en `setClip`, por id de capa (la última carga). */
 const clips = new Map<string, ReturnType<typeof vi.fn>>()
 /** El `restyle` de cada capa simulada, por id de capa. */
@@ -21,6 +23,8 @@ vi.mock('@/map/layers', () => ({
       detectCapabilities: () => ({}),
       render: async (_map: unknown, config: LayerConfig, hooks: LayerRenderHooks) => {
         const setSelected = vi.fn()
+        const setHovered = vi.fn()
+        hovers.set(config.id, setHovered)
         const setClip = vi.fn()
         const restyle = vi.fn()
         selections.set(config.id, setSelected)
@@ -32,6 +36,7 @@ vi.mock('@/map/layers', () => ({
           remove: vi.fn(),
           setVisible: vi.fn(),
           setSelected,
+          setHovered,
           setClip,
           restyle,
         }
@@ -140,6 +145,59 @@ describe('useLayerManager', () => {
       manager.unloadLayer('rivers')
       manager.selectFeature({ layerId: 'reservoirs', feature: feature('Entrepeñas') })
       expect(riverSelection).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('hover', () => {
+    function hovered(layerId: string, name: string) {
+      return {
+        layerId,
+        feature: feature(name),
+        properties: { name },
+        coordinates: [0, 0] as [number, number],
+      }
+    }
+
+    it('paints the hovered feature in its layer and moves it between layers', async () => {
+      const manager = await managerWith('rivers', 'reservoirs')
+      const tajo = hovered('rivers', 'Tajo')
+      renderHooks.get('rivers')?.onFeatureHovered?.(tajo)
+      expect(hovers.get('rivers')).toHaveBeenLastCalledWith(tajo.feature)
+      manager.hoverFeature({ layerId: 'reservoirs', feature: feature('Entrepeñas') })
+      expect(hovers.get('rivers')).toHaveBeenLastCalledWith(null)
+      expect(hovers.get('reservoirs')).toHaveBeenLastCalledWith(feature('Entrepeñas'))
+    })
+
+    it('emits feature-hovered for what the layers report, not for hoverFeature', async () => {
+      const manager = await managerWith('rivers')
+      const onHovered = vi.fn()
+      manager.on('feature-hovered', onHovered)
+      const tajo = hovered('rivers', 'Tajo')
+      renderHooks.get('rivers')?.onFeatureHovered?.(tajo)
+      renderHooks.get('rivers')?.onFeatureHovered?.(null)
+      manager.hoverFeature({ layerId: 'rivers', feature: feature('Jarama') })
+      expect(onHovered.mock.calls).toEqual([[tajo], [null]])
+    })
+
+    it('ignores the leave of a layer once another one has the hover', async () => {
+      const manager = await managerWith('rivers', 'reservoirs')
+      const onHovered = vi.fn()
+      manager.on('feature-hovered', onHovered)
+      const lake = hovered('reservoirs', 'Entrepeñas')
+      renderHooks.get('rivers')?.onFeatureHovered?.(hovered('rivers', 'Tajo'))
+      renderHooks.get('reservoirs')?.onFeatureHovered?.(lake)
+      renderHooks.get('rivers')?.onFeatureHovered?.(null)
+      expect(onHovered).toHaveBeenLastCalledWith(lake)
+      expect(hovers.get('reservoirs')).not.toHaveBeenCalledWith(null)
+    })
+
+    it('emits null when the layer under the pointer is unloaded', async () => {
+      const manager = await managerWith('rivers')
+      const onHovered = vi.fn()
+      manager.on('feature-hovered', onHovered)
+      renderHooks.get('rivers')?.onFeatureHovered?.(hovered('rivers', 'Tajo'))
+      manager.unloadLayer('rivers')
+      expect(onHovered).toHaveBeenLastCalledWith(null)
     })
   })
 

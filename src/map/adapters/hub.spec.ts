@@ -311,6 +311,31 @@ describe('createMapAdapterHub', () => {
       expect(handler).toHaveBeenCalledTimes(2)
     })
 
+    it('delivers the hovered feature until unsubscribed', () => {
+      const hub = createHub()
+      const handler = vi.fn()
+      const stop = hub.adapter.onFeatureHovered(handler)
+      hub.hover(SELECTED)
+      hub.hover(null)
+      expect(handler.mock.calls).toEqual([[SELECTED], [null]])
+      stop()
+      hub.hover(SELECTED)
+      expect(handler).toHaveBeenCalledTimes(2)
+    })
+
+    it('forwards the hovered feature to the given function', () => {
+      const hoverFeature = vi.fn()
+      const hub = createMapAdapterHub({
+        fallbackView: () => ({ center: { lat: 1, lng: 2 }, zoom: 5 }),
+        defaultColor: () => '#2563eb',
+        hoverFeature,
+      })
+      hub.adapter.setHoveredFeature(SELECTED)
+      hub.adapter.setHoveredFeature(null)
+      expect(hoverFeature.mock.calls).toEqual([[SELECTED], [null]])
+      expect(() => createHub().adapter.setHoveredFeature(SELECTED)).not.toThrow()
+    })
+
     it('resolves layer names with the given function', () => {
       const hub = createMapAdapterHub({
         fallbackView: () => ({ center: { lat: 1, lng: 2 }, zoom: 5 }),

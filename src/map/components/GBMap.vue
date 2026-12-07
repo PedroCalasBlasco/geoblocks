@@ -284,6 +284,8 @@ const emit = defineEmits<{
   'layer-unloaded': [event: { layerId: string }]
   'layer-visibility-changed': [event: { layerId: string; visible: boolean }]
   'feature-selected': [event: FeatureSelectedEvent]
+  /** El puntero entró en un elemento de una capa, o salió de todos (`null`). Solo cuando cambia. */
+  'feature-hovered': [event: FeatureSelectedEvent | null]
   'capability-detected': [event: { layerId: string; capability: LayerCapabilityName }]
 }>()
 
@@ -314,6 +316,10 @@ const mapAdapterHub = createMapAdapterHub({
     layerManager.selectFeature(
       selection ? { layerId: selection.layerId, feature: selection.feature } : null,
     ),
+  hoverFeature: (selection) =>
+    layerManager.hoverFeature(
+      selection ? { layerId: selection.layerId, feature: selection.feature } : null,
+    ),
   clipLayer: (layerId, rect) => layerManager.setLayerClip(layerId, rect),
 })
 provideMapAdapter(mapAdapterHub.adapter)
@@ -330,6 +336,10 @@ layerManager.on('feature-selected', (event) => {
   if (mapAdapterHub.isCapturingClicks()) return
   emit('feature-selected', event)
   mapAdapterHub.select(event)
+})
+layerManager.on('feature-hovered', (event) => {
+  emit('feature-hovered', event)
+  mapAdapterHub.hover(event)
 })
 layerManager.on('capability-detected', (event) => emit('capability-detected', event))
 

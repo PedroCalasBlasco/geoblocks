@@ -11,6 +11,7 @@ import type {
   MapPointerEventType,
   MapPointerHandler,
   MapSelectionHandler,
+  MapHoverHandler,
   MapTarget,
   MapViewState,
   MinimapHandle,
@@ -31,6 +32,8 @@ export interface MapAdapterHubOptions {
   layerName?: (layerId: string) => string | undefined
   /** Marca en su capa el elemento seleccionado, o ninguno (lo hace el gestor de capas de `GBMap`). */
   selectFeature?: (selection: FeatureSelectedEvent | null) => void
+  /** Señala en su capa un elemento, o ninguno (lo hace el gestor de capas de `GBMap`). */
+  hoverFeature?: (selection: FeatureSelectedEvent | null) => void
   /** Recorta una capa a un rectángulo de la pantalla (`MapAdapter.setLayerClip`). */
   clipLayer?: (layerId: string, rect: ScreenRect | null) => void
 }
@@ -47,6 +50,8 @@ export interface MapAdapterHub {
   isCapturingClicks(): boolean
   /** Avisa a los widgets de una selección: un elemento, o `null` si el clic no dio con ninguno. */
   select(event: FeatureSelectedEvent | null): void
+  /** Avisa a los widgets del elemento bajo el puntero, o `null` al salir de todos. */
+  hover(event: FeatureSelectedEvent | null): void
 }
 
 const VIEW_EVENTS: MapAdapterEvent[] = ['move', 'zoom', 'zoomstart', 'zoomend', 'rotate', 'click']
@@ -81,6 +86,7 @@ interface HubState {
   viewHandlers: Map<MapAdapterEvent, Set<MapAdapterEventHandler>>
   pointerHandlers: Map<MapPointerEventType, Set<MapPointerHandler>>
   selectionHandlers: Set<MapSelectionHandler>
+  hoverHandlers: Set<MapHoverHandler>
   /** Vuelo pedido antes de que hubiera mapa: se aplica (sin animación) al conectarlo. */
   pendingTarget: MapTarget | null
   minimaps: Set<MinimapEntry>
@@ -104,6 +110,7 @@ export function createMapAdapterHub(options: MapAdapterHubOptions): MapAdapterHu
     viewHandlers: new Map(),
     pointerHandlers: new Map(),
     selectionHandlers: new Set(),
+    hoverHandlers: new Set(),
     pendingTarget: null,
     minimaps: new Set(),
   }
@@ -114,6 +121,7 @@ export function createMapAdapterHub(options: MapAdapterHubOptions): MapAdapterHu
     raiseGraphics: () => state.engine?.raiseGraphics(),
     isCapturingClicks: adapter.isCapturingClicks,
     select: (event) => state.selectionHandlers.forEach((handler) => handler(event)),
+    hover: (event) => state.hoverHandlers.forEach((handler) => handler(event)),
   }
 }
 
@@ -151,6 +159,11 @@ function createAdapter(state: HubState): Required<MapAdapter> {
     },
     getLayerName: (layerId) => state.options.layerName?.(layerId),
     setSelectedFeature: (selection) => state.options.selectFeature?.(selection),
+    onFeatureHovered: (handler) => {
+      state.hoverHandlers.add(handler)
+      return () => state.hoverHandlers.delete(handler)
+    },
+    setHoveredFeature: (selection) => state.options.hoverFeature?.(selection),
     setLayerClip: (layerId, rect) => state.options.clipLayer?.(layerId, rect),
     captureImage: () =>
       state.engine?.captureImage() ?? Promise.reject(new Error('El mapa todavía no está listo')),
