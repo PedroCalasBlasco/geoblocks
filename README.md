@@ -182,6 +182,7 @@ const estaciones: LayerConfig = {
   - `point`: un círculo, con `radius`, `color`, `opacity` y `stroke`; o un marcador o un icono (ver abajo).
   - `line`: `color`, `width`, `opacity`, `dash`, `cap` y `join`.
   - `polygon`: `fill`, `fillOpacity` y `stroke` (con `dash`).
+  - `label`: etiqueta de texto (ver abajo).
   - `color` es el común: lo usa todo lo que no tenga uno propio.
 - **Valores calculados**: cualquier propiedad visual puede ser un valor fijo o depender de los datos o del zoom.
   - Por categoría: `{ property, match: { valor: resultado }, default }`.
@@ -218,6 +219,24 @@ style: {
 - Los colores y el borde de un marcador no pueden depender del zoom: solo el tamaño, el giro y la opacidad.
 - Leaflet los pinta como SVG en un `L.divIcon` (cada marcador es un elemento HTML, así que con miles conviene usar círculos), y MapLibre como imágenes que dibuja la primera vez que las necesita. El seleccionado crece, gana un borde blanco y brilla.
 
+**Etiquetas**: `label` pone un texto en cada elemento: junto al punto, en el centro de cada línea (girado con ella y nunca boca abajo) o en el polo de inaccesibilidad de cada polígono (el punto interior más alejado del borde).
+
+```ts
+style: {
+  label: { text: '{nombre} ({caudal} m³/s)', decimals: 1, minZoom: 8 },
+  rules: [
+    { label: 'Aviso rojo', filter: ['==', 'nivel', 'rojo'], style: { label: { bold: true } } },
+  ],
+}
+```
+
+- `text`: las propiedades van entre llaves. Los números salen en el formato del idioma de `provideLocale` (`decimals`, 2 por defecto), y `GBMap` repinta las etiquetas al cambiar de idioma. Si una propiedad falta, queda vacía; si el texto entero queda vacío, el elemento no lleva etiqueta.
+- `size` (12), `color` (texto del tema), `halo` (`{ color, width }`, del color de superficie y 1,5 px; `false` para quitarlo) y `bold`. Los tres primeros admiten valores calculados.
+- En los puntos, `position` (`'bottom'` por defecto, también `top`, `left`, `right` y `center`) y `offset`. Por defecto, `offset` deja libre el círculo o el marcador más 3 px.
+- `minZoom` y `allowOverlap`: por defecto, las etiquetas que chocan con otra ya colocada se ocultan.
+- En una regla, `label` cambia solo lo que indica, y `label: false` quita la etiqueta. Una regla que solo cambia la etiqueta no sale en la leyenda.
+- MapLibre dibuja el texto con las fuentes del sistema: el estilo del mapa no necesita `glyphs`. Leaflet pinta las etiquetas en HTML, en un pane propio, y vuelve a decidir cuáles caben al terminar cada movimiento. Las capas MVT en Leaflet no tienen etiquetas.
+
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
@@ -229,6 +248,7 @@ style: {
 - **Una fila por regla** (su `label`) y una «Otros» para los elementos que no cumplen ninguna.
 - **Un grupo por cada valor que dependa de los datos**: las categorías de un `match`, las clases de un `steps` («Menos de 10 mm», «10 mm – 50 mm»...), una rampa para un color `interpolate` y tres tamaños con valores redondos para un radio o un grosor `interpolate`.
 - **Marcadores**: se dibujan con su forma, su icono y sus colores. Los iconos por categoría tienen su grupo; si el color y el icono dependen de la misma propiedad, van juntos en cada fila.
+- **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
 - Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
 
@@ -1445,9 +1465,9 @@ formatNumber(12345.6) // "12.345,6"
 
 **Estilos** (`StylesPage.vue`, `#styles/<preset>`): banco de pruebas de `LayerStyle` sobre datos sintéticos (estaciones, ríos y subcuencas).
 
-- **Catálogo** (`utils/stylePresets.ts`): un preset por pieza del lenguaje (valores fijos, `match`, reglas, `interpolate`, `steps`, zoom, filtros compuestos, marcadores e iconos, ayudantes temáticos), agrupados por tipo y cada uno con una miniatura SVG (`StyleThumbnail.vue`) dibujada con el propio estilo, que sigue al tema.
+- **Catálogo** (`utils/stylePresets.ts`): un preset por pieza del lenguaje (valores fijos, `match`, reglas, `interpolate`, `steps`, zoom, filtros compuestos, marcadores e iconos, etiquetas, ayudantes temáticos), agrupados por tipo y cada uno con una miniatura SVG (`StyleThumbnail.vue`) dibujada con el propio estilo, que sigue al tema.
 - **Editor JSON en vivo** del estilo, con el motor (Leaflet, MapLibre o **Comparar**: los dos lado a lado, con la vista sincronizada), los datos, el mapa base y la opacidad de la capa a elegir.
-- **Rendimiento**: los presets «10 000 puntos» y «10 000 marcadores» usan un juego de datos determinista; bajo cada mapa sale el tiempo que tarda el motor en cargar la capa.
+- **Rendimiento**: los presets «10 000 puntos», «10 000 marcadores» y «10 000 etiquetas» usan un juego de datos determinista; bajo cada mapa sale el tiempo que tarda el motor en cargar la capa.
 - **Selección**: un clic en un elemento muestra su estado seleccionado y sus propiedades.
 - **Código**: el `LayerConfig` resultante, listo para copiar. El tema y el idioma son los de la barra superior.
 
