@@ -12,6 +12,7 @@ type Handler = () => void
  */
 function fakeMap({ styleParsed, tilesLoading }: { styleParsed: boolean; tilesLoading: boolean }) {
   const once = new Map<string, Handler>()
+  const canvasContainer = document.createElement('div')
   const map = {
     style: { _loaded: styleParsed },
     isStyleLoaded: () => styleParsed && !tilesLoading,
@@ -19,6 +20,11 @@ function fakeMap({ styleParsed, tilesLoading }: { styleParsed: boolean; tilesLoa
     addSource: vi.fn(),
     addLayer: vi.fn(),
     on: vi.fn(),
+    off: vi.fn(),
+    removeLayer: vi.fn(),
+    removeSource: vi.fn(),
+    triggerRepaint: vi.fn(),
+    getCanvasContainer: vi.fn(() => canvasContainer),
     getSource: vi.fn(() => ({})),
     getLayer: vi.fn(() => ({})),
     setFeatureState: vi.fn(),
@@ -72,11 +78,11 @@ describe('maplibreLayerRegistry · selection', () => {
   const TAJO: GeoJsonFeature = { type: 'Feature', id: 3, geometry: null, properties: {} }
   const JARAMA: GeoJsonFeature = { type: 'Feature', id: 7, geometry: null, properties: {} }
 
-  async function renderStarted() {
+  async function renderStarted(config: LayerConfig = LAYER) {
     const fake = fakeMap({ styleParsed: true, tilesLoading: false })
     const layer = await maplibreLayerRegistry.geojson.render(
       fake.map as unknown as MapLibreMap,
-      LAYER,
+      config,
       {},
     )
     return { map: fake.map, layer }
@@ -114,11 +120,120 @@ describe('maplibreLayerRegistry · selection', () => {
     ])
   })
 
+  it('moves the hover state on its own, apart from the selected one', async () => {
+    const { map, layer } = await renderStarted()
+    layer.setSelected?.(TAJO)
+    layer.setHovered?.(JARAMA)
+    layer.setHovered?.(JARAMA)
+    layer.setHovered?.(null)
+    expect(map.setFeatureState.mock.calls).toEqual([
+      [{ source: 'rios', id: 3 }, { selected: true }],
+      [{ source: 'rios', id: 7 }, { hover: true }],
+      [{ source: 'rios', id: 7 }, { hover: false }],
+    ])
+  })
+
+  it('repaints the layer dimmed while it has a selection, if its style dims', async () => {
+    const { map, layer } = await renderStarted({ ...LAYER, style: { states: { dimmed: true } } })
+    const fillOpacity = () =>
+      map.setPaintProperty.mock.calls.filter(
+        ([id, property]) => id === 'rios-fill' && property === 'fill-opacity',
+      )
+    layer.setSelected?.(TAJO)
+    expect(JSON.stringify(fillOpacity().at(-1)?.[2])).toContain('0.35')
+    const repaints = fillOpacity().length
+    layer.setSelected?.(JARAMA)
+    expect(fillOpacity()).toHaveLength(repaints)
+    layer.setSelected?.(null)
+    expect(fillOpacity().at(-1)?.[2]).not.toEqual(fillOpacity().at(-2)?.[2])
+  })
+
+  it('does not repaint on selection when the style does not dim', async () => {
+    const { map, layer } = await renderStarted()
+    layer.setSelected?.(TAJO)
+    expect(map.setPaintProperty).not.toHaveBeenCalled()
+  })
+
   it('does nothing once the source is gone', async () => {
     const { map, layer } = await renderStarted()
     map.getSource.mockReturnValue(undefined as unknown as object)
     layer.setSelected?.(TAJO)
     expect(map.setFeatureState).not.toHaveBeenCalled()
+  })
+})
+
+describe('maplibreLayerRegistry · hover', () => {
+  type LayerHandler = (event: unknown) => void
+
+  async function renderHoverable(onFeatureHovered = vi.fn()) {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const layer = await maplibreLayerRegistry.geojson.render(
+      fake.map as unknown as MapLibreMap,
+      LAYER,
+      { onFeatureHovered },
+    )
+    function handler(type: string): LayerHandler {
+      const call = fake.map.on.mock.calls.find(([name]) => name === type)
+      return call?.[2] as LayerHandler
+    }
+    function move(id: number, properties: Record<string, unknown> = {}) {
+      handler('mousemove')({
+        features: [{ type: 'Feature', id, geometry: null, properties }],
+        lngLat: { lng: -3.7, lat: 40.4 },
+      })
+    }
+    return { map: fake.map, layer, onFeatureHovered, move, leave: () => handler('mouseleave')({}) }
+  }
+
+  it('listens to all its interactive style layers together', async () => {
+    const { map } = await renderHoverable()
+    const call = map.on.mock.calls.find(([name]) => name === 'mousemove')
+    expect(call?.[1]).toEqual(['rios-fill', 'rios-outline', 'rios-line', 'rios-circle'])
+  })
+
+  it('reports the feature under the pointer only when it changes, and null on leaving', async () => {
+    const { onFeatureHovered, move, leave } = await renderHoverable()
+    move(3, { nombre: 'Tajo' })
+    move(3, { nombre: 'Tajo' })
+    move(7)
+    leave()
+    leave()
+    expect(onFeatureHovered.mock.calls.map(([event]) => event?.feature.id ?? null)).toEqual([
+      3,
+      7,
+      null,
+    ])
+    expect(onFeatureHovered.mock.calls[0]?.[0]).toMatchObject({
+      layerId: 'rios',
+      properties: { nombre: 'Tajo' },
+      coordinates: [-3.7, 40.4],
+    })
+  })
+
+  it('shows the pointer cursor on the canvas container while over a feature', async () => {
+    const { map, move, leave } = await renderHoverable()
+    move(3)
+    expect(map.getCanvasContainer().style.cursor).toBe('pointer')
+    leave()
+    expect(map.getCanvasContainer().style.cursor).toBe('')
+  })
+
+  it('stops listening and clears the hover when the layer is removed', async () => {
+    const { map, layer, onFeatureHovered, move } = await renderHoverable()
+    move(3)
+    layer.remove()
+    expect(map.off.mock.calls.map(([name]) => name)).toEqual(
+      expect.arrayContaining(['mousemove', 'mouseleave']),
+    )
+    expect(onFeatureHovered).toHaveBeenLastCalledWith(null)
+  })
+
+  it('does not listen to the pointer without the hook', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, LAYER, {})
+    const events = fake.map.on.mock.calls.map(([name]) => name)
+    expect(events).not.toContain('mousemove')
+    expect(events).not.toContain('mouseleave')
   })
 })
 

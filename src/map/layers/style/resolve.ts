@@ -1,5 +1,7 @@
 import type {
   ColorValue,
+  FeatureStates,
+  FeatureStateStyle,
   LabelPosition,
   LabelStyle,
   LayerStyle,
@@ -54,13 +56,71 @@ export const LAYER_STYLE_DEFAULTS = {
   labelDecimals: 2,
 } as const
 
-/** Aspecto del marcador seleccionado en los dos motores: más grande, con borde blanco y el brillo de `selectionColor`. */
-export const SELECTED_MARKER = {
-  /** Píxeles que crece el ancho del marcador. */
-  grow: 4,
-  strokeColor: '#ffffff',
-  strokeWidth: 2,
-} as const
+/** Cómo cambia un elemento en un estado, con todo resuelto. */
+export interface ResolvedFeatureState {
+  /** Píxeles que crecen radios y grosores (el doble, el ancho de los marcadores). */
+  grow: number
+  /** Color fijo del elemento, o `null` para el suyo. */
+  color: string | null
+  /** Factor de la opacidad. */
+  opacity: number
+  /** Lo que se suma a la opacidad del relleno de los polígonos. */
+  fillOpacity: number
+  /** Color del borde de círculos y marcadores, o `null` para el suyo. */
+  strokeColor: string | null
+  /** Grosor mínimo de ese borde; `0` deja el suyo. */
+  strokeWidth: number
+  /** Brillo: `true` del color del elemento, un color, o `null` sin brillo. */
+  glow: string | true | null
+}
+
+/** El aspecto de cada estado; `null` si el estado no cambia nada. */
+export interface ResolvedFeatureStates {
+  hover: ResolvedFeatureState | null
+  selected: ResolvedFeatureState | null
+  dimmed: ResolvedFeatureState | null
+}
+
+/** Estado de un elemento, por prioridad: seleccionado, bajo el puntero, atenuado o normal. */
+export type FeatureState = 'normal' | 'hover' | 'selected' | 'dimmed'
+
+/**
+ * Aspecto por defecto de cada estado, el mismo en los dos motores. El
+ * seleccionado es el de antes de los estados configurables; el hover, una
+ * versión más suave sin brillo.
+ */
+export const DEFAULT_FEATURE_STATES: Record<
+  Exclude<FeatureState, 'normal'>,
+  ResolvedFeatureState
+> = {
+  hover: {
+    grow: 1,
+    color: null,
+    opacity: 1,
+    fillOpacity: 0.1,
+    strokeColor: '#ffffff',
+    strokeWidth: 1.5,
+    glow: null,
+  },
+  selected: {
+    grow: 2,
+    color: null,
+    opacity: 1,
+    fillOpacity: 0.15,
+    strokeColor: '#ffffff',
+    strokeWidth: 2,
+    glow: true,
+  },
+  dimmed: {
+    grow: 0,
+    color: null,
+    opacity: 0.35,
+    fillOpacity: 0,
+    strokeColor: null,
+    strokeWidth: 0,
+    glow: null,
+  },
+}
 
 /** Puntos, con todo resuelto. */
 export interface ResolvedPointStyle {
@@ -152,8 +212,12 @@ export interface ResolvedLayerStyle {
   base: ResolvedSymbolizer
   /** Si algún valor cambia con el zoom (Leaflet tiene que repintar al hacer zoom). */
   usesZoom: boolean
-  /** Color del brillo de los marcadores seleccionados: el primario del tema. */
+  /** Color del brillo de los marcadores (`glow: true`): el primario del tema. */
   selectionColor: string
+  /** Aspecto de cada estado. */
+  states: ResolvedFeatureStates
+  /** Trozos de la plantilla del tooltip, o `null` sin tooltip. */
+  tooltip: LabelTextPart[] | null
 }
 
 /** Convierte un color CSS (también `var(--gb-*)`) en uno que entiendan los motores. */
@@ -185,11 +249,45 @@ export function resolveLayerStyle(
   }))
   const resolvedBase = resolveSymbolizer(base, resolvers)
   const symbolizers = [resolvedBase, ...rules.map((rule) => rule.symbolizer)]
+  const tooltip = parseLabelTemplate(base.tooltip ?? '')
   return {
     rules,
     base: resolvedBase,
     usesZoom: symbolizers.some(symbolizerUsesZoom),
     selectionColor: resolveColor(DEFAULT_LAYER_COLOR),
+    states: resolveStates(base.states ?? {}, resolveColor),
+    tooltip: tooltip.length > 0 ? tooltip : null,
+  }
+}
+
+/**
+ * El aspecto de cada estado: el que indica el estilo sobre el de por defecto.
+ * `false` deja el estado sin cambio; el atenuado solo existe si se pide.
+ */
+function resolveStates(states: FeatureStates, resolveColor: ColorResolver): ResolvedFeatureStates {
+  function resolve(
+    state: Exclude<FeatureState, 'normal'>,
+    own: FeatureStateStyle | boolean | undefined,
+  ): ResolvedFeatureState | null {
+    if (own === false) return null
+    const fallback = DEFAULT_FEATURE_STATES[state]
+    if (own === true || own === undefined) return fallback
+    const glow = own.glow === undefined ? fallback.glow : own.glow
+    return {
+      grow: own.grow ?? fallback.grow,
+      color: own.color === undefined ? fallback.color : resolveColor(own.color),
+      opacity: own.opacity ?? fallback.opacity,
+      fillOpacity: own.fillOpacity ?? fallback.fillOpacity,
+      strokeColor:
+        own.strokeColor === undefined ? fallback.strokeColor : resolveColor(own.strokeColor),
+      strokeWidth: own.strokeWidth ?? fallback.strokeWidth,
+      glow: typeof glow === 'string' ? resolveColor(glow) : glow || null,
+    }
+  }
+  return {
+    hover: resolve('hover', states.hover),
+    selected: resolve('selected', states.selected),
+    dimmed: states.dimmed ? resolve('dimmed', states.dimmed) : null,
   }
 }
 

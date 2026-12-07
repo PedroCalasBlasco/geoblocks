@@ -356,3 +356,45 @@ describe('resolveLayerStyle · labels', () => {
     })
   })
 })
+
+describe('resolveLayerStyle · states', () => {
+  const resolve = (style: LayerStyle) => resolveLayerStyle(style, (color) => `resolved:${color}`)
+
+  it('highlights hover and selection and does not dim, by default', () => {
+    const { states } = resolve({})
+    expect(states.hover).toMatchObject({ grow: 1, strokeWidth: 1.5, glow: null })
+    expect(states.selected).toMatchObject({ grow: 2, strokeWidth: 2, glow: true })
+    expect(states.dimmed).toBeNull()
+  })
+
+  it('dims with the default look when dimmed is true', () => {
+    expect(resolve({ states: { dimmed: true } }).states.dimmed).toMatchObject({ opacity: 0.35 })
+  })
+
+  it('turns a state off with false', () => {
+    const { states } = resolve({ states: { hover: false, selected: false, dimmed: false } })
+    expect(states).toEqual({ hover: null, selected: null, dimmed: null })
+  })
+
+  it('merges the fields of a state over its defaults and resolves its colors', () => {
+    const { states } = resolve({
+      states: { hover: { color: 'red', glow: 'blue' }, dimmed: { opacity: 0.2 } },
+    })
+    expect(states.hover).toMatchObject({
+      grow: 1,
+      color: 'resolved:red',
+      glow: 'resolved:blue',
+      strokeColor: '#ffffff',
+    })
+    expect(states.dimmed).toMatchObject({ opacity: 0.2, grow: 0 })
+  })
+
+  it('takes the glow away with glow: false', () => {
+    expect(resolve({ states: { selected: { glow: false } } }).states.selected?.glow).toBeNull()
+  })
+
+  it('parses the tooltip template, or leaves it null', () => {
+    expect(resolve({}).tooltip).toBeNull()
+    expect(resolve({ tooltip: '{nombre}' }).tooltip).not.toBeNull()
+  })
+})

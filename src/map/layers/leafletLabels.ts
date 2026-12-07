@@ -199,6 +199,8 @@ function labelElement(item: LabelItem, origin: PixelPoint): HTMLElement {
     lineHeight: String(LABEL_LINE_HEIGHT),
     color: style.color,
     textShadow: haloShadow(style.haloColor, style.haloWidth),
+    // La del atenuado: la de la capa ya va en el contenedor.
+    opacity: String(style.opacity),
   })
   if (item.anchor.kind === 'line') {
     const [x, y] = [item.center[0] + origin[0], item.center[1] + origin[1]]

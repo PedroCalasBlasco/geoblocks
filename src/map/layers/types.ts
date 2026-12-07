@@ -18,6 +18,11 @@ export interface LayerRenderHooks {
   /** Se invoca cuando el usuario selecciona (click) un feature de la capa. */
   onFeatureSelected?: (event: FeatureSelectedEvent) => void
   /**
+   * Se invoca cuando el puntero entra en otro elemento de la capa, y con
+   * `null` cuando sale de todos. Solo cuando cambia, no en cada movimiento.
+   */
+  onFeatureHovered?: (event: FeatureSelectedEvent | null) => void
+  /**
    * Convierte un color CSS del estilo (también `var(--gb-*)` o `light-dark()`)
    * en uno que entienda el motor, con el tema del mapa. Sin él, los colores
    * pasan tal cual.
@@ -49,6 +54,13 @@ export interface RenderedLayer {
    * es el que llegó en `onFeatureSelected`.
    */
   setSelected?: (feature: GeoJsonFeature | null) => void
+  /**
+   * Pinta un elemento de la capa con el estado `hover` (el que está bajo el
+   * puntero, o uno señalado desde fuera), o ninguno con `null`. La capa no se
+   * lo pone sola al pasar el puntero: avisa con `onFeatureHovered` y quien la
+   * gestiona decide, para que solo haya un elemento señalado en todo el mapa.
+   */
+  setHovered?: (feature: GeoJsonFeature | null) => void
   /**
    * Recorta la capa a un rectángulo de la pantalla (píxeles del contenedor
    * del mapa), o quita el recorte con `null`. Fuera del rectángulo la capa

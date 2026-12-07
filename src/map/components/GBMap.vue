@@ -776,21 +776,27 @@ function getMapInstance(): L.Map | MapLibreMap | null {
     z-index: 0;
 
     /*
-     * Elemento seleccionado de una capa en Leaflet: la clase la pone
-     * `setSelected` (src/map/layers/leaflet.ts) en el icono del marcador o en
-     * el <path>. Brilla, con un borde blanco que lo separa del fondo, y las
-     * líneas y polígonos engordan. En MapLibre lo pinta la propia capa
-     * (feature-state). El estilo por capa llegará con los estilos de capa.
+     * Elemento seleccionado de una capa en Leaflet sin `LayerStyle` (con las
+     * funciones obsoletas de `options`): la clase la pone `setSelected`
+     * (src/map/layers/leaflet.ts) en el icono del marcador o en el <path>.
+     * Brilla, con un borde blanco que lo separa del fondo, y las líneas y
+     * polígonos engordan. Las capas con `LayerStyle` (`gb-feature--styled` y
+     * `gb-feature-marker`) pintan sus estados desde el estilo, como en MapLibre.
      */
-    :deep(.gb-feature--selected) {
+    :deep(.gb-feature--selected:not(.gb-feature--styled):not(.gb-feature-marker)) {
       filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 6px var(--gb-color-primary, #2563eb));
     }
 
-    // Las capas con `LayerStyle` (`gb-feature--styled`) pintan su selección
-    // desde el estilo, como en MapLibre; esto es para las de `options.style`.
     :deep(path.gb-feature--selected:not(.gb-feature--styled)) {
       stroke-width: 5px;
       fill-opacity: 0.4;
+    }
+
+    // Brillo de un estado de `LayerStyle` en un trazado: Leaflet no tiene
+    // sombras, así que la capa pone la clase y el color en `--gb-feature-glow`.
+    // Los marcadores lo llevan dibujado en su icono.
+    :deep(path.gb-feature--glow) {
+      filter: drop-shadow(0 0 4px var(--gb-feature-glow, transparent));
     }
   }
 

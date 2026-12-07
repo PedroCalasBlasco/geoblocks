@@ -326,6 +326,53 @@ export interface StyleRule {
 }
 
 /**
+ * Cómo cambia un elemento en un estado (al pasar el puntero, seleccionado o
+ * atenuado), respecto a su propio estilo. Cada campo que se indica sustituye
+ * al del aspecto por defecto del estado; el resto se queda.
+ */
+export interface FeatureStateStyle {
+  /**
+   * Píxeles que crecen el radio de los círculos, el grosor de las líneas y
+   * los bordes, y el doble, el ancho de los marcadores.
+   *
+   * @default 1 al pasar el puntero, 2 seleccionado y 0 atenuado
+   */
+  grow?: number
+  /** Color fijo del elemento (relleno, línea, círculo o marcador). @default Su color */
+  color?: string
+  /** Opacidad, que multiplica la del elemento. @default 1 */
+  opacity?: number
+  /** Cuánto sube la opacidad del relleno de los polígonos (se suma, hasta 1). @default 0.1 al pasar el puntero, 0.15 seleccionado y 0 atenuado */
+  fillOpacity?: number
+  /** Color del borde de círculos, polígonos y marcadores. @default Blanco al pasar el puntero y seleccionado; el suyo, atenuado */
+  strokeColor?: string
+  /** Grosor mínimo de ese borde, en píxeles. @default 1,5 al pasar el puntero, 2 seleccionado y el suyo atenuado */
+  strokeWidth?: number
+  /**
+   * Brillo alrededor: `true` del color del elemento (en los marcadores, el
+   * primario del tema), un color CSS o `false` sin brillo.
+   *
+   * @default Solo seleccionado
+   */
+  glow?: boolean | string
+}
+
+/** Aspecto de cada estado de los elementos de una capa. */
+export interface FeatureStates {
+  /** Al pasar el puntero, o al resaltarlo desde fuera (`MapAdapter.setHoveredFeature`). `false`: sin cambio. */
+  hover?: FeatureStateStyle | false
+  /** El elemento seleccionado. `false`: sin cambio. */
+  selected?: FeatureStateStyle | false
+  /**
+   * El resto de elementos de la capa mientras uno de ellos está seleccionado.
+   * `true` usa el aspecto por defecto (opacidad 0,35).
+   *
+   * @default Sin atenuar
+   */
+  dimmed?: FeatureStateStyle | boolean
+}
+
+/**
  * Estilo de una capa vectorial. Va en `LayerConfig.style`, y se aplica igual
  * en Leaflet y en MapLibre.
  */
@@ -335,4 +382,21 @@ export interface LayerStyle extends SymbolStyle {
    * ninguna, el estilo de la capa.
    */
   rules?: StyleRule[]
+  /**
+   * Aspecto al pasar el puntero, seleccionado y atenuado.
+   *
+   * @example
+   * ```ts
+   * states: { hover: { color: 'var(--gb-color-primary)' }, dimmed: true }
+   * ```
+   */
+  states?: FeatureStates
+  /**
+   * Texto que sale junto al puntero al pasar por un elemento, con sus
+   * propiedades entre llaves (como `LabelStyle.text`): `'{nombre} · {caudal} m³/s'`.
+   * Los números, en el formato del idioma activo.
+   *
+   * @default Sin tooltip
+   */
+  tooltip?: string
 }

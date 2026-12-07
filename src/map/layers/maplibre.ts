@@ -7,6 +7,7 @@ import type {
 import { resolveNamespace } from '@/core/utils/resolveNamespace'
 import type {
   COGOptions,
+  FeatureSelectedEvent,
   GeoJSONOptions,
   GeoJsonFeature,
   KMLOptions,
@@ -36,6 +37,7 @@ import { createMaplibreLayerClip } from './maplibreClip'
 import { resolveLayerStyle } from './style/resolve'
 import { applyMaplibrePaint, toMaplibreLayers, type MaplibreStyleLayers } from './style/maplibre'
 import { registerMarkerIcons } from './style/maplibreMarkers'
+import { HOVER_STATE, SELECTED_STATE } from './style/maplibreStates'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -123,6 +125,12 @@ interface VectorStyleLayers {
   /** Las que reciben clics (no los brillos). */
   interactiveIds: string[]
   restyle: () => void
+  /**
+   * Activa o quita el atenuado de los elementos no seleccionados. No es un
+   * feature-state porque depende de que haya selección en toda la capa: se
+   * repinta la capa con otro `paint`.
+   */
+  setDimming: (isDimming: boolean) => void
 }
 
 /**
@@ -136,54 +144,75 @@ function addVectorStyleLayers(
   hooks: LayerRenderHooks,
   sourceLayer?: string,
 ): VectorStyleLayers {
+  let isDimming = false
+  /** Si el estilo atenúa: si no, la selección no cambia el `paint` y no hace falta repintar. */
+  let isDimmable = false
   function build(): MaplibreStyleLayers {
     const style = resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor, hooks.resolveIcon)
+    isDimmable = style.states.dimmed !== null
     const built = toMaplibreLayers(style, {
       sourceId: layer.id,
       sourceLayer,
       opacity: layer.opacity ?? 1,
       locale: hooks.locale?.(),
+      isDimming,
     })
     registerMarkerIcons(map, built.icons)
     return built
+  }
+  // Las reglas no cambian al repintar: salen las mismas capas, con otro `paint`.
+  function restyle(): void {
+    applyMaplibrePaint(map, build().layers)
   }
   const built = build()
   for (const styleLayer of built.layers) map.addLayer(styleLayer)
   return {
     layerIds: built.layers.map((styleLayer) => styleLayer.id),
     interactiveIds: built.interactiveIds,
-    // Las reglas no cambian al repintar: salen las mismas capas, con otro `paint`.
-    restyle: () => applyMaplibrePaint(map, build().layers),
+    restyle,
+    setDimming: (next) => {
+      if (next === isDimming) return
+      isDimming = next
+      if (isDimmable) restyle()
+    },
   }
 }
 
+/** Cómo marcar los elementos de una capa vectorial como seleccionado o señalado. */
+interface FeatureStates {
+  setSelected: (feature: GeoJsonFeature | null) => void
+  setHovered: (feature: GeoJsonFeature | null) => void
+}
+
 /**
- * Marca como seleccionado un elemento de una fuente con el feature-state
- * `selected`, que leen las capas de {@link addVectorStyleLayers}. Necesita el
+ * Marca los elementos de una fuente con los feature-state `selected` y
+ * `hover`, que leen las capas de {@link addVectorStyleLayers}. Necesita el
  * `id` del elemento: las fuentes GeoJSON lo generan (`generateId`); en MVT,
- * solo si las teselas lo traen.
- *
- * @returns La función `setSelected` de la capa.
+ * solo si las teselas lo traen. Avisa con `onDimming` cuando la capa pasa a
+ * tener selección o deja de tenerla, para atenuar el resto.
  */
-function createFeatureSelection(
+function createFeatureStates(
   map: MapLibreMap,
   sourceId: string,
-  sourceLayer?: string,
-): (feature: GeoJsonFeature | null) => void {
-  let selectedId: string | number | undefined
-  function setState(id: string | number, selected: boolean): void {
+  sourceLayer: string | undefined,
+  onDimming: (isDimming: boolean) => void,
+): FeatureStates {
+  function setState(id: string | number, state: Record<string, boolean>): void {
     // La fuente puede no existir ya (capa quitada o mapa recreado).
     if (!map.getSource(sourceId)) return
-    map.setFeatureState(
-      { source: sourceId, id, ...(sourceLayer ? { sourceLayer } : {}) },
-      { selected },
-    )
+    map.setFeatureState({ source: sourceId, id, ...(sourceLayer ? { sourceLayer } : {}) }, state)
   }
-  return (feature) => {
-    if (selectedId !== undefined) setState(selectedId, false)
-    selectedId = feature?.id
-    if (selectedId !== undefined) setState(selectedId, true)
+  function tracker(key: string): (feature: GeoJsonFeature | null) => void {
+    let currentId: string | number | undefined
+    return (feature) => {
+      if (feature?.id === currentId) return
+      if (currentId !== undefined) setState(currentId, { [key]: false })
+      currentId = feature?.id
+      if (currentId !== undefined) setState(currentId, { [key]: true })
+      if (key === SELECTED_STATE) onDimming(currentId !== undefined)
+    }
   }
+  return { setSelected: tracker(SELECTED_STATE), setHovered: tracker(HOVER_STATE) }
 }
 
 /**
@@ -214,6 +243,18 @@ function removeGeoJsonLayers(map: MapLibreMap, sourceId: string, layerIds: strin
   if (map.getSource(sourceId)) map.removeSource(sourceId)
 }
 
+/** El elemento de un evento del puntero sobre una capa, como lo reciben los hooks. */
+function toFeatureEvent(event: MapLayerMouseEvent, layerId: string): FeatureSelectedEvent | null {
+  const feature = event.features?.[0]
+  if (!feature) return null
+  return {
+    layerId,
+    feature: feature as unknown as GeoJsonFeature,
+    properties: (feature.properties ?? {}) as Record<string, unknown>,
+    coordinates: [event.lngLat.lng, event.lngLat.lat],
+  }
+}
+
 /** Reenvía el click sobre features de una capa (vía `hooks.onFeatureSelected`) y devuelve cómo desligarlo. */
 function bindLayerClick(
   map: MapLibreMap,
@@ -222,17 +263,96 @@ function bindLayerClick(
   hooks: LayerRenderHooks,
 ): () => void {
   function handler(event: MapLayerMouseEvent): void {
-    const feature = event.features?.[0]
-    if (!feature) return
-    hooks.onFeatureSelected?.({
-      layerId,
-      feature: feature as unknown as GeoJsonFeature,
-      properties: (feature.properties ?? {}) as Record<string, unknown>,
-      coordinates: [event.lngLat.lng, event.lngLat.lat],
-    })
+    const featureEvent = toFeatureEvent(event, layerId)
+    if (featureEvent) hooks.onFeatureSelected?.(featureEvent)
   }
   map.on('click', renderedLayerId, handler)
   return () => map.off('click', renderedLayerId, handler)
+}
+
+/** Identidad de un elemento para no repetir el evento mientras el puntero sigue sobre él. */
+function featureKey(event: FeatureSelectedEvent): string {
+  const { id } = event.feature
+  return id !== undefined ? `id:${id}` : JSON.stringify(event.properties)
+}
+
+/**
+ * Avisa (vía `hooks.onFeatureHovered`) de qué elemento de la capa está bajo
+ * el puntero, solo cuando cambia, y `null` al salir. Las capas de estilo se
+ * escuchan juntas: pasar de una regla a otra no cuenta como salir. Pone el
+ * cursor de mano en el contenedor del lienzo, no en el lienzo, para que el
+ * cursor de un widget (que va en el lienzo) tenga prioridad.
+ */
+function bindLayerHover(
+  map: MapLibreMap,
+  renderedLayerIds: string[],
+  layerId: string,
+  hooks: LayerRenderHooks,
+): () => void {
+  let currentKey: string | null = null
+  function handleMove(event: MapLayerMouseEvent): void {
+    const featureEvent = toFeatureEvent(event, layerId)
+    if (!featureEvent) return
+    const key = featureKey(featureEvent)
+    if (key === currentKey) return
+    currentKey = key
+    map.getCanvasContainer().style.cursor = 'pointer'
+    hooks.onFeatureHovered?.(featureEvent)
+  }
+  function handleLeave(): void {
+    if (currentKey === null) return
+    currentKey = null
+    map.getCanvasContainer().style.cursor = ''
+    hooks.onFeatureHovered?.(null)
+  }
+  map.on('mousemove', renderedLayerIds, handleMove)
+  map.on('mouseleave', renderedLayerIds, handleLeave)
+  return () => {
+    map.off('mousemove', renderedLayerIds, handleMove)
+    map.off('mouseleave', renderedLayerIds, handleLeave)
+    handleLeave()
+  }
+}
+
+/** Lo que una capa vectorial ya pintada aporta a su {@link RenderedLayer}. */
+type VectorLayerParts = Pick<
+  RenderedLayer,
+  'remove' | 'setVisible' | 'setSelected' | 'setHovered' | 'restyle'
+> & { layerIds: string[] }
+
+/**
+ * Pinta con su estilo una fuente vectorial ya añadida y la hace interactiva:
+ * clic y puntero (si `isInteractive`), estados de los elementos y atenuado.
+ * Común a GeoJSON (y lo que se convierte a GeoJSON), WFS y MVT.
+ */
+function addVectorLayer(
+  map: MapLibreMap,
+  layer: LayerConfig,
+  hooks: LayerRenderHooks,
+  { sourceLayer, isInteractive = true }: { sourceLayer?: string; isInteractive?: boolean } = {},
+): VectorLayerParts {
+  const sourceId = layer.id
+  const styleLayers = addVectorStyleLayers(map, layer, hooks, sourceLayer)
+  const { layerIds, interactiveIds } = styleLayers
+  const unbind: Array<() => void> = []
+  if (isInteractive && hooks.onFeatureSelected) {
+    unbind.push(...interactiveIds.map((id) => bindLayerClick(map, id, layer.id, hooks)))
+  }
+  if (isInteractive && hooks.onFeatureHovered && interactiveIds.length > 0) {
+    unbind.push(bindLayerHover(map, interactiveIds, layer.id, hooks))
+  }
+  const states = createFeatureStates(map, sourceId, sourceLayer, styleLayers.setDimming)
+  return {
+    layerIds,
+    remove: () => {
+      unbind.forEach((off) => off())
+      removeGeoJsonLayers(map, sourceId, layerIds)
+    },
+    setVisible: (visible) => setLayersVisible(map, layerIds, visible),
+    setSelected: states.setSelected,
+    setHovered: states.setHovered,
+    restyle: styleLayers.restyle,
+  }
 }
 
 /** Payload de error común a todos los `render*`: sin instancia, sin efecto al quitar/mostrar. */
@@ -265,11 +385,7 @@ async function renderGeoJsonFeatureCollection(
   await waitForStyleLoaded(map)
   const sourceId = layer.id
   addGeoJsonSource(map, sourceId, data)
-  const { layerIds, interactiveIds, restyle } = addVectorStyleLayers(map, layer, hooks)
-  const unbind = hooks.onFeatureSelected
-    ? interactiveIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
-    : []
-
+  const { layerIds, ...parts } = addVectorLayer(map, layer, hooks)
   return {
     event: {
       layerId: layer.id,
@@ -277,13 +393,7 @@ async function renderGeoJsonFeatureCollection(
       capabilities,
       instance: { sourceId, layerIds },
     },
-    remove: () => {
-      unbind.forEach((off) => off())
-      removeGeoJsonLayers(map, sourceId, layerIds)
-    },
-    setVisible: (visible) => setLayersVisible(map, layerIds, visible),
-    setSelected: createFeatureSelection(map, sourceId),
-    restyle,
+    ...parts,
   }
 }
 
@@ -414,12 +524,10 @@ async function renderWFS(
     const data = await fetchWfsFeatures(options)
     const sourceId = layer.id
     addGeoJsonSource(map, sourceId, data as unknown as GeoJSON.GeoJSON)
-    const { layerIds, interactiveIds, restyle } = addVectorStyleLayers(map, layer, hooks)
-    const unbind =
-      options.editable && hooks.onFeatureSelected
-        ? interactiveIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
-        : []
-
+    // Sin edición, una capa WFS solo se mira: ni clic ni puntero.
+    const { layerIds, ...parts } = addVectorLayer(map, layer, hooks, {
+      isInteractive: Boolean(options.editable),
+    })
     return {
       event: {
         layerId: layer.id,
@@ -427,13 +535,7 @@ async function renderWFS(
         capabilities: detectWFSCapabilities(layer),
         instance: { sourceId, layerIds },
       },
-      remove: () => {
-        unbind.forEach((off) => off())
-        removeGeoJsonLayers(map, sourceId, layerIds)
-      },
-      setVisible: (visible) => setLayersVisible(map, layerIds, visible),
-      setSelected: createFeatureSelection(map, sourceId),
-      restyle,
+      ...parts,
     }
   } catch (error) {
     return toErrorResult(layer, detectWFSCapabilities(layer), error)
@@ -596,16 +698,9 @@ async function renderMVT(
       maxzoom: options.maxZoom ?? 14,
       ...(options.attribution ? { attribution: options.attribution } : {}),
     })
-    const { layerIds, interactiveIds, restyle } = addVectorStyleLayers(
-      map,
-      layer,
-      hooks,
-      options.sourceLayer,
-    )
-    const unbind = hooks.onFeatureSelected
-      ? interactiveIds.map((id) => bindLayerClick(map, id, layer.id, hooks))
-      : []
-
+    const { layerIds, ...parts } = addVectorLayer(map, layer, hooks, {
+      sourceLayer: options.sourceLayer,
+    })
     return {
       event: {
         layerId: layer.id,
@@ -613,13 +708,7 @@ async function renderMVT(
         capabilities,
         instance: { sourceId, layerIds },
       },
-      remove: () => {
-        unbind.forEach((off) => off())
-        removeGeoJsonLayers(map, sourceId, layerIds)
-      },
-      setVisible: (visible) => setLayersVisible(map, layerIds, visible),
-      setSelected: createFeatureSelection(map, sourceId, options.sourceLayer),
-      restyle,
+      ...parts,
     }
   } catch (error) {
     return toErrorResult(layer, capabilities, error)

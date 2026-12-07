@@ -11,6 +11,7 @@ import {
 } from './maplibre'
 
 const IS_SELECTED = ['boolean', ['feature-state', 'selected'], false]
+const IS_HOVERED = ['boolean', ['feature-state', 'hover'], false]
 const IS_POLYGON = ['==', ['geometry-type'], 'Polygon']
 const TARGET: MaplibreStyleTarget = { sourceId: 'rios', opacity: 1 }
 
@@ -57,25 +58,27 @@ describe('toMaplibreLayers', () => {
       expect(layer(layers, 'rios-line').filter).toEqual(['==', ['geometry-type'], 'LineString'])
     })
 
-    it('grows the selected feature and shows its glow only then', () => {
+    it('grows the selected and the hovered feature, and shows the glow only when selected', () => {
       expect(layer(layers, 'rios-circle').paint['circle-radius']).toEqual([
         'case',
         IS_SELECTED,
         ['+', 5, 2],
+        IS_HOVERED,
+        ['+', 5, 1],
         5,
       ])
       expect(layer(layers, 'rios-circle-glow').paint['circle-radius']).toEqual([
         'case',
         IS_SELECTED,
         ['+', 5, 10],
+        IS_HOVERED,
+        0,
         0,
       ])
-      expect(layer(layers, 'rios-circle').paint['circle-stroke-color']).toEqual([
-        'case',
-        IS_SELECTED,
-        '#ffffff',
-        '#ffffff',
-      ])
+    })
+
+    it('leaves out the case when every state gives the same value', () => {
+      expect(layer(layers, 'rios-circle').paint['circle-stroke-color']).toBe('#ffffff')
     })
   })
 
@@ -86,6 +89,8 @@ describe('toMaplibreLayers', () => {
       'case',
       IS_SELECTED,
       ['*', ['min', 1, ['+', 0.35, 0.15]], 0.5],
+      IS_HOVERED,
+      ['*', ['min', 1, ['+', 0.35, 0.1]], 0.5],
       ['*', 0.35, 0.5],
     ])
   })
@@ -252,13 +257,14 @@ describe('toMaplibreLayers · markers', () => {
   const ICON = 'M12 2L2 22h20z'
   const style: LayerStyle = { point: { type: 'marker', icon: ICON } }
 
-  it('replaces the circle layers with a symbol layer and one for the selected marker', () => {
+  it('replaces the circle layers with a symbol layer and one per state, on top', () => {
     const { layers, interactiveIds } = translate(style)
     const ids = layers.map((candidate) => candidate.id)
     expect(ids).not.toContain('rios-circle')
     expect(ids).not.toContain('rios-circle-glow')
-    expect(ids.slice(-2)).toEqual(['rios-marker', 'rios-marker-selected'])
+    expect(ids.slice(-3)).toEqual(['rios-marker', 'rios-marker-hover', 'rios-marker-selected'])
     expect(interactiveIds).toContain('rios-marker')
+    expect(interactiveIds).not.toContain('rios-marker-hover')
     expect(interactiveIds).not.toContain('rios-marker-selected')
   })
 

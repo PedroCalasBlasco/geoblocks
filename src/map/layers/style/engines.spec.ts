@@ -12,7 +12,7 @@ import type { GeoJsonFeature } from '@/map/types/layers'
 import type { LayerStyle } from '@/map/types/style'
 import { parseMarkerImageId, type MarkerSymbol } from '@/map/utils/markerSymbol'
 import { parseColor } from '@/map/utils/styleExpressions'
-import { resolveLayerStyle } from './resolve'
+import { resolveLayerStyle, type FeatureState, type ResolvedLayerStyle } from './resolve'
 import { toMaplibreLayers } from './maplibre'
 import { createLeafletStyler, type LeafletFeatureStyle } from './leaflet'
 
@@ -158,6 +158,21 @@ const STYLES: Record<string, LayerStyle> = {
   },
 }
 
+const STATE_STYLES: Record<string, LayerStyle> = {
+  'custom states': {
+    point: { radius: { property: 'caudal', steps: [[50, 9]], default: 4 } },
+    polygon: { fillOpacity: 0.9 },
+    states: {
+      hover: { color: '#ff00ff', grow: 3, opacity: 0.8, glow: '#00ff00', fillOpacity: 0.3 },
+      selected: { grow: 0, strokeColor: '#000000', strokeWidth: 4, glow: false },
+      dimmed: { opacity: 0.2, color: '#999999', glow: true },
+    },
+  },
+  'states turned off, dimming on': {
+    states: { hover: false, selected: false, dimmed: true },
+  },
+}
+
 const PROPERTIES: Record<string, unknown>[] = [
   {},
   { nivel: 'rojo', caudal: 120 },
@@ -179,10 +194,46 @@ const GEOMETRIES: Geometry[] = ['Point', 'LineString', 'Polygon']
 /** Las capas generadas, con su `paint` y su filtro. */
 type TranslatedLayer = LayerSpecification & { paint: Record<string, unknown>; filter?: unknown }
 
-function translate(style: LayerStyle, opacity: number, locale?: string): TranslatedLayer[] {
+function translate(
+  style: LayerStyle,
+  opacity: number,
+  locale?: string,
+  isDimming = false,
+): TranslatedLayer[] {
   const resolved = resolveLayerStyle(style, resolveColor)
-  const target = { sourceId: 'capa', opacity, locale }
+  const target = { sourceId: 'capa', opacity, locale, isDimming }
   return toMaplibreLayers(resolved, target).layers as TranslatedLayer[]
+}
+
+/** El `feature-state` de un elemento en MapLibre. */
+interface FeatureStateFlags {
+  selected: boolean
+  hover: boolean
+}
+
+/** Un caso de estado: el `feature-state` del elemento y si la capa atenúa. */
+interface StateCase {
+  name: string
+  flags: FeatureStateFlags
+  isDimming: boolean
+}
+
+const STATE_CASES: StateCase[] = [
+  { name: 'normal', flags: { selected: false, hover: false }, isDimming: false },
+  { name: 'hover', flags: { selected: false, hover: true }, isDimming: false },
+  { name: 'selected', flags: { selected: true, hover: false }, isDimming: false },
+  { name: 'selected and hovered', flags: { selected: true, hover: true }, isDimming: false },
+  { name: 'dimmed', flags: { selected: false, hover: false }, isDimming: true },
+  { name: 'hovered while dimming', flags: { selected: false, hover: true }, isDimming: true },
+  { name: 'selected while dimming', flags: { selected: true, hover: false }, isDimming: true },
+]
+
+/** El estado que le toca en Leaflet, con la prioridad que deciden las capas. */
+function leafletState(resolved: ResolvedLayerStyle, state: StateCase): FeatureState {
+  if (state.flags.selected) return 'selected'
+  if (state.flags.hover && resolved.states.hover) return 'hover'
+  if (state.isDimming && resolved.states.dimmed) return 'dimmed'
+  return 'normal'
 }
 
 function propertySpec(layer: TranslatedLayer, property: string): StylePropertySpecification {
@@ -200,14 +251,14 @@ function evaluatePaint(
   property: string,
   feature: { type: 1 | 2 | 3; properties: Record<string, unknown> },
   zoom: number,
-  isSelected: boolean,
+  flags: FeatureStateFlags,
 ): number | number[] {
   const expression = normalizePropertyExpression(
     layer.paint[property] as never,
     `layers[0].paint.${property}`,
     propertySpec(layer, property),
   )
-  const value = expression.evaluate({ zoom }, feature as never, { selected: isSelected })
+  const value = expression.evaluate({ zoom }, feature as never, { ...flags })
   if (typeof value === 'number') return value
   const color = value as { toString(): string }
   return toRgba(color.toString())
@@ -232,7 +283,7 @@ function layerFor(
   const matching = layers.filter(
     (layer) =>
       layer.id.endsWith(`-${suffix}`) &&
-      !layer.id.endsWith('-glow') &&
+      (suffix.endsWith('-glow') || !layer.id.endsWith('-glow')) &&
       featureFilter(layer.filter as FilterSpecification, `layers[0].filter`).filter(
         { zoom: 10 },
         feature as never,
@@ -242,22 +293,26 @@ function layerFor(
   return matching[0] as TranslatedLayer
 }
 
-function expectClose(maplibre: number | number[], leaflet: number | number[], label: string): void {
+/** Si dos valores coinciden: los números a 5 decimales; los colores, por canal (redondeos de cada motor). */
+function isClose(maplibre: number | number[], leaflet: number | number[]): boolean {
   if (typeof maplibre === 'number' || typeof leaflet === 'number') {
-    expect(maplibre, label).toBeCloseTo(leaflet as number, 5)
-    return
+    return typeof maplibre === typeof leaflet && Math.abs(Number(maplibre) - Number(leaflet)) < 1e-5
   }
-  maplibre.forEach((channel, index) => {
-    // Los canales de color, a una unidad (redondeos de cada motor); el alfa, a dos decimales.
-    const tolerance = index === 3 ? 0.01 : 1
-    expect(Math.abs(channel - (leaflet[index] ?? NaN)), `${label} [${index}]`).toBeLessThanOrEqual(
-      tolerance,
-    )
-  })
+  // Los canales de color, a una unidad; el alfa, a dos decimales.
+  return maplibre.every(
+    (channel, index) => Math.abs(channel - (leaflet[index] ?? NaN)) <= (index === 3 ? 0.01 : 1),
+  )
+}
+
+/** La capa de brillo de cada geometría y qué propiedades dan su tamaño y su color. */
+const GLOW_OF: Record<Geometry, { suffix: string; size: string; color: string }> = {
+  Point: { suffix: 'circle-glow', size: 'circle-radius', color: 'circle-color' },
+  LineString: { suffix: 'line-glow', size: 'line-width', color: 'line-color' },
+  Polygon: { suffix: 'outline-glow', size: 'line-width', color: 'line-color' },
 }
 
 describe('layer style · MapLibre and Leaflet parity', () => {
-  describe.each(Object.entries(STYLES))('%s', (_name, style) => {
+  describe.each(Object.entries({ ...STYLES, ...STATE_STYLES }))('%s', (_name, style) => {
     it.each(OPACITIES)('passes the MapLibre style validator (layer opacity %s)', (opacity) => {
       const errors = validateStyleMin({
         version: 8,
@@ -268,34 +323,48 @@ describe('layer style · MapLibre and Leaflet parity', () => {
     })
 
     it.each(OPACITIES)('paints every feature as Leaflet does (layer opacity %s)', (opacity) => {
-      const layers = translate(style, opacity)
-      const styler = createLeafletStyler(resolveLayerStyle(style, resolveColor), opacity)
-      for (const geometry of GEOMETRIES) {
-        for (const properties of PROPERTIES) {
-          const feature = { type: GEOMETRY_TYPE[geometry], properties }
-          const geoJson: GeoJsonFeature = {
-            type: 'Feature',
-            geometry: { type: geometry, coordinates: [] },
-            properties,
-          }
-          for (const { suffix, paint } of PAINT_TO_LEAFLET[geometry]) {
-            const layer = layerFor(layers, suffix, feature)
+      const resolved = resolveLayerStyle(style, resolveColor)
+      const styler = createLeafletStyler(resolved, opacity)
+      const mismatches: string[] = []
+      for (const state of STATE_CASES) {
+        const layers = translate(style, opacity, undefined, state.isDimming)
+        for (const geometry of GEOMETRIES) {
+          for (const properties of PROPERTIES) {
+            const feature = { type: GEOMETRY_TYPE[geometry], properties }
+            const geoJson: GeoJsonFeature = {
+              type: 'Feature',
+              geometry: { type: geometry, coordinates: [] },
+              properties,
+            }
             for (const zoom of ZOOMS) {
-              for (const isSelected of [false, true]) {
-                const leaflet = styler.featureStyle(geoJson, zoom, isSelected)
+              const leaflet = styler.featureStyle(geoJson, zoom, leafletState(resolved, state))
+              const id = `${geometry} ${JSON.stringify(properties)} z${zoom} ${state.name}`
+              for (const { suffix, paint } of PAINT_TO_LEAFLET[geometry]) {
+                const layer = layerFor(layers, suffix, feature)
                 for (const [property, key] of Object.entries(paint)) {
-                  const label = `${geometry} ${JSON.stringify(properties)} z${zoom} ${isSelected ? 'seleccionado' : ''} ${property}`
-                  expectClose(
-                    evaluatePaint(layer, property, feature, zoom, isSelected),
-                    leafletValue(leaflet[key]),
-                    label,
-                  )
+                  const maplibre = evaluatePaint(layer, property, feature, zoom, state.flags)
+                  if (!isClose(maplibre, leafletValue(leaflet[key]))) {
+                    mismatches.push(`${id} ${property}: ${maplibre} ≠ ${String(leaflet[key])}`)
+                  }
+                }
+              }
+              const glow = GLOW_OF[geometry]
+              const glowLayer = layerFor(layers, glow.suffix, feature)
+              const size = evaluatePaint(glowLayer, glow.size, feature, zoom, state.flags)
+              if ((size as number) > 0 !== Boolean(leaflet.glow)) {
+                mismatches.push(`${id} brillo: ${String(size)} ≠ «${leaflet.glow}»`)
+              } else if (leaflet.glow) {
+                const color = evaluatePaint(glowLayer, glow.color, feature, zoom, state.flags)
+                if (!isClose(color, toRgba(leaflet.glow))) {
+                  mismatches.push(`${id} color del brillo: ${String(color)} ≠ ${leaflet.glow}`)
                 }
               }
             }
           }
         }
       }
+      // Una sola comprobación: miles de `expect` hacen el test muy lento.
+      expect(mismatches).toEqual([])
     })
   })
 })
@@ -307,6 +376,18 @@ const ICON_A = 'M12 2L2 22h20z'
 const ICON_B = 'M4 4h16v16H4z'
 
 const MARKER_STYLES: Record<string, LayerStyle> = {
+  'pins with custom states': {
+    point: { type: 'marker', size: 24, icon: ICON_A, opacity: 0.9 },
+    states: {
+      hover: { color: '#ff00ff', grow: 1, strokeWidth: 3 },
+      selected: { glow: '#00ff00', opacity: 0.5 },
+      dimmed: { opacity: 0.3, color: '#999999' },
+    },
+  },
+  'icons without hover nor selected look, dimming on': {
+    point: { type: 'icon', icon: ICON_B, color: '#123456' },
+    states: { hover: false, selected: false, dimmed: true },
+  },
   'pins by category, with an icon per type and rotation': {
     point: {
       type: 'marker',
@@ -388,7 +469,7 @@ function evaluateSymbol(
   property: string,
   feature: { type: 1 | 2 | 3; properties: Record<string, unknown> },
   zoom: number,
-  isSelected: boolean,
+  flags: FeatureStateFlags = { selected: false, hover: false },
 ): unknown {
   const specs = (latest as unknown as Record<string, Record<string, StylePropertySpecification>>)[
     `${group}_symbol`
@@ -402,7 +483,7 @@ function evaluateSymbol(
     `layers[0].${group}.${property}`,
     spec,
   )
-  return expression.evaluate({ zoom }, feature as never, { selected: isSelected })
+  return expression.evaluate({ zoom }, feature as never, { ...flags })
 }
 
 /** Los colores del marcador como `[r, g, b, a]`, para comparar formatos distintos del mismo color. */
@@ -430,60 +511,58 @@ describe('layer style markers · MapLibre and Leaflet parity', () => {
     it('composes the same marker image, size, rotation and opacity as Leaflet', () => {
       const opacity = 0.5
       const resolved = resolveLayerStyle(style, resolveColor)
-      const built = toMaplibreLayers(resolved, { sourceId: 'capa', opacity })
-      const layers = built.layers as (TranslatedLayer & { layout: Record<string, unknown> })[]
       const styler = createLeafletStyler(resolved, opacity)
-      for (const properties of MARKER_PROPERTIES) {
-        const feature = { type: 1 as const, properties }
-        const geoJson: GeoJsonFeature = {
-          type: 'Feature',
-          geometry: { type: 'Point', coordinates: [] },
-          properties,
-        }
-        for (const zoom of ZOOMS) {
-          for (const isSelected of [false, true]) {
-            const leaflet = styler.pointSymbol(geoJson, zoom, isSelected)
+      const mismatches: string[] = []
+      for (const state of STATE_CASES) {
+        const built = toMaplibreLayers(resolved, {
+          sourceId: 'capa',
+          opacity,
+          isDimming: state.isDimming,
+        })
+        const layers = built.layers as (TranslatedLayer & { layout: Record<string, unknown> })[]
+        for (const properties of MARKER_PROPERTIES) {
+          const feature = { type: 1 as const, properties }
+          const geoJson: GeoJsonFeature = {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [] },
+            properties,
+          }
+          for (const zoom of ZOOMS) {
+            const leaflet = styler.pointSymbol(geoJson, zoom, leafletState(resolved, state))
             if (leaflet.type !== 'marker') continue
-            const label = `${JSON.stringify(properties)} z${zoom} ${isSelected ? 'seleccionado' : ''}`
+            const id = `${JSON.stringify(properties)} z${zoom} ${state.name}`
             const main = layerFor(layers, 'marker', feature) as (typeof layers)[number]
-            const shown = isSelected
-              ? (layers.find((layer) => layer.id === `${main.id}-selected`) as typeof main)
-              : main
-            const id = String(
-              evaluateSymbol(shown, 'layout', 'icon-image', feature, zoom, isSelected),
+            const overlays = layers.filter((layer) => layer.id.startsWith(`${main.id}-`))
+            const evaluate = (layer: typeof main, group: 'layout' | 'paint', property: string) =>
+              evaluateSymbol(layer, group, property, feature, zoom, state.flags)
+            // El marcador que se ve: la capa de encima con opacidad, o la principal.
+            const visible = overlays.filter(
+              (layer) => Number(evaluate(layer, 'paint', 'icon-opacity')) > 0,
             )
-            const symbol = parseMarkerImageId(id, (key) => built.icons[key])
-            expect(symbol, `${label} id ${id}`).not.toBeNull()
-            expect(comparableSymbol(symbol as MarkerSymbol), label).toEqual(
-              comparableSymbol(leaflet.marker.symbol),
-            )
-            const size = evaluateSymbol(main, 'layout', 'icon-size', feature, zoom, isSelected)
-            expect(size, `${label} icon-size`).toBeCloseTo(leaflet.marker.scale, 5)
-            const rotate = evaluateSymbol(main, 'layout', 'icon-rotate', feature, zoom, isSelected)
-            expect(rotate, `${label} icon-rotate`).toBeCloseTo(leaflet.marker.rotation, 5)
-            const shownOpacity = evaluateSymbol(
-              shown,
-              'paint',
-              'icon-opacity',
-              feature,
-              zoom,
-              isSelected,
-            )
-            expect(shownOpacity, `${label} icon-opacity`).toBeCloseTo(leaflet.marker.opacity, 5)
-            if (isSelected) continue
-            const selectedLayer = layers.find((layer) => layer.id === `${main.id}-selected`)
-            const hidden = evaluateSymbol(
-              selectedLayer as typeof main,
-              'paint',
-              'icon-opacity',
-              feature,
-              zoom,
-              false,
-            )
-            expect(hidden, `${label} capa del seleccionado oculta`).toBe(0)
+            // Encima de la principal, como mucho la capa de un estado: si no, se transparentan.
+            if (visible.length > 1) mismatches.push(`${id}: ${visible.length} capas a la vez`)
+            const shown = visible.at(-1) ?? main
+            const image = String(evaluate(shown, 'layout', 'icon-image'))
+            const symbol = parseMarkerImageId(image, (key) => built.icons[key])
+            const actual = {
+              symbol: symbol && comparableSymbol(symbol),
+              scale: round(Number(evaluate(main, 'layout', 'icon-size'))),
+              rotation: round(Number(evaluate(main, 'layout', 'icon-rotate'))),
+              opacity: round(Number(evaluate(shown, 'paint', 'icon-opacity'))),
+            }
+            const expected = {
+              symbol: comparableSymbol(leaflet.marker.symbol),
+              scale: round(leaflet.marker.scale),
+              rotation: round(leaflet.marker.rotation),
+              opacity: round(leaflet.marker.opacity),
+            }
+            if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+              mismatches.push(`${id}: ${JSON.stringify(actual)} ≠ ${JSON.stringify(expected)}`)
+            }
           }
         }
       }
+      expect(mismatches).toEqual([])
     })
   })
 
@@ -591,7 +670,7 @@ describe('layer style labels · MapLibre and Leaflet parity', () => {
             const leaflet = styler.label(geoJson, zoom)
             const isShown = layer !== null && zoom >= Number(layer.minzoom ?? 0)
             const evaluate = (group: 'layout' | 'paint', property: string): unknown =>
-              layer && evaluateSymbol(layer, group, property, feature, zoom, false)
+              layer && evaluateSymbol(layer, group, property, feature, zoom)
             const text = isShown ? String(evaluate('layout', 'text-field')).trim() : ''
             if (!leaflet) {
               if (text !== '') mismatches.push(`${id}: MapLibre pinta «${text}»`)
@@ -663,4 +742,8 @@ function labelLayerFor(
   return (
     (matching[0] as (TranslatedLayer & { layout: Record<string, unknown> }) | undefined) ?? null
   )
+}
+
+function round(value: number): number {
+  return Math.round(value * 1e5) / 1e5
 }
