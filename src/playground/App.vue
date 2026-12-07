@@ -289,10 +289,14 @@ function logEvent(name: string, payload?: unknown): void {
 </script>
 
 <style scoped lang="scss">
+/* La clase .gb-dark va aquí y no en <body>: el fondo y el texto se pintan aquí
+   para que sigan al tema en todas las vistas. */
 .pg-app {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background-color: var(--pg-surface-muted);
+  color: var(--pg-text);
 }
 .pg-view-switch {
   display: flex;
