@@ -71,10 +71,25 @@ export interface LayerManager {
    * que carga después (o se vuelve a cargar al recrear el mapa) sale ya recortada.
    */
   setLayerClip: (layerId: string, rect: ScreenRect | null) => void
+  /**
+   * Vuelve a pintar las capas con `LayerStyle`, resolviendo de nuevo sus
+   * colores (p. ej. tras cambiar el tema), sin volver a pedir sus datos.
+   */
+  restyleLayers: () => void
   /** Se suscribe a un evento; devuelve la función para darse de baja. */
   on: <E extends LayerManagerEventName>(event: E, callback: LayerManagerListener<E>) => () => void
   /** Da de baja un listener. */
   off: <E extends LayerManagerEventName>(event: E, callback: LayerManagerListener<E>) => void
+}
+
+/** Opciones de {@link useLayerManager}. */
+export interface LayerManagerOptions {
+  /**
+   * Convierte los colores CSS del estilo de las capas (también `var(--gb-*)`)
+   * en colores que entienda el motor, con el tema del mapa. `GBMap` lo resuelve
+   * con su contenedor. Sin él, los colores pasan tal cual.
+   */
+  resolveColor?: (color: string) => string
 }
 
 /**
@@ -89,6 +104,7 @@ export interface LayerManager {
  *
  * @param mapInstance - Normalmente `gbMapRef.value?.mapInstanceRef` (ver `GBMap.vue`).
  * @param mapLibrary - El mismo motor con el que se creó ese mapa (`GBMap`'s `mapLibrary`).
+ * @param options - Cómo resolver los colores del estilo de las capas.
  *
  * @example
  * ```vue
@@ -106,15 +122,16 @@ export interface LayerManager {
 export function useLayerManager(
   mapInstance: Ref<L.Map | MapLibreMap | null>,
   mapLibrary: MapLibraryOption | Ref<MapLibraryOption>,
+  options: LayerManagerOptions = {},
 ): LayerManager {
-  const layers = ref(new Map<string, LayerConfig>())
+  const layers = ref(new Map<string, LayerConfig>()) as Ref<Map<string, LayerConfig>>
   const loadingLayers = ref(new Set<string>())
   const errors = ref(new Map<string, Error>())
 
   /** Cómo quitar/ocultar cada capa cargada. No se expone: es un detalle de implementación. */
   const rendered = new Map<
     string,
-    Pick<RenderedLayer, 'remove' | 'setVisible' | 'setSelected' | 'setClip'>
+    Pick<RenderedLayer, 'remove' | 'setVisible' | 'setSelected' | 'setClip' | 'restyle'>
   >()
   /** Recorte de cada capa, por id (también de las que aún no han cargado). */
   const clips = new Map<string, ScreenRect>()
@@ -169,6 +186,7 @@ export function useLayerManager(
 
       const result = await renderer.render(map, resolvedConfig, {
         onFeatureSelected: (event) => emit('feature-selected', event),
+        resolveColor: options.resolveColor,
       })
 
       if (result.event.error) {
@@ -258,6 +276,10 @@ export function useLayerManager(
     rendered.get(layerId)?.setClip?.(rect)
   }
 
+  function restyleLayers(): void {
+    rendered.forEach((layer) => layer.restyle?.())
+  }
+
   return {
     layers: readonly(layers),
     loadingLayers: readonly(loadingLayers),
@@ -270,6 +292,7 @@ export function useLayerManager(
     getLayersWithCapability,
     selectFeature,
     setLayerClip,
+    restyleLayers,
     on,
     off,
   }

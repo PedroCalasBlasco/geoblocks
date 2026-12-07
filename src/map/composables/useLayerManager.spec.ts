@@ -2,29 +2,38 @@ import { describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 import type { MapLibreMap } from 'maplibre-gl'
 import type { GeoJsonFeature, LayerConfig } from '@/map/types/layers'
+import type { LayerRenderHooks } from '@/map/layers/types'
 import { useLayerManager } from './useLayerManager'
 
 /** Lo que cada capa simulada recibe en `setSelected`, por id de capa. */
 const selections = new Map<string, ReturnType<typeof vi.fn>>()
 /** Lo que cada capa simulada recibe en `setClip`, por id de capa (la última carga). */
 const clips = new Map<string, ReturnType<typeof vi.fn>>()
+/** El `restyle` de cada capa simulada, por id de capa. */
+const restyles = new Map<string, ReturnType<typeof vi.fn>>()
+/** Los ganchos con que se renderizó cada capa simulada, por id de capa. */
+const renderHooks = new Map<string, LayerRenderHooks>()
 
 vi.mock('@/map/layers', () => ({
   toErrorInstance: (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
   getLayerRegistry: () => ({
     geojson: {
       detectCapabilities: () => ({}),
-      render: async (_map: unknown, config: LayerConfig) => {
+      render: async (_map: unknown, config: LayerConfig, hooks: LayerRenderHooks) => {
         const setSelected = vi.fn()
         const setClip = vi.fn()
+        const restyle = vi.fn()
         selections.set(config.id, setSelected)
         clips.set(config.id, setClip)
+        restyles.set(config.id, restyle)
+        renderHooks.set(config.id, hooks)
         return {
           event: { layerId: config.id },
           remove: vi.fn(),
           setVisible: vi.fn(),
           setSelected,
           setClip,
+          restyle,
         }
       },
     },
@@ -52,6 +61,35 @@ async function managerWith(...ids: string[]) {
 }
 
 describe('useLayerManager', () => {
+  describe('styles', () => {
+    it('hands the color resolver to every layer it renders', async () => {
+      const resolveColor = (color: string) => `resuelto(${color})`
+      const manager = useLayerManager(
+        shallowRef<MapLibreMap | null>({} as MapLibreMap),
+        'maplibre',
+        {
+          resolveColor,
+        },
+      )
+      await manager.loadLayer(layer('rivers'))
+      expect(renderHooks.get('rivers')?.resolveColor).toBe(resolveColor)
+    })
+
+    it('repaints every loaded layer with restyleLayers', async () => {
+      const manager = await managerWith('rivers', 'reservoirs')
+      manager.restyleLayers()
+      expect(restyles.get('rivers')).toHaveBeenCalledTimes(1)
+      expect(restyles.get('reservoirs')).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not repaint a layer once it is unloaded', async () => {
+      const manager = await managerWith('rivers')
+      manager.unloadLayer('rivers')
+      manager.restyleLayers()
+      expect(restyles.get('rivers')).not.toHaveBeenCalled()
+    })
+  })
+
   describe('selectFeature', () => {
     it('marks the feature in its layer', async () => {
       const manager = await managerWith('rivers')

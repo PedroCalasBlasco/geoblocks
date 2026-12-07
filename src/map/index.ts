@@ -33,6 +33,7 @@ export {
   useLayerManager,
   type LayerManager,
   type LayerManagerEvents,
+  type LayerManagerOptions,
 } from './composables/useLayerManager'
 export { provideGeocoder, useGeocoder } from './composables/useGeocoder'
 export {
@@ -226,6 +227,25 @@ export type {
   LayerLoadedEvent,
   FeatureSelectedEvent,
 } from './types/layers'
+export type {
+  StyleMatch,
+  StyleSteps,
+  StyleInterpolate,
+  StyleZoom,
+  StyleValue,
+  ColorValue,
+  NumberValue,
+  StyleFilterValue,
+  StyleFilter,
+  StrokeStyle,
+  PointStyle,
+  LineStyle,
+  PolygonStyle,
+  SymbolStyle,
+  StyleRule,
+  LayerStyle,
+} from './types/style'
+export { evaluateStyleValue, matchesFilter } from './utils/styleExpressions'
 export type {
   LegendType,
   LegendSource,

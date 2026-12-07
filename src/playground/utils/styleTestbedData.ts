@@ -1,0 +1,197 @@
+import type { Feature, LineString, Point, Polygon } from 'geojson'
+import type { GeoJsonFeatureCollection } from '@/map/types/layers'
+
+/**
+ * Datos sintéticos del banco de pruebas de estilos: una cuenca inventada en
+ * torno a Zaragoza con estaciones (puntos), ríos (líneas) y subcuencas
+ * (polígonos). Las propiedades están pensadas para probar cada forma de
+ * `StyleValue`: categorías (`kind`, `alert`), números para rampas (`flow`,
+ * `order`, `precipitation`) y huecos (`flow` ausente en algunas estaciones).
+ */
+
+/** Centro y zoom con los que se encuadran los datos de ejemplo. */
+export const TESTBED_CENTER: [number, number] = [41.62, -0.9]
+export const TESTBED_ZOOM = 8
+
+/** Esquina suroeste de la malla de subcuencas, y tamaño de cada celda en grados. */
+const GRID_ORIGIN: [number, number] = [-1.8, 41.2]
+const CELL_WIDTH = 0.6
+const CELL_HEIGHT = 0.4
+const GRID_COLUMNS = 3
+const GRID_ROWS = 2
+
+/** Precipitación acumulada (mm) de cada subcuenca, por filas de sur a norte. */
+const BASIN_PRECIPITATION = [12, 38, 74, 5, 120, 56]
+const BASIN_NAMES = ['Huerva', 'Jalón bajo', 'Ginel', 'Arba', 'Gállego', 'Cinca bajo']
+
+interface StationSeed {
+  name: string
+  lng: number
+  lat: number
+  kind: 'aforo' | 'pluviometro' | 'embalse'
+  alert: 'normal' | 'amarillo' | 'naranja' | 'rojo'
+  /** Caudal en m³/s; sin él, la estación no mide caudal (prueba el `default`). */
+  flow?: number
+}
+
+const STATIONS: StationSeed[] = [
+  { name: 'Zaragoza', lng: -0.88, lat: 41.65, kind: 'aforo', alert: 'naranja', flow: 640 },
+  { name: 'Alagón', lng: -1.12, lat: 41.77, kind: 'aforo', alert: 'amarillo', flow: 410 },
+  { name: 'Gallur', lng: -1.32, lat: 41.87, kind: 'aforo', alert: 'normal', flow: 220 },
+  { name: 'Fuentes de Ebro', lng: -0.63, lat: 41.51, kind: 'aforo', alert: 'rojo', flow: 905 },
+  { name: 'Quinto', lng: -0.5, lat: 41.42, kind: 'aforo', alert: 'naranja', flow: 780 },
+  { name: 'Zuera', lng: -0.79, lat: 41.87, kind: 'aforo', alert: 'normal', flow: 45 },
+  { name: 'Calatayud', lng: -1.64, lat: 41.35, kind: 'aforo', alert: 'normal', flow: 12 },
+  { name: 'Ejea', lng: -1.14, lat: 41.95, kind: 'pluviometro', alert: 'amarillo' },
+  { name: 'Leciñena', lng: -0.6, lat: 41.8, kind: 'pluviometro', alert: 'normal' },
+  { name: 'Cariñena', lng: -1.22, lat: 41.34, kind: 'pluviometro', alert: 'rojo' },
+  { name: 'Belchite', lng: -0.75, lat: 41.3, kind: 'pluviometro', alert: 'normal' },
+  { name: 'La Loteta', lng: -1.27, lat: 41.82, kind: 'embalse', alert: 'normal', flow: 30 },
+  { name: 'Mezalocha', lng: -1.08, lat: 41.42, kind: 'embalse', alert: 'amarillo', flow: 8 },
+]
+
+interface RiverSeed {
+  name: string
+  /** Orden de Strahler: 1 (cabecera) a 4 (eje principal). */
+  order: number
+  flow: number
+  coordinates: [number, number][]
+}
+
+const RIVERS: RiverSeed[] = [
+  {
+    name: 'Ebro',
+    order: 4,
+    flow: 640,
+    coordinates: [
+      [-1.8, 41.98],
+      [-1.32, 41.87],
+      [-1.12, 41.77],
+      [-0.88, 41.65],
+      [-0.63, 41.51],
+      [-0.5, 41.42],
+      [0, 41.3],
+    ],
+  },
+  {
+    name: 'Gállego',
+    order: 3,
+    flow: 45,
+    coordinates: [
+      [-0.62, 42],
+      [-0.79, 41.87],
+      [-0.86, 41.72],
+      [-0.88, 41.65],
+    ],
+  },
+  {
+    name: 'Jalón',
+    order: 3,
+    flow: 18,
+    coordinates: [
+      [-1.8, 41.3],
+      [-1.64, 41.35],
+      [-1.38, 41.5],
+      [-1.2, 41.66],
+      [-1.12, 41.77],
+    ],
+  },
+  {
+    name: 'Huerva',
+    order: 2,
+    flow: 3,
+    coordinates: [
+      [-1.08, 41.2],
+      [-1.08, 41.42],
+      [-0.96, 41.56],
+      [-0.88, 41.65],
+    ],
+  },
+  {
+    name: 'Arba',
+    order: 2,
+    flow: 6,
+    coordinates: [
+      [-1.14, 42],
+      [-1.14, 41.95],
+      [-1.25, 41.88],
+      [-1.32, 41.87],
+    ],
+  },
+  {
+    name: 'Ginel',
+    order: 1,
+    flow: 0.4,
+    coordinates: [
+      [-0.6, 41.2],
+      [-0.66, 41.36],
+      [-0.63, 41.51],
+    ],
+  },
+]
+
+function stationFeature(seed: StationSeed): Feature<Point> {
+  const { lng, lat, ...properties } = seed
+  return { type: 'Feature', properties, geometry: { type: 'Point', coordinates: [lng, lat] } }
+}
+
+function riverFeature({ coordinates, ...properties }: RiverSeed): Feature<LineString> {
+  return { type: 'Feature', properties, geometry: { type: 'LineString', coordinates } }
+}
+
+function basinFeature(index: number): Feature<Polygon> {
+  const column = index % GRID_COLUMNS
+  const row = Math.floor(index / GRID_COLUMNS)
+  const west = GRID_ORIGIN[0] + column * CELL_WIDTH
+  const south = GRID_ORIGIN[1] + row * CELL_HEIGHT
+  const east = west + CELL_WIDTH
+  const north = south + CELL_HEIGHT
+  return {
+    type: 'Feature',
+    properties: {
+      name: BASIN_NAMES[index],
+      precipitation: BASIN_PRECIPITATION[index],
+      // Superficie aproximada en km², para el JSON de ejemplo.
+      area: Math.round(CELL_WIDTH * 84 * CELL_HEIGHT * 111),
+    },
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [west, south],
+          [east, south],
+          [east, north],
+          [west, north],
+          [west, south],
+        ],
+      ],
+    },
+  }
+}
+
+function collection(features: Feature[]): GeoJsonFeatureCollection {
+  return { type: 'FeatureCollection', features } as GeoJsonFeatureCollection
+}
+
+/** Conjuntos de datos que puede usar un preset. `mixed` junta los tres en una sola capa. */
+export type TestbedDataset = 'stations' | 'rivers' | 'basins' | 'mixed'
+
+const stations = STATIONS.map(stationFeature)
+const rivers = RIVERS.map(riverFeature)
+const basins = Array.from({ length: GRID_COLUMNS * GRID_ROWS }, (_, index) => basinFeature(index))
+
+export const TESTBED_DATA: Record<TestbedDataset, GeoJsonFeatureCollection> = {
+  stations: collection(stations),
+  rivers: collection(rivers),
+  basins: collection(basins),
+  // Primero polígonos y después puntos, para que en Leaflet los puntos queden encima.
+  mixed: collection([...basins, ...rivers, ...stations]),
+}
+
+/** Nombre legible de cada conjunto, para el selector del banco de pruebas. */
+export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
+  stations: 'Estaciones (puntos)',
+  rivers: 'Ríos (líneas)',
+  basins: 'Subcuencas (polígonos)',
+  mixed: 'Todo en una capa',
+}

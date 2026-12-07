@@ -20,7 +20,9 @@ function fakeMap({ styleParsed, tilesLoading }: { styleParsed: boolean; tilesLoa
     addLayer: vi.fn(),
     on: vi.fn(),
     getSource: vi.fn(() => ({})),
+    getLayer: vi.fn(() => ({})),
     setFeatureState: vi.fn(),
+    setPaintProperty: vi.fn(),
   }
   return {
     map,
@@ -87,11 +89,15 @@ describe('maplibreLayerRegistry · selection', () => {
     )
   })
 
-  it('adds a glow layer under the lines and the points', async () => {
+  it('adds a glow layer under the outlines, the lines and the points', async () => {
     const { map } = await renderStarted()
     const ids = map.addLayer.mock.calls.map(([spec]) => (spec as { id: string }).id)
-    expect(ids).toHaveLength(5)
-    expect(ids.filter((id) => id.includes('glow'))).toHaveLength(2)
+    expect(ids).toHaveLength(7)
+    expect(ids.filter((id) => id.includes('glow'))).toEqual([
+      'rios-outline-glow',
+      'rios-line-glow',
+      'rios-circle-glow',
+    ])
   })
 
   it('moves the selected state from one feature to the next and clears it with null', async () => {
@@ -112,5 +118,35 @@ describe('maplibreLayerRegistry · selection', () => {
     map.getSource.mockReturnValue(undefined as unknown as object)
     layer.setSelected?.(TAJO)
     expect(map.setFeatureState).not.toHaveBeenCalled()
+  })
+})
+
+describe('maplibreLayerRegistry · style', () => {
+  function paintOf(map: ReturnType<typeof fakeMap>['map'], id: string) {
+    const call = map.addLayer.mock.calls.find(([spec]) => (spec as { id: string }).id === id)
+    return (call?.[0] as { paint: Record<string, unknown> }).paint
+  }
+
+  it('paints the layer with its style, its colors resolved for the theme', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const layer: LayerConfig = { ...LAYER, style: { line: { color: 'var(--gb-data-cat-2)' } } }
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, layer, {
+      resolveColor: (color) => `light:${color}`,
+    })
+    expect(paintOf(fake.map, 'rios-line')['line-color']).toBe('light:var(--gb-data-cat-2)')
+  })
+
+  it('repaints with the colors resolved again on restyle', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    let theme = 'light'
+    const layer: LayerConfig = { ...LAYER, style: { color: 'x' } }
+    const rendered = await maplibreLayerRegistry.geojson.render(
+      fake.map as unknown as MapLibreMap,
+      layer,
+      { resolveColor: (color) => `${theme}:${color}` },
+    )
+    theme = 'dark'
+    rendered.restyle?.()
+    expect(fake.map.setPaintProperty).toHaveBeenCalledWith('rios-line', 'line-color', 'dark:x')
   })
 })

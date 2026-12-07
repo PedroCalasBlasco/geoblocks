@@ -21,6 +21,7 @@ import type {
 import { resolveNamespace } from '@/core/utils/resolveNamespace'
 import { provideMapAdapter } from '@/map/composables/useMapAdapter'
 import { useLayerManager } from '@/map/composables/useLayerManager'
+import { useMapColors } from '@/map/composables/useMapColors'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
 import { readTokenColor } from '@/core/utils/readTokens'
 import { createMapAdapterHub } from '@/map/adapters/hub'
@@ -290,9 +291,13 @@ const { t } = useLocale()
 const containerEl = ref<HTMLDivElement | null>(null)
 const mapInstance = shallowRef<L.Map | MapLibreMap | null>(null)
 
+// Los motores no entienden `var(--gb-*)`: los colores del estilo se resuelven
+// con el tema del mapa, y las capas se repintan cuando cambia.
+const { resolveColor } = useMapColors(containerEl, () => layerManager.restyleLayers())
 const layerManager = useLayerManager(
   mapInstance,
   computed(() => props.mapLibrary),
+  { resolveColor },
 )
 const mapAdapterHub = createMapAdapterHub({
   fallbackView: () => ({
@@ -775,7 +780,9 @@ function getMapInstance(): L.Map | MapLibreMap | null {
       filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 6px var(--gb-color-primary, #2563eb));
     }
 
-    :deep(path.gb-feature--selected) {
+    // Las capas con `LayerStyle` (`gb-feature--styled`) pintan su selección
+    // desde el estilo, como en MapLibre; esto es para las de `options.style`.
+    :deep(path.gb-feature--selected:not(.gb-feature--styled)) {
       stroke-width: 5px;
       fill-opacity: 0.4;
     }
