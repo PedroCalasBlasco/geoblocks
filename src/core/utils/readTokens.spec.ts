@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readTokenColor, readTokens } from './readTokens'
+import { readTokenColor, readTokens, resolveCssColor } from './readTokens'
 
 /**
  * jsdom no resuelve `var()` ni `light-dark()`, así que se simula
@@ -100,5 +100,20 @@ describe('readTokenColor', () => {
   it('returns an empty string for an undefined token', () => {
     mockComputedStyle(['--gb-color-primary'])
     expect(readTokenColor(document.createElement('div'), 'color-primary')).toBe('')
+  })
+})
+
+describe('resolveCssColor', () => {
+  it('resolves a CSS color through a probe inside the element and removes the probe', () => {
+    mockComputedStyle()
+    const element = document.createElement('div')
+    expect(resolveCssColor(element, 'var(--gb-data-cat-1)')).toBe('resuelto(var(--gb-data-cat-1))')
+    expect(element.children).toHaveLength(0)
+  })
+
+  it('returns the color as is when the browser does not understand it', () => {
+    const getComputedStyle = vi.spyOn(window, 'getComputedStyle')
+    expect(resolveCssColor(document.createElement('div'), 'no-es-un-color')).toBe('no-es-un-color')
+    expect(getComputedStyle).not.toHaveBeenCalled()
   })
 })
