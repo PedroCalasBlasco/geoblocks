@@ -10,9 +10,22 @@ import { TESTBED_DATA, type TestbedDataset } from './styleTestbedData'
  * el JSON en vivo. Los colores salen de los tokens (`var(--gb-*)`) para que
  * cambien con el tema.
  */
+/** Grupo del catálogo, por lo que enseña el preset. */
+export type StylePresetGroup = 'basics' | 'data' | 'rules' | 'helpers' | 'performance'
+
+/** Título de cada grupo, en el orden en que salen en el catálogo. */
+export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
+  basics: 'Básicos',
+  data: 'Según los datos',
+  rules: 'Reglas y filtros',
+  helpers: 'Ayudantes',
+  performance: 'Rendimiento',
+}
+
 export interface StylePreset {
   id: string
   name: string
+  group: StylePresetGroup
   /** Qué enseña el preset y qué mirar en el mapa. */
   description: string
   dataset: TestbedDataset
@@ -27,6 +40,7 @@ export interface StylePreset {
 export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'defaults',
+    group: 'basics',
     name: 'Valores por defecto',
     description:
       'Un estilo vacío: color primario del tema, puntos de 5 px, líneas de 2 px y relleno al 35 %. Cambia el tema para ver que el color lo sigue.',
@@ -35,6 +49,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'fixed',
+    group: 'basics',
     name: 'Valores fijos',
     description:
       'Un color común a todas las geometrías y ajustes propios de cada una: radio y borde de los puntos, grosor de las líneas, relleno de los polígonos.',
@@ -48,6 +63,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'categories',
+    group: 'data',
     name: 'Categorías (match)',
     description:
       'El color de cada estación según su tipo (`kind`), con la paleta categórica del tema; lo que no casa con ninguna categoría usa `default`.',
@@ -74,6 +90,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'alert-rules',
+    group: 'rules',
     name: 'Niveles de aviso (reglas)',
     description:
       'Una regla por nivel de aviso, con su etiqueta y los colores `--gb-alert-*`. Cada elemento usa la primera regla que cumple; el resto cae al estilo base.',
@@ -101,6 +118,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'graduated',
+    group: 'data',
     name: 'Símbolos graduados (interpolate)',
     description:
       'El radio crece con el caudal (`flow`) de forma continua. Los pluviómetros no tienen caudal: usan el primer tramo y un color aparte por regla `!has`.',
@@ -131,6 +149,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'rivers',
+    group: 'data',
     name: 'Red fluvial (steps + interpolate)',
     description:
       'El grosor sale del orden de Strahler por tramos (`steps`) y el color se interpola con el caudal: el eje principal, ancho y oscuro.',
@@ -161,6 +180,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'choropleth',
+    group: 'data',
     name: 'Coropletas (steps)',
     description:
       'Precipitación acumulada por subcuenca en cinco clases de la rampa secuencial. Los tokens `seq` se invierten en oscuro: más lluvia, más contraste con el fondo.',
@@ -185,6 +205,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'zoom',
+    group: 'basics',
     name: 'Según el zoom',
     description:
       'Radio de los puntos y grosor de las líneas que crecen con el zoom. Acerca y aleja el mapa para verlo; los dos motores interpolan igual.',
@@ -221,6 +242,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'filters',
+    group: 'rules',
     name: 'Filtros compuestos',
     description:
       'Reglas con `all`, `in` y comparaciones: aforos con caudal alto en rojo discontinuo, embalses o pluviómetros en aviso en naranja.',
@@ -253,6 +275,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'helper-jenks',
+    group: 'helpers',
     name: 'Ayudante: choropleth (Jenks)',
     description:
       '`choropleth` calcula las clases a partir de los datos (cuantiles, intervalos iguales o cortes naturales de Jenks) y les da la rampa secuencial del tema. La leyenda sale del mismo estilo.',
@@ -277,6 +300,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'helper-category',
+    group: 'helpers',
     name: 'Ayudante: styleByCategory',
     description:
       '`styleByCategory` da a cada categoría el siguiente color de la paleta categórica, en orden y sin ciclar: a partir de la 9.ª van a «Otros».',
@@ -295,6 +319,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   },
   {
     id: 'helper-proportional',
+    group: 'helpers',
     name: 'Ayudante: proportionalSymbols',
     description:
       '`proportionalSymbols` hace el área del círculo (no su radio) proporcional al caudal, que es como se comparan bien las cantidades. La leyenda enseña tres tamaños con valores redondos.',
@@ -317,7 +342,50 @@ export const STYLE_PRESETS: StylePreset[] = [
       ].join('\n'),
     },
   },
+  {
+    id: 'stress',
+    group: 'performance',
+    name: '10 000 puntos',
+    description:
+      'Diez mil estaciones con color por tipo y radio por caudal, para comparar cuánto tarda cada motor (el tiempo sale bajo el mapa). Leaflet las pinta en SVG, una a una; MapLibre, en WebGL.',
+    dataset: 'stress',
+    style: {
+      point: {
+        color: {
+          property: 'kind',
+          match: {
+            aforo: 'var(--gb-data-cat-1)',
+            pluviometro: 'var(--gb-data-cat-3)',
+            embalse: 'var(--gb-data-cat-5)',
+          },
+          default: '#888888',
+          legend: { title: 'Tipo' },
+        },
+        radius: {
+          property: 'flow',
+          steps: [
+            [100, 4],
+            [500, 6],
+          ],
+          default: 2,
+          legend: { title: 'Caudal', unit: 'm³/s' },
+        },
+        opacity: 0.8,
+      },
+    },
+  },
 ]
+
+/** Presets agrupados en el orden de {@link STYLE_PRESET_GROUPS}, sin grupos vacíos. */
+export const STYLE_PRESETS_BY_GROUP = (
+  Object.entries(STYLE_PRESET_GROUPS) as [StylePresetGroup, string][]
+)
+  .map(([group, label]) => ({
+    group,
+    label,
+    presets: STYLE_PRESETS.filter((preset) => preset.group === group),
+  }))
+  .filter(({ presets }) => presets.length > 0)
 
 /** Preset por id; si no existe, el primero. */
 export function getStylePreset(id: string): StylePreset {

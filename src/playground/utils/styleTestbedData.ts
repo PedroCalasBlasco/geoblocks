@@ -1,4 +1,5 @@
 import type { Feature, LineString, Point, Polygon } from 'geojson'
+import { defined } from '@/core/utils/defined'
 import type { GeoJsonFeatureCollection } from '@/map/types/layers'
 
 /**
@@ -173,8 +174,62 @@ function collection(features: Feature[]): GeoJsonFeatureCollection {
   return { type: 'FeatureCollection', features } as GeoJsonFeatureCollection
 }
 
-/** Conjuntos de datos que puede usar un preset. `mixed` junta los tres en una sola capa. */
-export type TestbedDataset = 'stations' | 'rivers' | 'basins' | 'mixed'
+/** Puntos del conjunto de rendimiento: los que el plan marca como límite a comprobar en Leaflet. */
+export const STRESS_POINT_COUNT = 10_000
+/** Semilla del generador: los mismos puntos en cada carga, para comparar tiempos. */
+const STRESS_SEED = 20_261_207
+const STATION_KINDS = ['aforo', 'pluviometro', 'embalse'] as const
+const ALERT_LEVELS = ['normal', 'normal', 'normal', 'amarillo', 'naranja', 'rojo'] as const
+/** Caudal máximo de los puntos de rendimiento, en m³/s. */
+const STRESS_MAX_FLOW = 1000
+
+/** Generador pseudoaleatorio con semilla (mulberry32): rápido y repetible. */
+function seededRandom(seed: number): () => number {
+  let state = seed
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296
+  }
+}
+
+/** Puntos repartidos por la malla de subcuencas, con tipo, aviso y caudal, para medir el rendimiento. */
+function stressPoints(count: number): Feature<Point>[] {
+  const random = seededRandom(STRESS_SEED)
+  function pick<T>(items: readonly T[]): T {
+    return defined(items[Math.floor(random() * items.length)], 'elemento de la lista')
+  }
+  return Array.from({ length: count }, (_, index) => ({
+    type: 'Feature',
+    properties: {
+      name: `Punto ${index + 1}`,
+      kind: pick(STATION_KINDS),
+      alert: pick(ALERT_LEVELS),
+      // Muchos caudales pequeños y pocos grandes, como en un río de verdad.
+      flow: Math.round(STRESS_MAX_FLOW * random() ** 3 * 10) / 10,
+    },
+    geometry: {
+      type: 'Point',
+      coordinates: [
+        GRID_ORIGIN[0] + random() * CELL_WIDTH * GRID_COLUMNS,
+        GRID_ORIGIN[1] + random() * CELL_HEIGHT * GRID_ROWS,
+      ],
+    },
+  }))
+}
+
+/** Esquinas suroeste y noreste de la zona de los datos, `[lng, lat]`, para encuadrar las miniaturas. */
+export const TESTBED_BOUNDS: [[number, number], [number, number]] = [
+  GRID_ORIGIN,
+  [GRID_ORIGIN[0] + CELL_WIDTH * GRID_COLUMNS, GRID_ORIGIN[1] + CELL_HEIGHT * GRID_ROWS],
+]
+
+/**
+ * Conjuntos de datos que puede usar un preset. `mixed` junta los tres en una
+ * sola capa; `stress`, 10 000 puntos para medir el rendimiento.
+ */
+export type TestbedDataset = 'stations' | 'rivers' | 'basins' | 'mixed' | 'stress'
 
 const stations = STATIONS.map(stationFeature)
 const rivers = RIVERS.map(riverFeature)
@@ -186,6 +241,7 @@ export const TESTBED_DATA: Record<TestbedDataset, GeoJsonFeatureCollection> = {
   basins: collection(basins),
   // Primero polígonos y después puntos, para que en Leaflet los puntos queden encima.
   mixed: collection([...basins, ...rivers, ...stations]),
+  stress: collection(stressPoints(STRESS_POINT_COUNT)),
 }
 
 /** Nombre legible de cada conjunto, para el selector del banco de pruebas. */
@@ -194,4 +250,5 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   rivers: 'Ríos (líneas)',
   basins: 'Subcuencas (polígonos)',
   mixed: 'Todo en una capa',
+  stress: '10 000 puntos (rendimiento)',
 }

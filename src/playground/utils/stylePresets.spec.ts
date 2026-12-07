@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import type { StyleSpecification } from 'maplibre-gl'
 import type { GeoJsonFeature } from '@/map/types/layers'
@@ -6,8 +6,13 @@ import { resolveLayerStyle } from '@/map/layers/style/resolve'
 import { toMaplibreLayers } from '@/map/layers/style/maplibre'
 import { createLeafletStyler } from '@/map/layers/style/leaflet'
 import { featureGeometries, legendFromStyle } from '@/map/legend/fromStyle'
-import { STYLE_PRESETS, getStylePreset } from './stylePresets'
-import { TESTBED_DATA } from './styleTestbedData'
+import {
+  STYLE_PRESETS,
+  STYLE_PRESETS_BY_GROUP,
+  STYLE_PRESET_GROUPS,
+  getStylePreset,
+} from './stylePresets'
+import { STRESS_POINT_COUNT, TESTBED_BOUNDS, TESTBED_DATA } from './styleTestbedData'
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
 function resolveColor(color: string): string {
@@ -60,5 +65,51 @@ describe('getStylePreset', () => {
 
   it('falls back to the first preset for an unknown id', () => {
     expect(getStylePreset('nope')).toBe(STYLE_PRESETS[0])
+  })
+})
+
+describe('STYLE_PRESETS_BY_GROUP', () => {
+  it('lists every preset once, in the order of the groups', () => {
+    const listed = STYLE_PRESETS_BY_GROUP.flatMap(({ presets }) => presets.map(({ id }) => id))
+    expect([...listed].sort()).toEqual(STYLE_PRESETS.map(({ id }) => id).sort())
+    const order = Object.keys(STYLE_PRESET_GROUPS)
+    const groups = STYLE_PRESETS_BY_GROUP.map(({ group }) => order.indexOf(group))
+    expect(groups).toEqual([...groups].sort((a, b) => a - b))
+  })
+
+  it('leaves out empty groups', () => {
+    expect(STYLE_PRESETS_BY_GROUP.every(({ presets }) => presets.length > 0)).toBe(true)
+  })
+})
+
+describe('stress dataset', () => {
+  const features = TESTBED_DATA.stress.features
+  const [[west, south], [east, north]] = TESTBED_BOUNDS
+
+  it('has the announced number of points, all inside the testbed area', () => {
+    expect(features).toHaveLength(STRESS_POINT_COUNT)
+    // Una sola aserción al final: 10 000 expect() sueltos superan el timeout con la suite en paralelo
+    const outside = features.filter((feature) => {
+      const [lng, lat] = (feature.geometry as { coordinates: [number, number] }).coordinates
+      return lng < west || lng > east || lat < south || lat > north
+    })
+    expect(outside).toEqual([])
+  })
+
+  it('gives every point a kind, an alert level and a flow between 0 and 1000', () => {
+    const invalid = features.filter(
+      ({ properties }) =>
+        !['aforo', 'pluviometro', 'embalse'].includes(String(properties.kind)) ||
+        !['normal', 'amarillo', 'naranja', 'rojo'].includes(String(properties.alert)) ||
+        !(Number(properties.flow) >= 0 && Number(properties.flow) <= 1000),
+    )
+    expect(invalid).toEqual([])
+  })
+
+  it('is the same on every load, so timings can be compared', async () => {
+    const first = features[0]
+    vi.resetModules()
+    const again = await import('./styleTestbedData')
+    expect(again.TESTBED_DATA.stress.features[0]).toEqual(first)
   })
 })

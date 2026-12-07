@@ -1,0 +1,203 @@
+<template>
+  <span ref="root" class="st-thumb">
+    <svg
+      class="st-thumb__svg"
+      :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
+      :width="WIDTH"
+      :height="HEIGHT"
+      aria-hidden="true"
+    >
+      <template v-for="shape in shapes" :key="shape.key">
+        <circle
+          v-if="shape.kind === 'circle'"
+          :cx="shape.x"
+          :cy="shape.y"
+          :r="shape.radius"
+          :style="shape.style"
+        />
+        <path v-else :d="shape.path" :style="shape.style" />
+      </template>
+    </svg>
+  </span>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import type { Geometry, Position } from 'geojson'
+import { useResolvedTheme } from '@/core/composables/useTheme'
+import type { GeoJsonFeature } from '@/map/types/layers'
+import type { LayerStyle } from '@/map/types/style'
+import { defined } from '@/core/utils/defined'
+import { resolveCssColor } from '@/core/utils/readTokens'
+import { resolveLayerStyle } from '@/map/layers/style/resolve'
+import { createLeafletStyler, type LeafletFeatureStyle } from '@/map/layers/style/leaflet'
+import {
+  TESTBED_BOUNDS,
+  TESTBED_DATA,
+  TESTBED_ZOOM,
+  type TestbedDataset,
+} from '../utils/styleTestbedData'
+
+/**
+ * Miniatura de un preset del banco de estilos: sus datos dibujados en SVG con
+ * el mismo estilo que pinta Leaflet (`createLeafletStyler`), así que coincide
+ * con el mapa. Es instantánea, sigue al tema y no gasta un contexto WebGL por
+ * miniatura (los navegadores limitan cuántos puede haber a la vez).
+ *
+ * @example
+ * ```vue
+ * <StyleThumbnail :style-value="preset.style" dataset="stations" />
+ * ```
+ */
+type Shape =
+  | {
+      kind: 'circle'
+      key: string
+      x: number
+      y: number
+      radius: number
+      style: Record<string, string>
+    }
+  | { kind: 'path'; key: string; path: string; style: Record<string, string> }
+
+const WIDTH = 84
+const HEIGHT = 50
+const PADDING = 3
+/**
+ * La miniatura enseña la zona de los datos en unos 80 px, una cuarta parte de
+ * lo que ocupa en el mapa; los tamaños se reducen menos (a la mitad) para que
+ * los símbolos se sigan distinguiendo.
+ */
+const SIZE_SCALE = 0.5
+const MIN_RADIUS = 0.6
+/** Con más elementos, se dibuja una muestra repartida (la miniatura no necesita los 10 000). */
+const MAX_FEATURES = 600
+const [[WEST, SOUTH], [EAST, NORTH]] = TESTBED_BOUNDS
+
+const props = defineProps<{
+  /** Estilo del preset. */
+  styleValue: LayerStyle
+  /** Datos sobre los que se dibuja. */
+  dataset: TestbedDataset
+}>()
+
+// Al cambiar de tema hay que volver a resolver los colores de los tokens.
+const resolvedTheme = useResolvedTheme(() => undefined)
+
+const root = ref<HTMLElement | null>(null)
+const isMounted = ref(false)
+
+const shapes = computed<Shape[]>(() => {
+  // Dependencias explícitas: el tema cambia los colores resueltos, y antes de
+  // montar no hay elemento con el que resolverlos.
+  void resolvedTheme.value
+  if (!isMounted.value) return []
+  const styler = createLeafletStyler(resolveLayerStyle(props.styleValue, colorResolver()), 1)
+  return sample(TESTBED_DATA[props.dataset].features).flatMap((feature, index) =>
+    shapesOf(
+      feature as GeoJsonFeature,
+      styler.featureStyle(feature as GeoJsonFeature, TESTBED_ZOOM),
+      index,
+    ),
+  )
+})
+
+onMounted(() => {
+  isMounted.value = true
+})
+
+/** Resuelve los colores CSS con el tema de la miniatura, recordando los ya resueltos. */
+function colorResolver(): (color: string) => string {
+  const cache = new Map<string, string>()
+  return (color) => {
+    const element = root.value
+    if (!element) return color
+    const cached = cache.get(color)
+    if (cached) return cached
+    const resolved = resolveCssColor(element, color)
+    cache.set(color, resolved)
+    return resolved
+  }
+}
+
+function sample<T>(items: readonly T[]): T[] {
+  if (items.length <= MAX_FEATURES) return [...items]
+  const step = items.length / MAX_FEATURES
+  return Array.from({ length: MAX_FEATURES }, (_, index) =>
+    defined(items[Math.floor(index * step)], 'elemento de la muestra'),
+  )
+}
+
+function shapesOf(feature: GeoJsonFeature, style: LeafletFeatureStyle, index: number): Shape[] {
+  const geometry = feature.geometry as Geometry | null
+  const key = String(index)
+  if (geometry?.type === 'Point') {
+    const [x, y] = project(geometry.coordinates)
+    const radius = Math.max(MIN_RADIUS, (style.radius ?? 0) * SIZE_SCALE)
+    return [{ kind: 'circle', key, x, y, radius, style: svgStyle(style, true) }]
+  }
+  if (geometry?.type === 'LineString') {
+    return [
+      { kind: 'path', key, path: linePath(geometry.coordinates), style: svgStyle(style, false) },
+    ]
+  }
+  if (geometry?.type === 'Polygon') {
+    const path = geometry.coordinates.map((ring) => `${linePath(ring)}Z`).join('')
+    return [{ kind: 'path', key, path, style: svgStyle(style, true) }]
+  }
+  return []
+}
+
+function project([lng = 0, lat = 0]: Position): [number, number] {
+  const x = PADDING + ((lng - WEST) / (EAST - WEST)) * (WIDTH - 2 * PADDING)
+  const y = PADDING + ((NORTH - lat) / (NORTH - SOUTH)) * (HEIGHT - 2 * PADDING)
+  return [Math.round(x * 10) / 10, Math.round(y * 10) / 10]
+}
+
+function linePath(coordinates: Position[]): string {
+  return coordinates
+    .map((position, index) => `${index === 0 ? 'M' : 'L'}${project(position).join(' ')}`)
+    .join('')
+}
+
+/** Las opciones de Leaflet en propiedades CSS de SVG, con los tamaños a escala. */
+function svgStyle(style: LeafletFeatureStyle, isFilled: boolean): Record<string, string> {
+  const weight = (style.weight ?? 0) * SIZE_SCALE
+  const hasStroke = style.stroke !== false && weight > 0
+  return {
+    fill: isFilled && style.fill !== false ? (style.fillColor ?? style.color ?? 'none') : 'none',
+    fillOpacity: String(style.fillOpacity ?? 1),
+    stroke: hasStroke ? (style.color ?? 'none') : 'none',
+    strokeWidth: String(weight),
+    strokeOpacity: String(style.opacity ?? 1),
+    strokeLinecap: style.lineCap ?? 'round',
+    strokeLinejoin: style.lineJoin ?? 'round',
+    strokeDasharray: scaleDash(style.dashArray),
+  }
+}
+
+function scaleDash(dash: LeafletFeatureStyle['dashArray']): string {
+  if (!dash) return 'none'
+  const values = Array.isArray(dash)
+    ? dash
+    : String(dash)
+        .split(/[\s,]+/)
+        .map(Number)
+  return values.map((value) => Number(value) * SIZE_SCALE).join(' ')
+}
+</script>
+
+<style scoped lang="scss">
+.st-thumb {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--pg-border);
+  border-radius: 6px;
+  background-color: var(--pg-surface-muted);
+  overflow: hidden;
+
+  &__svg {
+    display: block;
+  }
+}
+</style>
