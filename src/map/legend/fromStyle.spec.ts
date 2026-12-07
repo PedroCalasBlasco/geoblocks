@@ -1,0 +1,306 @@
+import { describe, expect, it } from 'vitest'
+import { en } from '@/core/i18n/messages'
+import { formatNumber, formatUnit } from '@/core/utils/format'
+import type { LayerConfig } from '@/map/types/layers'
+import type { LegendContext, LegendItem } from '@/map/types/legend'
+import type { LayerStyle } from '@/map/types/style'
+import { choropleth, proportionalSymbols, styleByCategory } from '@/map/utils/thematic'
+import { featureGeometries, legendFromStyle } from './fromStyle'
+import { generateLegend } from './index'
+
+const PRIMARY = 'var(--gb-color-primary, #2563eb)'
+const NEUTRAL = 'var(--gb-color-text-muted, #64748b)'
+
+/** formatUnit separa el número de la unidad con un espacio duro. */
+const NBSP = String.fromCharCode(0xa0)
+
+function withNbsp(text: string): string {
+  return text.replace(/(\d) (mm|m³\/s)/g, `$1${NBSP}$2`)
+}
+
+function labels(items: LegendItem[]): string[] {
+  return items.map((item) => item.label)
+}
+
+describe('legendFromStyle', () => {
+  describe('a single symbol', () => {
+    it('shows the layer with the default style when there is no style', () => {
+      expect(legendFromStyle(undefined, { label: 'Cuencas' })).toEqual([
+        {
+          id: 'default',
+          label: 'Cuencas',
+          type: 'symbol',
+          color: PRIMARY,
+          symbol: {
+            type: 'polygon',
+            color: PRIMARY,
+            size: 14,
+            opacity: 1,
+            fillOpacity: 0.35,
+            strokeColor: PRIMARY,
+            strokeWidth: 2,
+          },
+        },
+      ])
+    })
+
+    it('draws the geometry the style configures, with its fixed values', () => {
+      const [item] = legendFromStyle(
+        { point: { radius: 7, color: 'red', stroke: { color: 'white', width: 1 } } },
+        { label: 'Estaciones' },
+      )
+      expect(item?.symbol).toEqual({
+        type: 'circle',
+        color: 'red',
+        size: 14,
+        opacity: 1,
+        strokeColor: 'white',
+        strokeWidth: 1,
+      })
+    })
+
+    it('prefers the geometries of the data to the hints of the style', () => {
+      const [item] = legendFromStyle({ color: 'red' }, { label: 'Ríos', geometries: ['line'] })
+      expect(item?.symbol).toMatchObject({ type: 'line', color: 'red', size: 2 })
+    })
+
+    it('shows one row per geometry when the layer mixes them', () => {
+      const items = legendFromStyle({}, { label: 'Todo', geometries: ['point', 'polygon'] })
+      expect(labels(items)).toEqual(['Puntos', 'Polígonos'])
+      expect(items.map((item) => item.symbol?.type)).toEqual(['circle', 'polygon'])
+    })
+
+    it('evaluates values that change with the zoom at a reference zoom', () => {
+      const [item] = legendFromStyle(
+        {
+          line: {
+            width: {
+              zoom: [
+                [0, 0],
+                [20, 20],
+              ],
+            },
+          },
+        },
+        { label: 'Ríos' },
+      )
+      expect(item?.symbol?.size).toBe(10)
+    })
+  })
+
+  describe('rules', () => {
+    const style: LayerStyle = {
+      point: { color: 'green' },
+      rules: [
+        { label: 'Rojo', filter: ['==', 'alert', 'rojo'], style: { point: { color: 'red' } } },
+        { label: 'Naranja', filter: ['==', 'alert', 'naranja'], style: { color: 'orange' } },
+      ],
+    }
+
+    it('shows one row per rule, in order, and the rest as "Otros"', () => {
+      const items = legendFromStyle(style, { label: 'Estaciones' })
+      expect(labels(items)).toEqual(['Rojo', 'Naranja', 'Otros'])
+      expect(items.map((item) => item.color)).toEqual(['red', 'orange', 'green'])
+    })
+
+    it('draws each rule with the geometry it configures', () => {
+      const items = legendFromStyle(
+        {
+          rules: [
+            { label: 'Ríos', filter: ['has', 'order'], style: { line: { width: 4 } } },
+            { label: 'Áreas', filter: ['has', 'area'], style: { color: 'blue' } },
+          ],
+        },
+        { label: 'Todo', geometries: ['line', 'polygon'] },
+      )
+      expect(items.map((item) => item.symbol?.type)).toEqual(['line', 'polygon', 'polygon'])
+    })
+  })
+
+  describe('values that depend on the data', () => {
+    it('lists the categories of a match, with their labels and "Otros"', () => {
+      const items = legendFromStyle(
+        styleByCategory('kind', ['aforo', 'embalse'], {
+          legend: { title: 'Tipo', labels: { aforo: 'Aforo' } },
+        }),
+        { label: 'Estaciones', geometries: ['point'] },
+      )
+      expect(labels(items)).toEqual(['Aforo', 'embalse', 'Otros'])
+      expect(items.map((item) => item.color)).toEqual([
+        'var(--gb-data-cat-1)',
+        'var(--gb-data-cat-2)',
+        NEUTRAL,
+      ])
+      expect(items.every((item) => item.group === 'Tipo')).toBe(true)
+    })
+
+    it('counts a common color once for all geometries', () => {
+      const items = legendFromStyle(styleByCategory('kind', ['a']), {
+        label: 'Todo',
+        geometries: ['point', 'line'],
+      })
+      expect(labels(items)).toEqual(['a', 'Otros'])
+    })
+
+    it('labels the classes of a steps, with the unit', () => {
+      const items = legendFromStyle(
+        choropleth('rain', { breaks: [10, 50], legend: { unit: 'mm' } }),
+        { label: 'Cuencas' },
+      )
+      expect(labels(items)).toEqual(
+        ['Menos de 10 mm', '10 mm – 50 mm', '50 mm o más'].map(withNbsp),
+      )
+      expect(items.map((item) => item.symbol?.type)).toEqual(['polygon', 'polygon', 'polygon'])
+      expect(items[0]?.group).toBe('rain')
+    })
+
+    it('makes a single row for a steps without thresholds', () => {
+      const items = legendFromStyle(choropleth('rain', { breaks: [] }), { label: 'Cuencas' })
+      expect(items).toHaveLength(1)
+    })
+
+    it('makes the border of a polygon follow its fill when it has no border color', () => {
+      const [item] = legendFromStyle(
+        { polygon: { fill: { property: 'k', match: { a: 'red' }, default: 'gray' } } },
+        { label: 'Áreas' },
+      )
+      expect(item?.symbol).toMatchObject({ color: 'red', strokeColor: 'red' })
+    })
+
+    it('turns an interpolated color into a ramp', () => {
+      const [item] = legendFromStyle(
+        {
+          line: {
+            color: {
+              property: 'flow',
+              interpolate: [
+                [600, 'black'],
+                [0, 'white'],
+              ],
+              legend: { title: 'Caudal', unit: 'm³/s' },
+            },
+          },
+        },
+        { label: 'Ríos' },
+      )
+      expect(item).toMatchObject({ type: 'ramp', label: 'Caudal' })
+      expect(item?.ramp).toMatchObject({ min: 0, max: 600, colormap: { 0: 'white', 600: 'black' } })
+      expect(item?.ramp?.steps.map((step) => step.label)).toEqual(
+        ['0 m³/s', '600 m³/s'].map(withNbsp),
+      )
+    })
+
+    it('shows proportional circles at round values, largest first', () => {
+      const items = legendFromStyle(
+        proportionalSymbols('flow', { max: 905, maxRadius: 20, minRadius: 0 }),
+        { label: 'Estaciones' },
+      )
+      expect(labels(items)).toEqual(['900', '200', '60'])
+      const sizes = items.map((item) => Number(item.size ?? 0))
+      expect(sizes[0]).toBeCloseTo(2 * 20 * Math.sqrt(900 / 905), 0)
+      expect(sizes).toEqual([...sizes].sort((a, b) => b - a))
+      expect(items.every((item) => item.symbol?.size === item.size)).toBe(true)
+    })
+
+    it('draws a size group in a neutral color when the color also depends on the data', () => {
+      const items = legendFromStyle(
+        {
+          ...styleByCategory('kind', ['a']),
+          point: { radius: { property: 'flow', steps: [[100, 10]], default: 4 } },
+        },
+        { label: 'Estaciones' },
+      )
+      const sizeRows = items.filter((item) => item.group === 'flow')
+      expect(sizeRows.map((row) => [row.label, row.size, row.color])).toEqual([
+        ['Menos de 100', 8, NEUTRAL],
+        ['100 o más', 20, NEUTRAL],
+      ])
+    })
+
+    it('shows line widths by class', () => {
+      const items = legendFromStyle(
+        { line: { width: { property: 'order', steps: [[3, 4]], default: 1 } } },
+        { label: 'Ríos' },
+      )
+      expect(items.map((item) => [item.symbol?.type, item.size])).toEqual([
+        ['line', 1],
+        ['line', 4],
+      ])
+    })
+
+    it('shows the data groups after the rules instead of "Otros"', () => {
+      const items = legendFromStyle(
+        {
+          ...choropleth('rain', { breaks: [10] }),
+          rules: [{ label: 'Sin datos', filter: ['!has', 'rain'], style: { color: 'gray' } }],
+        },
+        { label: 'Cuencas' },
+      )
+      expect(labels(items)).toEqual(['Sin datos', 'Menos de 10', '10 o más'])
+    })
+  })
+
+  it('writes its texts with the given locale', () => {
+    const context: LegendContext = {
+      t: (key, params) =>
+        en[key].replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? '')),
+      formatNumber: (value) => formatNumber(value, { locale: 'en-GB' }),
+      formatUnit: (value, unit) => formatUnit(value, unit, { locale: 'en-GB' }),
+    }
+    const items = legendFromStyle(choropleth('rain', { breaks: [1500] }), {
+      label: 'Basins',
+      context,
+    })
+    expect(labels(items)).toEqual(['Below 1,500', '1,500 or more'])
+  })
+})
+
+describe('featureGeometries', () => {
+  it('returns the geometries found, in point-line-polygon order', () => {
+    const features = [
+      { geometry: { type: 'MultiPolygon' } },
+      { geometry: null },
+      { geometry: { type: 'Point' } },
+      { geometry: { type: 'GeometryCollection' } },
+      { geometry: { type: 'LineString' } },
+    ]
+    expect(featureGeometries(features)).toEqual(['point', 'line', 'polygon'])
+  })
+})
+
+describe('vector legend adapters', () => {
+  const style = choropleth('rain', { breaks: [10] })
+
+  it.each([
+    ['geojson', { data: 'https://example.com/a.geojson' }, 'Capa'],
+    ['wfs', { url: 'https://example.com/wfs', typeName: 'hidro:cuencas' }, 'hidro:cuencas'],
+    ['mvt', { url: 'https://example.com/{z}/{x}/{y}.pbf', sourceLayer: 'cuencas' }, 'cuencas'],
+  ])('builds the %s legend from its style', async (type, options, label) => {
+    const layer = { id: 'a', name: 'Capa', type, visible: true, options } as LayerConfig
+    expect(labels((await generateLegend(layer)) as LegendItem[])).toEqual([label])
+    const styled = { ...layer, style }
+    expect(labels((await generateLegend(styled)) as LegendItem[])).toEqual([
+      'Menos de 10',
+      '10 o más',
+    ])
+  })
+
+  it('reads the geometries of inline GeoJSON data', async () => {
+    const layer: LayerConfig = {
+      id: 'a',
+      name: 'Estaciones',
+      type: 'geojson',
+      visible: true,
+      options: {
+        data: {
+          type: 'FeatureCollection',
+          features: [
+            { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [0, 0] } },
+          ],
+        },
+      },
+    }
+    const [item] = (await generateLegend(layer)) as LegendItem[]
+    expect(item?.symbol?.type).toBe('circle')
+  })
+})

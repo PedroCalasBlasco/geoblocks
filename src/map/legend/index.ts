@@ -1,5 +1,11 @@
 import type { LayerConfig } from '@/map/types/layers'
-import type { LegendAdapter, LegendCapabilities, LegendItem, LegendRamp } from '@/map/types/legend'
+import type {
+  LegendAdapter,
+  LegendCapabilities,
+  LegendContext,
+  LegendItem,
+  LegendRamp,
+} from '@/map/types/legend'
 import { geoJsonLegendAdapter, kmlLegendAdapter, topoJsonLegendAdapter } from './geojson'
 import { wfsLegendAdapter } from './wfs'
 import { mvtLegendAdapter } from './mvt'
@@ -8,6 +14,12 @@ import { tilesLegendAdapter, wmtsLegendAdapter } from './raster'
 import { cogLegendAdapter } from './cog'
 
 export type { LegendAdapter } from '@/map/types/legend'
+export {
+  legendFromStyle,
+  featureGeometries,
+  type LegendGeometry,
+  type StyleLegendOptions,
+} from './fromStyle'
 
 /**
  * Adapters incorporados, uno por `LayerType` (ver `src/map/types/layers.ts`).
@@ -45,11 +57,17 @@ const NO_ADAPTER_CAPABILITIES: LegendCapabilities = {
   supportsGroups: false,
 }
 
-/** Genera la leyenda de una capa con su adapter correspondiente. Sin adapter, resuelve a `[]`. */
-export async function generateLegend(layer: LayerConfig): Promise<LegendItem[] | LegendRamp> {
+/**
+ * Genera la leyenda de una capa con su adapter correspondiente. Sin adapter,
+ * resuelve a `[]`. `context` pone los textos en el idioma activo (sin él, español).
+ */
+export async function generateLegend(
+  layer: LayerConfig,
+  context?: LegendContext,
+): Promise<LegendItem[] | LegendRamp> {
   const adapter = getLegendAdapter(layer)
   if (!adapter) return []
-  return adapter.generateLegend(layer)
+  return adapter.generateLegend(layer, context)
 }
 
 /** Capacidades de leyenda de una capa (ver `LegendCapabilities`). Sin adapter, todas `false`/`'auto'`. */

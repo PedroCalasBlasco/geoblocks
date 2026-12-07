@@ -1,0 +1,414 @@
+import { es, type MessageKey } from '@/core/i18n/messages'
+import { formatNumber, formatUnit } from '@/core/utils/format'
+import type { LegendContext, LegendItem, LegendRamp, LegendSymbol } from '@/map/types/legend'
+import type {
+  ColorValue,
+  LayerStyle,
+  NumberValue,
+  StyleInterpolate,
+  StyleMatch,
+  StyleSteps,
+  StyleValue,
+  SymbolStyle,
+} from '@/map/types/style'
+import {
+  LAYER_STYLE_DEFAULTS,
+  resolveLayerStyle,
+  type ResolvedRule,
+  type ResolvedSymbolizer,
+} from '@/map/layers/style/resolve'
+import {
+  evaluateStyleValue,
+  isStyleInterpolate,
+  isStyleMatch,
+  isStyleSteps,
+  sortStops,
+} from '@/map/utils/styleExpressions'
+
+/**
+ * Leyenda a partir del `LayerStyle` de una capa: sale del mismo objeto que
+ * pinta el mapa, así que no se desincroniza. Una fila por regla, un grupo
+ * por cada valor que dependa de los datos (categorías, clases, rampa o
+ * tamaños) y, si no hay nada de eso, el símbolo de la capa.
+ */
+
+/** Geometría de la que se dibuja el símbolo de una fila. */
+export type LegendGeometry = 'point' | 'line' | 'polygon'
+
+/** Opciones de {@link legendFromStyle}. */
+export interface StyleLegendOptions {
+  /** Texto de la fila cuando la capa tiene un solo símbolo (normalmente, su nombre). */
+  label: string
+  /**
+   * Geometrías que tiene la capa, si se saben (p. ej. de sus datos). Si no,
+   * se deducen del estilo (`point`, `line`, `polygon`); sin pistas, polígono.
+   */
+  geometries?: LegendGeometry[]
+  /** Textos y formatos en el idioma activo. @default Español */
+  context?: LegendContext
+}
+
+type DataDriven<T> = StyleMatch<T> | StyleSteps<T> | StyleInterpolate<T>
+
+/** Un canal visual de una geometría que puede explicar la leyenda. */
+interface Channel {
+  geometry: LegendGeometry
+  kind: 'color' | 'size'
+  value: DataDriven<string | number>
+}
+
+const GEOMETRY_ORDER: LegendGeometry[] = ['point', 'line', 'polygon']
+const GEOMETRY_LABEL: Record<LegendGeometry, MessageKey> = {
+  point: 'legend.point',
+  line: 'legend.line',
+  polygon: 'legend.polygon',
+}
+/** Zoom con el que se evalúan en la leyenda los valores que cambian con el zoom. */
+const REFERENCE_ZOOM = 10
+/** Color de lo que no explica una fila (p. ej. el relleno en el grupo de tamaños). */
+const NEUTRAL_COLOR = 'var(--gb-color-text-muted, #64748b)'
+/** Lado del símbolo de polígono, en píxeles. */
+const POLYGON_SWATCH = 14
+/** Los tamaños de ejemplo de una interpolación: el máximo, su cuarta parte y su dieciseisava parte. */
+const SIZE_SAMPLE_DIVISORS = [1, 4, 16]
+
+/** Español, para cuando no se pasa el idioma activo. */
+const DEFAULT_CONTEXT: LegendContext = {
+  t: (key, params) =>
+    params
+      ? es[key].replace(/\{(\w+)\}/g, (match, name: string) =>
+          name in params ? String(params[name]) : match,
+        )
+      : es[key],
+  formatNumber: (value, options) => formatNumber(value, options),
+  formatUnit: (value, unit, options) => formatUnit(value, unit, options),
+}
+
+/**
+ * Genera la leyenda de un estilo.
+ *
+ * @param style - Estilo de la capa; sin él, el estilo por defecto.
+ * @param options - Texto de la capa, geometrías e idioma.
+ * @returns Las filas de la leyenda, en orden.
+ *
+ * @example
+ * ```ts
+ * legendFromStyle(choropleth('lluvia', { breaks: [10, 50] }), { label: 'Cuencas' })
+ * // [{ label: 'Menos de 10', ... }, { label: '10 – 50', ... }, { label: '50 o más', ... }]
+ * ```
+ */
+export function legendFromStyle(
+  style: LayerStyle | undefined,
+  options: StyleLegendOptions,
+): LegendItem[] {
+  const context = options.context ?? DEFAULT_CONTEXT
+  const resolved = resolveLayerStyle(style, (color) => color)
+  const geometries = options.geometries?.length ? options.geometries : styleGeometries(style)
+  const primary = defaultGeometry(geometries)
+  const groups = groupItems(resolved.base, geometries, context)
+  const rules = resolved.rules.map((rule, index) =>
+    ruleItem(rule, index, ruleGeometry(style?.rules?.[index]?.style, geometries, primary)),
+  )
+  if (rules.length > 0) {
+    const rest = groups.length > 0 ? groups : [otherItem(resolved.base, primary, context)]
+    return [...rules, ...rest]
+  }
+  if (groups.length > 0) return groups
+  return plainItems(resolved.base, geometries, options.label, context)
+}
+
+/**
+ * Geometrías de unos datos GeoJSON, en el orden punto, línea, polígono.
+ *
+ * @param features - Elementos de la capa.
+ * @returns Las geometrías que aparecen; vacío si no hay ninguna.
+ */
+export function featureGeometries(
+  features: readonly { geometry: { type: string } | null }[],
+): LegendGeometry[] {
+  const found = new Set<LegendGeometry>()
+  for (const feature of features) {
+    const geometry = geometryOfType(feature.geometry?.type)
+    if (geometry) found.add(geometry)
+  }
+  return GEOMETRY_ORDER.filter((geometry) => found.has(geometry))
+}
+
+function geometryOfType(type: string | undefined): LegendGeometry | null {
+  if (type === 'Point' || type === 'MultiPoint') return 'point'
+  if (type === 'LineString' || type === 'MultiLineString') return 'line'
+  if (type === 'Polygon' || type === 'MultiPolygon') return 'polygon'
+  return null
+}
+
+/** Las geometrías que el estilo (o alguna regla) configura por separado. */
+function styleGeometries(style: LayerStyle | undefined): LegendGeometry[] {
+  const parts: SymbolStyle[] = [style ?? {}, ...(style?.rules ?? []).map((rule) => rule.style)]
+  return GEOMETRY_ORDER.filter((geometry) => parts.some((part) => part[geometry] !== undefined))
+}
+
+/** La geometría de las filas que no tienen otra: la de más área primero (polígono). */
+function defaultGeometry(geometries: LegendGeometry[]): LegendGeometry {
+  return [...geometries].reverse()[0] ?? 'polygon'
+}
+
+function ruleGeometry(
+  style: SymbolStyle | undefined,
+  geometries: LegendGeometry[],
+  primary: LegendGeometry,
+): LegendGeometry {
+  // La geometría que la regla configura, si la capa la tiene; si no, la de siempre.
+  return geometries.find((geometry) => style?.[geometry] !== undefined) ?? primary
+}
+
+function ruleItem(rule: ResolvedRule, index: number, geometry: LegendGeometry): LegendItem {
+  return symbolItem(`rule-${index}`, rule.label, fixedSymbol(rule.symbolizer, geometry))
+}
+
+function otherItem(
+  base: ResolvedSymbolizer,
+  geometry: LegendGeometry,
+  context: LegendContext,
+): LegendItem {
+  return symbolItem('other', context.t('legend.other'), fixedSymbol(base, geometry))
+}
+
+function plainItems(
+  base: ResolvedSymbolizer,
+  geometries: LegendGeometry[],
+  label: string,
+  context: LegendContext,
+): LegendItem[] {
+  if (geometries.length <= 1) {
+    return [symbolItem('default', label, fixedSymbol(base, defaultGeometry(geometries)))]
+  }
+  return geometries.map((geometry) =>
+    symbolItem(geometry, context.t(GEOMETRY_LABEL[geometry]), fixedSymbol(base, geometry)),
+  )
+}
+
+// ---------------------------------------------------------------- Grupos por dato
+
+/** Un grupo por cada valor calculado distinto (un `color` común cuenta una vez). */
+function groupItems(
+  base: ResolvedSymbolizer,
+  geometries: LegendGeometry[],
+  context: LegendContext,
+): LegendItem[] {
+  const channels = new Map<string, Channel>()
+  for (const geometry of geometries.length > 0 ? geometries : ['polygon' as const]) {
+    for (const channel of channelsOf(base, geometry)) {
+      const key = `${channel.kind}:${JSON.stringify(channel.value)}`
+      if (!channels.has(key)) channels.set(key, channel)
+    }
+  }
+  return [...channels.values()].flatMap((channel) => channelItems(channel, base, context))
+}
+
+function channelsOf(symbolizer: ResolvedSymbolizer, geometry: LegendGeometry): Channel[] {
+  const candidates: { kind: Channel['kind']; value: ColorValue | NumberValue }[] =
+    geometry === 'point'
+      ? [
+          { kind: 'color', value: symbolizer.point.color },
+          { kind: 'size', value: symbolizer.point.radius },
+        ]
+      : geometry === 'line'
+        ? [
+            { kind: 'color', value: symbolizer.line.color },
+            { kind: 'size', value: symbolizer.line.width },
+          ]
+        : [{ kind: 'color', value: symbolizer.polygon.fill }]
+  return candidates.flatMap(({ kind, value }) =>
+    isDataDriven(value) ? [{ geometry, kind, value } as Channel] : [],
+  )
+}
+
+function channelItems(
+  channel: Channel,
+  base: ResolvedSymbolizer,
+  context: LegendContext,
+): LegendItem[] {
+  const { value } = channel
+  const group = value.legend?.title ?? value.property
+  const id = `${channel.geometry}-${channel.kind}-${value.property}`
+  const symbol = fixedSymbol(base, channel.geometry)
+  if (isStyleInterpolate(value) && channel.kind === 'color') {
+    return [rampItem(id, group, value as StyleInterpolate<string>, context)]
+  }
+  const entries = isStyleMatch(value)
+    ? matchEntries(value, context)
+    : isStyleSteps(value)
+      ? stepsEntries(value, context)
+      : sizeSamples(value as StyleInterpolate<number>, context)
+  return entries.map(({ label, output }, index) => ({
+    ...symbolItem(`${id}-${index}`, label, withChannel(symbol, channel, output, base)),
+    ...(channel.kind === 'size' ? { size: sizeOf(channel.geometry, Number(output)) } : {}),
+    group,
+  }))
+}
+
+interface Entry {
+  label: string
+  output: string | number
+}
+
+function matchEntries(value: StyleMatch<string | number>, context: LegendContext): Entry[] {
+  const labels = value.legend?.labels ?? {}
+  return [
+    ...Object.entries(value.match).map(([key, output]) => ({ label: labels[key] ?? key, output })),
+    { label: context.t('legend.other'), output: value.default },
+  ]
+}
+
+function stepsEntries(value: StyleSteps<string | number>, context: LegendContext): Entry[] {
+  const stops = sortStops(value.steps)
+  const format = valueFormatter(value, context)
+  const first = stops[0]
+  if (!first) return [{ label: value.property, output: value.default }]
+  return [
+    { label: context.t('legend.classBelow', { value: format(first[0]) }), output: value.default },
+    ...stops.map(([threshold, output], index) => {
+      const next = stops[index + 1]
+      const label = next
+        ? context.t('legend.classRange', { from: format(threshold), to: format(next[0]) })
+        : context.t('legend.classAbove', { value: format(threshold) })
+      return { label, output }
+    }),
+  ]
+}
+
+/** Tamaños de ejemplo de una interpolación, de mayor a menor, con valores redondos. */
+function sizeSamples(value: StyleInterpolate<number>, context: LegendContext): Entry[] {
+  const stops = sortStops(value.interpolate)
+  const first = stops[0]?.[0] ?? 0
+  const last = stops[stops.length - 1]?.[0] ?? 0
+  const format = valueFormatter(value, context)
+  const samples = [
+    ...new Set(SIZE_SAMPLE_DIVISORS.map((divisor) => roundNicely(last / divisor))),
+  ].filter((sample) => sample > first && sample <= last)
+  const inputs = samples.length > 0 ? samples : stops.map(([input]) => input).reverse()
+  return inputs.map((input) => ({
+    label: format(input),
+    output: evaluateStyleValue(value, { [value.property]: input }, REFERENCE_ZOOM),
+  }))
+}
+
+function rampItem(
+  id: string,
+  label: string,
+  value: StyleInterpolate<string>,
+  context: LegendContext,
+): LegendItem {
+  const stops = sortStops(value.interpolate)
+  const format = valueFormatter(value, context)
+  const ramp: LegendRamp = {
+    type: 'ramp',
+    min: stops[0]?.[0] ?? 0,
+    max: stops[stops.length - 1]?.[0] ?? 0,
+    colormap: Object.fromEntries(stops.map(([input, color]) => [String(input), color])),
+    steps: stops.map(([input, color], index) => ({
+      id: `${id}-${index}`,
+      label: format(input),
+      type: 'symbol',
+      color,
+    })),
+  }
+  return { id, label, type: 'ramp', ramp }
+}
+
+// ---------------------------------------------------------------- Símbolos
+
+/**
+ * El símbolo de una geometría con lo que es fijo. Lo que depende de los datos
+ * no se puede dibujar con un solo valor: el color queda neutro y el tamaño, el
+ * de por defecto.
+ */
+function fixedSymbol(symbolizer: ResolvedSymbolizer, geometry: LegendGeometry): LegendSymbol {
+  if (geometry === 'point') {
+    const { point } = symbolizer
+    return {
+      type: 'circle',
+      color: fixedColor(point.color),
+      size: 2 * fixedNumber(point.radius, LAYER_STYLE_DEFAULTS.pointRadius),
+      opacity: fixedNumber(point.opacity, LAYER_STYLE_DEFAULTS.pointOpacity),
+      strokeColor: fixedColor(point.strokeColor),
+      strokeWidth: fixedNumber(point.strokeWidth, LAYER_STYLE_DEFAULTS.pointStrokeWidth),
+    }
+  }
+  if (geometry === 'line') {
+    const { line } = symbolizer
+    return {
+      type: 'line',
+      color: fixedColor(line.color),
+      size: fixedNumber(line.width, LAYER_STYLE_DEFAULTS.lineWidth),
+      opacity: fixedNumber(line.opacity, LAYER_STYLE_DEFAULTS.opacity),
+    }
+  }
+  const { polygon } = symbolizer
+  return {
+    type: 'polygon',
+    color: fixedColor(polygon.fill),
+    size: POLYGON_SWATCH,
+    opacity: 1,
+    fillOpacity: fixedNumber(polygon.fillOpacity, LAYER_STYLE_DEFAULTS.fillOpacity),
+    strokeColor: fixedColor(polygon.strokeColor),
+    strokeWidth: fixedNumber(polygon.strokeWidth, LAYER_STYLE_DEFAULTS.polygonStrokeWidth),
+  }
+}
+
+/** El símbolo con el valor de una fila en el canal que explica su grupo. */
+function withChannel(
+  symbol: LegendSymbol,
+  channel: Channel,
+  output: string | number,
+  base: ResolvedSymbolizer,
+): LegendSymbol {
+  if (channel.kind === 'size') return { ...symbol, size: sizeOf(channel.geometry, Number(output)) }
+  const color = String(output)
+  // Sin borde propio, el de los polígonos sigue al relleno: también aquí.
+  const sameStroke =
+    channel.geometry === 'polygon' &&
+    JSON.stringify(base.polygon.strokeColor) === JSON.stringify(base.polygon.fill)
+  return { ...symbol, color, ...(sameStroke ? { strokeColor: color } : {}) }
+}
+
+/** Tamaño en píxeles del símbolo: diámetro en los puntos, grosor en las líneas. */
+function sizeOf(geometry: LegendGeometry, value: number): number {
+  return geometry === 'point' ? 2 * value : value
+}
+
+function symbolItem(id: string, label: string, symbol: LegendSymbol): LegendItem {
+  return { id, label, type: 'symbol', color: symbol.color, symbol }
+}
+
+// ---------------------------------------------------------------- Valores
+
+function isDataDriven<T extends string | number>(value: StyleValue<T>): value is DataDriven<T> {
+  return (
+    typeof value === 'object' &&
+    (isStyleMatch(value) || isStyleSteps(value) || isStyleInterpolate(value))
+  )
+}
+
+function fixedColor(value: ColorValue): string {
+  return isDataDriven(value) ? NEUTRAL_COLOR : evaluateStyleValue(value, {}, REFERENCE_ZOOM)
+}
+
+function fixedNumber(value: NumberValue, fallback: number): number {
+  return isDataDriven(value) ? fallback : evaluateStyleValue(value, {}, REFERENCE_ZOOM)
+}
+
+function valueFormatter(
+  value: { legend?: { unit?: string } },
+  context: LegendContext,
+): (input: number) => string {
+  const unit = value.legend?.unit
+  return (input) => (unit ? context.formatUnit(input, unit) : context.formatNumber(input))
+}
+
+/** Redondea a una cifra significativa (905 → 900, 226 → 200), para etiquetas legibles. */
+function roundNicely(value: number): number {
+  if (!(value > 0)) return 0
+  const magnitude = 10 ** Math.floor(Math.log10(value))
+  return Math.round(value / magnitude) * magnitude
+}

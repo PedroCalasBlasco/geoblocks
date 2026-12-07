@@ -266,6 +266,7 @@ export type {
   LegendRamp,
   LegendCapabilities,
   LegendAdapter,
+  LegendContext,
 } from './types/legend'
 export type {
   Geocoder,
