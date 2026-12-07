@@ -45,6 +45,7 @@ import type {
   LayerKind,
   LayerLoadedEvent,
 } from '@/map/types/layers'
+import type { LayerStyle } from '@/map/types/style'
 import type { LayerCapabilityName } from '@/map/components/GBMap.vue'
 import type { MapLibraryOption } from '@/map/types/map'
 import { detectCapabilities, LAYER_KIND } from '@/map/layers'
@@ -193,6 +194,60 @@ const THEME_FIELD: PropField = {
   description: 'Vacío: hereda el tema global (provideTheme). Si no hay ninguno, "dark".',
 }
 
+/** Estilo de partida de los ejemplos GeoJSON y KML: color por regla, punto con borde y línea discontinua. */
+const MADRID_STYLE: LayerStyle = {
+  color: 'var(--gb-data-cat-1)',
+  point: { radius: 8, stroke: { color: '#ffffff', width: 2 } },
+  line: { width: 4, dash: [2, 1] },
+  polygon: { fillOpacity: 0.25 },
+  rules: [
+    { label: 'Áreas', filter: ['==', 'kind', 'área'], style: { color: 'var(--gb-data-cat-3)' } },
+  ],
+}
+
+/** Estilo de partida de las masas de tierra (TopoJSON): relleno suave y borde fino. */
+const LAND_STYLE: LayerStyle = {
+  polygon: {
+    fill: 'var(--gb-data-seq-300)',
+    fillOpacity: 0.5,
+    stroke: { color: 'var(--gb-data-seq-600)', width: 1 },
+  },
+}
+
+/** Estilo de partida de los estados de EE. UU. (WFS): clases de población, como una coropleta. */
+const STATES_STYLE: LayerStyle = {
+  polygon: {
+    fill: {
+      property: 'PERSONS',
+      steps: [
+        [2_000_000, 'var(--gb-data-seq-300)'],
+        [5_000_000, 'var(--gb-data-seq-500)'],
+        [10_000_000, 'var(--gb-data-seq-700)'],
+      ],
+      default: 'var(--gb-data-seq-100)',
+    },
+    fillOpacity: 0.7,
+    stroke: { color: '#ffffff', width: 1 },
+  },
+}
+
+/** Estilo de partida de los países (MVT): bordes discontinuos que se engrosan con el zoom. */
+const COUNTRIES_STYLE: LayerStyle = {
+  color: 'var(--gb-data-cat-2)',
+  polygon: {
+    fillOpacity: 0.2,
+    stroke: {
+      width: {
+        zoom: [
+          [1, 0.5],
+          [6, 2],
+        ],
+      },
+      dash: [3, 2],
+    },
+  },
+}
+
 /**
  * Construye una entrada de documentación de categoría `'layers'`: usa `GBMap`
  * como vista previa en vivo con un único ejemplo de `layerExamples.ts`
@@ -209,9 +264,30 @@ function buildLayerEntry(params: {
   zoom: number
   exampleId: string
   notes: string
+  /** Estilo de partida de una capa vectorial: se edita en vivo como JSON (`LayerConfig.style`). */
+  style?: LayerStyle
 }): RegistryEntry {
   const example = getLayerExample(params.exampleId)
   if (!example) throw new Error(`No existe el ejemplo de capa "${params.exampleId}"`)
+  const styleField: PropField[] = params.style
+    ? [
+        {
+          key: 'style',
+          label: 'Estilo (JSON)',
+          type: 'json',
+          default: params.style,
+          docType: 'LayerStyle',
+          description:
+            'LayerConfig.style: igual en Leaflet y en MapLibre. Los colores admiten tokens del tema (var(--gb-data-cat-3)).',
+        },
+      ]
+    : []
+  const exampleConfig = example.config
+  /** El ejemplo, con el estilo del formulario si la capa lo admite. */
+  function configFor(values: Record<string, unknown>): LayerConfig {
+    if (!params.style) return exampleConfig
+    return { ...exampleConfig, style: values.style as LayerStyle }
+  }
 
   return {
     id: params.id,
@@ -227,6 +303,7 @@ function buildLayerEntry(params: {
         default: 'leaflet',
         description: 'El sistema de capas es el mismo para los dos motores.',
       },
+      ...styleField,
     ],
     events: params.events,
     layerOptionsSchema: params.layerOptionsSchema,
@@ -236,6 +313,15 @@ function buildLayerEntry(params: {
     notes: params.notes,
     component: GBMap,
     codeOverride: JSON.stringify(example.config, null, 2),
+    ...(params.style
+      ? {
+          toProps: (values: Record<string, unknown>) => {
+            const { style: _style, ...props } = values
+            return { ...props, layers: [configFor(values)] }
+          },
+          toSnippet: (values) => JSON.stringify(configFor(values), null, 2),
+        }
+      : {}),
     bindings: (_values, log) =>
       ({
         onLayerLoaded: (event: LayerLoadedEvent) =>
@@ -2838,12 +2924,13 @@ export const registry: RegistryEntry[] = [
         key: 'style',
         type: '(feature) => Record<string, unknown>',
         description:
-          'Estilo por feature. El tipo de retorno depende del motor de mapas subyacente (Leaflet `PathOptions`, o propiedades de `paint` para MapLibre).',
+          'Obsoleto: usa `LayerConfig.style` (campo «Estilo» de arriba), que se aplica igual en los dos motores. Estilo por feature con las opciones de Leaflet; MapLibre lo ignora.',
       },
       {
         key: 'pointToLayer',
         type: '(feature, latlng) => unknown',
-        description: 'Fábrica de la capa a usar para features de tipo punto (solo Leaflet).',
+        description:
+          'Obsoleto: usa `LayerConfig.style.point`. Fábrica de la capa de los puntos (solo Leaflet).',
       },
       {
         key: 'onEachFeature',
@@ -2877,6 +2964,7 @@ export const registry: RegistryEntry[] = [
     center: [40.4168, -3.7038],
     zoom: 13,
     exampleId: 'demo-geojson-madrid',
+    style: MADRID_STYLE,
     notes:
       'Datos 100% locales (un punto, una línea y un polígono cerca de Madrid): funciona sin red, ideal para pruebas. Haz click en cualquiera de los tres features para ver `feature-selected`.',
   }),
@@ -2901,7 +2989,8 @@ export const registry: RegistryEntry[] = [
       {
         key: 'style',
         type: '(feature) => Record<string, unknown>',
-        description: 'Estilo por feature (igual que en GeoJSON).',
+        description:
+          'Obsoleto: usa `LayerConfig.style` (campo «Estilo» de arriba), que se aplica igual en los dos motores. Estilo por feature con las opciones de Leaflet; MapLibre lo ignora.',
       },
       {
         key: 'pointToLayer',
@@ -2939,6 +3028,7 @@ export const registry: RegistryEntry[] = [
     center: [20, 0],
     zoom: 1,
     exampleId: 'demo-topojson-land',
+    style: LAND_STYLE,
     notes:
       'Topología pública de `world-atlas` (vía CDN de jsdelivr): las masas de tierra del mundo (`object: "land"`), sin fronteras entre países. Depende de un CDN de terceros — si está caído, verás `layer-error`. Requiere las dependencias opcionales `topojson-client` (y, si tu proyecto usa esta librería como paquete, `@types/topojson-specification` solo si quieres tipar `TopoJSONTopology` con la especificación real).',
   }),
@@ -2957,7 +3047,8 @@ export const registry: RegistryEntry[] = [
       {
         key: 'style',
         type: '(feature) => Record<string, unknown>',
-        description: 'Estilo por feature (igual que en GeoJSON).',
+        description:
+          'Obsoleto: usa `LayerConfig.style` (campo «Estilo» de arriba), que se aplica igual en los dos motores. Estilo por feature con las opciones de Leaflet; MapLibre lo ignora.',
       },
       {
         key: 'pointToLayer',
@@ -2995,6 +3086,7 @@ export const registry: RegistryEntry[] = [
     center: [40.4168, -3.7038],
     zoom: 13,
     exampleId: 'demo-kml-madrid',
+    style: MADRID_STYLE,
     notes:
       'Datos 100% locales (contenido KML como texto, sin fetch): mismo punto y polígono que el ejemplo GeoJSON, para comparar. Para un `.kmz` (zip) se necesita además la dependencia opcional `fflate`.',
   }),
@@ -3032,7 +3124,7 @@ export const registry: RegistryEntry[] = [
         key: 'style',
         type: '(properties, zoom) => Record<string, unknown>',
         description:
-          'Estilo por feature (solo Leaflet, vía `leaflet.vectorgrid`); MapLibre usa un `paint` fijo, igual que en GeoJSON/WFS.',
+          'Obsoleto: usa `LayerConfig.style` (campo «Estilo» de arriba). Estilo por feature con las opciones de Leaflet (`leaflet.vectorgrid`); MapLibre lo ignora.',
       },
     ],
     events: [
@@ -3061,6 +3153,7 @@ export const registry: RegistryEntry[] = [
     center: [20, 0],
     zoom: 1,
     exampleId: 'demo-mvt-countries',
+    style: COUNTRIES_STYLE,
     notes:
       'El propio dataset de demostración de MapLibre GL JS (países del mundo), servido como MVT en vez de como un único GeoJSON: mismo tipo de datos que el ejemplo TopoJSON, pero pedido por teselas. `sourceLayer: "countries"` es una de las tres sub-capas que trae ese dataset (las otras son "geolines" y "centroids"). Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.',
   }),
@@ -3317,6 +3410,7 @@ export const registry: RegistryEntry[] = [
     center: [39.5, -98.35],
     zoom: 4,
     exampleId: 'demo-wfs-states',
+    style: STATES_STYLE,
     notes:
       'Servidor GeoServer público de demostración (ahocevar.com): polígonos reales de los estados de EE. UU. (`topp:states`), limitado a 50 features. Este ejemplo concreto no pasa `editable: true`, así que no emite `feature-selected` (pruébalo en el "Compositor sobre mapa" añadiendo `editable: true` a la config si quieres verlo). Depende de un servidor de terceros — si está caído, verás `layer-error`. Si el servidor es GeoServer (como en este ejemplo), en vez de construir `url`/`typeName` a mano puedes usar el helper `geoServerLayer({ url, workspace, layer, mode: \'wfs\' })` — es justo como se construyó el ejemplo "GeoServer: topp:states" de las capas de ejemplo del compositor.',
   }),
