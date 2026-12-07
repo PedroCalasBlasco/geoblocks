@@ -113,11 +113,15 @@ export type StyleFilter =
   | ['all' | 'any', ...StyleFilter[]]
   | ['!', StyleFilter]
 
-/** Borde de un círculo o de un polígono. */
+/** Borde de un círculo, un marcador, un icono o un polígono. */
 export interface StrokeStyle {
-  /** Color del borde. @default Blanco en los círculos; el del relleno en los polígonos */
+  /** Color del borde. @default Blanco en puntos; el del relleno en los polígonos */
   color?: ColorValue
-  /** Grosor, en píxeles. Con `0` no hay borde. @default 0 en los círculos, 2 en los polígonos */
+  /**
+   * Grosor, en píxeles. Con `0` no hay borde.
+   *
+   * @default 0 en círculos e iconos, 1,5 en los marcadores y 2 en los polígonos
+   */
   width?: NumberValue
   /** Opacidad, de 0 a 1. @default 1 */
   opacity?: NumberValue
@@ -125,16 +129,83 @@ export interface StrokeStyle {
   dash?: number[]
 }
 
-/** Cómo se pintan los puntos: un círculo. */
+/** Cómo se dibuja cada punto: un círculo, un marcador (forma con icono) o solo un icono. */
+export type PointSymbolType = 'circle' | 'marker' | 'icon'
+
+/** Forma de fondo de un marcador. */
+export type MarkerShape = 'pin' | 'circle' | 'square' | 'diamond'
+
+/** Qué punto del marcador o del icono cae sobre la coordenada. */
+export type MarkerAnchor = 'center' | 'bottom'
+
+/**
+ * Icono de un punto: un trazado SVG de 24 × 24 (el formato de `@mdi/js`) o un
+ * nombre (`'mdi:waves'`) que traduce el resolvedor de `provideIcons` a un
+ * trazado. Fijo o por categorías o clases; no admite rampas ni zoom.
+ */
+export type IconStyleValue = string | StyleMatch<string> | StyleSteps<string>
+
+/**
+ * Cómo se pintan los puntos.
+ *
+ * En los marcadores y los iconos, los colores y el borde no pueden depender
+ * del zoom: MapLibre compone cada marcador como una imagen, y el zoom solo
+ * puede cambiar su tamaño, su giro y su opacidad.
+ *
+ * @example
+ * ```ts
+ * const point: PointStyle = {
+ *   type: 'marker',
+ *   shape: 'pin',
+ *   color: { property: 'nivel', match: { rojo: 'var(--gb-alert-rojo)' }, default: 'var(--gb-alert-normal)' },
+ *   icon: { property: 'tipo', match: { embalse: mdiWaves }, default: mdiGauge },
+ * }
+ * ```
+ */
 export interface PointStyle {
-  /** Radio, en píxeles. @default 5 */
+  /** Cómo se dibuja cada punto. @default 'circle' */
+  type?: PointSymbolType
+  /** Radio del círculo, en píxeles. Solo con `type: 'circle'`. @default 5 */
   radius?: NumberValue
-  /** Color del relleno. @default `LayerStyle.color` */
+  /**
+   * Color del círculo, de la forma del marcador o del icono (con `type: 'icon'`).
+   *
+   * @default `LayerStyle.color`
+   */
   color?: ColorValue
-  /** Opacidad del relleno, de 0 a 1. @default 1 */
+  /** Opacidad del círculo o del marcador entero, de 0 a 1. @default 1 */
   opacity?: NumberValue
-  /** Borde del círculo. @default Sin borde */
+  /**
+   * Borde del círculo, de la forma del marcador o del contorno del icono.
+   *
+   * @default Sin borde en círculos e iconos; blanco de 1,5 px en los marcadores
+   */
   stroke?: StrokeStyle
+  /** Forma del marcador. Solo con `type: 'marker'`. @default 'pin' */
+  shape?: MarkerShape
+  /**
+   * Ancho del marcador o del icono, en píxeles (el pin es algo más alto que
+   * ancho). Solo con `type: 'marker'` o `'icon'`.
+   *
+   * @default 28 en los marcadores, 24 en los iconos
+   */
+  size?: NumberValue
+  /**
+   * Icono dentro del marcador o, con `type: 'icon'`, el propio símbolo (sin
+   * icono, no se pinta nada). Un marcador sin icono es solo la forma.
+   */
+  icon?: IconStyleValue
+  /** Color del icono dentro del marcador. Solo con `type: 'marker'`. @default '#ffffff' */
+  iconColor?: ColorValue
+  /**
+   * Giro del marcador o del icono, en grados y en el sentido de las agujas
+   * del reloj (p. ej. la dirección del viento desde una propiedad).
+   *
+   * @default 0
+   */
+  rotation?: NumberValue
+  /** Qué punto cae sobre la coordenada. @default 'bottom' en el pin, 'center' en el resto */
+  anchor?: MarkerAnchor
 }
 
 /** Cómo se pintan las líneas. */

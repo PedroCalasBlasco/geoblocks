@@ -1,5 +1,6 @@
 import type { LocaleContext } from '@/core/composables/useLocale'
 import type { LayerConfig, LayerType } from './layers'
+import type { MarkerShape } from './style'
 
 /** Forma de una entrada de leyenda: un símbolo puntual/lineal/de área, un degradado, una imagen ya renderizada por el servidor, o texto libre. */
 export type LegendType = 'symbol' | 'ramp' | 'image' | 'text'
@@ -9,14 +10,23 @@ export type LegendSource = 'server' | 'client' | 'config' | 'auto'
 
 /** Símbolo visual de un {@link LegendItem} de tipo `'symbol'`. */
 export interface LegendSymbol {
-  type: 'circle' | 'square' | 'line' | 'polygon'
+  /** Qué se dibuja. `'marker'` es un marcador o un icono de `LayerStyle` (ver `shape`). */
+  type: 'circle' | 'square' | 'line' | 'polygon' | 'marker'
+  /** Color del relleno; en un icono suelto, el del icono. */
   color: string
+  /** Diámetro, lado o grosor, en píxeles; en un marcador, su ancho. */
   size: number
   opacity: number
   /** Opacidad solo del relleno (polígonos), sin tocar el borde. @default `opacity` */
   fillOpacity?: number
   strokeColor?: string
   strokeWidth?: number
+  /** Forma del marcador; `'none'`, un icono suelto. Solo con `type: 'marker'`. */
+  shape?: MarkerShape | 'none'
+  /** Trazado SVG de 24 × 24 del icono del marcador. Solo con `type: 'marker'`. */
+  icon?: string
+  /** Color del icono dentro de la forma. Solo con `type: 'marker'`. */
+  iconColor?: string
 }
 
 /** Una entrada de leyenda (una fila): un valor/categoría y cómo se representa. */
@@ -65,9 +75,14 @@ export interface LegendCapabilities {
 
 /**
  * Textos y formatos con los que un adapter escribe sus etiquetas, en el
- * idioma activo. `GBMapLegend` pasa los de `useLocale()`; sin ellos, español.
+ * idioma activo, y cómo convierte los iconos de los marcadores en trazados.
+ * `GBMapLegend` pasa los de `useLocale()` y `provideIcons`; sin ellos,
+ * español y solo los iconos que ya son trazados.
  */
-export type LegendContext = Pick<LocaleContext, 't' | 'formatNumber' | 'formatUnit'>
+export type LegendContext = Pick<LocaleContext, 't' | 'formatNumber' | 'formatUnit'> & {
+  /** Convierte un icono (trazado o nombre) en un trazado SVG, o `''`. */
+  resolveIcon?: (icon: string) => string
+}
 
 /**
  * Adapter de leyenda: sabe cómo generar la leyenda de un {@link LayerType}
