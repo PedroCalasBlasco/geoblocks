@@ -248,16 +248,68 @@ describe('toMaplibreFilter', () => {
   })
 })
 
+describe('toMaplibreLayers · markers', () => {
+  const ICON = 'M12 2L2 22h20z'
+  const style: LayerStyle = { point: { type: 'marker', icon: ICON } }
+
+  it('replaces the circle layers with a symbol layer and one for the selected marker', () => {
+    const { layers, interactiveIds } = translate(style)
+    const ids = layers.map((candidate) => candidate.id)
+    expect(ids).not.toContain('rios-circle')
+    expect(ids).not.toContain('rios-circle-glow')
+    expect(ids.slice(-2)).toEqual(['rios-marker', 'rios-marker-selected'])
+    expect(interactiveIds).toContain('rios-marker')
+    expect(interactiveIds).not.toContain('rios-marker-selected')
+  })
+
+  it('keeps markers on top of each other and of the map, without collisions', () => {
+    const marker = layer(translate(style).layers, 'rios-marker')
+    expect(marker.type).toBe('symbol')
+    expect(marker.layout).toMatchObject({
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'icon-rotation-alignment': 'map',
+      'icon-size': 1,
+      'icon-rotate': 0,
+    })
+  })
+
+  it('lists the icon of each key, for drawing the images later', () => {
+    const { icons } = translate({
+      point: {
+        type: 'marker',
+        icon: { property: 'tipo', match: { a: ICON }, default: 'M0 0h24v24z' },
+      },
+    })
+    expect(Object.values(icons).sort()).toEqual(['M0 0h24v24z', ICON].sort())
+  })
+
+  it('shows the selected layer only on the selected feature', () => {
+    const selectedLayer = layer(
+      translate(style, { ...TARGET, opacity: 0.5 }).layers,
+      'rios-marker-selected',
+    )
+    expect(selectedLayer.paint['icon-opacity']).toEqual(['case', IS_SELECTED, ['*', 1, 0.5], 0])
+  })
+
+  it('has no icons when the points are circles', () => {
+    expect(translate({ point: { color: 'red' } }).icons).toEqual({})
+  })
+})
+
 describe('applyMaplibrePaint', () => {
-  it('sets every paint property of the layers still on the map', () => {
+  it('sets every paint and layout property of the layers still on the map', () => {
     const map = {
       getLayer: vi.fn((id: string) => (id === 'rios-line' ? {} : undefined)),
       setPaintProperty: vi.fn(),
+      setLayoutProperty: vi.fn(),
     }
-    const { layers } = translate({ line: { color: 'green' } })
+    const { layers } = translate({ line: { color: 'green', cap: 'butt' } })
     applyMaplibrePaint(map as unknown as MapLibreMap, layers)
     const touched = new Set(map.setPaintProperty.mock.calls.map(([id]) => id))
     expect([...touched]).toEqual(['rios-line'])
     expect(map.setPaintProperty).toHaveBeenCalledWith('rios-line', 'line-color', 'green')
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('rios-line', 'line-cap', 'butt')
+    expect(map.setLayoutProperty.mock.calls.map(([, name]) => name)).not.toContain('visibility')
   })
 })

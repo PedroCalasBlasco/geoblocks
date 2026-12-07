@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
+import { useIconResolver } from '@/core/composables/useIcons'
 import type * as L from 'leaflet'
 import type {
   MapLibreMap,
@@ -30,6 +31,7 @@ import { TILE_CROSS_ORIGIN } from '@/map/adapters/capture'
 import { createLeafletEngine } from '@/map/adapters/leaflet'
 import { createMaplibreEngine } from '@/map/adapters/maplibre'
 import { ensureCogProtocol } from '@/map/layers'
+import { createIconPathResolver } from '@/map/utils/markerSymbol'
 
 /**
  * Contenedor de mapa agnóstico de la librería de mapas subyacente.
@@ -294,10 +296,12 @@ const mapInstance = shallowRef<L.Map | MapLibreMap | null>(null)
 // Los motores no entienden `var(--gb-*)`: los colores del estilo se resuelven
 // con el tema del mapa, y las capas se repintan cuando cambia.
 const { resolveColor } = useMapColors(containerEl, () => layerManager.restyleLayers())
+// Los iconos de los marcadores, también por nombre con el resolvedor de `provideIcons`.
+const resolveIcon = createIconPathResolver(useIconResolver())
 const layerManager = useLayerManager(
   mapInstance,
   computed(() => props.mapLibrary),
-  { resolveColor },
+  { resolveColor, resolveIcon },
 )
 const mapAdapterHub = createMapAdapterHub({
   fallbackView: () => ({

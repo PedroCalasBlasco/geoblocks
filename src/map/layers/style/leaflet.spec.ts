@@ -117,6 +117,97 @@ describe('createLeafletStyler', () => {
     })
   })
 
+  describe('pointSymbol', () => {
+    const ICON = 'M12 2L2 22h20z'
+
+    it('keeps circles as circles, with the same style as featureStyle', () => {
+      const style = styler({ color: 'red' })
+      expect(style.pointSymbol(feature('Point'), 10)).toEqual({
+        type: 'circle',
+        style: style.featureStyle(feature('Point'), 10),
+      })
+    })
+
+    it('composes the marker of each feature from its properties', () => {
+      const symbol = styler(
+        {
+          point: {
+            type: 'marker',
+            color: { property: 'nivel', match: { rojo: 'red' }, default: 'gray' },
+            icon: ICON,
+            rotation: { property: 'dir', steps: [[0, 0]], default: 0 },
+            opacity: 0.8,
+          },
+        },
+        0.5,
+      ).pointSymbol(feature('Point', { nivel: 'rojo', dir: 45 }), 10)
+      expect(symbol).toEqual({
+        type: 'marker',
+        marker: {
+          symbol: {
+            shape: 'pin',
+            size: 28,
+            color: 'red',
+            strokeColor: '#ffffff',
+            strokeWidth: 1.5,
+            icon: ICON,
+            iconColor: '#ffffff',
+            anchor: 'bottom',
+            glow: '',
+          },
+          scale: 1,
+          rotation: 0,
+          opacity: 0.4,
+        },
+      })
+    })
+
+    it('grows the selected marker, with a white stroke and the theme glow', () => {
+      const style = createLeafletStyler(
+        resolveLayerStyle({ point: { type: 'marker', size: 20.4 } }, (color) =>
+          color.startsWith('var(') ? 'blue' : color,
+        ),
+        1,
+      )
+      const symbol = style.pointSymbol(feature('Point'), 10, true)
+      if (symbol.type !== 'marker') throw new Error('Se esperaba un marcador')
+      expect(symbol.marker.symbol).toMatchObject({
+        size: 24,
+        strokeColor: '#ffffff',
+        strokeWidth: 2,
+        glow: 'blue',
+      })
+    })
+
+    it('composes a marker sized by zoom at its largest size and scales it', () => {
+      const style = styler({
+        point: {
+          type: 'icon',
+          icon: ICON,
+          size: {
+            zoom: [
+              [4, 10],
+              [12, 30],
+            ],
+          },
+        },
+      })
+      const symbol = style.pointSymbol(feature('Point'), 8)
+      if (symbol.type !== 'marker') throw new Error('Se esperaba un marcador')
+      expect(symbol.marker.symbol.size).toBe(30)
+      expect(symbol.marker.scale).toBeCloseTo(20 / 30, 5)
+    })
+
+    it('approximates markers with a circle of their width where only circles exist', () => {
+      const style = styler({ point: { type: 'marker', size: 20, color: 'red' } })
+      expect(style.featureStyle(feature('Point'), 10)).toMatchObject({
+        radius: 10,
+        fillColor: 'red',
+      })
+      expect(style.vectorTileStyle({}, 10, 'point')).toMatchObject({ radius: 10, fillColor: 'red' })
+    })
+  })
+
   describe('vectorTileStyle', () => {
     it.each([
       ['point', { radius: 5, fill: true }],

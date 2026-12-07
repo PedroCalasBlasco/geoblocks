@@ -90,6 +90,11 @@ export interface LayerManagerOptions {
    * con su contenedor. Sin él, los colores pasan tal cual.
    */
   resolveColor?: (color: string) => string
+  /**
+   * Convierte el icono de los marcadores (trazado o nombre) en un trazado SVG.
+   * `GBMap` usa el resolvedor de `provideIcons`. Sin él, solo valen los trazados.
+   */
+  resolveIcon?: (icon: string) => string
 }
 
 /**
@@ -187,6 +192,7 @@ export function useLayerManager(
       const result = await renderer.render(map, resolvedConfig, {
         onFeatureSelected: (event) => emit('feature-selected', event),
         resolveColor: options.resolveColor,
+        resolveIcon: options.resolveIcon,
       })
 
       if (result.event.error) {

@@ -14,6 +14,7 @@ import type {
 import {
   LAYER_STYLE_DEFAULTS,
   resolveLayerStyle,
+  type ResolvedPointStyle,
   type ResolvedRule,
   type ResolvedSymbolizer,
 } from '@/map/layers/style/resolve'
@@ -53,7 +54,7 @@ type DataDriven<T> = StyleMatch<T> | StyleSteps<T> | StyleInterpolate<T>
 /** Un canal visual de una geometría que puede explicar la leyenda. */
 interface Channel {
   geometry: LegendGeometry
-  kind: 'color' | 'size'
+  kind: 'color' | 'size' | 'icon'
   value: DataDriven<string | number>
 }
 
@@ -102,7 +103,7 @@ export function legendFromStyle(
   options: StyleLegendOptions,
 ): LegendItem[] {
   const context = options.context ?? DEFAULT_CONTEXT
-  const resolved = resolveLayerStyle(style, (color) => color)
+  const resolved = resolveLayerStyle(style, (color) => color, context.resolveIcon)
   const geometries = options.geometries?.length ? options.geometries : styleGeometries(style)
   const primary = defaultGeometry(geometries)
   const groups = groupItems(resolved.base, geometries, context)
@@ -202,15 +203,71 @@ function groupItems(
       if (!channels.has(key)) channels.set(key, channel)
     }
   }
-  return [...channels.values()].flatMap((channel) => channelItems(channel, base, context))
+  const list = [...channels.values()]
+  const paired = pairedIconChannel(list)
+  return list.flatMap((channel) => {
+    if (paired && channel === paired.icon) return []
+    if (paired && channel === paired.color) return pairedItems(paired, base, context)
+    return channelItems(channel, base, context)
+  })
+}
+
+/** El color y el icono de los puntos, cuando los dos son categorías de la misma propiedad. */
+interface PairedChannels {
+  color: Channel & { value: StyleMatch<string> }
+  icon: Channel & { value: StyleMatch<string> }
+}
+
+function pairedIconChannel(channels: Channel[]): PairedChannels | null {
+  const icon = channels.find((channel) => channel.kind === 'icon' && isStyleMatch(channel.value))
+  const color = channels.find(
+    (channel) =>
+      channel.kind === 'color' &&
+      channel.geometry === 'point' &&
+      isStyleMatch(channel.value) &&
+      channel.value.property === icon?.value.property,
+  )
+  return icon && color ? ({ color, icon } as PairedChannels) : null
+}
+
+/**
+ * Un solo grupo para el color y el icono de la misma propiedad (p. ej. el
+ * tipo de estación): cada categoría, con su color y su icono en la misma fila.
+ */
+function pairedItems(
+  paired: PairedChannels,
+  base: ResolvedSymbolizer,
+  context: LegendContext,
+): LegendItem[] {
+  const { color, icon } = paired
+  const labels = { ...icon.value.legend?.labels, ...color.value.legend?.labels }
+  const group = color.value.legend?.title ?? icon.value.legend?.title ?? color.value.property
+  const id = `point-category-${color.value.property}`
+  const keys = [...new Set([...Object.keys(color.value.match), ...Object.keys(icon.value.match)])]
+  const symbol = fixedSymbol(base, 'point')
+  const rows = [
+    ...keys.map((key) => ({
+      label: labels[key] ?? key,
+      color: color.value.match[key] ?? color.value.default,
+      icon: icon.value.match[key] ?? icon.value.default,
+    })),
+    { label: context.t('legend.other'), color: color.value.default, icon: icon.value.default },
+  ]
+  return rows.map((row, index) => ({
+    ...symbolItem(`${id}-${index}`, row.label, { ...symbol, color: row.color, icon: row.icon }),
+    group,
+  }))
 }
 
 function channelsOf(symbolizer: ResolvedSymbolizer, geometry: LegendGeometry): Channel[] {
-  const candidates: { kind: Channel['kind']; value: ColorValue | NumberValue }[] =
+  const { point } = symbolizer
+  const isMarker = point.type !== 'circle'
+  const candidates: { kind: Channel['kind']; value: StyleValue<string | number> }[] =
     geometry === 'point'
       ? [
-          { kind: 'color', value: symbolizer.point.color },
-          { kind: 'size', value: symbolizer.point.radius },
+          { kind: 'color', value: point.color },
+          { kind: 'size', value: isMarker ? point.size : point.radius },
+          ...(isMarker ? [{ kind: 'icon' as const, value: point.icon }] : []),
         ]
       : geometry === 'line'
         ? [
@@ -242,7 +299,7 @@ function channelItems(
       : sizeSamples(value as StyleInterpolate<number>, context)
   return entries.map(({ label, output }, index) => ({
     ...symbolItem(`${id}-${index}`, label, withChannel(symbol, channel, output, base)),
-    ...(channel.kind === 'size' ? { size: sizeOf(channel.geometry, Number(output)) } : {}),
+    ...(channel.kind === 'size' ? { size: sizeOf(channel.geometry, Number(output), base) } : {}),
     group,
   }))
 }
@@ -324,6 +381,9 @@ function rampItem(
  * de por defecto.
  */
 function fixedSymbol(symbolizer: ResolvedSymbolizer, geometry: LegendGeometry): LegendSymbol {
+  if (geometry === 'point' && symbolizer.point.type !== 'circle') {
+    return markerSymbol(symbolizer.point)
+  }
   if (geometry === 'point') {
     const { point } = symbolizer
     return {
@@ -356,6 +416,32 @@ function fixedSymbol(symbolizer: ResolvedSymbolizer, geometry: LegendGeometry): 
   }
 }
 
+/**
+ * Un marcador o icono con lo que es fijo: forma, borde y tamaño. Si el icono
+ * depende de los datos, el marcador va sin él, y un icono suelto usa el de
+ * por defecto (sin icono no habría nada que dibujar).
+ */
+function markerSymbol(point: ResolvedPointStyle): LegendSymbol {
+  const isBare = point.type === 'icon'
+  const defaultSize = isBare ? LAYER_STYLE_DEFAULTS.iconSize : LAYER_STYLE_DEFAULTS.markerSize
+  return {
+    type: 'marker',
+    shape: point.shape,
+    color: fixedColor(point.color),
+    size: fixedNumber(point.size, defaultSize),
+    opacity: fixedNumber(point.opacity, LAYER_STYLE_DEFAULTS.pointOpacity),
+    strokeColor: fixedColor(point.strokeColor),
+    strokeWidth: fixedNumber(point.strokeWidth, LAYER_STYLE_DEFAULTS.markerStrokeWidth),
+    icon: fixedIcon(point.icon, isBare),
+    iconColor: fixedColor(point.iconColor),
+  }
+}
+
+function fixedIcon(value: StyleValue<string>, isBare: boolean): string {
+  if (!isDataDriven(value)) return evaluateStyleValue(value, {}, REFERENCE_ZOOM)
+  return isBare && !isStyleInterpolate(value) ? value.default : ''
+}
+
 /** El símbolo con el valor de una fila en el canal que explica su grupo. */
 function withChannel(
   symbol: LegendSymbol,
@@ -363,7 +449,10 @@ function withChannel(
   output: string | number,
   base: ResolvedSymbolizer,
 ): LegendSymbol {
-  if (channel.kind === 'size') return { ...symbol, size: sizeOf(channel.geometry, Number(output)) }
+  if (channel.kind === 'size') {
+    return { ...symbol, size: sizeOf(channel.geometry, Number(output), base) }
+  }
+  if (channel.kind === 'icon') return { ...symbol, icon: String(output) }
   const color = String(output)
   // Sin borde propio, el de los polígonos sigue al relleno: también aquí.
   const sameStroke =
@@ -372,9 +461,9 @@ function withChannel(
   return { ...symbol, color, ...(sameStroke ? { strokeColor: color } : {}) }
 }
 
-/** Tamaño en píxeles del símbolo: diámetro en los puntos, grosor en las líneas. */
-function sizeOf(geometry: LegendGeometry, value: number): number {
-  return geometry === 'point' ? 2 * value : value
+/** Tamaño en píxeles del símbolo: diámetro de los círculos, ancho de los marcadores, grosor de las líneas. */
+function sizeOf(geometry: LegendGeometry, value: number, base: ResolvedSymbolizer): number {
+  return geometry === 'point' && base.point.type === 'circle' ? 2 * value : value
 }
 
 function symbolItem(id: string, label: string, symbol: LegendSymbol): LegendItem {

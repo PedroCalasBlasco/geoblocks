@@ -10,6 +10,7 @@ import {
 import type { LayerSpecification } from 'maplibre-gl'
 import type { GeoJsonFeature } from '@/map/types/layers'
 import type { LayerStyle } from '@/map/types/style'
+import { parseMarkerImageId, type MarkerSymbol } from '@/map/utils/markerSymbol'
 import { parseColor } from '@/map/utils/styleExpressions'
 import { resolveLayerStyle } from './resolve'
 import { toMaplibreLayers } from './maplibre'
@@ -295,5 +296,201 @@ describe('layer style · MapLibre and Leaflet parity', () => {
         }
       }
     })
+  })
+})
+
+// ---------------------------------------------------------------- Marcadores
+
+/** Trazados de 24 × 24 cualquiera (no hace falta que sean iconos reales). */
+const ICON_A = 'M12 2L2 22h20z'
+const ICON_B = 'M4 4h16v16H4z'
+
+const MARKER_STYLES: Record<string, LayerStyle> = {
+  'pins by category, with an icon per type and rotation': {
+    point: {
+      type: 'marker',
+      size: 30,
+      color: { property: 'nivel', match: { rojo: '#ff0000', '3': '#00ff00' }, default: '#888888' },
+      icon: { property: 'tipo', match: { aforo: ICON_A }, default: ICON_B },
+      rotation: {
+        property: 'dir',
+        interpolate: [
+          [0, 0],
+          [360, 360],
+        ],
+      },
+    },
+  },
+  'square markers with a color ramp, sizes by class and a data stroke': {
+    point: {
+      type: 'marker',
+      shape: 'square',
+      anchor: 'bottom',
+      color: {
+        property: 'caudal',
+        interpolate: [
+          [0, '#000000'],
+          [200, '#ffffff'],
+        ],
+      },
+      size: { property: 'caudal', steps: [[50, 36]], default: 22.4 },
+      stroke: { color: '#003311', width: { property: 'nivel', match: { rojo: 3 }, default: 0 } },
+      iconColor: { property: 'nivel', match: { rojo: '#ffff00' }, default: '#ffffff' },
+      icon: ICON_A,
+      opacity: { property: 'caudal', steps: [[100, 0.5]], default: 0.9 },
+    },
+  },
+  'bare icons sized and faded by zoom': {
+    point: {
+      type: 'icon',
+      icon: ICON_B,
+      color: '#aa3300',
+      stroke: { color: '#ffffff', width: 1 },
+      size: {
+        zoom: [
+          [4, 12],
+          [12, 32],
+        ],
+      },
+      opacity: {
+        zoom: [
+          [4, 0.4],
+          [12, 1],
+        ],
+      },
+    },
+  },
+  'circles with a marker rule': {
+    color: '#444444',
+    rules: [
+      {
+        label: 'Aforos',
+        filter: ['==', 'tipo', 'aforo'],
+        style: { point: { type: 'marker', shape: 'diamond', icon: ICON_A } },
+      },
+    ],
+  },
+}
+
+const MARKER_PROPERTIES: Record<string, unknown>[] = [
+  {},
+  { nivel: 'rojo', caudal: 120, tipo: 'aforo', dir: 90 },
+  { nivel: 3, caudal: 10, tipo: 'embalse', dir: 400 },
+  { caudal: '40', tipo: 'aforo', dir: 'norte' },
+  { caudal: 60, dir: -30 },
+]
+
+/** Valor de un `layout` o `paint` de una capa `symbol`, evaluado por MapLibre. */
+function evaluateSymbol(
+  layer: TranslatedLayer & { layout: Record<string, unknown> },
+  group: 'layout' | 'paint',
+  property: string,
+  feature: { type: 1; properties: Record<string, unknown> },
+  zoom: number,
+  isSelected: boolean,
+): unknown {
+  const specs = (latest as unknown as Record<string, Record<string, StylePropertySpecification>>)[
+    `${group}_symbol`
+  ]
+  const spec = specs?.[property]
+  if (!spec) throw new Error(`Sin especificación para ${property}`)
+  const value = layer[group][property]
+  if (value === undefined) return spec.default
+  const expression = normalizePropertyExpression(
+    value as never,
+    `layers[0].${group}.${property}`,
+    spec,
+  )
+  return expression.evaluate({ zoom }, feature as never, { selected: isSelected })
+}
+
+/** Los colores del marcador como `[r, g, b, a]`, para comparar formatos distintos del mismo color. */
+function comparableSymbol(symbol: MarkerSymbol): Record<string, unknown> {
+  return {
+    ...symbol,
+    color: toRgba(symbol.color),
+    strokeColor: toRgba(symbol.strokeColor),
+    iconColor: toRgba(symbol.iconColor),
+    glow: symbol.glow ? toRgba(symbol.glow) : '',
+  }
+}
+
+describe('layer style markers · MapLibre and Leaflet parity', () => {
+  describe.each(Object.entries(MARKER_STYLES))('%s', (_name, style) => {
+    it('passes the MapLibre style validator', () => {
+      const errors = validateStyleMin({
+        version: 8,
+        sources: { capa: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
+        layers: translate(style, 0.5),
+      } as never)
+      expect(errors.map((error) => error.message)).toEqual([])
+    })
+
+    it('composes the same marker image, size, rotation and opacity as Leaflet', () => {
+      const opacity = 0.5
+      const resolved = resolveLayerStyle(style, resolveColor)
+      const built = toMaplibreLayers(resolved, { sourceId: 'capa', opacity })
+      const layers = built.layers as (TranslatedLayer & { layout: Record<string, unknown> })[]
+      const styler = createLeafletStyler(resolved, opacity)
+      for (const properties of MARKER_PROPERTIES) {
+        const feature = { type: 1 as const, properties }
+        const geoJson: GeoJsonFeature = {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [] },
+          properties,
+        }
+        for (const zoom of ZOOMS) {
+          for (const isSelected of [false, true]) {
+            const leaflet = styler.pointSymbol(geoJson, zoom, isSelected)
+            if (leaflet.type !== 'marker') continue
+            const label = `${JSON.stringify(properties)} z${zoom} ${isSelected ? 'seleccionado' : ''}`
+            const main = layerFor(layers, 'marker', feature) as (typeof layers)[number]
+            const shown = isSelected
+              ? (layers.find((layer) => layer.id === `${main.id}-selected`) as typeof main)
+              : main
+            const id = String(
+              evaluateSymbol(shown, 'layout', 'icon-image', feature, zoom, isSelected),
+            )
+            const symbol = parseMarkerImageId(id, (key) => built.icons[key])
+            expect(symbol, `${label} id ${id}`).not.toBeNull()
+            expect(comparableSymbol(symbol as MarkerSymbol), label).toEqual(
+              comparableSymbol(leaflet.marker.symbol),
+            )
+            const size = evaluateSymbol(main, 'layout', 'icon-size', feature, zoom, isSelected)
+            expect(size, `${label} icon-size`).toBeCloseTo(leaflet.marker.scale, 5)
+            const rotate = evaluateSymbol(main, 'layout', 'icon-rotate', feature, zoom, isSelected)
+            expect(rotate, `${label} icon-rotate`).toBeCloseTo(leaflet.marker.rotation, 5)
+            const shownOpacity = evaluateSymbol(
+              shown,
+              'paint',
+              'icon-opacity',
+              feature,
+              zoom,
+              isSelected,
+            )
+            expect(shownOpacity, `${label} icon-opacity`).toBeCloseTo(leaflet.marker.opacity, 5)
+            if (isSelected) continue
+            const selectedLayer = layers.find((layer) => layer.id === `${main.id}-selected`)
+            const hidden = evaluateSymbol(
+              selectedLayer as typeof main,
+              'paint',
+              'icon-opacity',
+              feature,
+              zoom,
+              false,
+            )
+            expect(hidden, `${label} capa del seleccionado oculta`).toBe(0)
+          }
+        }
+      }
+    })
+  })
+
+  it('only paints circles for the features that no marker rule takes', () => {
+    const layers = translate(MARKER_STYLES['circles with a marker rule'] as LayerStyle, 1)
+    const aforo = { type: 1 as const, properties: { tipo: 'aforo' } }
+    const other = { type: 1 as const, properties: { tipo: 'embalse' } }
+    expect(layerFor(layers, 'marker', aforo).id).toBe('capa-rule-0-marker')
+    expect(layerFor(layers, 'circle', other).id).toBe('capa-circle')
   })
 })

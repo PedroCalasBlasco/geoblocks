@@ -15,6 +15,15 @@
           :r="shape.radius"
           :style="shape.style"
         />
+        <GBMapMarkerSymbol
+          v-else-if="shape.kind === 'marker'"
+          :x="shape.x"
+          :y="shape.y"
+          :symbol="shape.marker.symbol"
+          :width="shape.marker.symbol.size * SIZE_SCALE * shape.marker.scale"
+          :opacity="shape.marker.opacity"
+          :rotation="shape.marker.rotation"
+        />
         <path v-else :d="shape.path" :style="shape.style" />
       </template>
     </svg>
@@ -24,13 +33,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import type { Geometry, Position } from 'geojson'
+import GBMapMarkerSymbol from '@/map/components/GBMapMarkerSymbol.vue'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import type { GeoJsonFeature } from '@/map/types/layers'
 import type { LayerStyle } from '@/map/types/style'
 import { defined } from '@/core/utils/defined'
 import { resolveCssColor } from '@/core/utils/readTokens'
 import { resolveLayerStyle } from '@/map/layers/style/resolve'
-import { createLeafletStyler, type LeafletFeatureStyle } from '@/map/layers/style/leaflet'
+import {
+  createLeafletStyler,
+  type LeafletFeatureStyle,
+  type LeafletMarkerStyle,
+  type LeafletStyler,
+} from '@/map/layers/style/leaflet'
+import { markerGeometry } from '@/map/utils/markerSymbol'
 import {
   TESTBED_BOUNDS,
   TESTBED_DATA,
@@ -59,6 +75,8 @@ type Shape =
       style: Record<string, string>
     }
   | { kind: 'path'; key: string; path: string; style: Record<string, string> }
+  /** `x` e `y` son la esquina de la caja del marcador, que tiene el ancla en su centro. */
+  | { kind: 'marker'; key: string; x: number; y: number; marker: LeafletMarkerStyle }
 
 const WIDTH = 84
 const HEIGHT = 50
@@ -94,11 +112,7 @@ const shapes = computed<Shape[]>(() => {
   if (!isMounted.value) return []
   const styler = createLeafletStyler(resolveLayerStyle(props.styleValue, colorResolver()), 1)
   return sample(TESTBED_DATA[props.dataset].features).flatMap((feature, index) =>
-    shapesOf(
-      feature as GeoJsonFeature,
-      styler.featureStyle(feature as GeoJsonFeature, TESTBED_ZOOM),
-      index,
-    ),
+    shapesOf(feature as GeoJsonFeature, styler, index),
   )
 })
 
@@ -128,11 +142,14 @@ function sample<T>(items: readonly T[]): T[] {
   )
 }
 
-function shapesOf(feature: GeoJsonFeature, style: LeafletFeatureStyle, index: number): Shape[] {
+function shapesOf(feature: GeoJsonFeature, styler: LeafletStyler, index: number): Shape[] {
   const geometry = feature.geometry as Geometry | null
   const key = String(index)
+  const style = styler.featureStyle(feature, TESTBED_ZOOM)
   if (geometry?.type === 'Point') {
     const [x, y] = project(geometry.coordinates)
+    const point = styler.pointSymbol(feature, TESTBED_ZOOM)
+    if (point.type === 'marker') return [markerShape(key, x, y, point.marker)]
     const radius = Math.max(MIN_RADIUS, (style.radius ?? 0) * SIZE_SCALE)
     return [{ kind: 'circle', key, x, y, radius, style: svgStyle(style, true) }]
   }
@@ -146,6 +163,13 @@ function shapesOf(feature: GeoJsonFeature, style: LeafletFeatureStyle, index: nu
     return [{ kind: 'path', key, path, style: svgStyle(style, true) }]
   }
   return []
+}
+
+/** Un marcador a escala de la miniatura, con su ancla (el centro de su caja) en `(x, y)`. */
+function markerShape(key: string, x: number, y: number, marker: LeafletMarkerStyle): Shape {
+  const { width, height } = markerGeometry(marker.symbol)
+  const scale = SIZE_SCALE * marker.scale
+  return { kind: 'marker', key, x: x - (width * scale) / 2, y: y - (height * scale) / 2, marker }
 }
 
 function project([lng = 0, lat = 0]: Position): [number, number] {

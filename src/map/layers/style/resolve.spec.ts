@@ -111,6 +111,93 @@ describe('resolveLayerStyle', () => {
   })
 })
 
+describe('resolveLayerStyle · markers', () => {
+  const ICON = 'M12 2L2 22h20z'
+
+  it('gives markers a pin of 28 px with a white stroke and a white icon', () => {
+    const { point } = resolveLayerStyle({ point: { type: 'marker' } }, marked).base
+    expect(point).toMatchObject({
+      type: 'marker',
+      shape: 'pin',
+      size: 28,
+      strokeWidth: 1.5,
+      strokeColor: marked('#ffffff'),
+      iconColor: marked('#ffffff'),
+      icon: '',
+      anchor: 'bottom',
+      rotation: 0,
+    })
+  })
+
+  it('gives bare icons 24 px, no shape, no stroke and a centered anchor', () => {
+    const { point } = resolveLayerStyle({ point: { type: 'icon', icon: ICON } }, marked).base
+    expect(point).toMatchObject({ shape: 'none', size: 24, strokeWidth: 0, anchor: 'center' })
+    expect(point.icon).toBe(ICON)
+  })
+
+  it('anchors the other shapes at their center unless told otherwise', () => {
+    const square = resolveLayerStyle({ point: { type: 'marker', shape: 'square' } }, marked)
+    const bottom = resolveLayerStyle(
+      { point: { type: 'marker', shape: 'circle', anchor: 'bottom' } },
+      marked,
+    )
+    expect(square.base.point.anchor).toBe('center')
+    expect(bottom.base.point.anchor).toBe('bottom')
+  })
+
+  it('turns icon names into paths with the given resolver, also inside categories', () => {
+    const { point } = resolveLayerStyle(
+      {
+        point: { type: 'marker', icon: { property: 'tipo', match: { a: 'mdi:a' }, default: ICON } },
+      },
+      marked,
+      (icon) => (icon === 'mdi:a' ? 'M0 0h24v24z' : icon),
+    ).base
+    expect(point.icon).toEqual({ property: 'tipo', match: { a: 'M0 0h24v24z' }, default: ICON })
+  })
+
+  it('drops icon names without a resolver', () => {
+    const { point } = resolveLayerStyle(
+      { point: { type: 'marker', icon: 'mdi:waves' } },
+      marked,
+    ).base
+    expect(point.icon).toBe('')
+  })
+
+  it('passes the theme primary color for the glow of selected markers', () => {
+    expect(resolveLayerStyle(undefined, marked).selectionColor).toBe(marked(DEFAULT_LAYER_COLOR))
+  })
+
+  it('counts a marker size by zoom as depending on the zoom', () => {
+    const style: LayerStyle = {
+      point: {
+        type: 'marker',
+        size: {
+          zoom: [
+            [4, 10],
+            [12, 30],
+          ],
+        },
+      },
+    }
+    expect(resolveLayerStyle(style, marked).usesZoom).toBe(true)
+  })
+
+  it.each<[string, LayerStyle['point']]>([
+    ['color', { type: 'marker', color: { zoom: [[4, '#000000']] } }],
+    ['icon color', { type: 'marker', iconColor: { zoom: [[4, '#000000']] } }],
+    ['stroke width', { type: 'icon', stroke: { width: { zoom: [[4, 1]] } } }],
+  ])('rejects a marker %s that depends on the zoom', (_name, point) => {
+    expect(() => resolveLayerStyle({ point }, marked)).toThrow(/no pueden depender del zoom/)
+  })
+
+  it('still lets circles change color with the zoom', () => {
+    expect(() =>
+      resolveLayerStyle({ point: { color: { zoom: [[4, '#000000']] } } }, marked),
+    ).not.toThrow()
+  })
+})
+
 describe('mergeSymbolStyle', () => {
   it('merges the strokes field by field', () => {
     const merged = mergeSymbolStyle(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
+import { provideIcons } from '@/core/composables/useIcons'
 import { provideLocale } from '@/core/composables/useLocale'
 import { provideTheme } from '@/core/composables/useTheme'
 import type { LayerConfig } from '@/map/types/layers'
@@ -75,6 +76,49 @@ describe('GBMapLegend', () => {
       expect(wrapper.find('.gb-legend-items').attributes('style')).toContain(
         '--gb-legend-symbol-width: 20px',
       )
+    })
+
+    it('draws markers with the same shape and icon as on the map', async () => {
+      const icon = 'M12 2L2 22h20z'
+      const style = { point: { type: 'marker' as const, color: 'rgb(255, 0, 0)', icon, size: 20 } }
+      const wrapper = await mountLegend({ layers: [geojsonLayer({ style })] })
+      const marker = wrapper.find('.gb-legend-items__symbol svg')
+      expect(marker.exists()).toBe(true)
+      expect(marker.attributes('aria-hidden')).toBe('true')
+      const paths = marker.findAll('path')
+      expect(paths[0]?.attributes('fill')).toBe('rgb(255, 0, 0)')
+      expect(paths[1]?.attributes('d')).toBe(icon)
+      expect(wrapper.find('.gb-legend-items__swatch').exists()).toBe(false)
+    })
+
+    it('shrinks large markers in the same proportion, keeping their sizes comparable', async () => {
+      const style = {
+        point: {
+          type: 'marker' as const,
+          size: { property: 'caudal', steps: [[100, 40]] as [number, number][], default: 20 },
+        },
+      }
+      const wrapper = await mountLegend({ layers: [geojsonLayer({ style })] })
+      const widths = wrapper
+        .findAll('.gb-legend-items__symbol svg')
+        .map((marker) => Number(marker.attributes('width')))
+      // El mayor (40 px) se queda en 20 y el otro (20 px) en 10: la caja de cada
+      // uno (con borde y margen) es 44 y 24 px, a la mitad.
+      expect(widths).toEqual([12, 22])
+    })
+
+    it('resolves icon names with provideIcons, as GBMap does', async () => {
+      const icon = 'M12 2L2 22h20z'
+      const Host = defineComponent({
+        setup() {
+          provideIcons((name) => (name === 'mdi:gauge' ? { path: icon } : undefined))
+          const style = { point: { type: 'marker' as const, icon: 'mdi:gauge' } }
+          return () => h(GBMapLegend, { layers: [geojsonLayer({ style })] })
+        },
+      })
+      const wrapper = mount(Host)
+      await flushPromises()
+      expect(wrapper.findAll('.gb-legend-items__symbol path')[1]?.attributes('d')).toBe(icon)
     })
 
     it('draws an interpolated color as a gradient with its labels', async () => {

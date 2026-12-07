@@ -35,6 +35,7 @@ import { withLayerClipRegistry } from './clip'
 import { createMaplibreLayerClip } from './maplibreClip'
 import { resolveLayerStyle } from './style/resolve'
 import { applyMaplibrePaint, toMaplibreLayers, type MaplibreStyleLayers } from './style/maplibre'
+import { registerMarkerIcons } from './style/maplibreMarkers'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -136,8 +137,14 @@ function addVectorStyleLayers(
   sourceLayer?: string,
 ): VectorStyleLayers {
   function build(): MaplibreStyleLayers {
-    const style = resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor)
-    return toMaplibreLayers(style, { sourceId: layer.id, sourceLayer, opacity: layer.opacity ?? 1 })
+    const style = resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor, hooks.resolveIcon)
+    const built = toMaplibreLayers(style, {
+      sourceId: layer.id,
+      sourceLayer,
+      opacity: layer.opacity ?? 1,
+    })
+    registerMarkerIcons(map, built.icons)
+    return built
   }
   const built = build()
   for (const styleLayer of built.layers) map.addLayer(styleLayer)

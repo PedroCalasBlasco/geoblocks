@@ -23,6 +23,11 @@ export interface LayerRenderHooks {
    * pasan tal cual.
    */
   resolveColor?: (color: string) => string
+  /**
+   * Convierte el icono de un marcador (trazado SVG o nombre de `provideIcons`)
+   * en un trazado SVG, o `''` si no puede. Sin él, solo valen los trazados.
+   */
+  resolveIcon?: (icon: string) => string
 }
 
 /** Resultado de renderizar una capa: el evento de carga y cómo controlarla después. */

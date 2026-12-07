@@ -200,6 +200,79 @@ describe('vector layers with LayerStyle', () => {
     expect(station.options.radius).toBe(6)
   })
 
+  describe('markers', () => {
+    const ICON = 'M12 2L2 22h20z'
+    const MARKERS: LayerStyle = { point: { type: 'marker', color: 'red', icon: ICON } }
+
+    function iconOf(sublayer: unknown): HTMLElement {
+      const element = (sublayer as L.Marker).getElement()
+      if (!element) throw new Error('El marcador no está en el mapa')
+      return element
+    }
+
+    it('draws points as markers with the SVG of their style, anchored at the center', async () => {
+      const { sublayerOf } = await render({ style: MARKERS })
+      const station = sublayerOf(STATION) as unknown as L.Marker
+      expect(station).toBeInstanceOf(Leaflet.Marker)
+      const icon = station.options.icon as L.DivIcon
+      expect(icon.options.className).toBe('gb-feature-marker')
+      const [width, height] = icon.options.iconSize as [number, number]
+      expect(icon.options.iconAnchor).toEqual([width / 2, height / 2])
+      expect(iconOf(station).innerHTML).toContain('fill="red"')
+      expect(iconOf(station).innerHTML).toContain(ICON)
+    })
+
+    it('keeps lines as paths when the points are markers', async () => {
+      const { sublayerOf } = await render({ style: MARKERS })
+      expect(sublayerOf(RIVER)).toBeInstanceOf(Leaflet.Polyline)
+    })
+
+    it('swaps the icon of the selected marker and keeps its selected class', async () => {
+      const { rendered, sublayerOf } = await render({ style: MARKERS })
+      rendered.setSelected?.(STATION)
+      const station = sublayerOf(STATION)
+      expect(iconOf(station).classList).toContain('gb-feature--selected')
+      expect(iconOf(station).innerHTML).toContain('stroke-width="2"')
+      rendered.setSelected?.(null)
+      expect(iconOf(station).classList).not.toContain('gb-feature--selected')
+      expect(iconOf(station).innerHTML).toContain('stroke-width="1.5"')
+    })
+
+    it('applies the opacity of the style and the layer to the whole marker', async () => {
+      const style: LayerStyle = { point: { type: 'marker', opacity: 0.5 } }
+      const { sublayerOf } = await render({ style, opacity: 0.5 })
+      expect((sublayerOf(STATION) as unknown as L.Marker).options.opacity).toBe(0.25)
+    })
+
+    it('rescales markers sized by zoom when zooming', async () => {
+      const style: LayerStyle = {
+        point: {
+          type: 'icon',
+          icon: ICON,
+          size: {
+            zoom: [
+              [6, 10],
+              [10, 30],
+            ],
+          },
+        },
+      }
+      const { map, sublayerOf } = await render({ style })
+      const station = sublayerOf(STATION) as unknown as L.Marker
+      const widthAt = () => ((station.options.icon as L.DivIcon).options.iconSize as number[])[0]
+      const before = widthAt() ?? 0
+      map.setZoom(10, { animate: false })
+      expect((widthAt() ?? 0) / before).toBeCloseTo(3, 0)
+    })
+
+    it('uses icon names through the resolver of the hooks', async () => {
+      const style: LayerStyle = { point: { type: 'marker', icon: 'mdi:waves' } }
+      const resolveIcon = (icon: string) => (icon === 'mdi:waves' ? ICON : icon)
+      const { sublayerOf } = await render({ style }, { resolveIcon })
+      expect(iconOf(sublayerOf(STATION)).innerHTML).toContain(ICON)
+    })
+  })
+
   it('stops listening to the zoom once removed', async () => {
     const { map, rendered } = await render({ style: { point: { radius: { zoom: [[6, 4]] } } } })
     const off = vi.spyOn(map, 'off')
