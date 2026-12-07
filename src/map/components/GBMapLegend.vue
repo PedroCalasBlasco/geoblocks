@@ -31,27 +31,7 @@
           </div>
         </div>
 
-        <ul v-else class="gb-legend__items">
-          <li v-for="item in section.result" :key="item.id" class="gb-legend__item">
-            <img
-              v-if="item.type === 'image' && item.image"
-              class="gb-legend__item-image"
-              :src="item.image"
-              :alt="item.label"
-            />
-            <span
-              v-else-if="item.symbol"
-              class="gb-legend__item-swatch"
-              :class="`gb-legend__item-swatch--${item.symbol.type}`"
-              :style="{
-                backgroundColor: item.symbol.color,
-                borderColor: item.symbol.strokeColor,
-                opacity: item.symbol.opacity,
-              }"
-            />
-            <span class="gb-legend__item-label">{{ item.label }}</span>
-          </li>
-        </ul>
+        <GBMapLegendItems v-else :items="section.result" />
       </section>
     </div>
   </div>
@@ -59,6 +39,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import GBMapLegendItems from './GBMapLegendItems.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import type { LegendProps } from '@/map/types/LegendProps'
@@ -103,7 +84,7 @@ const props = withDefaults(defineProps<LegendProps>(), {
 const resolvedTheme = useResolvedTheme(() => props.theme)
 
 /** Textos en el idioma de `provideLocale` (español por defecto). */
-const { t } = useLocale()
+const { t, formatNumber, formatUnit, locale } = useLocale()
 
 const sections = ref<LegendSection[]>([])
 const isCollapsed = ref(false)
@@ -114,11 +95,11 @@ const offsetStyle = computed(() => {
   return { [vertical]: resolved, [horizontal]: resolved }
 })
 
-watch(
-  () => props.layers,
-  (layers) => void resolveSections(layers),
-  { immediate: true, deep: true },
-)
+// También al cambiar de idioma: las etiquetas de clases y valores se formatean con él.
+watch([() => props.layers, locale], ([layers]) => void resolveSections(layers), {
+  immediate: true,
+  deep: true,
+})
 
 async function resolveSections(layers: LayerConfig[]): Promise<void> {
   const candidates = layers.filter((layer) => getLegendCapabilities(layer).canGenerateLegend)
@@ -126,7 +107,7 @@ async function resolveSections(layers: LayerConfig[]): Promise<void> {
     candidates.map(async (layer) => ({
       layerId: layer.id,
       layerName: layer.name,
-      result: await generateLegend(layer),
+      result: await generateLegend(layer, { t, formatNumber, formatUnit }),
     })),
   )
   sections.value = resolved.filter(
@@ -233,58 +214,6 @@ function rampGradient(ramp: LegendRamp): string {
     color: var(--gb-color-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.03em;
-  }
-
-  &__items {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  &__item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  &__item-swatch {
-    display: inline-block;
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    border: 1px solid var(--gb-color-border);
-
-    &--circle {
-      border-radius: 50%;
-    }
-
-    &--square,
-    &--polygon {
-      border-radius: 2px;
-    }
-
-    &--line {
-      width: 16px;
-      height: 3px;
-      border: none;
-      border-radius: 1px;
-    }
-  }
-
-  &__item-image {
-    max-width: 100%;
-    height: auto;
-  }
-
-  &__item-label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   &__ramp-bar {

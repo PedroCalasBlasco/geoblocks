@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { defineComponent, h, nextTick } from 'vue'
+import { provideLocale } from '@/core/composables/useLocale'
+import { provideTheme } from '@/core/composables/useTheme'
+import type { LayerConfig } from '@/map/types/layers'
+import type { LegendProps } from '@/map/types/LegendProps'
+import { choropleth, proportionalSymbols } from '@/map/utils/thematic'
+import GBMapLegend from './GBMapLegend.vue'
+
+function geojsonLayer(overrides: Partial<LayerConfig> = {}): LayerConfig {
+  return {
+    id: 'basins',
+    name: 'Cuencas',
+    type: 'geojson',
+    visible: true,
+    options: { data: 'https://example.com/basins.geojson' },
+    ...overrides,
+  }
+}
+
+async function mountLegend(props: Partial<LegendProps> = {}) {
+  const wrapper = mount(GBMapLegend, { props: { layers: [geojsonLayer()], ...props } })
+  await flushPromises()
+  return wrapper
+}
+
+function rowTexts(wrapper: Awaited<ReturnType<typeof mountLegend>>): string[] {
+  return wrapper.findAll('.gb-legend-items > li').map((row) => row.text())
+}
+
+describe('GBMapLegend', () => {
+  describe('render', () => {
+    it('shows a section per layer with the layer name', async () => {
+      const wrapper = await mountLegend({
+        layers: [geojsonLayer(), geojsonLayer({ id: 'b', name: 'Ríos' })],
+      })
+      expect(wrapper.findAll('.gb-legend__section-title').map((title) => title.text())).toEqual([
+        'Cuencas',
+        'Ríos',
+      ])
+    })
+
+    it('shows the empty message without layers', async () => {
+      const wrapper = await mountLegend({ layers: [] })
+      expect(wrapper.find('.gb-legend__empty').text()).toBe('Sin leyenda disponible.')
+    })
+
+    it('uses the default title and the given one', async () => {
+      expect((await mountLegend()).find('.gb-legend__title').text()).toBe('Leyenda')
+      expect((await mountLegend({ title: 'Capas' })).find('.gb-legend__title').text()).toBe('Capas')
+    })
+  })
+
+  describe('legend from the layer style', () => {
+    it('lists the classes of a choropleth under its group title', async () => {
+      const style = choropleth('rain', { breaks: [10, 50], legend: { title: 'Lluvia' } })
+      const wrapper = await mountLegend({ layers: [geojsonLayer({ style })] })
+      expect(wrapper.find('.gb-legend-items__group').text()).toBe('Lluvia')
+      expect(rowTexts(wrapper)).toEqual(['Lluvia', 'Menos de 10', '10 – 50', '50 o más'])
+    })
+
+    it('paints each swatch with its color and the fill opacity', async () => {
+      const style = { polygon: { fill: 'rgb(255, 0, 0)', fillOpacity: 0.35 } }
+      const wrapper = await mountLegend({ layers: [geojsonLayer({ style })] })
+      const swatch = wrapper.find('.gb-legend-items__swatch--polygon')
+      expect(swatch.attributes('style')).toContain('color-mix(in srgb, rgb(255, 0, 0) 35%')
+    })
+
+    it('draws proportional circles at their size and aligns the labels', async () => {
+      const style = proportionalSymbols('flow', { max: 100, maxRadius: 10, minRadius: 0 })
+      const wrapper = await mountLegend({ layers: [geojsonLayer({ style })] })
+      const swatches = wrapper.findAll('.gb-legend-items__swatch--circle')
+      expect(swatches[0]?.attributes('style')).toContain('width: 20px')
+      expect(wrapper.find('.gb-legend-items').attributes('style')).toContain(
+        '--gb-legend-symbol-width: 20px',
+      )
+    })
+
+    it('draws an interpolated color as a gradient with its labels', async () => {
+      const style = {
+        polygon: {
+          fill: {
+            property: 'rain',
+            interpolate: [
+              [0, 'white'],
+              [100, 'black'],
+            ] as [number, string][],
+          },
+        },
+      }
+      const wrapper = await mountLegend({ layers: [geojsonLayer({ style })] })
+      expect(wrapper.find('.gb-legend-items__ramp-bar').attributes('style')).toContain(
+        'linear-gradient(to right, white 0%, black 100%)',
+      )
+      expect(wrapper.findAll('.gb-legend-items__ramp-labels span').map((s) => s.text())).toEqual([
+        '0',
+        '100',
+      ])
+    })
+
+    it('updates when the style changes', async () => {
+      const wrapper = await mountLegend()
+      await wrapper.setProps({
+        layers: [geojsonLayer({ style: choropleth('rain', { breaks: [5] }) })],
+      })
+      await flushPromises()
+      expect(rowTexts(wrapper)).toContain('5 o más')
+    })
+  })
+
+  describe('collapse', () => {
+    it('hides the body and updates aria-expanded', async () => {
+      const wrapper = await mountLegend()
+      const toggle = wrapper.find('.gb-legend__toggle')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('.gb-legend__body').exists()).toBe(false)
+    })
+
+    it('has no toggle when it is not collapsible', async () => {
+      const wrapper = await mountLegend({ collapsible: false })
+      expect(wrapper.find('.gb-legend__toggle').exists()).toBe(false)
+    })
+  })
+
+  describe('locale', () => {
+    it('writes the class labels in the active language', async () => {
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            provideLocale('en')
+            return () =>
+              h(GBMapLegend, {
+                layers: [geojsonLayer({ style: choropleth('rain', { breaks: [1500] }) })],
+              })
+          },
+        }),
+      )
+      await flushPromises()
+      expect(wrapper.findAll('.gb-legend-items > li').map((row) => row.text())).toEqual([
+        'rain',
+        'Below 1,500',
+        '1,500 or more',
+      ])
+    })
+
+    it('changes the labels when the language changes', async () => {
+      const Harness = defineComponent({
+        setup() {
+          const { setLocale } = provideLocale('es')
+          return { setLocale }
+        },
+        render() {
+          return h(GBMapLegend, {
+            layers: [geojsonLayer({ style: choropleth('rain', { breaks: [10] }) })],
+          })
+        },
+      })
+      const wrapper = mount(Harness)
+      await flushPromises()
+      expect(wrapper.text()).toContain('10 o más')
+      wrapper.vm.setLocale('en')
+      await nextTick()
+      await flushPromises()
+      expect(wrapper.text()).toContain('10 or more')
+    })
+  })
+
+  describe('theme', () => {
+    it('inherits the theme from provideTheme and the prop takes priority', async () => {
+      function withTheme(props: Partial<LegendProps>) {
+        return mount(
+          defineComponent({
+            setup() {
+              provideTheme('light')
+              return () => h(GBMapLegend, { layers: [], ...props })
+            },
+          }),
+        )
+      }
+      expect(withTheme({}).find('.gb-legend').classes()).toContain('gb-legend--light')
+      expect(withTheme({ theme: 'dark' }).find('.gb-legend').classes()).toContain('gb-legend--dark')
+    })
+  })
+})
