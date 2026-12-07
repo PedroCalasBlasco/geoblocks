@@ -85,7 +85,7 @@ export const MARKER_IMAGE_SEPARATOR = '|'
 /** Lo que mide la caja del icono de origen (`@mdi/js` y compañía). */
 const ICON_BOX = 24
 /** Alto del pin respecto a su ancho. */
-const PIN_HEIGHT = 1.35
+export const PIN_HEIGHT = 1.35
 /** Radio de las esquinas del cuadrado, respecto a su lado. */
 const SQUARE_RADIUS = 0.18
 /** Lado del icono respecto al ancho de cada forma. */

@@ -234,6 +234,65 @@ export interface PolygonStyle {
   stroke?: StrokeStyle
 }
 
+/** Dónde va la etiqueta de un punto respecto a él. */
+export type LabelPosition = 'center' | 'top' | 'bottom' | 'left' | 'right'
+
+/** Contorno del texto de una etiqueta, para que se lea sobre cualquier fondo. */
+export interface LabelHalo {
+  /** Color del contorno. @default El color de superficie del tema (`--gb-color-surface`) */
+  color?: ColorValue
+  /** Grosor, en píxeles. Con `0` no hay contorno. @default 1.5 */
+  width?: NumberValue
+}
+
+/**
+ * Etiqueta de texto de cada elemento.
+ *
+ * - Puntos: junto al símbolo, en `position`.
+ * - Líneas: en el centro de cada línea, girada con ella y siempre legible.
+ * - Polígonos: en su polo de inaccesibilidad (el punto interior más alejado del borde).
+ *
+ * Las etiquetas que chocan con otra ya colocada se ocultan (salvo con
+ * `allowOverlap`). En MapLibre, el texto se dibuja con las fuentes del
+ * navegador, sin servidor de glifos. En Leaflet, las capas MVT no tienen etiquetas.
+ *
+ * @example
+ * ```ts
+ * const label: LabelStyle = { text: '{nombre} ({caudal} m³/s)', decimals: 1, minZoom: 8 }
+ * ```
+ */
+export interface LabelStyle {
+  /**
+   * Texto, con las propiedades del elemento entre llaves: `'{nombre}'`,
+   * `'{caudal} m³/s'`. Los números salen con el formato del idioma activo, y
+   * una propiedad que falta, vacía. Sin texto no hay etiqueta: así una regla
+   * puede cambiar solo el color de la etiqueta de la capa.
+   */
+  text?: string
+  /** Tamaño de letra, en píxeles. @default 12 */
+  size?: NumberValue
+  /** Color del texto. @default El color de texto del tema (`--gb-color-text`) */
+  color?: ColorValue
+  /** Contorno del texto, o `false` para no tenerlo. @default Del color de superficie y 1,5 px */
+  halo?: LabelHalo | false
+  /** Texto en negrita. @default false */
+  bold?: boolean
+  /** Dónde va la etiqueta de un punto (en líneas y polígonos, siempre centrada). @default 'bottom' */
+  position?: LabelPosition
+  /**
+   * Separación entre el punto y la etiqueta, en píxeles.
+   *
+   * @default La que deja libre el símbolo del punto (su radio o medio marcador) más 3 px
+   */
+  offset?: number
+  /** Zoom desde el que se ven las etiquetas. @default Todos los zooms */
+  minZoom?: number
+  /** Si se pintan aunque choquen con otras etiquetas. @default false */
+  allowOverlap?: boolean
+  /** Decimales máximos de los números del texto. @default 2 */
+  decimals?: number
+}
+
 /** Estilo de cada geometría. Es lo que define una capa y lo que cambia cada regla. */
 export interface SymbolStyle {
   /**
@@ -248,6 +307,8 @@ export interface SymbolStyle {
   line?: LineStyle
   /** Polígonos. */
   polygon?: PolygonStyle
+  /** Etiqueta de texto, o `false` para quitar la de la capa en una regla. @default Sin etiqueta */
+  label?: LabelStyle | false
 }
 
 /**

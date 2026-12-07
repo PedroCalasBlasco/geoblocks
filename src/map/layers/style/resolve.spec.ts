@@ -217,3 +217,142 @@ describe('mergeSymbolStyle', () => {
     expect(merged.polygon?.stroke?.color).toBe('black')
   })
 })
+
+describe('resolveLayerStyle · labels', () => {
+  function labelOf(style: LayerStyle) {
+    return resolveLayerStyle(style, marked).base.label
+  }
+
+  it('has no label without one, or without text', () => {
+    expect(labelOf({})).toBeNull()
+    expect(labelOf({ label: {} })).toBeNull()
+    expect(labelOf({ label: { text: '' } })).toBeNull()
+  })
+
+  it('fills the defaults with the theme text and surface colors', () => {
+    expect(labelOf({ label: { text: '{nombre}' } })).toMatchObject({
+      parts: [{ property: 'nombre' }],
+      size: 12,
+      color: marked('var(--gb-color-text, #0f172a)'),
+      haloColor: marked('var(--gb-color-surface, #ffffff)'),
+      haloWidth: 1.5,
+      bold: false,
+      position: 'bottom',
+      minZoom: 0,
+      allowOverlap: false,
+      decimals: 2,
+    })
+  })
+
+  it('removes the halo with false', () => {
+    expect(labelOf({ label: { text: 'a', halo: false } })?.haloWidth).toBe(0)
+  })
+
+  describe('default offset', () => {
+    it.each([
+      ['a circle', { radius: 5, stroke: { width: 2 } }, 'bottom', 5 + 1 + 3],
+      [
+        'a circle with a computed radius',
+        {
+          radius: {
+            zoom: [
+              [1, 4],
+              [9, 10],
+            ],
+          },
+        },
+        'top',
+        13,
+      ],
+      [
+        'a centered marker, above',
+        { type: 'marker', shape: 'circle', size: 20 },
+        'top',
+        10 + 0.75 + 3,
+      ],
+      ['a pin, below its tip', { type: 'marker', size: 20 }, 'bottom', 0.75 + 3],
+      ['a pin, above its head', { type: 'marker', size: 20 }, 'top', 27 + 0.75 + 3],
+      ['a pin, beside it', { type: 'marker', size: 20 }, 'right', 10 + 0.75 + 3],
+      ['an icon', { type: 'icon', icon: 'M0 0', size: 24 }, 'left', 12 + 3],
+      ['any point, centered', { radius: 8 }, 'center', 3],
+    ] as const)('clears %s (%s)', (_name, point, position, offset) => {
+      const label = labelOf({ point: point as LayerStyle['point'], label: { text: 'a', position } })
+      expect(label?.offset).toBeCloseTo(offset, 5)
+    })
+
+    it('keeps the offset given by the style', () => {
+      expect(labelOf({ point: { radius: 30 }, label: { text: 'a', offset: 2 } })?.offset).toBe(2)
+    })
+  })
+
+  it('stores the offset in ems of each size, also by zoom', () => {
+    const label = labelOf({
+      label: {
+        text: 'a',
+        offset: 12,
+        size: {
+          zoom: [
+            [5, 10],
+            [10, 20],
+          ],
+        },
+      },
+    })
+    expect(label?.offsetEm).toEqual({
+      zoom: [
+        [5, 1.2],
+        [10, 0.6],
+      ],
+    })
+  })
+
+  it('depends on the zoom when its size does', () => {
+    expect(
+      resolveLayerStyle({ label: { text: 'a', size: { zoom: [[5, 10]] } } }, marked).usesZoom,
+    ).toBe(true)
+    expect(resolveLayerStyle({ label: { text: 'a', minZoom: 8 } }, marked).usesZoom).toBe(false)
+  })
+
+  describe('in rules', () => {
+    const style: LayerStyle = {
+      label: { text: '{nombre}', color: 'black', halo: { color: 'white', width: 2 } },
+      rules: [
+        {
+          label: 'Negrita',
+          filter: ['has', 'a'],
+          style: { label: { bold: true, halo: { width: 4 } } },
+        },
+        { label: 'Sin', filter: ['has', 'b'], style: { label: false } },
+        { label: 'Sin halo', filter: ['has', 'c'], style: { label: { halo: false } } },
+      ],
+    }
+    const { rules } = resolveLayerStyle(style, marked)
+
+    it('only changes what the rule says', () => {
+      expect(rules[0]?.symbolizer.label).toMatchObject({
+        parts: [{ property: 'nombre' }],
+        bold: true,
+        color: marked('black'),
+        haloColor: marked('white'),
+        haloWidth: 4,
+      })
+    })
+
+    it('removes the label of the layer with false', () => {
+      expect(rules[1]?.symbolizer.label).toBeNull()
+    })
+
+    it('removes only the halo with halo: false', () => {
+      expect(rules[2]?.symbolizer.label?.haloWidth).toBe(0)
+    })
+
+    it('adds a label that the layer does not have', () => {
+      const own = resolveLayerStyle(
+        { rules: [{ label: 'R', filter: ['has', 'a'], style: { label: { text: 'x' } } }] },
+        marked,
+      )
+      expect(own.base.label).toBeNull()
+      expect(own.rules[0]?.symbolizer.label?.parts).toEqual(['x'])
+    })
+  })
+})

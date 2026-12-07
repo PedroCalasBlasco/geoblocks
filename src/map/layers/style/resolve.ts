@@ -1,5 +1,7 @@
 import type {
   ColorValue,
+  LabelPosition,
+  LabelStyle,
   LayerStyle,
   MarkerAnchor,
   NumberValue,
@@ -9,7 +11,8 @@ import type {
   StyleValue,
   SymbolStyle,
 } from '@/map/types/style'
-import { keepIconPath, type MarkerSymbolShape } from '@/map/utils/markerSymbol'
+import { parseLabelTemplate, type LabelTextPart } from '@/map/utils/labelText'
+import { keepIconPath, PIN_HEIGHT, type MarkerSymbolShape } from '@/map/utils/markerSymbol'
 import { mapStyleValue, usesZoom } from '@/map/utils/styleExpressions'
 
 /**
@@ -41,6 +44,14 @@ export const LAYER_STYLE_DEFAULTS = {
   fillOpacity: 0.35,
   polygonStrokeWidth: 2,
   opacity: 1,
+  labelSize: 12,
+  labelColor: 'var(--gb-color-text, #0f172a)',
+  labelHaloColor: 'var(--gb-color-surface, #ffffff)',
+  labelHaloWidth: 1.5,
+  labelPosition: 'bottom',
+  /** Píxeles entre el símbolo del punto y su etiqueta. */
+  labelGap: 3,
+  labelDecimals: 2,
 } as const
 
 /** Aspecto del marcador seleccionado en los dos motores: más grande, con borde blanco y el brillo de `selectionColor`. */
@@ -92,11 +103,38 @@ export interface ResolvedPolygonStyle {
   strokeDash: number[] | null
 }
 
+/** Etiqueta, con todo resuelto. */
+export interface ResolvedLabelStyle {
+  /** Trozos de la plantilla del texto. */
+  parts: LabelTextPart[]
+  size: NumberValue
+  color: ColorValue
+  haloColor: ColorValue
+  /** Grosor del contorno; `0` sin contorno. */
+  haloWidth: NumberValue
+  bold: boolean
+  position: LabelPosition
+  /** Separación con el punto, en píxeles. */
+  offset: number
+  /**
+   * La misma separación en ems del tamaño de letra (`text-radial-offset` de
+   * MapLibre): con un tamaño calculado, cada valor o parada se divide por el
+   * suyo, y entre paradas se interpola en ems en los dos motores.
+   */
+  offsetEm: NumberValue
+  /** Zoom desde el que se ve; `0` en todos. */
+  minZoom: number
+  allowOverlap: boolean
+  decimals: number
+}
+
 /** Cómo se pinta cada geometría, con todo resuelto. */
 export interface ResolvedSymbolizer {
   point: ResolvedPointStyle
   line: ResolvedLineStyle
   polygon: ResolvedPolygonStyle
+  /** Etiqueta, o `null` si no tiene. */
+  label: ResolvedLabelStyle | null
 }
 
 /** Una regla, ya mezclada con el estilo de la capa. */
@@ -171,7 +209,20 @@ export function mergeSymbolStyle(base: SymbolStyle, patch: SymbolStyle): SymbolS
     point: { ...point, stroke: { ...base.point?.stroke, ...patch.point?.stroke } },
     line,
     polygon: { ...polygon, stroke: { ...base.polygon?.stroke, ...patch.polygon?.stroke } },
+    label: mergeLabel(base.label, patch.label),
   }
+}
+
+/** La etiqueta de una regla: `false` la quita y un objeto cambia solo lo que indica. */
+function mergeLabel(
+  base: LabelStyle | false | undefined,
+  patch: LabelStyle | false | undefined,
+): LabelStyle | false | undefined {
+  if (patch === undefined) return base
+  if (patch === false) return false
+  const own = base || {}
+  const halo = patch.halo === undefined ? own.halo : patch.halo && { ...own.halo, ...patch.halo }
+  return { ...own, ...patch, halo }
 }
 
 /** Cómo se convierten los colores y los iconos del estilo. */
@@ -192,8 +243,10 @@ function resolveSymbolizer(style: SymbolStyle, resolvers: StyleResolvers): Resol
   const common = style.color ?? DEFAULT_LAYER_COLOR
   const { line = {}, polygon = {} } = style
   const fill = polygon.fill ?? common
+  const point = resolvePoint(style.point ?? {}, common, resolvers)
   return {
-    point: resolvePoint(style.point ?? {}, common, resolvers),
+    point,
+    label: style.label ? resolveLabel(style.label, point, resolvers) : null,
     line: {
       color: color(line.color ?? common, resolvers),
       width: number(line.width ?? LAYER_STYLE_DEFAULTS.lineWidth),
@@ -245,6 +298,61 @@ function resolvePoint(
   return resolved
 }
 
+function resolveLabel(
+  label: LabelStyle,
+  point: ResolvedPointStyle,
+  resolvers: StyleResolvers,
+): ResolvedLabelStyle | null {
+  const parts = parseLabelTemplate(label.text ?? '')
+  if (parts.length === 0) return null
+  const position = label.position ?? LAYER_STYLE_DEFAULTS.labelPosition
+  const halo = label.halo === false ? { width: 0 } : (label.halo ?? {})
+  const size = number(label.size ?? LAYER_STYLE_DEFAULTS.labelSize)
+  const offset = label.offset ?? pointExtent(point, position) + LAYER_STYLE_DEFAULTS.labelGap
+  return {
+    parts,
+    size,
+    color: color(label.color ?? LAYER_STYLE_DEFAULTS.labelColor, resolvers),
+    haloColor: color(halo.color ?? LAYER_STYLE_DEFAULTS.labelHaloColor, resolvers),
+    haloWidth: number(halo.width ?? LAYER_STYLE_DEFAULTS.labelHaloWidth),
+    bold: label.bold ?? false,
+    position,
+    offset,
+    offsetEm: mapStyleValue(size, (value) => (value > 0 ? offset / value : 0)),
+    minZoom: label.minZoom ?? 0,
+    allowOverlap: label.allowOverlap ?? false,
+    decimals: label.decimals ?? LAYER_STYLE_DEFAULTS.labelDecimals,
+  }
+}
+
+/**
+ * Lo que ocupa el símbolo de un punto desde su coordenada hacia `position`,
+ * en píxeles (con el mayor valor posible si el tamaño es calculado): así la
+ * etiqueta por defecto no lo tapa. El pin anclado abajo está todo encima.
+ */
+function pointExtent(point: ResolvedPointStyle, position: LabelPosition): number {
+  if (position === 'center') return 0
+  const stroke = largest(point.strokeWidth) / 2
+  if (point.type === 'circle') return largest(point.radius) + stroke
+  const width = largest(point.size)
+  const height = point.shape === 'pin' ? width * PIN_HEIGHT : width
+  if (position === 'left' || position === 'right') return width / 2 + stroke
+  if (point.anchor === 'center') return height / 2 + stroke
+  return position === 'top' ? height + stroke : stroke
+}
+
+/** El mayor valor que puede tomar un número del estilo. */
+function largest(value: NumberValue): number {
+  if (typeof value === 'number') return value
+  const outputs =
+    'match' in value
+      ? [value.default, ...Object.values(value.match)]
+      : 'steps' in value
+        ? [value.default, ...value.steps.map(([, output]) => output)]
+        : ('interpolate' in value ? value.interpolate : value.zoom).map(([, output]) => output)
+  return Math.max(0, ...outputs)
+}
+
 /**
  * MapLibre compone cada marcador como una imagen, con su id calculado a partir
  * de los colores y el borde; el zoom solo puede ir en el primer nivel de una
@@ -267,10 +375,12 @@ function assertImageValuesWithoutZoom(point: ResolvedPointStyle): void {
 }
 
 function symbolizerUsesZoom(symbolizer: ResolvedSymbolizer): boolean {
-  const values: (ColorValue | NumberValue | number[] | string | null)[] = [
+  const label = symbolizer.label
+  const values: unknown[] = [
     ...Object.values(symbolizer.point),
     ...Object.values(symbolizer.line),
     ...Object.values(symbolizer.polygon),
+    ...(label ? [label.size, label.color, label.haloColor, label.haloWidth] : []),
   ]
   return values.some(
     (value) =>
