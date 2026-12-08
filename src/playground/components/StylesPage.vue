@@ -230,6 +230,20 @@ function handleStyleChange(value: unknown): void {
   padding: 20px 28px 40px;
   min-height: 0;
 
+  /* El catálogo crece con cada preset: se queda a la vista con su propio scroll en vez de
+     alargar la página. */
+  &__presets {
+    position: sticky;
+    top: 12px;
+    align-self: start;
+    max-height: calc(100vh - 24px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+    scrollbar-width: thin;
+  }
+
   &__heading {
     margin: 0 0 8px;
     font-size: 0.78rem;
@@ -353,6 +367,11 @@ function handleStyleChange(value: unknown): void {
 @media (max-width: 1100px) {
   .st-page {
     grid-template-columns: 1fr;
+
+    &__presets {
+      position: static;
+      max-height: 40vh;
+    }
   }
 }
 </style>
