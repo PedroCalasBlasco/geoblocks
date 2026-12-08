@@ -295,8 +295,10 @@ function drawPiece(context: CanvasRenderingContext2D, piece: Drawable): void {
  * que sin exportar.
  */
 function filteredSource(source: CanvasImageSource, matrix: number[]): CanvasImageSource {
-  const width = source instanceof HTMLImageElement ? source.naturalWidth : Number(source.width)
-  const height = source instanceof HTMLImageElement ? source.naturalHeight : Number(source.height)
+  // Las piezas son `<img>` (también los SVG, ya convertidos) o `<canvas>` (COG).
+  if (!(source instanceof HTMLImageElement || source instanceof HTMLCanvasElement)) return source
+  const width = source instanceof HTMLImageElement ? source.naturalWidth : source.width
+  const height = source instanceof HTMLImageElement ? source.naturalHeight : source.height
   if (!(width > 0 && height > 0)) return source
   try {
     const { canvas, context } = createCaptureCanvas(width, height)
