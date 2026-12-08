@@ -1,6 +1,7 @@
 import type { Feature, LineString, Point, Polygon } from 'geojson'
 import { defined } from '@/core/utils/defined'
-import type { GeoJsonFeatureCollection, TilesOptions } from '@/map/types/layers'
+import type { GeoJsonFeatureCollection, TilesOptions, VectorFieldOptions } from '@/map/types/layers'
+import { createWindField } from './windField'
 
 /**
  * Datos sintéticos del banco de pruebas de estilos: una cuenca inventada en
@@ -260,8 +261,14 @@ export const TESTBED_BOUNDS: [[number, number], [number, number]] = [
  */
 export type VectorDataset = 'stations' | 'rivers' | 'basins' | 'mixed' | 'stress'
 
-/** Datos de un preset: un conjunto vectorial, o `raster` (teselas de imagen, para `LayerStyle.raster`). */
-export type TestbedDataset = VectorDataset | 'raster'
+/**
+ * Datos de un preset: un conjunto vectorial, `raster` (teselas de imagen, para
+ * `LayerStyle.raster`) o `wind` (un campo de vectores, para `LayerStyle.particles`).
+ */
+export type TestbedDataset = VectorDataset | ImageDataset
+
+/** Los conjuntos que no son datos vectoriales, sino una capa de imagen. */
+export type ImageDataset = 'raster' | 'wind'
 
 /**
  * Teselas de la capa `raster`: OpenTopoMap, con colores variados (relieve,
@@ -273,9 +280,25 @@ export const TESTBED_RASTER_TILES: TilesOptions = {
   maxZoom: 17,
 }
 
-/** Si el conjunto es la capa ráster, no unos datos vectoriales. */
-export function isRasterDataset(dataset: TestbedDataset): dataset is 'raster' {
-  return dataset === 'raster'
+/** Campo de vectores de la capa `wind`: el viento sintético de `windField.ts`. */
+export const TESTBED_WIND: VectorFieldOptions = {
+  data: createWindField(),
+  attribution: 'Viento sintético',
+}
+
+/** La capa de cada conjunto de imagen, y cómo se escriben sus opciones en el código de ejemplo. */
+export const TESTBED_IMAGE_LAYERS = {
+  raster: {
+    type: 'tiles',
+    options: TESTBED_RASTER_TILES,
+    code: `{ url: '${TESTBED_RASTER_TILES.url}' }`,
+  },
+  wind: { type: 'vectorfield', options: TESTBED_WIND, code: '{ data: wind }' },
+} as const
+
+/** Si el conjunto es una capa de imagen (teselas o campo de vectores), no unos datos vectoriales. */
+export function isRasterDataset(dataset: TestbedDataset): dataset is ImageDataset {
+  return dataset === 'raster' || dataset === 'wind'
 }
 
 const stations = STATIONS.map(stationFeature)
@@ -299,4 +322,5 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   mixed: 'Todo en una capa',
   stress: '10 000 puntos (rendimiento)',
   raster: 'Teselas ráster (OpenTopoMap)',
+  wind: 'Viento (campo de vectores)',
 }

@@ -3394,6 +3394,56 @@ export const registry: RegistryEntry[] = [
       "El mismo COG de una sola banda (interpolación kriging) que usa la documentación oficial de `@geomatico/maplibre-cog-protocol` para su ejemplo de rampa de color, con `colorScale: { min: 1.7, max: 1.8, colors: 'temperatura' }` — los mismos límites que ese ejemplo. Prueba en el JSON otra rampa con nombre o clases discretas (`breaks: [1.73, 1.76]`): la leyenda sale de la misma escala, con los ajustes de `style.raster` aplicados. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.",
   }),
   buildLayerEntry({
+    id: 'layer-vectorfield',
+    name: 'Capa de campo de vectores',
+    description:
+      'Partículas que siguen un campo de vectores (viento, corrientes): cada una avanza con la velocidad del campo, deja una estela que se desvanece y vuelve a salir en otro sitio. Se calcula en el cliente con un canvas, igual en Leaflet y en MapLibre, sin dependencias.',
+    layerOptionsSchema: [
+      {
+        key: 'data',
+        type: 'string | VectorFieldGrid | VectorFieldRecord[] | VectorFieldImage',
+        required: true,
+        description:
+          'URL de un JSON o los datos ya resueltos: una rejilla `{ bbox, width, height, u, v }` (filas desde el norte), los dos registros de grib2json (u y v) o un PNG codificado `{ image, bbox, u: [min, max], v: [min, max] }` (rojo = u, verde = v, transparente = sin dato).',
+      },
+      { key: 'attribution', type: 'string', description: 'Atribución de los datos.' },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar y las partículas empiezan a moverse.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description:
+          'Fallo al cargar la capa: los datos no se pueden descargar o no son un campo de vectores, o `style.particles` no es válido.',
+      },
+    ],
+    center: [41.4, -0.9],
+    zoom: 7,
+    exampleId: 'demo-vectorfield-wind',
+    style: {
+      particles: {
+        color: {
+          property: 'speed',
+          interpolate: [
+            [0, 'var(--gb-data-seq-200)'],
+            [15, 'var(--gb-data-seq-700)'],
+          ],
+        },
+        width: 1.5,
+        density: 30,
+        trail: 0.9,
+        speed: 1,
+      },
+      animation: { speed: 1, paused: false },
+    },
+    notes:
+      'Viento sintético (sin red): cierzo por el valle del Ebro y un remolino al sur. En `style.particles`, `color` puede depender de la velocidad (`property: "speed"`, en las unidades de los datos), `density` son partículas por cada 100 × 100 px, `trail` lo que queda de la estela en cada fotograma (de 0 a menos de 1) y `speed` multiplica el avance. Con movimiento reducido, `animations="off"` en GBMap, `animation.paused` o al exportar, se pintan unas estelas cortas quietas. La leyenda sale del color de las partículas.',
+  }),
+  buildLayerEntry({
     id: 'layer-wms',
     name: 'Capa WMS',
     description:
