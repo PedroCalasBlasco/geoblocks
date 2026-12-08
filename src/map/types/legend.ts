@@ -1,5 +1,6 @@
 import type { LocaleContext } from '@/core/composables/useLocale'
 import type { LayerConfig, LayerType } from './layers'
+import type { PatternKind } from '@/core/utils/patterns'
 import type { LineGradientStop, MarkerShape } from './style'
 
 /** Forma de una entrada de leyenda: un símbolo puntual/lineal/de área, un degradado, una imagen ya renderizada por el servidor, o texto libre. */
@@ -28,6 +29,11 @@ export interface LegendSymbol {
    * Solo con `type: 'line'`.
    */
   gradient?: LineGradientStop[]
+  /**
+   * Trama del polígono, encima de su relleno (`PolygonStyle.pattern`), si es
+   * fija. Solo con `type: 'polygon'`.
+   */
+  pattern?: { kind: PatternKind; color: string }
   /** Forma del marcador; `'none'`, un icono suelto. Solo con `type: 'marker'`. */
   shape?: MarkerShape | 'none'
   /** Trazado SVG de 24 × 24 del icono del marcador. Solo con `type: 'marker'`. */
