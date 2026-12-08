@@ -3,6 +3,7 @@ import type { ScreenRect } from '@/map/types/map'
 import type { ApplyLayerClip } from './clip'
 import { heatmapPaneName } from './leafletHeatmap'
 import { labelPaneName } from './leafletLabels'
+import { lineArrowPaneName, lineDecorationGroupOf } from './leafletLines'
 
 /** Eventos del mapa tras los que hay que recolocar el recorte (cambia el origen de las capas). */
 const REPOSITION_EVENTS = 'move zoom zoomend viewreset resize'
@@ -34,8 +35,10 @@ let clipPathCount = 0
  *   `setLayerAttached` en `leaflet.ts`): sus trazos comparten el SVG del mapa
  *   con las demás capas. Se recortan uno a uno con un `<clipPath>` dentro de
  *   ese SVG, y los iconos de los marcadores, con `clip-path` en cada uno. Sus
- *   etiquetas y su mapa de calor, que sí tienen pane propio (`labelPaneName`,
- *   `heatmapPaneName`), con el pane.
+ *   etiquetas, su mapa de calor y las flechas de sus líneas, que sí tienen
+ *   pane propio (`labelPaneName`, `heatmapPaneName`, `lineArrowPaneName`),
+ *   con el pane; y el grupo del borde y el degradado de sus líneas
+ *   (`lineDecorationGroupOf`), elemento a elemento como la capa.
  *
  * El recorte llega en píxeles del contenedor; los panes y el SVG van en
  * coordenadas de capa, que se desplazan al mover el mapa: por eso se recoloca
@@ -54,16 +57,21 @@ export function createLeafletLayerClip(
   const pane = map.getPane(layerId)
   if (pane) return followMap(map, (rect) => clipPane(map, pane, rect))
   if (!isGroup(instance)) return undefined
-  const clipFeatures = clipGroup(map, instance)
-  // Las etiquetas y el mapa de calor sí tienen pane propio: se recorta entero.
-  const panes = [labelPaneName(layerId), heatmapPaneName(layerId)].flatMap((name) => {
+  // El borde y el degradado de las líneas van en otro grupo, en el mismo pane que los trazados.
+  const decorations = lineDecorationGroupOf(instance)
+  const groups = [instance, ...(decorations ? [decorations] : [])].map((group) =>
+    clipGroup(map, group),
+  )
+  // Las etiquetas, el mapa de calor y las flechas sí tienen pane propio: se recorta entero.
+  const panes = [labelPaneName(layerId), heatmapPaneName(layerId), lineArrowPaneName(layerId)]
+  const paneClips = panes.flatMap((name) => {
     const own = map.getPane(name)
     return own ? [followMap(map, (rect) => clipPane(map, own, rect))] : []
   })
-  if (panes.length === 0) return clipFeatures
+  const clips = [...groups, ...paneClips]
+  if (clips.length === 1) return clips[0]
   return (rect) => {
-    clipFeatures(rect)
-    for (const clip of panes) clip(rect)
+    for (const clip of clips) clip(rect)
   }
 }
 

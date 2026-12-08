@@ -150,6 +150,17 @@ describe('createLeafletLayerClip', () => {
     expect(heatmap.style.clipPath).toBe('')
   })
 
+  it('also clips the pane of the line arrows', () => {
+    const arrows = document.createElement('div')
+    const { map } = fakeMap({ 'flood-arrows': arrows })
+    const { group } = fakeGroup()
+    const clip = createLeafletLayerClip(map, 'flood', group)
+    clip?.(RECT)
+    expect(arrows.style.clipPath).toBe('polygon(100px 0px, 150px 0px, 150px 80px, 100px 80px)')
+    clip?.(null)
+    expect(arrows.style.clipPath).toBe('')
+  })
+
   it('cannot clip a layer without pane that is not a group', () => {
     const { map } = fakeMap()
     expect(createLeafletLayerClip(map, 'other', {})).toBeUndefined()
