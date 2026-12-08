@@ -38,6 +38,7 @@ import { createLeafletLayerClip } from './leafletClip'
 import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
 import { createLeafletHeatmap, type LeafletHeatmap } from './leafletHeatmap'
 import { createLeafletLineFlows, type LeafletLineFlows } from './leafletFlow'
+import { createLeafletPointPulses, type LeafletPointPulses } from './leafletPulse'
 import { createLeafletLineDecorations, type LeafletLineDecorations } from './leafletLines'
 import { syncPattern, withPatternFill, type PatternedSublayer } from './leafletPatterns'
 import {
@@ -557,6 +558,7 @@ function createStyledGeoJsonLayer(
   // Los grupos se pintan antes que las etiquetas, que preguntan al agrupador qué se ve.
   let labels: LeafletLabels | null = null
   let lineFlows: LeafletLineFlows | null = null
+  let pointPulses: LeafletPointPulses | null = null
   const clusterer =
     clusterOptions && libs.Supercluster
       ? createLeafletClusterer(libs.Supercluster, map, geoJsonLayer, {
@@ -565,6 +567,7 @@ function createStyledGeoJsonLayer(
           onRender: () => {
             states.refresh()
             labels?.update()
+            pointPulses?.update()
           },
         })
       : null
@@ -585,6 +588,7 @@ function createStyledGeoJsonLayer(
   // Con grupos solo se pintan los puntos: no hay líneas que decorar.
   const lineDecorations = clusterOptions ? null : createLineDecorations()
   lineFlows = clusterOptions ? null : createLineFlows()
+  pointPulses = createPointPulses()
   let isLayerVisible = false
 
   function stateOfFeature(feature: GeoJsonFeature): FeatureState {
@@ -632,6 +636,7 @@ function createStyledGeoJsonLayer(
       return
     }
     const state = stateOfFeature(feature)
+    pointPulses?.update(feature)
     if (!sublayer.setIcon) {
       const style = styleOf(feature, state)
       sublayer.setStyle?.(style)
@@ -684,6 +689,20 @@ function createStyledGeoJsonLayer(
     flows.remove()
     return null
   }
+  /** El pulso de los puntos (solo los sueltos, con grupos), o `null` si ninguno lo tiene. */
+  function createPointPulses(): LeafletPointPulses | null {
+    const pulses = createLeafletPointPulses(Leaflet, map, {
+      owner: geoJsonLayer,
+      features: points,
+      pulse: (feature, zoom) => styler.pointPulse(feature, zoom, stateOfFeature(feature)),
+      isShown: clusterer ? (feature) => clusterer.isShown(feature) : undefined,
+      clock: hooks.clock,
+      animation: () => resolved.animation,
+    })
+    if (!pulses.isEmpty) return pulses
+    pulses.remove()
+    return null
+  }
   function createHeatmap(): LeafletHeatmap | null {
     const initial = resolved.heatmap
     if (!initial) return null
@@ -705,6 +724,7 @@ function createStyledGeoJsonLayer(
     const showsFeatures = visible && !showsHeatmap
     // Antes que los trazados, para que el borde y el degradado queden debajo.
     lineDecorations?.setVisible(showsFeatures)
+    pointPulses?.setVisible(showsFeatures)
     setLayerAttached(map, geoJsonLayer, showsFeatures)
     // Después que los trazados, para quedar encima.
     lineFlows?.setVisible(showsFeatures)
@@ -740,6 +760,7 @@ function createStyledGeoJsonLayer(
       clusterer?.remove()
       lineDecorations?.remove()
       lineFlows?.remove()
+      pointPulses?.remove()
       labels?.remove()
       heat?.remove()
     },
