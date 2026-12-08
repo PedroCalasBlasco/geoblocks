@@ -77,7 +77,7 @@ function build(style: LayerStyle, isDimming = false) {
 function pulseAt(style: LayerStyle, phase: number, isDimming = false): Layer {
   const built = build(style, isDimming)
   const layer = built.layers.find((candidate) => candidate.id === 'capa-pulse') as Layer
-  return { ...layer, paint: { ...layer.paint, ...built.pulses[0]!.paint(phase) } } as Layer
+  return { ...layer, paint: { ...layer.paint, ...built.cycles[0]!.paint(phase) } } as Layer
 }
 
 /** Una propiedad de la capa evaluada por MapLibre. */
@@ -107,7 +107,7 @@ describe('point pulse · MapLibre layer', () => {
     expect(built.layers[0]?.id).toBe('capa-pulse')
     expect(built.layers[0]?.type).toBe('circle')
     expect(built.interactiveIds).not.toContain('capa-pulse')
-    expect(built.pulses.map(({ layerId, period }) => [layerId, period])).toEqual([
+    expect(built.cycles.map(({ layerId, period }) => [layerId, period])).toEqual([
       ['capa-pulse', 1.5],
     ])
   })
@@ -119,8 +119,8 @@ describe('point pulse · MapLibre layer', () => {
         { label: 'Rojo', filter: ['==', 'nivel', 'rojo'], style: { point: { pulse: true } } },
       ],
     })
-    expect(built.pulses.map(({ layerId }) => layerId)).toEqual(['capa-rule-0-pulse'])
-    expect(build({ point: { radius: 4 } }).pulses).toEqual([])
+    expect(built.cycles.map(({ layerId }) => layerId)).toEqual(['capa-rule-0-pulse'])
+    expect(build({ point: { radius: 4 } }).cycles).toEqual([])
   })
 
   it.each([

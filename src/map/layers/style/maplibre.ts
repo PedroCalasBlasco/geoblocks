@@ -6,14 +6,15 @@ import type {
 } from 'maplibre-gl'
 import type { StyleFilter, StyleValue } from '@/map/types/style'
 import type { ResolvedHeatmap } from './heatmap'
-import type { ResolvedLineFlow } from './line'
+import type { ResolvedLineFlow, ResolvedLineWaves } from './line'
 import type { ResolvedPointPulse } from './pulse'
 import type { ResolvedLayerStyle, ResolvedSymbolizer } from './resolve'
 import { clusterLayers, NOT_CLUSTER } from './maplibreCluster'
 import { heatmapLayer } from './maplibreHeatmap'
 import { labelLayers } from './maplibreLabels'
 import { arrowLayer, casingLayer, flowLayer, lineGradient } from './maplibreLines'
-import { pulseLayer, pulsePaint, type PulsePaint } from './maplibrePulse'
+import { pulseLayer, pulsePaint } from './maplibrePulse'
+import { waveLayers, wavePaint } from './maplibreWaves'
 import { markerLayers } from './maplibreMarkerLayers'
 import { extrusionLayer, patternLayer } from './maplibrePolygons'
 import { glowColor, plus, stateValue, times, type StateContext } from './maplibreStates'
@@ -86,16 +87,25 @@ export interface MaplibreStyleLayers {
   clusterIds: string[]
   /** Las capas del flujo animado de las líneas, con su flujo: se mueven en cada fotograma. */
   flows: MaplibreFlowLayer[]
-  /** Las capas del pulso de los puntos: se mueven en cada fotograma. */
-  pulses: MaplibrePulseLayer[]
+  /**
+   * Las capas de los efectos en ciclo (el pulso de los puntos y las ondas del
+   * oleaje): se mueven en cada fotograma según la fase.
+   */
+  cycles: MaplibreCycleLayer[]
 }
 
-/** Una capa del pulso, su periodo y cómo se pinta en cada fase. */
-export interface MaplibrePulseLayer {
+/** Las propiedades de `paint` que cambian con la fase de un efecto en ciclo. */
+export type CycleProperty = 'circle-radius' | 'circle-opacity' | 'line-offset' | 'line-opacity'
+
+/** Lo que pinta un efecto en ciclo en una fase. */
+export type CyclePaint = Partial<Record<CycleProperty, PaintValue>>
+
+/** Una capa de un efecto en ciclo, su periodo y cómo se pinta en cada fase. */
+export interface MaplibreCycleLayer {
   layerId: string
-  /** Segundos de cada pulso. */
+  /** Segundos de cada vuelta. */
   period: number
-  paint: (phase: number) => PulsePaint
+  paint: (phase: number) => CyclePaint
 }
 
 /** Una capa del flujo animado y el flujo que pinta. */
@@ -105,7 +115,7 @@ export interface MaplibreFlowLayer {
 }
 
 /** Las capas de un grupo de reglas (los grupos de puntos y el flujo van aparte). */
-type GroupLayers = Omit<MaplibreStyleLayers, 'clusterIds' | 'flows' | 'pulses'>
+type GroupLayers = Omit<MaplibreStyleLayers, 'clusterIds' | 'flows' | 'cycles'>
 
 /**
  * Traduce un estilo resuelto a capas de MapLibre.
@@ -160,10 +170,28 @@ export function toMaplibreLayers(
     const spec = pulseLayer(id, point, options)
     if (!spec || !point.pulse) return []
     const pulse: ResolvedPointPulse = point.pulse
-    function paint(phase: number): PulsePaint {
+    function paint(phase: number): CyclePaint {
       return pulsePaint(point, pulse, options, phase)
     }
     return [{ spec, pulse: { layerId: id, period: pulse.period, paint } }]
+  })
+  // Las ondas, debajo de todo lo de la capa: salen de las líneas sin taparlas.
+  const waveGroups = groups.flatMap((group) => {
+    const { line } = group.symbolizer
+    const options = {
+      base: sourceOf(target),
+      filter: withGeometry(IS_LINE, group.filter),
+      opacity: target.opacity,
+      context,
+    }
+    if (!line.waves) return []
+    const waves: ResolvedLineWaves = line.waves
+    return waveLayers(group.prefix, line, options).map((spec, index) => {
+      function paint(phase: number): CyclePaint {
+        return wavePaint(line, waves, options, phase)[index] ?? {}
+      }
+      return { spec, cycle: { layerId: spec.id, period: waves.period, paint } }
+    })
   })
   // El flujo, encima de todas las líneas de la capa y debajo de las flechas.
   const flowGroups = groups.flatMap((group) => {
@@ -212,6 +240,7 @@ export function toMaplibreLayers(
     : { layers: [], clusterIds: [] }
   const result: MaplibreStyleLayers = {
     layers: [
+      ...waveGroups.map(({ spec }) => spec),
       ...pulseGroups.map(({ spec }) => spec),
       ...built.flatMap((group) => group.layers),
       ...flowGroups.map(({ spec }) => spec),
@@ -223,7 +252,7 @@ export function toMaplibreLayers(
     icons: Object.assign({}, ...built.map((group) => group.icons)) as Record<string, string>,
     clusterIds: clusters.clusterIds,
     flows: flowGroups.map(({ flow }) => flow),
-    pulses: pulseGroups.map(({ pulse }) => pulse),
+    cycles: [...waveGroups.map(({ cycle }) => cycle), ...pulseGroups.map(({ pulse }) => pulse)],
   }
   return style.heatmap ? withHeatmap(result, style.heatmap, target) : result
 }
@@ -250,7 +279,7 @@ function withHeatmap(
       icons: {},
       clusterIds: [],
       flows: [],
-      pulses: [],
+      cycles: [],
     }
   }
   const gated = layers.layers.map(

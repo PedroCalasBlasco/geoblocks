@@ -24,7 +24,7 @@ import type {
   ResolvedPolygonStyle,
   ResolvedSymbolizer,
 } from './resolve'
-import type { ResolvedLineFlow } from './line'
+import type { ResolvedLineFlow, ResolvedLineWaves } from './line'
 import type { ResolvedPointPulse } from './pulse'
 
 /**
@@ -151,6 +151,25 @@ export interface LeafletPointPulse {
   period: number
 }
 
+/**
+ * El oleaje de una línea (`LineStyle.waves`): ondas paralelas que salen de su
+ * borde (`waveRings`), desplazadas en píxeles porque Leaflet no tiene `line-offset`.
+ */
+export interface LeafletLineWaves {
+  color: string
+  /** Grosor de cada onda, en píxeles. */
+  width: number
+  /** Opacidad de la línea, con la de la capa y la del estado: la de la onda al salir. */
+  opacity: number
+  /** Píxeles del eje de la línea a su borde, donde empiezan las ondas. */
+  edge: number
+  count: number
+  spacing: number
+  period: number
+  /** `1` a la derecha de la línea y `-1` a la izquierda. */
+  side: 1 | -1
+}
+
 /** Estilo de los elementos de una capa, según sus propiedades y el zoom. */
 export interface LeafletStyler {
   /**
@@ -179,6 +198,8 @@ export interface LeafletStyler {
   ): LeafletLineDecoration | null
   /** El pulso de un punto, o `null` si no es un punto o no lo tiene. */
   pointPulse(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletPointPulse | null
+  /** El oleaje de una línea, o `null` si no es una línea o no lo tiene. */
+  lineWaves(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletLineWaves | null
   /** El flujo animado de una línea, o `null` si no es una línea o no lo tiene. */
   lineFlow(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletLineFlow | null
   /** Estilo de un elemento de tesela MVT (`leaflet.vectorgrid`), con la geometría de su sub-capa. */
@@ -289,6 +310,14 @@ export function createLeafletStyler(
       const line = symbolizerFor(properties).line
       if (!line.casing && !line.arrows && !line.gradient) return null
       return lineDecoration(line, evaluatorFor(properties, zoom), opacity, active(state))
+    },
+    lineWaves(feature, zoom, state = 'normal') {
+      const type = feature.geometry?.type
+      if (type !== 'LineString' && type !== 'MultiLineString') return null
+      const properties = feature.properties ?? {}
+      const line = symbolizerFor(properties).line
+      if (!line.waves) return null
+      return lineWaves(line, line.waves, evaluatorFor(properties, zoom), opacity, active(state))
     },
     lineFlow(feature, zoom, state = 'normal') {
       const type = feature.geometry?.type
@@ -545,6 +574,30 @@ function pointPulse(
     opacity: evaluate(point.opacity) * opacity * (state?.opacity ?? 1),
     growth: pulse.radius,
     period: pulse.period,
+  }
+}
+
+/**
+ * El oleaje de una línea, como las capas `-wave-N` de MapLibre: parte del
+ * borde de la línea (la mitad de su grosor, sin lo que suman los estados) y
+ * se atenúa con ella.
+ */
+function lineWaves(
+  line: ResolvedLineStyle,
+  waves: ResolvedLineWaves,
+  evaluate: Evaluator,
+  opacity: number,
+  state: ResolvedFeatureState | null,
+): LeafletLineWaves {
+  return {
+    color: evaluate(waves.color),
+    width: waves.width,
+    opacity: evaluate(line.opacity) * opacity * (state?.opacity ?? 1),
+    edge: evaluate(line.width) / 2,
+    count: waves.count,
+    spacing: waves.spacing,
+    period: waves.period,
+    side: waves.side,
   }
 }
 

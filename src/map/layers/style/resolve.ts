@@ -26,9 +26,11 @@ import {
   resolveLineCasing,
   resolveLineFlow,
   resolveLineGradient,
+  resolveLineWaves,
   type ResolvedLineArrows,
   type ResolvedLineCasing,
   type ResolvedLineFlow,
+  type ResolvedLineWaves,
 } from './line'
 import { resolvePointPulse, type ResolvedPointPulse } from './pulse'
 import {
@@ -181,6 +183,8 @@ export interface ResolvedLineStyle {
   gradient: LineGradientStop[] | null
   /** Flujo animado, o `null` sin él. */
   flow: ResolvedLineFlow | null
+  /** Oleaje animado, o `null` sin él. */
+  waves: ResolvedLineWaves | null
 }
 
 /** Polígonos, con todo resuelto. */
@@ -458,6 +462,7 @@ function resolveLine(
     arrows: resolveLineArrows(line.arrows, lineColor, mapColor),
     gradient: resolveLineGradient(line.gradient, dash, resolvers.color),
     flow: resolveLineFlow(line.flow, mapColor),
+    waves: resolveLineWaves(line.waves, lineColor, mapColor),
   }
 }
 
