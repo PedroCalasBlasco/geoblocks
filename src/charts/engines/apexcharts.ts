@@ -1,5 +1,5 @@
 import { drawIndexToPoint, type ResolvedChartSpec } from '@/charts/core/resolveSpec'
-import { PATTERN_SIZE, patternDataUrl } from '@/charts/core/patterns'
+import { PATTERN_SIZE, patternDataUrl } from '@/core/utils/patterns'
 import { extent as valueExtent } from '@/charts/core/extent'
 import { tooltipHtml } from '@/charts/core/tooltip'
 import { parseColor } from '@/core/utils/contrast'

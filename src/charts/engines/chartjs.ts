@@ -5,7 +5,7 @@ import {
 } from '@/charts/core/resolveSpec'
 import { withAlpha } from '@/charts/core/resolveSpec'
 import { defined } from '@/core/utils/defined'
-import { patternTile } from '@/charts/core/patterns'
+import { patternTile } from '@/core/utils/patterns'
 import { tooltipHtml } from '@/charts/core/tooltip'
 import type { ChartX } from '@/charts/types/chart'
 import {

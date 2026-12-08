@@ -1,6 +1,6 @@
 import type { ChartImageFormat } from '@/charts/types/chart'
 import type { ResolvedChartSpec, ResolvedSeries } from '@/charts/core/resolveSpec'
-import { PATTERN_SIZE, patternDataUrl, patternTile } from '@/charts/core/patterns'
+import { PATTERN_SIZE, patternDataUrl, patternTile } from '@/core/utils/patterns'
 import { defined } from '@/core/utils/defined'
 import { legendGroups, legendSample } from './types'
 
