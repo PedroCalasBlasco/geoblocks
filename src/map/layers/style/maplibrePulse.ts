@@ -1,5 +1,6 @@
 import type { FilterSpecification, LayerSpecification } from 'maplibre-gl'
-import { PULSE_STILL_PHASE, pulseShape } from '@/map/utils/pointPulse'
+import { CYCLE_STILL_PHASE } from '@/map/utils/animationPhase'
+import { pulseShape } from '@/map/utils/pointPulse'
 import type { ResolvedPointPulse } from './pulse'
 import type { ResolvedPointStyle } from './resolve'
 import { plus, stateValue, times, type StateContext } from './maplibreStates'
@@ -55,7 +56,7 @@ export function pulseLayer(
     filter: options.filter,
     paint: {
       'circle-color': toMaplibreValue(pulse.color),
-      ...pulsePaint(point, pulse, options, PULSE_STILL_PHASE),
+      ...pulsePaint(point, pulse, options, CYCLE_STILL_PHASE),
       // Sin el fundido por defecto entre un fotograma y el siguiente.
       'circle-radius-transition': { duration: 0, delay: 0 },
       'circle-opacity-transition': { duration: 0, delay: 0 },
@@ -71,7 +72,7 @@ export function pulseLayer(
  * @param point - Puntos con pulso.
  * @param pulse - Su pulso.
  * @param options - Opacidad de la capa y estados.
- * @param phase - Fase del pulso (`pulseFramePhase`).
+ * @param phase - Fase del pulso (`cycleFramePhase`).
  * @returns Las dos propiedades de pintado.
  */
 export function pulsePaint(

@@ -3,6 +3,7 @@ import type {
   LineArrowsStyle,
   LineCasingStyle,
   LineFlowStyle,
+  LineWavesStyle,
   LineGradientStop,
   NumberValue,
 } from '@/map/types/style'
@@ -25,6 +26,11 @@ export const LINE_DECORATION_DEFAULTS = {
   flowSpeed: 1,
   flowDash: [2, 3] as [number, number],
   flowWidth: 0.5,
+  waveCount: 3,
+  waveSpacing: 6,
+  waveWidth: 1.5,
+  wavePeriod: 2,
+  waveSide: 'right',
 } as const
 
 /** El borde de una línea, con todo resuelto. */
@@ -57,6 +63,21 @@ export interface ResolvedLineFlow {
   /** Grosor de los trazos, como fracción del de la línea. */
   width: number
   reverse: boolean
+}
+
+/** El oleaje de una línea, con todo resuelto. */
+export interface ResolvedLineWaves {
+  color: ColorValue
+  /** Ondas a la vez. */
+  count: number
+  /** Píxeles entre ondas. */
+  spacing: number
+  /** Grosor de cada onda, en píxeles. */
+  width: number
+  /** Segundos de cada vuelta. */
+  period: number
+  /** `1` a la derecha de la línea y `-1` a la izquierda (el signo de `line-offset`). */
+  side: 1 | -1
 }
 
 /** Cómo resolver los colores (tokens del tema incluidos) de un valor del estilo. */
@@ -215,4 +236,47 @@ export function resolveLineFlow(
     width,
     reverse: own.reverse ?? false,
   }
+}
+
+/**
+ * Resuelve el oleaje de una línea.
+ *
+ * @param waves - `LineStyle.waves`.
+ * @param lineColor - El color de la línea, ya resuelto: el de las ondas por defecto.
+ * @param color - Cómo resolver sus colores.
+ * @returns El oleaje, o `null` si no tiene.
+ * @throws Si `count` no es un entero de 1 en adelante, o si la separación, el grosor o el
+ *   periodo no son mayores que cero.
+ */
+export function resolveLineWaves(
+  waves: LineWavesStyle | boolean | undefined,
+  lineColor: ColorValue,
+  color: ColorMapper,
+): ResolvedLineWaves | null {
+  if (!waves) return null
+  const own = waves === true ? {} : waves
+  const count = own.count ?? LINE_DECORATION_DEFAULTS.waveCount
+  if (!Number.isInteger(count) || count < 1) {
+    throw new Error('Las ondas del oleaje (`waves.count`) son un entero de 1 en adelante.')
+  }
+  const spacing = positive(own.spacing ?? LINE_DECORATION_DEFAULTS.waveSpacing, 'waves.spacing')
+  const width = positive(own.width ?? LINE_DECORATION_DEFAULTS.waveWidth, 'waves.width')
+  const period = positive(own.period ?? LINE_DECORATION_DEFAULTS.wavePeriod, 'waves.period')
+  const side = own.side ?? LINE_DECORATION_DEFAULTS.waveSide
+  return {
+    color: own.color ? color(own.color) : lineColor,
+    count,
+    spacing,
+    width,
+    period,
+    side: side === 'left' ? -1 : 1,
+  }
+}
+
+/** Un número del oleaje, que tiene que ser finito y mayor que cero. */
+function positive(value: number, name: string): number {
+  if (!(value > 0 && Number.isFinite(value))) {
+    throw new Error(`\`${name}\` tiene que ser mayor que 0.`)
+  }
+  return value
 }

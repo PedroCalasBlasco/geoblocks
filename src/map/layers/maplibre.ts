@@ -44,7 +44,8 @@ import {
   applyMaplibrePaint,
   toMaplibreLayers,
   type MaplibreFlowLayer,
-  type MaplibrePulseLayer,
+  type CycleProperty,
+  type MaplibreCycleLayer,
   type MaplibreStyleLayers,
 } from './style/maplibre'
 import { flowDashArray } from './style/maplibreLines'
@@ -53,7 +54,7 @@ import { HOVER_STATE, SELECTED_STATE } from './style/maplibreStates'
 import { clusterPoints, clusterSourceOptions } from './style/maplibreCluster'
 import { prefersReducedMotion } from '@/map/utils/motion'
 import type { AnimationClock } from '@/map/utils/animationClock'
-import { pulseFramePhase } from '@/map/utils/pointPulse'
+import { cycleFramePhase } from '@/map/utils/animationPhase'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -170,7 +171,7 @@ function addVectorStyleLayers(
   /** Lo que mueve el reloj: se actualiza al repintar (otro color, otra velocidad). */
   const animated: AnimatedLayers = {
     flows: [],
-    pulses: [],
+    cycles: [],
     animation: { speed: 1, isPaused: false },
     version: 0,
   }
@@ -189,7 +190,7 @@ function addVectorStyleLayers(
     })
     registerMarkerIcons(map, built.icons)
     animated.flows = built.flows
-    animated.pulses = built.pulses
+    animated.cycles = built.cycles
     // `applyMaplibrePaint` deja el pintado quieto: el siguiente fotograma lo vuelve a mover.
     animated.version += 1
     return built
@@ -218,20 +219,20 @@ function addVectorStyleLayers(
 }
 
 /** Las propiedades de `paint` que cambian en cada fotograma. */
-type AnimatedProperty = 'line-dasharray' | 'circle-radius' | 'circle-opacity'
+type AnimatedProperty = 'line-dasharray' | CycleProperty
 
 /** Las capas animadas de una capa vectorial y su control de animación. */
 interface AnimatedLayers {
   flows: MaplibreFlowLayer[]
-  pulses: MaplibrePulseLayer[]
+  cycles: MaplibreCycleLayer[]
   animation: ResolvedLayerAnimation
   /** Cambia con cada repintado: lo pintado antes ya no vale. */
   version: number
 }
 
 /**
- * Mueve el flujo de las líneas y el pulso de los puntos con el reloj del
- * mapa: en cada fotograma cambia el `paint` de sus capas, solo si cambia
+ * Mueve el flujo de las líneas y los efectos en ciclo (pulso y oleaje) con el
+ * reloj del mapa: en cada fotograma cambia el `paint` de sus capas, solo si cambia
  * (cada cambio repinta el mapa entero).
  *
  * @returns Cómo dejar de moverlos.
@@ -241,7 +242,7 @@ function animateLayers(
   animated: AnimatedLayers,
   clock: AnimationClock | undefined,
 ): () => void {
-  if (!clock || (animated.flows.length === 0 && animated.pulses.length === 0)) return () => {}
+  if (!clock || (animated.flows.length === 0 && animated.cycles.length === 0)) return () => {}
   const painted = new Map<string, string>()
   /** Pinta una propiedad de una capa si no tiene ya ese valor. */
   function paint(layerId: string, property: AnimatedProperty, value: unknown): void {
@@ -258,11 +259,10 @@ function animateLayers(
       for (const { layerId, flow } of animated.flows) {
         paint(layerId, 'line-dasharray', flowDashArray(flow, shown, animation.speed))
       }
-      for (const pulse of animated.pulses) {
-        const phase = pulseFramePhase(shown, pulse.period, animation.speed)
-        const pulsePaint = pulse.paint(phase)
-        paint(pulse.layerId, 'circle-radius', pulsePaint['circle-radius'])
-        paint(pulse.layerId, 'circle-opacity', pulsePaint['circle-opacity'])
+      for (const cycle of animated.cycles) {
+        const phase = cycleFramePhase(shown, cycle.period, animation.speed)
+        const values = Object.entries(cycle.paint(phase)) as [CycleProperty, unknown][]
+        for (const [property, value] of values) paint(cycle.layerId, property, value)
       }
     },
   })

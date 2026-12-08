@@ -6,6 +6,7 @@ import {
   resolveLineArrows,
   resolveLineCasing,
   resolveLineFlow,
+  resolveLineWaves,
   resolveLineGradient,
 } from './line'
 import { resolveLayerStyle } from './resolve'
@@ -265,5 +266,47 @@ describe('resolveLineFlow', () => {
     [{ width: 0 }, /flow\.width/],
   ])('rejects %o', (flow, message) => {
     expect(() => resolveLineFlow(flow, keep)).toThrow(message)
+  })
+})
+
+describe('resolveLineWaves', () => {
+  function upper(value: ColorValue): ColorValue {
+    return typeof value === 'string' ? value.toUpperCase() : value
+  }
+
+  it('has no waves when they are missing or false', () => {
+    expect(resolveLineWaves(undefined, '#000', upper)).toBeNull()
+    expect(resolveLineWaves(false, '#000', upper)).toBeNull()
+  })
+
+  it('uses the defaults and the color of the line with true', () => {
+    expect(resolveLineWaves(true, '#2563eb', upper)).toEqual({
+      color: '#2563eb',
+      count: 3,
+      spacing: 6,
+      width: 1.5,
+      period: 2,
+      side: 1,
+    })
+  })
+
+  it('resolves its own values, with the left side as a negative offset', () => {
+    expect(
+      resolveLineWaves(
+        { color: '#0ea5e9', count: 5, spacing: 4, width: 1, period: 3, side: 'left' },
+        '#000',
+        upper,
+      ),
+    ).toEqual({ color: '#0EA5E9', count: 5, spacing: 4, width: 1, period: 3, side: -1 })
+  })
+
+  it.each([
+    [{ count: 0 }, 'waves.count'],
+    [{ count: 2.5 }, 'waves.count'],
+    [{ spacing: 0 }, 'waves.spacing'],
+    [{ width: -1 }, 'waves.width'],
+    [{ period: Number.NaN }, 'waves.period'],
+  ])('rejects %o', (waves, message) => {
+    expect(() => resolveLineWaves(waves, '#000', upper)).toThrow(message)
   })
 })

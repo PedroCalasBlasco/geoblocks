@@ -637,3 +637,20 @@ describe('maplibreLayerRegistry · point pulse', () => {
     expect(pulseCalls(fake, 'circle-radius').length).toBeGreaterThan(before + 1)
   })
 })
+
+describe('maplibreLayerRegistry · line waves', () => {
+  it('moves every wave out on each frame of the clock', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    const waving: LayerConfig = { ...LAYER, style: { line: { width: 4, waves: { period: 1 } } } }
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, waving, {
+      clock,
+    })
+    emit({ time: 0.25, isStill: false })
+    const offsets = fake.map.setPaintProperty.mock.calls.filter(
+      ([layerId, property]) => layerId === 'rios-wave-1' && property === 'line-offset',
+    )
+    // La segunda onda, un cuarto de vuelta más allá: borde (2) + 1,25 · 6 px.
+    expect(offsets.at(-1)?.[2]).toEqual(['+', ['*', 4, 0.5], 7.5])
+  })
+})

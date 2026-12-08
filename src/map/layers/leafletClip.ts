@@ -5,6 +5,7 @@ import { heatmapPaneName } from './leafletHeatmap'
 import { labelPaneName } from './leafletLabels'
 import { lineFlowGroupOf } from './leafletFlow'
 import { pointPulseGroupOf } from './leafletPulse'
+import { lineWavesGroupOf } from './leafletWaves'
 import { lineArrowPaneName, lineDecorationGroupOf } from './leafletLines'
 
 /** Eventos del mapa tras los que hay que recolocar el recorte (cambia el origen de las capas). */
@@ -41,7 +42,8 @@ let clipPathCount = 0
  *   pane propio (`labelPaneName`, `heatmapPaneName`, `lineArrowPaneName`),
  *   con el pane; y el grupo del borde y el degradado de sus líneas
  *   (`lineDecorationGroupOf`), el de su flujo (`lineFlowGroupOf`) y el del
- *   pulso de sus puntos (`pointPulseGroupOf`), elemento a elemento como la capa.
+ *   pulso de sus puntos (`pointPulseGroupOf`) y el de su oleaje
+ *   (`lineWavesGroupOf`), elemento a elemento como la capa.
  *
  * El recorte llega en píxeles del contenedor; los panes y el SVG van en
  * coordenadas de capa, que se desplazan al mover el mapa: por eso se recoloca
@@ -60,11 +62,12 @@ export function createLeafletLayerClip(
   const pane = map.getPane(layerId)
   if (pane) return followMap(map, (rect) => clipPane(map, pane, rect))
   if (!isGroup(instance)) return undefined
-  // Borde, degradado, flujo y pulso van en otros grupos, en el mismo pane que los trazados.
+  // Borde, degradado, flujo, pulso y oleaje van en otros grupos, en el mismo pane que los trazados.
   const extras = [
     lineDecorationGroupOf(instance),
     lineFlowGroupOf(instance),
     pointPulseGroupOf(instance),
+    lineWavesGroupOf(instance),
   ].flatMap((group) => (group ? [group] : []))
   const groups = [instance, ...extras].map((group) => clipGroup(map, group))
   // Las etiquetas, el mapa de calor y las flechas sí tienen pane propio: se recorta entero.

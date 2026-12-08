@@ -298,6 +298,44 @@ export interface LineStyle {
    * ```
    */
   flow?: LineFlowStyle | boolean
+  /**
+   * Oleaje animado: líneas paralelas que salen del borde de la línea hacia un
+   * lado, se alejan y se desvanecen, como olas que llegan a la costa o un
+   * aviso costero. `true` usa el oleaje por defecto.
+   *
+   * Lo mueve el reloj del mapa (`GBMap`, prop `animations`); con movimiento
+   * reducido, `animations: 'off'`, en pausa o al exportar se pinta quieto, con
+   * las ondas a media vuelta. En Leaflet, que no tiene `line-offset`, cada onda
+   * es la línea desplazada en píxeles: pensado para unas pocas líneas de costa.
+   *
+   * @default Sin oleaje
+   * @example
+   * ```ts
+   * line: { color: 'var(--gb-data-seq-600)', width: 3, waves: { side: 'left', count: 4 } }
+   * ```
+   */
+  waves?: LineWavesStyle | boolean
+}
+
+/** Oleaje animado junto a una línea. */
+export interface LineWavesStyle {
+  /** Color de las ondas. @default El de la línea */
+  color?: ColorValue
+  /** Ondas a la vez. @default 3 */
+  count?: number
+  /** Píxeles entre una onda y la siguiente. @default 6 */
+  spacing?: number
+  /** Grosor de cada onda, en píxeles. @default 1.5 */
+  width?: number
+  /** Segundos que tarda cada onda en ocupar el sitio de la siguiente. @default 2 */
+  period?: number
+  /**
+   * Lado de la línea por el que salen, según el sentido en que está dibujada
+   * (del primer vértice al último).
+   *
+   * @default 'right'
+   */
+  side?: 'left' | 'right'
 }
 
 /** Flujo animado a lo largo de una línea. */

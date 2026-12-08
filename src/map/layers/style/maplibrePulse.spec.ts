@@ -8,7 +8,8 @@ import {
 import type { LayerSpecification } from 'maplibre-gl'
 import type { GeoJsonFeature } from '@/map/types/layers'
 import type { LayerStyle } from '@/map/types/style'
-import { PULSE_STILL_PHASE, pulseShape } from '@/map/utils/pointPulse'
+import { CYCLE_STILL_PHASE } from '@/map/utils/animationPhase'
+import { pulseShape } from '@/map/utils/pointPulse'
 import { createLeafletStyler } from './leaflet'
 import { toMaplibreLayers } from './maplibre'
 import { resolveLayerStyle, type FeatureState } from './resolve'
@@ -57,7 +58,7 @@ const STATES: { state: FeatureState; selected: boolean; hover: boolean; isDimmin
 ]
 
 const ZOOMS = [5, 10, 15]
-const PHASES = [0, 0.25, PULSE_STILL_PHASE, 0.875]
+const PHASES = [0, 0.25, CYCLE_STILL_PHASE, 0.875]
 
 function point(): GeoJsonFeature['geometry'] {
   return { type: 'Point', coordinates: [0, 0] }
@@ -76,7 +77,7 @@ function build(style: LayerStyle, isDimming = false) {
 function pulseAt(style: LayerStyle, phase: number, isDimming = false): Layer {
   const built = build(style, isDimming)
   const layer = built.layers.find((candidate) => candidate.id === 'capa-pulse') as Layer
-  return { ...layer, paint: { ...layer.paint, ...built.pulses[0]!.paint(phase) } } as Layer
+  return { ...layer, paint: { ...layer.paint, ...built.cycles[0]!.paint(phase) } } as Layer
 }
 
 /** Una propiedad de la capa evaluada por MapLibre. */
@@ -106,7 +107,7 @@ describe('point pulse · MapLibre layer', () => {
     expect(built.layers[0]?.id).toBe('capa-pulse')
     expect(built.layers[0]?.type).toBe('circle')
     expect(built.interactiveIds).not.toContain('capa-pulse')
-    expect(built.pulses.map(({ layerId, period }) => [layerId, period])).toEqual([
+    expect(built.cycles.map(({ layerId, period }) => [layerId, period])).toEqual([
       ['capa-pulse', 1.5],
     ])
   })
@@ -118,8 +119,8 @@ describe('point pulse · MapLibre layer', () => {
         { label: 'Rojo', filter: ['==', 'nivel', 'rojo'], style: { point: { pulse: true } } },
       ],
     })
-    expect(built.pulses.map(({ layerId }) => layerId)).toEqual(['capa-rule-0-pulse'])
-    expect(build({ point: { radius: 4 } }).pulses).toEqual([])
+    expect(built.cycles.map(({ layerId }) => layerId)).toEqual(['capa-rule-0-pulse'])
+    expect(build({ point: { radius: 4 } }).cycles).toEqual([])
   })
 
   it.each([
