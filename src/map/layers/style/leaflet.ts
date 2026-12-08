@@ -4,6 +4,7 @@ import type { LabelPosition, LayerStyle, LineGradientStop, StyleValue } from '@/
 import type { PatternColors, PatternKind } from '@/core/utils/patterns'
 import { formatLabelText } from '@/map/utils/labelText'
 import type { MarkerSymbol } from '@/map/utils/markerSymbol'
+import { nearestSpeedLevel } from '@/map/utils/lineFlow'
 import {
   evaluateStyleValue,
   isStyleZoom,
@@ -23,6 +24,8 @@ import type {
   ResolvedPolygonStyle,
   ResolvedSymbolizer,
 } from './resolve'
+import type { ResolvedLineFlow } from './line'
+import type { ResolvedPointPulse } from './pulse'
 
 /**
  * Traducción pura de un `ResolvedLayerStyle` a opciones de Leaflet. Leaflet
@@ -115,6 +118,39 @@ export interface LeafletLineDecoration {
   gradient: { stops: LineGradientStop[]; style: LeafletFeatureStyle } | null
 }
 
+/**
+ * El flujo animado de una línea (`LineStyle.flow`): otro trazado discontinuo
+ * encima, cuyo patrón avanza con `stroke-dashoffset`.
+ */
+export interface LeafletLineFlow {
+  /** Estilo del trazado, con el patrón en píxeles y extremos rectos. */
+  style: LeafletFeatureStyle
+  /** Largo del patrón (trazo + hueco), en píxeles. */
+  period: number
+  /** Índice del nivel de velocidad del elemento (`ResolvedLineFlow.speedLevels`). */
+  level: number
+  /** Velocidad de ese nivel, en patrones por segundo. */
+  speed: number
+  /** Si avanza hacia el primer vértice. */
+  reverse: boolean
+}
+
+/**
+ * El pulso de un punto (`PointStyle.pulse`): un círculo debajo del punto que
+ * crece desde el borde del símbolo y se desvanece (`pulseShape`).
+ */
+export interface LeafletPointPulse {
+  color: string
+  /** Radio del borde del símbolo, en píxeles, con lo que crece el estado. */
+  radius: number
+  /** Opacidad del punto, con la de la capa y la del estado: la del disco al salir. */
+  opacity: number
+  /** Píxeles que crece el disco a lo largo del pulso. */
+  growth: number
+  /** Segundos de cada pulso. */
+  period: number
+}
+
 /** Estilo de los elementos de una capa, según sus propiedades y el zoom. */
 export interface LeafletStyler {
   /**
@@ -141,6 +177,10 @@ export interface LeafletStyler {
     zoom: number,
     state?: FeatureState,
   ): LeafletLineDecoration | null
+  /** El pulso de un punto, o `null` si no es un punto o no lo tiene. */
+  pointPulse(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletPointPulse | null
+  /** El flujo animado de una línea, o `null` si no es una línea o no lo tiene. */
+  lineFlow(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletLineFlow | null
   /** Estilo de un elemento de tesela MVT (`leaflet.vectorgrid`), con la geometría de su sub-capa. */
   vectorTileStyle(
     properties: FeatureProperties,
@@ -228,6 +268,13 @@ export function createLeafletStyler(
       const marker = markerStyle(point, evaluate, opacity, active(state), style.selectionColor)
       return { type: 'marker', marker }
     },
+    pointPulse(feature, zoom, state = 'normal') {
+      if (feature.geometry?.type !== 'Point') return null
+      const properties = feature.properties ?? {}
+      const point = symbolizerFor(properties).point
+      if (!point.pulse) return null
+      return pointPulse(point, point.pulse, evaluatorFor(properties, zoom), opacity, active(state))
+    },
     label(feature, zoom, state = 'normal') {
       const properties = feature.properties ?? {}
       const label = symbolizerFor(properties).label
@@ -242,6 +289,14 @@ export function createLeafletStyler(
       const line = symbolizerFor(properties).line
       if (!line.casing && !line.arrows && !line.gradient) return null
       return lineDecoration(line, evaluatorFor(properties, zoom), opacity, active(state))
+    },
+    lineFlow(feature, zoom, state = 'normal') {
+      const type = feature.geometry?.type
+      if (type !== 'LineString' && type !== 'MultiLineString') return null
+      const properties = feature.properties ?? {}
+      const line = symbolizerFor(properties).line
+      if (!line.flow) return null
+      return lineFlow(line, line.flow, evaluatorFor(properties, zoom), opacity, active(state))
     },
     vectorTileStyle(properties, zoom, geometry) {
       const symbolizer = symbolizerFor(properties)
@@ -469,6 +524,63 @@ function hiddenForGradient(
   style: LeafletFeatureStyle,
 ): LeafletFeatureStyle {
   return line.gradient ? { ...style, opacity: 0, glow: '' } : style
+}
+
+/**
+ * El pulso de un punto, como la capa `-pulse` de MapLibre: parte del borde
+ * del símbolo (el radio del círculo o la mitad del ancho del marcador), que
+ * crece con el estado como el punto.
+ */
+function pointPulse(
+  point: ResolvedPointStyle,
+  pulse: ResolvedPointPulse,
+  evaluate: Evaluator,
+  opacity: number,
+  state: ResolvedFeatureState | null,
+): LeafletPointPulse {
+  const own = point.type === 'circle' ? evaluate(point.radius) : evaluate(point.size) / 2
+  return {
+    color: evaluate(pulse.color),
+    radius: own + (state?.grow ?? 0),
+    opacity: evaluate(point.opacity) * opacity * (state?.opacity ?? 1),
+    growth: pulse.radius,
+    period: pulse.period,
+  }
+}
+
+/**
+ * El trazado del flujo, como la capa `-flow` de MapLibre: el grosor de la
+ * línea (sin el que suman los estados) por `flow.width`, su opacidad, extremos
+ * rectos (con redondos cada trazo sería más largo que en el patrón) y el
+ * patrón en múltiplos de ese grosor.
+ */
+function lineFlow(
+  line: ResolvedLineStyle,
+  flow: ResolvedLineFlow,
+  evaluate: Evaluator,
+  opacity: number,
+  state: ResolvedFeatureState | null,
+): LeafletLineFlow {
+  const own = lineStyle(line, evaluate, opacity, state)
+  const weight = evaluate(line.width) * flow.width
+  const level = nearestSpeedLevel(flow.speedLevels, evaluate(flow.speed))
+  return {
+    style: {
+      className: STYLED_FEATURE_CLASS,
+      fill: false,
+      stroke: true,
+      color: evaluate(flow.color),
+      weight,
+      opacity: own.opacity,
+      dashArray: dashArray(flow.dash, weight),
+      lineCap: 'butt',
+      lineJoin: line.join,
+    },
+    period: (flow.dash[0] + flow.dash[1]) * weight,
+    level,
+    speed: flow.speedLevels[level] ?? 0,
+    reverse: flow.reverse,
+  }
 }
 
 function lineDecoration(

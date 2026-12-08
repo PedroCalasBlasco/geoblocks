@@ -390,6 +390,23 @@ describe('createMapAdapterHub', () => {
     it('fails while there is no map', async () => {
       await expect(createHub().adapter.captureImage()).rejects.toThrow()
     })
+
+    it('holds the layer animations still while capturing, even if the capture fails', async () => {
+      const calls: string[] = []
+      const hub = createMapAdapterHub({
+        fallbackView: () => ({ center: { lat: 1, lng: 2 }, zoom: 5 }),
+        defaultColor: () => '#2563eb',
+        holdAnimations: (isHeld) => calls.push(isHeld ? 'hold' : 'release'),
+      })
+      const fake = fakeEngine()
+      fake.engine.captureImage = vi.fn(async () => {
+        calls.push('capture')
+        throw new Error('canvas tainted')
+      })
+      hub.attach(fake.engine)
+      await expect(hub.adapter.captureImage()).rejects.toThrow('canvas tainted')
+      expect(calls).toEqual(['hold', 'capture', 'release'])
+    })
   })
 
   describe('createMinimap', () => {

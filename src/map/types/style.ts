@@ -208,6 +208,34 @@ export interface PointStyle {
   rotation?: NumberValue
   /** Qué punto cae sobre la coordenada. @default 'bottom' en el pin, 'center' en el resto */
   anchor?: MarkerAnchor
+  /**
+   * Pulso animado: un disco que sale del borde del símbolo, crece y se
+   * desvanece, para llamar la atención sobre unos pocos puntos (estaciones en
+   * aviso, la última lectura). Va en el simbolizador, así que una regla puede
+   * ponérselo solo a los que cumplan algo. `true` usa el pulso por defecto.
+   *
+   * Lo mueve el reloj del mapa (`GBMap`, prop `animations`); con movimiento
+   * reducido, `animations: 'off'`, en pausa o al exportar se pinta quieto: un
+   * halo a medio crecer. En Leaflet cada punto con pulso se repinta en cada
+   * fotograma: pensado para decenas de puntos, no para miles.
+   *
+   * @default Sin pulso
+   * @example
+   * ```ts
+   * rules: [{ label: 'En aviso', filter: ['==', 'nivel', 'rojo'], style: { point: { pulse: true } } }]
+   * ```
+   */
+  pulse?: PointPulseStyle | boolean
+}
+
+/** Pulso animado alrededor de un punto. */
+export interface PointPulseStyle {
+  /** Color del disco. @default El del punto */
+  color?: ColorValue
+  /** Píxeles que crece el disco más allá del borde del símbolo. @default 12 */
+  radius?: number
+  /** Segundos que dura cada pulso. @default 1.5 */
+  period?: number
 }
 
 /** Cómo se pintan las líneas. */
@@ -256,6 +284,40 @@ export interface LineStyle {
    * ```
    */
   gradient?: LineGradientStop[]
+  /**
+   * Flujo animado («hormigas en marcha»): trazos que avanzan encima de la
+   * línea en el sentido en que está dibujada, para enseñar el sentido y la
+   * velocidad del agua en ríos, canales o trasvases. `true` usa el flujo por
+   * defecto. Con movimiento reducido, `GBMap animations="off"` o al exportar,
+   * los trazos se quedan quietos.
+   *
+   * @default Sin flujo
+   * @example
+   * ```ts
+   * line: { width: 4, flow: { speed: { property: 'caudal', interpolate: [[0, 0.2], [500, 2]] } } }
+   * ```
+   */
+  flow?: LineFlowStyle | boolean
+}
+
+/** Flujo animado a lo largo de una línea. */
+export interface LineFlowStyle {
+  /** Color de los trazos. @default 'var(--gb-color-surface, #ffffff)' */
+  color?: ColorValue
+  /**
+   * Velocidad, en patrones (trazo + hueco) por segundo. Puede depender de los
+   * datos (no del zoom): entonces se reparte en 8 niveles, los mismos en los
+   * dos motores. `0` deja los trazos quietos.
+   *
+   * @default 1
+   */
+  speed?: NumberValue
+  /** Largo del trazo y del hueco, en múltiplos del grosor de los trazos. @default [2, 3] */
+  dash?: [number, number]
+  /** Grosor de los trazos, como fracción del grosor de la línea. @default 0.5 */
+  width?: number
+  /** Si avanzan del último vértice al primero. @default false */
+  reverse?: boolean
 }
 
 /** Borde de una línea: otra línea más ancha, debajo de ella. */
@@ -713,4 +775,18 @@ export interface LayerStyle extends SymbolStyle {
    * @default Sin ajustes
    */
   raster?: RasterStyle
+  /**
+   * Control de las animaciones de la capa (`line.flow`, `point.pulse`).
+   *
+   * @default Al ritmo de cada efecto, sin pausa
+   */
+  animation?: LayerAnimation
+}
+
+/** Control de las animaciones de una capa. */
+export interface LayerAnimation {
+  /** Multiplica la velocidad de todos los efectos de la capa. @default 1 */
+  speed?: number
+  /** Deja los efectos de la capa en su versión quieta. @default false */
+  paused?: boolean
 }

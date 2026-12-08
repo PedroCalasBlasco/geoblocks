@@ -23,6 +23,7 @@ export type StylePresetGroup =
   | 'clusters'
   | 'heatmap'
   | 'raster'
+  | 'animations'
   | 'rules'
   | 'helpers'
   | 'performance'
@@ -39,6 +40,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   clusters: 'Grupos de puntos',
   heatmap: 'Mapa de calor',
   raster: 'Ráster',
+  animations: 'Animaciones',
   rules: 'Reglas y filtros',
   helpers: 'Ayudantes',
   performance: 'Rendimiento',
@@ -1048,6 +1050,78 @@ export const STYLE_PRESETS: StylePreset[] = [
     style: {
       point: { radius: 3, color: KIND_COLORS },
       label: { text: '{name}', size: 11 },
+    },
+  },
+  {
+    id: 'animation-flow',
+    group: 'animations',
+    name: 'Flujo a lo largo',
+    description:
+      'Con `flow`, trazos claros avanzan sobre cada río en el sentido en que está dibujado. Lo mueve el reloj del mapa: se para con la pestaña oculta, el mapa fuera de la vista, movimiento reducido o `animations="off"` en GBMap.',
+    dataset: 'rivers',
+    style: {
+      line: { color: 'var(--gb-data-seq-500)', width: 5, flow: true },
+    },
+  },
+  {
+    id: 'animation-flow-speed',
+    group: 'animations',
+    name: 'Flujo según el caudal',
+    description:
+      'La velocidad del flujo sale de los datos: los ríos con más caudal corren más. Una rampa se reparte en 8 niveles, los mismos en MapLibre y en Leaflet.',
+    dataset: 'rivers',
+    style: {
+      line: {
+        color: 'var(--gb-data-seq-600)',
+        width: {
+          property: 'order',
+          steps: [
+            [3, 5],
+            [4, 7],
+          ],
+          default: 3,
+        },
+        flow: {
+          speed: {
+            property: 'flow',
+            interpolate: [
+              [0, 0.3],
+              [700, 2],
+            ],
+          },
+          dash: [1, 2],
+        },
+      },
+    },
+  },
+  {
+    id: 'animation-pulse',
+    group: 'animations',
+    name: 'Pulso en los avisos',
+    description:
+      'Con `pulse` en una regla, solo las estaciones en aviso rojo laten: un disco sale del punto, crece y se desvanece. Quieto (movimiento reducido, pausa o al exportar) queda un halo a medio crecer.',
+    dataset: 'stations',
+    style: {
+      point: { radius: 6, color: 'var(--gb-color-text-muted)' },
+      rules: [
+        {
+          label: 'Aviso rojo',
+          filter: ['==', 'alert', 'rojo'],
+          style: { point: { radius: 8, color: 'var(--gb-alert-rojo-strong)', pulse: true } },
+        },
+      ],
+    },
+  },
+  {
+    id: 'animation-control',
+    group: 'animations',
+    name: 'Control de la capa',
+    description:
+      'Con `animation`, la capa ajusta todos sus efectos a la vez: `speed` multiplica la velocidad y `paused: true` los deja en su versión quieta. Edita el JSON para probarlo.',
+    dataset: 'stations',
+    style: {
+      point: { radius: 6, color: 'var(--gb-data-cat-1)', pulse: { radius: 18, period: 2 } },
+      animation: { speed: 0.5, paused: false },
     },
   },
   {

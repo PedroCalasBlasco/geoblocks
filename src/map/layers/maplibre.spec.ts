@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MapLibreMap } from 'maplibre-gl'
 import type { GeoJsonFeature, LayerConfig } from '@/map/types/layers'
 import { maplibreLayerRegistry } from './maplibre'
+import { manualClock } from '@/map/utils/animationClock.fixtures'
+import { shiftedDash } from '@/map/utils/lineFlow'
 
 type Handler = () => void
 
@@ -507,5 +509,131 @@ describe('maplibreLayerRegistry · raster adjustments', () => {
     )
     expect(rendered.event.error?.message).toMatch(/raster\.contrast/)
     expect(fake.map.addSource).not.toHaveBeenCalled()
+  })
+})
+
+describe('maplibreLayerRegistry · line flow', () => {
+  const FLOWING: LayerConfig = { ...LAYER, style: { line: { width: 4, flow: { speed: 1 } } } }
+
+  function dashCalls(fake: ReturnType<typeof fakeMap>) {
+    return fake.map.setPaintProperty.mock.calls.filter(
+      ([, property]) => property === 'line-dasharray',
+    )
+  }
+
+  it('moves the pattern of the flow layer on every frame of the clock, only when it changes', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, FLOWING, {
+      clock,
+    })
+    emit({ time: 0.25, isStill: false })
+    emit({ time: 0.25, isStill: false })
+    const calls = dashCalls(fake)
+    expect(calls.at(-1)).toEqual([
+      'rios-flow',
+      'line-dasharray',
+      ['literal', shiftedDash([2, 3], 0.25)],
+    ])
+    // El mismo patrón otra vez no repinta.
+    expect(calls.filter(([, , value]) => JSON.stringify(value).includes('1.25'))).toHaveLength(1)
+  })
+
+  it('shows the plain pattern when the clock holds it still or the layer pauses it', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    const paused: LayerConfig = {
+      ...FLOWING,
+      style: { ...FLOWING.style, animation: { paused: true } },
+    }
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, paused, {
+      clock,
+    })
+    emit({ time: 0.25, isStill: false })
+    expect(
+      dashCalls(fake).every(([, , value]) => JSON.stringify(value) === '["literal",[0,0,2,3]]'),
+    ).toBe(true)
+  })
+
+  it('lets go of the clock when the layer is removed', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, size } = manualClock()
+    const rendered = await maplibreLayerRegistry.geojson.render(
+      fake.map as unknown as MapLibreMap,
+      FLOWING,
+      { clock },
+    )
+    expect(size()).toBe(1)
+    rendered.remove()
+    expect(size()).toBe(0)
+  })
+
+  it('does not use the clock without a flow', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, size } = manualClock()
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, LAYER, { clock })
+    expect(size()).toBe(0)
+  })
+})
+
+describe('maplibreLayerRegistry · point pulse', () => {
+  const PULSING: LayerConfig = { ...LAYER, style: { point: { radius: 4, pulse: { period: 1 } } } }
+
+  function pulseCalls(fake: ReturnType<typeof fakeMap>, property: string) {
+    return fake.map.setPaintProperty.mock.calls.filter(
+      ([layerId, name]) => layerId === 'rios-pulse' && name === property,
+    )
+  }
+  /** Si el valor pintado (con los estados en un `case`) lleva esta expresión. */
+  function paints(call: unknown[] | undefined, expression: unknown[]) {
+    return JSON.stringify(call?.[2]).includes(JSON.stringify(expression))
+  }
+
+  it('grows and fades the pulse on every frame of the clock, only when it changes', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, PULSING, {
+      clock,
+    })
+    emit({ time: 0.25, isStill: false })
+    emit({ time: 0.25, isStill: false })
+    const radius = pulseCalls(fake, 'circle-radius')
+    // Un cuarto del pulso: 3 de los 12 px que crece.
+    expect(paints(radius.at(-1), ['+', 4, 3])).toBe(true)
+    expect(radius.filter((call) => paints(call, ['+', 4, 3]))).toHaveLength(1)
+    expect(paints(pulseCalls(fake, 'circle-opacity').at(-1), ['*', 1, 0.375])).toBe(true)
+  })
+
+  it('shows the still halo when the layer is paused', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    const paused: LayerConfig = {
+      ...PULSING,
+      style: { ...PULSING.style, animation: { paused: true } },
+    }
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, paused, {
+      clock,
+    })
+    emit({ time: 0.25, isStill: false })
+    const radius = pulseCalls(fake, 'circle-radius')
+    expect(radius.length).toBeGreaterThan(0)
+    // Quieto: el halo a medio crecer, 6 de los 12 px.
+    expect(radius.every((call) => paints(call, ['+', 4, 6]))).toBe(true)
+  })
+
+  it('paints the frame again after a restyle, even in the same phase', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    const rendered = await maplibreLayerRegistry.geojson.render(
+      fake.map as unknown as MapLibreMap,
+      PULSING,
+      { clock },
+    )
+    emit({ time: 0.25, isStill: false })
+    const before = pulseCalls(fake, 'circle-radius').length
+    rendered.restyle?.()
+    emit({ time: 0.25, isStill: false })
+    expect(paints(pulseCalls(fake, 'circle-radius').at(-1), ['+', 4, 3])).toBe(true)
+    expect(pulseCalls(fake, 'circle-radius').length).toBeGreaterThan(before + 1)
   })
 })

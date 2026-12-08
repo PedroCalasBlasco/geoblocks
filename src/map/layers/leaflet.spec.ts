@@ -13,6 +13,11 @@ import { defined } from '@/core/utils/defined'
 import { leafletLayerRegistry, onlySourceLayer, withOpacity } from './leaflet'
 import { createLeafletLayerClip } from './leafletClip'
 import { lineDecorationGroupOf } from './leafletLines'
+import { lineFlowGroupOf } from './leafletFlow'
+import { pointPulseGroupOf } from './leafletPulse'
+import { pulseShape } from '@/map/utils/pointPulse'
+import { manualClock } from '@/map/utils/animationClock.fixtures'
+import { flowDashOffset } from '@/map/utils/lineFlow'
 
 const tileLayer = vi.hoisted(() => {
   const create = () => ({ addTo: () => undefined, remove: () => undefined })
@@ -516,6 +521,28 @@ describe('vector layers with LayerStyle', () => {
       return { map, rendered, group, sublayers, clusters, pointOf }
     }
 
+    it('labels the points outside a cluster, and not those inside one', async () => {
+      const { map } = await renderClusters({ cluster: true, label: { text: '{tipo}' } })
+      const pane = map.getPane('estaciones-labels')
+      const texts = [...(pane?.querySelectorAll('.gb-feature-label') ?? [])].map(
+        (label) => label.textContent,
+      )
+      expect(texts).toEqual(['embalse'])
+    })
+
+    it('pulses only the points outside a cluster, and follows the clusters', async () => {
+      const { map, rendered } = await renderClusters({ cluster: true, point: { pulse: true } })
+      const pulses = () =>
+        (pointPulseGroupOf(rendered.event.instance)?.getLayers() ?? []) as L.CircleMarker[]
+      // Las tres de Madrid van en un grupo: solo late la de Barcelona.
+      expect(pulses().map((circle) => circle.getLatLng().lng)).toEqual([2.17])
+      // De cerca, el grupo se separa: late la estación que queda en la vista.
+      map.setView([40.4, -3.69], 18, { animate: false })
+      const near = pulses().map((circle) => circle.getLatLng().lng)
+      expect(near).toHaveLength(1)
+      expect(near[0]).toBeCloseTo(-3.69)
+    })
+
     it('groups the near points and leaves the far one alone', async () => {
       const { clusters, pointOf } = await renderClusters()
       expect(clusters()).toHaveLength(1)
@@ -702,6 +729,217 @@ describe('vector layers with LayerStyle', () => {
     it('adds no decorations to plain lines', async () => {
       const { rendered } = await render({ style: { line: { width: 3 } } })
       expect(lineDecorationGroupOf(rendered.event.instance)).toBeUndefined()
+    })
+  })
+
+  describe('line flow', () => {
+    const FLOW: LayerStyle = { line: { width: 4, flow: { color: '#ffffff' } } }
+
+    function flowPaths(rendered: { event: { instance?: unknown } }) {
+      return (lineFlowGroupOf(rendered.event.instance)?.getLayers() ?? []) as L.Polyline[]
+    }
+    function offsetOf(path: L.Polyline | undefined) {
+      return path?.getElement()?.getAttribute('stroke-dashoffset') ?? null
+    }
+
+    it('draws the flow over the line, dashed in multiples of its own width', async () => {
+      const { rendered, sublayerOf } = await render({ style: FLOW })
+      const [flow] = flowPaths(rendered)
+      expect(flow?.options).toMatchObject({
+        color: '#ffffff',
+        weight: 2,
+        dashArray: '4 6',
+        lineCap: 'butt',
+        interactive: false,
+      })
+      const linePath = sublayerOf(RIVER).getElement()
+      const flowPath = flow?.getElement()
+      expect(flowPath?.parentNode).toBe(linePath?.parentNode)
+      expect(linePath && flowPath && linePath.compareDocumentPosition(flowPath)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      )
+    })
+
+    it('moves the pattern with the clock, like the shifted pattern of MapLibre', async () => {
+      const { clock, emit } = manualClock()
+      const { rendered } = await render({ style: FLOW }, { clock })
+      emit({ time: 0.25, isStill: false })
+      // Un cuarto de vuelta: el patrón de 10 px empieza a leerse 7,5 px más allá.
+      expect(offsetOf(flowPaths(rendered)[0])).toBe(String(flowDashOffset(10, 4)))
+    })
+
+    it('runs the other way with reverse and faster with the layer speed', async () => {
+      const { clock, emit } = manualClock()
+      const style: LayerStyle = {
+        line: { width: 4, flow: { reverse: true } },
+        animation: { speed: 2 },
+      }
+      const { rendered } = await render({ style }, { clock })
+      emit({ time: 0.125, isStill: false })
+      expect(offsetOf(flowPaths(rendered)[0])).toBe(String(flowDashOffset(10, 12)))
+    })
+
+    it('picks the speed level of each line from its data', async () => {
+      const SLOW = { ...RIVER, id: 3, properties: { caudal: 1 } }
+      const FAST = { ...RIVER, id: 4, properties: { caudal: 2 } }
+      const { clock, emit } = manualClock()
+      const style: LayerStyle = {
+        line: { width: 4, flow: { speed: { property: 'caudal', match: { 2: 2 }, default: 1 } } },
+      }
+      const options = { data: { type: 'FeatureCollection', features: [SLOW, FAST] } }
+      const { rendered } = await render({ style, options } as Partial<LayerConfig>, { clock })
+      emit({ time: 0.125, isStill: false })
+      const [slow, fast] = flowPaths(rendered)
+      expect(offsetOf(slow)).toBe(String(flowDashOffset(10, 2)))
+      expect(offsetOf(fast)).toBe(String(flowDashOffset(10, 4)))
+    })
+
+    it('shows the still pattern when the clock holds or the layer is paused', async () => {
+      const { clock, emit } = manualClock()
+      const { rendered } = await render({ style: FLOW }, { clock })
+      emit({ time: 0.25, isStill: false })
+      emit({ time: 0.5, isStill: true })
+      expect(offsetOf(flowPaths(rendered)[0])).toBe('0')
+
+      const paused = manualClock()
+      const style: LayerStyle = { ...FLOW, animation: { paused: true } }
+      const second = await render({ style }, { clock: paused.clock })
+      paused.emit({ time: 0.25, isStill: false })
+      expect(offsetOf(flowPaths(second.rendered)[0])).not.toBe(String(flowDashOffset(10, 4)))
+      expect(flowPaths(second.rendered)[0]?.options.dashOffset ?? '0').toBe('0')
+    })
+
+    it('keeps the offset and stays over the line when it is selected', async () => {
+      const { clock, emit } = manualClock()
+      const { rendered, sublayerOf } = await render({ style: FLOW }, { clock })
+      emit({ time: 0.25, isStill: false })
+      rendered.setSelected?.(RIVER)
+      const [flow] = flowPaths(rendered)
+      expect(offsetOf(flow)).toBe(String(flowDashOffset(10, 4)))
+      const linePath = sublayerOf(RIVER).getElement()
+      const flowPath = flow?.getElement()
+      expect(linePath && flowPath && linePath.compareDocumentPosition(flowPath)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      )
+    })
+
+    it('hides the flow with the layer, and stops it when removed', async () => {
+      const { clock, size } = manualClock()
+      const { map, rendered } = await render({ style: FLOW }, { clock })
+      const group = lineFlowGroupOf(rendered.event.instance)
+      rendered.setVisible(false)
+      expect(group && map.hasLayer(group)).toBe(false)
+      rendered.setVisible(true)
+      expect(group && map.hasLayer(group)).toBe(true)
+      expect(size()).toBe(1)
+      rendered.remove()
+      expect(size()).toBe(0)
+      expect(group && map.hasLayer(group)).toBe(false)
+      expect(lineFlowGroupOf(rendered.event.instance)).toBeUndefined()
+    })
+
+    it('clips the flow with its layer', async () => {
+      const { map, rendered } = await render({ style: FLOW })
+      const clip = createLeafletLayerClip(map, 'estaciones', rendered.event.instance)
+      clip?.({ x: 0, y: 0, width: 10, height: 10 })
+      expect(flowPaths(rendered)[0]?.getElement()?.getAttribute('clip-path')).toMatch(
+        /^url\(#gb-layer-clip-/,
+      )
+    })
+
+    it('adds no flow to lines without it', async () => {
+      const { rendered } = await render({ style: { line: { width: 3 } } })
+      expect(lineFlowGroupOf(rendered.event.instance)).toBeUndefined()
+    })
+  })
+
+  describe('point pulse', () => {
+    const PULSE: LayerStyle = { point: { radius: 4, pulse: true } }
+
+    function pulsesOf(rendered: { event: { instance?: unknown } }) {
+      return (pointPulseGroupOf(rendered.event.instance)?.getLayers() ?? []) as L.CircleMarker[]
+    }
+
+    it('draws a disc under the point, as the still halo until the clock moves it', async () => {
+      const { rendered, sublayerOf } = await render({ style: PULSE })
+      const [pulse] = pulsesOf(rendered)
+      // Quieto: a medio crecer (6 de 12 px) y con la mitad de su opacidad.
+      expect(pulse?.getRadius()).toBe(10)
+      expect(pulse?.options).toMatchObject({ stroke: false, fillOpacity: 0.25, interactive: false })
+      const pulsePath = pulse?.getElement()
+      const pointPath = sublayerOf(STATION).getElement()
+      expect(pulsePath?.parentNode).toBe(pointPath?.parentNode)
+      expect(pulsePath && pointPath && pulsePath.compareDocumentPosition(pointPath)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      )
+    })
+
+    it('grows and fades with the clock, like the pulse layer of MapLibre', async () => {
+      const { clock, emit } = manualClock()
+      const { rendered } = await render({ style: PULSE }, { clock })
+      emit({ time: 0.375, isStill: false })
+      const [pulse] = pulsesOf(rendered)
+      const { growth, fade } = pulseShape(0.25, 12)
+      expect(pulse?.getRadius()).toBe(4 + growth)
+      expect(pulse?.options.fillOpacity).toBe(fade)
+    })
+
+    it('shows the still halo when the clock holds or the layer is paused', async () => {
+      const { clock, emit } = manualClock()
+      const style: LayerStyle = { ...PULSE, animation: { paused: true } }
+      const { rendered } = await render({ style }, { clock })
+      emit({ time: 0.375, isStill: false })
+      expect(pulsesOf(rendered)[0]?.getRadius()).toBe(10)
+    })
+
+    it('grows from the edge of the selected point', async () => {
+      const { clock, emit } = manualClock()
+      const { rendered } = await render({ style: PULSE }, { clock })
+      emit({ time: 0, isStill: false })
+      rendered.setSelected?.(STATION)
+      // El seleccionado crece 2 px (radio 6): el disco sale de ahí.
+      expect(pulsesOf(rendered)[0]?.getRadius()).toBe(6)
+    })
+
+    it('pulses only the points of the rule that asks for it', async () => {
+      const style: LayerStyle = {
+        point: { radius: 4 },
+        rules: [
+          { label: 'Rojo', filter: ['==', 'nivel', 'rojo'], style: { point: { pulse: true } } },
+        ],
+      }
+      const other = { ...STATION, id: 9, properties: { nivel: 'verde' } }
+      const options = { data: { type: 'FeatureCollection', features: [STATION, other] } }
+      const { rendered } = await render({ style, options } as Partial<LayerConfig>)
+      expect(pulsesOf(rendered)).toHaveLength(1)
+    })
+
+    it('hides the pulse with the layer, and stops it when removed', async () => {
+      const { clock, size } = manualClock()
+      const { map, rendered } = await render({ style: PULSE }, { clock })
+      const group = pointPulseGroupOf(rendered.event.instance)
+      rendered.setVisible(false)
+      expect(group && map.hasLayer(group)).toBe(false)
+      rendered.setVisible(true)
+      expect(group && map.hasLayer(group)).toBe(true)
+      rendered.remove()
+      expect(size()).toBe(0)
+      expect(group && map.hasLayer(group)).toBe(false)
+      expect(pointPulseGroupOf(rendered.event.instance)).toBeUndefined()
+    })
+
+    it('clips the pulse with its layer', async () => {
+      const { map, rendered } = await render({ style: PULSE })
+      const clip = createLeafletLayerClip(map, 'estaciones', rendered.event.instance)
+      clip?.({ x: 0, y: 0, width: 10, height: 10 })
+      expect(pulsesOf(rendered)[0]?.getElement()?.getAttribute('clip-path')).toMatch(
+        /^url\(#gb-layer-clip-/,
+      )
+    })
+
+    it('adds no pulse to points without it', async () => {
+      const { rendered } = await render({ style: { point: { radius: 3 } } })
+      expect(pointPulseGroupOf(rendered.event.instance)).toBeUndefined()
     })
   })
 

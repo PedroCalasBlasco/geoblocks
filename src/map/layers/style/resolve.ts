@@ -24,10 +24,13 @@ import { resolveHeatmap, type ResolvedHeatmap } from './heatmap'
 import {
   resolveLineArrows,
   resolveLineCasing,
+  resolveLineFlow,
   resolveLineGradient,
   type ResolvedLineArrows,
   type ResolvedLineCasing,
+  type ResolvedLineFlow,
 } from './line'
+import { resolvePointPulse, type ResolvedPointPulse } from './pulse'
 import {
   resolvePolygonExtrusion,
   resolvePolygonPattern,
@@ -157,6 +160,8 @@ export interface ResolvedPointStyle {
   iconColor: ColorValue
   rotation: NumberValue
   anchor: MarkerAnchor
+  /** Pulso animado, o `null` sin él. */
+  pulse: ResolvedPointPulse | null
 }
 
 /** Líneas, con todo resuelto. */
@@ -174,6 +179,8 @@ export interface ResolvedLineStyle {
   arrows: ResolvedLineArrows | null
   /** Paradas del degradado con sus colores resueltos, o `null` sin él. */
   gradient: LineGradientStop[] | null
+  /** Flujo animado, o `null` sin él. */
+  flow: ResolvedLineFlow | null
 }
 
 /** Polígonos, con todo resuelto. */
@@ -250,6 +257,16 @@ export interface ResolvedLayerStyle {
   cluster: ResolvedCluster | null
   /** Mapa de calor, o `null` si la capa no lo tiene. */
   heatmap: ResolvedHeatmap | null
+  /** Control de las animaciones de la capa. */
+  animation: ResolvedLayerAnimation
+}
+
+/** Control de las animaciones de una capa, con todo resuelto. */
+export interface ResolvedLayerAnimation {
+  /** Multiplica la velocidad de todos los efectos. */
+  speed: number
+  /** Si los efectos se pintan en su versión quieta. */
+  isPaused: boolean
 }
 
 /** Convierte un color CSS (también `var(--gb-*)`) en uno que entiendan los motores. */
@@ -295,7 +312,17 @@ export function resolveLayerStyle(
     tooltip: tooltip.length > 0 ? tooltip : null,
     cluster: resolveCluster(base, resolveColor, DEFAULT_LAYER_COLOR),
     heatmap: resolveHeatmap(base, resolveColor),
+    animation: resolveAnimation(base.animation),
   }
+}
+
+/** El control de las animaciones, con sus valores por defecto. */
+function resolveAnimation(animation: LayerStyle['animation']): ResolvedLayerAnimation {
+  const speed = animation?.speed ?? 1
+  if (!(speed >= 0) || !Number.isFinite(speed)) {
+    throw new Error(`animation.speed tiene que ser un número no negativo, y es ${String(speed)}.`)
+  }
+  return { speed, isPaused: animation?.paused ?? false }
 }
 
 /**
@@ -430,6 +457,7 @@ function resolveLine(
     casing: resolveLineCasing(line.casing, mapColor),
     arrows: resolveLineArrows(line.arrows, lineColor, mapColor),
     gradient: resolveLineGradient(line.gradient, dash, resolvers.color),
+    flow: resolveLineFlow(line.flow, mapColor),
   }
 }
 
@@ -441,10 +469,11 @@ function resolvePoint(
   const type = point.type ?? LAYER_STYLE_DEFAULTS.pointType
   const isMarker = type === 'marker'
   const shape = isMarker ? (point.shape ?? LAYER_STYLE_DEFAULTS.markerShape) : 'none'
+  const pointColor = color(point.color ?? common, resolvers)
   const resolved: ResolvedPointStyle = {
     type,
     radius: number(point.radius ?? LAYER_STYLE_DEFAULTS.pointRadius),
-    color: color(point.color ?? common, resolvers),
+    color: pointColor,
     opacity: number(point.opacity ?? LAYER_STYLE_DEFAULTS.pointOpacity),
     strokeColor: color(point.stroke?.color ?? LAYER_STYLE_DEFAULTS.pointStrokeColor, resolvers),
     strokeWidth: number(
@@ -460,6 +489,7 @@ function resolvePoint(
     iconColor: color(point.iconColor ?? LAYER_STYLE_DEFAULTS.iconColor, resolvers),
     rotation: number(point.rotation ?? LAYER_STYLE_DEFAULTS.rotation),
     anchor: point.anchor ?? (shape === 'pin' ? 'bottom' : 'center'),
+    pulse: resolvePointPulse(point.pulse, pointColor, (value) => color(value, resolvers)),
   }
   if (type !== 'circle') assertImageValuesWithoutZoom(resolved)
   return resolved

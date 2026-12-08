@@ -771,6 +771,16 @@ const MAP_SCHEMA: PropField[] = [
   { key: 'zoomControl', label: 'Control de zoom', type: 'boolean', default: true },
   { key: 'attributionControl', label: 'Control de atribución', type: 'boolean', default: true },
   {
+    key: 'animations',
+    label: 'Animaciones de las capas',
+    type: 'select',
+    options: ['auto', 'off'],
+    default: 'auto',
+    docType: "'auto' | 'off'",
+    description:
+      "Efectos animados de las capas (flujo de las líneas, pulso de los puntos). 'auto' los mueve salvo con movimiento reducido; 'off' los deja quietos. También se paran con la pestaña oculta o el mapa fuera de la vista.",
+  },
+  {
     key: 'pitch',
     label: 'Inclinación 3D (pitch)',
     type: 'number',

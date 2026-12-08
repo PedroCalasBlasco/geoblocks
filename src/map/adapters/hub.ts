@@ -7,6 +7,7 @@ import type {
   MapBounds,
   MapGraphic,
   MapGraphicStyle,
+  MapImage,
   MapInteraction,
   MapPointerEventType,
   MapPointerHandler,
@@ -36,6 +37,11 @@ export interface MapAdapterHubOptions {
   hoverFeature?: (selection: FeatureSelectedEvent | null) => void
   /** Recorta una capa a un rectángulo de la pantalla (`MapAdapter.setLayerClip`). */
   clipLayer?: (layerId: string, rect: ScreenRect | null) => void
+  /**
+   * Deja quietas (`true`) o vuelve a mover las animaciones de las capas. Se
+   * llama alrededor de `captureImage`, para exportar su versión quieta.
+   */
+  holdAnimations?: (isHeld: boolean) => void
 }
 
 /** Adaptador estable de un `GBMap`, con el motor que haya en cada momento debajo. */
@@ -165,9 +171,23 @@ function createAdapter(state: HubState): Required<MapAdapter> {
     },
     setHoveredFeature: (selection) => state.options.hoverFeature?.(selection),
     setLayerClip: (layerId, rect) => state.options.clipLayer?.(layerId, rect),
-    captureImage: () =>
-      state.engine?.captureImage() ?? Promise.reject(new Error('El mapa todavía no está listo')),
+    captureImage: () => captureStill(state),
     createMinimap: (container, minimapOptions) => createMinimap(state, container, minimapOptions),
+  }
+}
+
+/**
+ * Captura la vista con las animaciones en su versión quieta: un fotograma
+ * suelto podría pillar un efecto a medias (un pulso casi transparente).
+ */
+async function captureStill(state: HubState): Promise<MapImage> {
+  const engine = state.engine
+  if (!engine) throw new Error('El mapa todavía no está listo')
+  state.options.holdAnimations?.(true)
+  try {
+    return await engine.captureImage()
+  } finally {
+    state.options.holdAnimations?.(false)
   }
 }
 

@@ -366,6 +366,24 @@ options: {
 
 Una capa WMS acepta `sldBody`: un SLD completo que se manda con cada petición (`SLD_BODY`) en vez de un estilo guardado en el servidor, y la leyenda (`GetLegendGraphic`) sale del mismo SLD.
 
+**Animaciones**: dos efectos animados, cada uno en su simbolizador, así que una regla puede limitarlos a unos elementos.
+
+```ts
+style: {
+  line: { width: 4, flow: { speed: { property: 'caudal', interpolate: [[0, 0.3], [500, 2]] } } },
+  rules: [
+    { label: 'En aviso', filter: ['==', 'nivel', 'rojo'], style: { point: { pulse: true } } },
+  ],
+  animation: { speed: 1, paused: false },
+}
+```
+
+- `line.flow`: trazos que avanzan a lo largo de la línea, en el sentido en que está dibujada (`reverse: true` les da la vuelta). `color` (el de superficie), `speed` en patrones por segundo (1; puede depender de los datos, no del zoom, y se reparte en 8 niveles iguales en los dos motores), `dash` en múltiplos del grosor de los trazos (`[2, 3]`) y `width` como fracción del grosor de la línea (0,5).
+- `point.pulse`: un disco que sale del borde del punto, crece `radius` px (12) y se desvanece en `period` segundos (1,5), del color `color` (el del punto). Pensado para pocos puntos: en Leaflet cada uno se repinta en cada fotograma.
+- `animation`, a nivel de capa: `speed` multiplica la velocidad de todos sus efectos y `paused: true` los deja quietos.
+- Todos los efectos de un mapa van con un solo reloj, que se para con la pestaña oculta o el mapa fuera de la vista. Con movimiento reducido (`prefers-reduced-motion`), con la prop `animations="off"` de `GBMap` o al exportar, se pintan en su versión quieta: el patrón sin moverse y el halo a medio crecer.
+- MapLibre cambia en cada fotograma el `line-dasharray` de una capa del flujo y el radio y la opacidad de una capa `circle` del pulso. Leaflet mueve el `stroke-dashoffset` de un trazado por línea y el radio de un círculo por punto. Las capas MVT en Leaflet no tienen animaciones.
+
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.

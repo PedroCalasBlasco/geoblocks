@@ -6,11 +6,14 @@ import type {
 } from 'maplibre-gl'
 import type { StyleFilter, StyleValue } from '@/map/types/style'
 import type { ResolvedHeatmap } from './heatmap'
+import type { ResolvedLineFlow } from './line'
+import type { ResolvedPointPulse } from './pulse'
 import type { ResolvedLayerStyle, ResolvedSymbolizer } from './resolve'
 import { clusterLayers, NOT_CLUSTER } from './maplibreCluster'
 import { heatmapLayer } from './maplibreHeatmap'
 import { labelLayers } from './maplibreLabels'
-import { arrowLayer, casingLayer, lineGradient } from './maplibreLines'
+import { arrowLayer, casingLayer, flowLayer, lineGradient } from './maplibreLines'
+import { pulseLayer, pulsePaint, type PulsePaint } from './maplibrePulse'
 import { markerLayers } from './maplibreMarkerLayers'
 import { extrusionLayer, patternLayer } from './maplibrePolygons'
 import { glowColor, plus, stateValue, times, type StateContext } from './maplibreStates'
@@ -81,10 +84,28 @@ export interface MaplibreStyleLayers {
   icons: Record<string, string>
   /** Las capas de los grupos de puntos que reciben clics (acercan el mapa). */
   clusterIds: string[]
+  /** Las capas del flujo animado de las líneas, con su flujo: se mueven en cada fotograma. */
+  flows: MaplibreFlowLayer[]
+  /** Las capas del pulso de los puntos: se mueven en cada fotograma. */
+  pulses: MaplibrePulseLayer[]
 }
 
-/** Las capas de un grupo de reglas (los grupos de puntos van aparte). */
-type GroupLayers = Omit<MaplibreStyleLayers, 'clusterIds'>
+/** Una capa del pulso, su periodo y cómo se pinta en cada fase. */
+export interface MaplibrePulseLayer {
+  layerId: string
+  /** Segundos de cada pulso. */
+  period: number
+  paint: (phase: number) => PulsePaint
+}
+
+/** Una capa del flujo animado y el flujo que pinta. */
+export interface MaplibreFlowLayer {
+  layerId: string
+  flow: ResolvedLineFlow
+}
+
+/** Las capas de un grupo de reglas (los grupos de puntos y el flujo van aparte). */
+type GroupLayers = Omit<MaplibreStyleLayers, 'clusterIds' | 'flows' | 'pulses'>
 
 /**
  * Traduce un estilo resuelto a capas de MapLibre.
@@ -126,6 +147,36 @@ export function toMaplibreLayers(
       context,
     }),
   )
+  // El pulso, debajo de todo lo de la capa: así no tapa ni los puntos ni sus vecinos.
+  const pulseGroups = groups.flatMap((group) => {
+    const id = `${group.prefix}-pulse`
+    const { point } = group.symbolizer
+    const options = {
+      base: sourceOf(target),
+      filter: withGeometry(IS_POINT, group.filter),
+      opacity: target.opacity,
+      context,
+    }
+    const spec = pulseLayer(id, point, options)
+    if (!spec || !point.pulse) return []
+    const pulse: ResolvedPointPulse = point.pulse
+    function paint(phase: number): PulsePaint {
+      return pulsePaint(point, pulse, options, phase)
+    }
+    return [{ spec, pulse: { layerId: id, period: pulse.period, paint } }]
+  })
+  // El flujo, encima de todas las líneas de la capa y debajo de las flechas.
+  const flowGroups = groups.flatMap((group) => {
+    const id = `${group.prefix}-flow`
+    const flow = group.symbolizer.line.flow
+    const spec = flowLayer(id, group.symbolizer.line, {
+      base: sourceOf(target),
+      filter: withGeometry(IS_LINE, group.filter),
+      opacity: target.opacity,
+      context,
+    })
+    return spec && flow ? [{ spec, flow: { layerId: id, flow } }] : []
+  })
   // Las flechas, encima de todas las líneas de la capa.
   const arrows = groups.flatMap((group) =>
     optional(
@@ -160,10 +211,19 @@ export function toMaplibreLayers(
       })
     : { layers: [], clusterIds: [] }
   const result: MaplibreStyleLayers = {
-    layers: [...built.flatMap((group) => group.layers), ...arrows, ...labels, ...clusters.layers],
+    layers: [
+      ...pulseGroups.map(({ spec }) => spec),
+      ...built.flatMap((group) => group.layers),
+      ...flowGroups.map(({ spec }) => spec),
+      ...arrows,
+      ...labels,
+      ...clusters.layers,
+    ],
     interactiveIds: built.flatMap((group) => group.interactiveIds),
     icons: Object.assign({}, ...built.map((group) => group.icons)) as Record<string, string>,
     clusterIds: clusters.clusterIds,
+    flows: flowGroups.map(({ flow }) => flow),
+    pulses: pulseGroups.map(({ pulse }) => pulse),
   }
   return style.heatmap ? withHeatmap(result, style.heatmap, target) : result
 }
@@ -183,7 +243,16 @@ function withHeatmap(
     opacity: target.opacity,
   })
   const { maxZoom } = heatmap
-  if (maxZoom === null) return { layers: [heat], interactiveIds: [], icons: {}, clusterIds: [] }
+  if (maxZoom === null) {
+    return {
+      layers: [heat],
+      interactiveIds: [],
+      icons: {},
+      clusterIds: [],
+      flows: [],
+      pulses: [],
+    }
+  }
   const gated = layers.layers.map(
     (layer) => ({ ...layer, minzoom: Math.max(layer.minzoom ?? 0, maxZoom) }) as LayerSpecification,
   )

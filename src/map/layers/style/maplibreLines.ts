@@ -2,15 +2,24 @@ import type { ExpressionSpecification, FilterSpecification, LayerSpecification }
 import type { LineGradientStop, StyleValue } from '@/map/types/style'
 import { ARROW_BOX, arrowImageId } from '@/map/utils/lineArrow'
 import { mapStyleValue } from '@/map/utils/styleExpressions'
+import type { AnimationFrame } from '@/map/utils/animationClock'
+import {
+  FLOW_PHASE_STEPS,
+  flowPhaseStep,
+  shiftedDash,
+  speedLevelThresholds,
+} from '@/map/utils/lineFlow'
+import type { ResolvedLineFlow } from './line'
 import type { ResolvedLineStyle } from './resolve'
 import { plus, stateValue, times, type StateContext } from './maplibreStates'
 import { colorText, toMaplibreValue, type PaintValue } from './maplibreValues'
 
 /**
- * Borde, flechas y degradado de las líneas en MapLibre: el borde es otra capa
- * `line` más ancha debajo de la línea, las flechas una capa `symbol` que las
- * reparte a lo largo de ella, y el degradado `line-gradient` (que necesita
- * `lineMetrics` en la fuente GeoJSON).
+ * Borde, flechas, degradado y flujo de las líneas en MapLibre: el borde es
+ * otra capa `line` más ancha debajo de la línea, las flechas una capa `symbol`
+ * que las reparte a lo largo de ella, el degradado `line-gradient` (que
+ * necesita `lineMetrics` en la fuente GeoJSON) y el flujo otra capa `line`
+ * discontinua encima, cuyo `line-dasharray` cambia en cada fotograma.
  */
 
 /** Lo que comparten las capas de las líneas de un grupo. */
@@ -101,6 +110,70 @@ export function lineGradient(stops: LineGradientStop[]): ExpressionSpecification
     ['linear'],
     ['line-progress'],
     ...stops.flat(),
+  ] as unknown as ExpressionSpecification
+}
+
+/**
+ * La capa del flujo animado: la misma línea, más fina y discontinua, encima.
+ * No recibe clics ni crece con los estados; sí se atenúa con la línea. Sale
+ * con los trazos quietos: {@link flowDashArray} los mueve después.
+ *
+ * @param id - Id de la capa.
+ * @param line - Línea con flujo.
+ * @param options - Fuente, filtro, opacidad y estados.
+ */
+export function flowLayer(
+  id: string,
+  line: ResolvedLineStyle,
+  options: LineLayerOptions,
+): LayerSpecification | null {
+  const flow = line.flow
+  if (!flow) return null
+  return {
+    ...options.base,
+    id,
+    type: 'line',
+    filter: options.filter,
+    // Extremos rectos: con redondos, cada trazo sería más largo que en el patrón.
+    layout: { 'line-cap': 'butt', 'line-join': line.join },
+    paint: {
+      'line-color': toMaplibreValue(flow.color),
+      'line-width': toMaplibreValue(line.width, (width) => times(width, flow.width)),
+      'line-opacity': lineOpacity(line.opacity, options.context, options.opacity),
+      'line-dasharray': flowDashArray(flow, { time: 0, isStill: true }, 1),
+      // Sin el fundido por defecto entre un patrón y el siguiente: se vería borroso.
+      'line-dasharray-transition': { duration: 0, delay: 0 },
+    },
+  } as unknown as LayerSpecification
+}
+
+/**
+ * El `line-dasharray` del flujo en un instante: el patrón desplazado según la
+ * velocidad. Con la velocidad según los datos, un `step` elige el patrón del
+ * nivel de cada elemento (`speedLevelThresholds`), el mismo que usa Leaflet.
+ *
+ * @param flow - El flujo resuelto.
+ * @param frame - Instante y si va quieto (entonces, el patrón sin desplazar).
+ * @param speedFactor - `LayerStyle.animation.speed`.
+ * @returns Un patrón fijo o una expresión por elemento.
+ */
+export function flowDashArray(
+  flow: ResolvedLineFlow,
+  frame: AnimationFrame,
+  speedFactor: number,
+): PaintValue {
+  const patterns = flow.speedLevels.map((level) => {
+    const step = frame.isStill ? 0 : flowPhaseStep(frame.time, level * speedFactor, flow.reverse)
+    return ['literal', shiftedDash(flow.dash, step / FLOW_PHASE_STEPS)]
+  })
+  const [first, ...rest] = patterns
+  if (!first || rest.length === 0) return (first ?? ['literal', flow.dash]) as PaintValue
+  const thresholds = speedLevelThresholds(flow.speedLevels)
+  return [
+    'step',
+    toMaplibreValue(flow.speed),
+    first,
+    ...rest.flatMap((pattern, index) => [thresholds[index], pattern]),
   ] as unknown as ExpressionSpecification
 }
 

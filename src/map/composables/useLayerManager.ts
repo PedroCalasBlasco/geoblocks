@@ -12,6 +12,7 @@ import type {
   LayerLoadedEvent,
 } from '@/map/types/layers'
 import type { MapLibraryOption, ScreenRect } from '@/map/types/map'
+import type { AnimationClock } from '@/map/utils/animationClock'
 
 /** Eventos que emite {@link useLayerManager}, con su payload tipado. */
 export interface LayerManagerEvents {
@@ -111,6 +112,8 @@ export interface LayerManagerOptions {
    * `provideLocale` y repinta las capas cuando cambia. Sin él, español.
    */
   locale?: () => string
+  /** Reloj de las animaciones de las capas. `GBMap` pasa el suyo. Sin él, quietas. */
+  clock?: AnimationClock
 }
 
 /**
@@ -216,6 +219,7 @@ export function useLayerManager(
         resolveColor: options.resolveColor,
         resolveIcon: options.resolveIcon,
         locale: options.locale,
+        clock: options.clock,
       })
 
       if (result.event.error) {
