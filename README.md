@@ -429,7 +429,8 @@ const radar = computed<LayerConfig>(() => ({
 
 - Cada fotograma es `{ time, url }` (teselas XYZ), `{ time, image, bbox }` (una imagen georreferenciada) o `{ time }` con `options.wms` (un WMS temporal, con `TIME` = `time`). Todos del mismo tipo.
 - Cambiar `current` no recarga la capa: tiene cargados `style.frames.preload` fotogramas a cada lado (2), en como mucho `2 × preload + 1` capas del motor que reutiliza al avanzar. `fade` es el fundido en ms (300); con movimiento reducido, `animations="off"` o al exportar, el cambio es inmediato.
-- `style.raster` ajusta el color de todos los fotogramas. La capa es temporal (`capability-detected`), y su leyenda es la del WMS si los fotogramas son de un WMS.
+- `style.raster` ajusta el color de todos los fotogramas. La capa es temporal (`capability-detected`).
+- Leyenda: unas teselas o imágenes no dicen qué significa cada color, así que se declara en `options.legend` (filas `LegendItem`, p. ej. un cuadrado por clase de lluvia). Sus colores `#rrggbb` se ajustan con `style.raster`, como los fotogramas. Sin ella, la leyenda es la del WMS si los fotogramas son de un WMS, y si no, no hay leyenda.
 - Cualquier otro cambio del `LayerConfig` recarga la capa. Cada capa puede aplicar algunos cambios en el sitio con `RenderedLayer.update`, y `GBMap` lo intenta antes de recargar.
 
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.

@@ -1,4 +1,6 @@
 import type { ImageFrame } from '@/map/types/layers'
+import type { LegendItem } from '@/map/types/legend'
+import { formatNumber, formatUnit } from '@/core/utils/format'
 import { encodePng } from './pngEncode'
 
 /**
@@ -31,6 +33,9 @@ const RAIN_COLORS: [number, [number, number, number]][] = [
 /** Por debajo de esto no llueve: el píxel queda transparente. */
 const MIN_RAIN = 0.5
 const RAIN_ALPHA = 200
+/** Tamaño del cuadrado de color de cada clase de la leyenda, en píxeles. */
+const LEGEND_SWATCH_SIZE = 14
+const CHANNEL_MAX = 255
 /** Núcleos de la tormenta: posición inicial (0 a 1 de la imagen), radio (fracción del ancho) y lluvia máxima. */
 const CELLS = [
   { x: 0.1, y: 0.2, radius: 0.08, rain: 45 },
@@ -51,6 +56,34 @@ export function createRadarFrames(): ImageFrame[] {
     image: encodePng(WIDTH, HEIGHT, radarPixels(index / (FRAME_COUNT - 1))),
     bbox: RADAR_BBOX,
   }))
+}
+
+/**
+ * La leyenda del radar: una fila por clase de `RAIN_COLORS`, con el mismo
+ * color y transparencia que los píxeles. Va en `options.legend`, porque unas
+ * imágenes no dicen qué significa cada color.
+ *
+ * @returns Una fila por clase, de menos a más lluvia.
+ */
+export function createRadarLegend(): LegendItem[] {
+  const opacity = RAIN_ALPHA / CHANNEL_MAX
+  return RAIN_COLORS.map(([threshold, rgb], index) => {
+    const color = `#${rgb.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
+    return {
+      id: `rain-${index}`,
+      label: rainClassLabel(threshold, RAIN_COLORS[index + 1]?.[0]),
+      type: 'symbol',
+      color,
+      opacity,
+      symbol: { type: 'square', color, size: LEGEND_SWATCH_SIZE, opacity },
+    }
+  })
+}
+
+/** «0,5–2 mm/h», o «≥ 70 mm/h» en la última clase. */
+function rainClassLabel(from: number, to: number | undefined): string {
+  if (to === undefined) return `≥ ${formatUnit(from, 'mm/h')}`
+  return `${formatNumber(from)}–${formatUnit(to, 'mm/h')}`
 }
 
 /** Los píxeles RGBA de un instante, de 0 (principio) a 1 (final). */

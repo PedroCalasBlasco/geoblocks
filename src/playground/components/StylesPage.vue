@@ -121,12 +121,13 @@ import { defined } from '@/core/utils/defined'
 import { basemapExamples } from '../utils/basemapExamples'
 import { STYLE_CONTROL_SECTIONS_BY_GROUP } from '../utils/styleControls'
 import { getStylePreset } from '../utils/stylePresets'
-import { summarizeProperties } from '../utils/styleDataControls'
+import { summarizeProperties, windSpeedProperties } from '../utils/styleDataControls'
 import {
   TESTBED_CENTER,
   TESTBED_DATA,
   TESTBED_DATASET_LABELS,
   TESTBED_IMAGE_LAYERS,
+  TESTBED_WIND_GRID,
   TESTBED_ZOOM,
   isRasterDataset,
   type TestbedDataset,
@@ -204,9 +205,12 @@ const controlSections = computed(
   () => STYLE_CONTROL_SECTIONS_BY_GROUP[activePreset.value.group] ?? [],
 )
 // Las propiedades de los datos que se ven, para los modos que dependen de ellas.
-const dataProperties = computed(() =>
-  isRasterDataset(dataset.value) ? [] : summarizeProperties(TESTBED_DATA[dataset.value].features),
-)
+// El viento solo tiene una: la velocidad, de la que dependen las partículas.
+const dataProperties = computed(() => {
+  if (dataset.value === 'wind') return windSpeedProperties(TESTBED_WIND_GRID)
+  if (isRasterDataset(dataset.value)) return []
+  return summarizeProperties(TESTBED_DATA[dataset.value].features)
+})
 const descriptionChunks = computed(() => activePreset.value.description.split('`'))
 const selectedProperties = computed(() => JSON.stringify(selected.value?.properties ?? {}, null, 2))
 

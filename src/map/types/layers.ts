@@ -1,4 +1,5 @@
 import type { LatLng } from './map'
+import type { LegendItem } from './legend'
 import type { LayerStyle } from './style'
 
 /**
@@ -484,6 +485,19 @@ export interface FramesOptions {
   current: number
   /** El servicio WMS de los fotogramas {@link WmsFrame} (todo menos `time`). */
   wms?: Omit<WMSOptions, 'time'>
+  /**
+   * Leyenda declarada de los fotogramas. Los de teselas o imágenes no traen
+   * qué significa cada color, así que sin ella no tienen leyenda. Si está,
+   * manda también sobre la del WMS. Los colores `#rrggbb` se ajustan con
+   * `style.raster`, como los fotogramas.
+   *
+   * @example
+   * legend: [
+   *   { id: 'debil', label: '0,5–8 mm/h', type: 'symbol', color: '#28a046' },
+   *   { id: 'fuerte', label: '≥ 8 mm/h', type: 'symbol', color: '#f5821e' },
+   * ]
+   */
+  legend?: LegendItem[]
   attribution?: string
   /** @default 0 */
   minZoom?: number

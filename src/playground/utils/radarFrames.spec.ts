@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RADAR_BBOX, createRadarFrames } from './radarFrames'
+import { RADAR_BBOX, createRadarFrames, createRadarLegend } from './radarFrames'
 
 describe('createRadarFrames', () => {
   const frames = createRadarFrames()
@@ -21,5 +21,20 @@ describe('createRadarFrames', () => {
 
   it('is the same on every call', () => {
     expect(createRadarFrames()[3]).toEqual(frames[3])
+  })
+})
+
+describe('createRadarLegend', () => {
+  const legend = createRadarLegend()
+
+  it('has one square swatch per rain class, from light to heavy', () => {
+    expect(legend).toHaveLength(6)
+    expect(legend.every(({ symbol }) => symbol?.type === 'square')).toBe(true)
+    expect(legend[0]?.label).toMatch(/^0,5–2\smm\/h$/)
+    expect(legend.at(-1)?.label).toMatch(/^≥ 70\smm\/h$/)
+  })
+
+  it('uses the colors and transparency of the frame pixels', () => {
+    expect(legend[0]).toMatchObject({ color: '#78c8ff', opacity: 200 / 255 })
   })
 })

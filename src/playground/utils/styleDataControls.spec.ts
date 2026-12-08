@@ -10,6 +10,7 @@ import {
   initialDonut,
   matchAsDonut,
   nextAggregateName,
+  windSpeedProperties,
   isMatchValue,
   modesFor,
   nextCategoryValue,
@@ -370,5 +371,31 @@ describe('donut as categories', () => {
       },
     })
     expect(initialDonut([])).toBeUndefined()
+  })
+})
+
+describe('windSpeedProperties', () => {
+  it('summarizes the speed of every cell with data', () => {
+    const grid = {
+      bbox: [0, 0, 1, 1] as [number, number, number, number],
+      width: 2,
+      height: 2,
+      u: [3, 0, null, Number.NaN],
+      v: [4, 2, 1, 1],
+    }
+    expect(windSpeedProperties(grid)).toEqual([
+      { name: 'speed', isNumeric: true, categories: ['2', '5'], values: [2, 5] },
+    ])
+  })
+
+  it('gives nothing for a grid without data', () => {
+    const grid = {
+      bbox: [0, 0, 1, 1] as [number, number, number, number],
+      width: 1,
+      height: 1,
+      u: [null],
+      v: [null],
+    }
+    expect(windSpeedProperties(grid)).toEqual([])
   })
 })

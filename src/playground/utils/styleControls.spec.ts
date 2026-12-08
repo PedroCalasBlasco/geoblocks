@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { resolveParticles } from '@/map/layers/style/particles'
+import { resolveFramesStyle } from '@/map/layers/style/frames'
 import type { LayerStyle } from '@/map/types/style'
 import {
   DASH_OPTIONS,
+  FRAMES_CONTROL_SECTIONS,
+  PARTICLE_CONTROL_SECTIONS,
   LABEL_CONTROL_SECTIONS,
   STATE_CONTROL_SECTIONS,
   isSectionOn,
@@ -301,10 +305,12 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
       'basics',
       'clusters',
       'data',
+      'frames',
       'heatmap',
       'labels',
       'lines',
       'markers',
+      'particles',
       'polygons',
       'raster',
       'states',
@@ -429,5 +435,36 @@ describe('setToggle with a value from the data', () => {
     expect(setToggle({ cluster: true }, toggle, true)).toEqual({
       cluster: { donut: { property: 'kind', colors: {} } },
     })
+  })
+})
+
+describe('vector field and frames controls', () => {
+  const particleFields = PARTICLE_CONTROL_SECTIONS.flatMap((section) => section.fields)
+  const frameFields = FRAMES_CONTROL_SECTIONS.flatMap((section) => section.fields)
+
+  it('colors the particles only by fixed values or numeric speed ramps', () => {
+    const color = particleFields.find((field) => field.kind === 'color')
+    expect(color?.modes).toEqual(['fixed', 'steps', 'interpolate'])
+  })
+
+  it.each(['min', 'max'] as const)(
+    'keeps every particle slider %s valid for the library',
+    (end) => {
+      for (const field of particleFields.filter((f) => f.kind === 'range')) {
+        const style = setStyleValue({}, field.path, field[end])
+        expect(() => resolveParticles(style.particles, (c) => c)).not.toThrow()
+      }
+    },
+  )
+
+  it.each(['min', 'max'] as const)('keeps every frames slider %s valid for the library', (end) => {
+    for (const field of frameFields.filter((f) => f.path[0] === 'frames')) {
+      const style = setStyleValue({}, field.path, field[end])
+      expect(() => resolveFramesStyle(style.frames)).not.toThrow()
+    }
+  })
+
+  it('adds the raster adjustments to the frames controls', () => {
+    expect(frameFields.map((field) => field.path.join('.'))).toContain('raster.saturation')
   })
 })
