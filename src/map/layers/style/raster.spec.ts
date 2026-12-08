@@ -4,6 +4,7 @@ import type { StyleSpecification } from 'maplibre-gl'
 import type { RasterStyle } from '@/map/types/style'
 import {
   NEUTRAL_RASTER,
+  adjustRasterColor,
   changesRasterColor,
   maplibreRasterPaint,
   rasterColorMatrix,
@@ -184,5 +185,26 @@ describe('rasterColorMatrix', () => {
       resolveRasterStyle({ raster: { contrast: 0.5, hueRotate: 90 } }),
     )
     expect(matrix.slice(15)).toEqual([0, 0, 0, 1, 0])
+  })
+})
+
+describe('adjustRasterColor', () => {
+  it('leaves the color as it is without adjustments', () => {
+    expect(adjustRasterColor([12, 200, 99], NEUTRAL_RASTER)).toEqual([12, 200, 99])
+  })
+
+  it.each<RasterStyle>([
+    { saturation: -1 },
+    { brightness: 0.3, contrast: -0.2 },
+    { hueRotate: 180, saturation: 0.4 },
+  ])('gives the 8-bit color of the MapLibre shader with %o', (raster) => {
+    const resolved = resolveRasterStyle({ raster })
+    for (const color of COLORS) {
+      const bytes = color.map((channel) => Math.round(channel * 255)) as Rgb
+      const expected = maplibreShader(bytes.map((channel) => channel / 255) as Rgb, resolved).map(
+        (channel) => Math.round(channel * 255),
+      )
+      expect(adjustRasterColor(bytes, resolved)).toEqual(expected)
+    }
   })
 })

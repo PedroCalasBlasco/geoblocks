@@ -173,3 +173,37 @@ function contrastFactor(contrast: number): number {
 function saturationFactor(saturation: number): number {
   return saturation > 0 ? 1 - 1 / (1.001 - saturation) : -saturation
 }
+
+/** Valor máximo de un canal de color de 8 bits. */
+const CHANNEL_MAX = 255
+const MATRIX_ROW = 5
+
+/**
+ * Un color con los ajustes aplicados, el mismo que pintan los dos motores: para
+ * que la leyenda de una capa ráster enseñe los colores que se ven en el mapa.
+ *
+ * @param color - Rojo, verde y azul, de 0 a 255.
+ * @param raster - Los ajustes resueltos.
+ * @returns El color ajustado, de 0 a 255 y redondeado.
+ */
+export function adjustRasterColor(
+  color: readonly [number, number, number],
+  raster: ResolvedRaster,
+): [number, number, number] {
+  if (!changesRasterColor(raster)) return [color[0], color[1], color[2]]
+  const matrix = rasterColorMatrix(raster)
+  const rgb = color.map((channel) => channel / CHANNEL_MAX)
+  return [
+    matrixChannel(matrix, 0, rgb),
+    matrixChannel(matrix, 1, rgb),
+    matrixChannel(matrix, 2, rgb),
+  ]
+}
+
+/** Un canal (`row`: 0 rojo, 1 verde, 2 azul) del color por la matriz, recortado y en 8 bits. */
+function matrixChannel(matrix: number[], row: number, rgb: number[]): number {
+  const [mr = 0, mg = 0, mb = 0, , offset = 0] = matrix.slice(row * MATRIX_ROW)
+  const [r = 0, g = 0, b = 0] = rgb
+  const value = mr * r + mg * g + mb * b + offset
+  return Math.round(Math.min(1, Math.max(0, value)) * CHANNEL_MAX)
+}
