@@ -373,6 +373,91 @@ export interface FeatureStates {
 }
 
 /**
+ * Cómo se resume una propiedad numérica de los puntos de un grupo: su suma,
+ * su máximo o su mínimo. Solo cuentan los valores que son números.
+ *
+ * @example
+ * ```ts
+ * ['max', 'nivelNum'] // el peor nivel de aviso del grupo
+ * ```
+ */
+export type ClusterAggregate = ['sum' | 'max' | 'min', string]
+
+/** Número de puntos en el centro del grupo. */
+export interface ClusterCountStyle {
+  /** Color del número. @default Blanco */
+  color?: string
+  /** Tamaño de letra, en píxeles. @default 12 */
+  size?: number
+  /** Negrita. @default true */
+  bold?: boolean
+}
+
+/**
+ * Anillo alrededor del grupo con cuántos puntos hay de cada categoría de una
+ * propiedad, como una tarta.
+ */
+export interface ClusterDonut {
+  /** Propiedad de los puntos con la categoría. */
+  property: string
+  /** Color de cada categoría, en el orden en que salen en el anillo. Las claves son texto. */
+  colors: Record<string, string>
+  /** Color del resto de puntos (otra categoría o sin ella). @default '#888888' */
+  default?: string
+  /** Grosor del anillo, en píxeles. @default 5 */
+  width?: number
+  /** Cómo se explica en la leyenda (título y texto de cada categoría). */
+  legend?: StyleValueLegend
+}
+
+/**
+ * Agrupación de los puntos cercanos en un círculo con su número, para capas
+ * con cientos o miles de puntos. Los valores del grupo pueden depender de
+ * `point_count` (los puntos que tiene) o de un agregado de `aggregate`, pero
+ * no del zoom.
+ *
+ * @example
+ * ```ts
+ * cluster: {
+ *   radius: 60,
+ *   color: { property: 'peorNivel', match: { 3: 'var(--gb-alert-rojo)' }, default: 'var(--gb-data-cat-1)' },
+ *   aggregate: { peorNivel: ['max', 'nivelNum'] },
+ * }
+ * ```
+ */
+export interface ClusterStyle {
+  /** Distancia, en píxeles, dentro de la cual se agrupan los puntos. @default 50 */
+  radius?: number
+  /** Zoom a partir del cual los puntos ya no se agrupan. @default 14 */
+  maxZoom?: number
+  /** Puntos mínimos para formar un grupo. @default 2 */
+  minPoints?: number
+  /** Si un clic en un grupo acerca el mapa hasta que se separa. @default true */
+  zoomOnClick?: boolean
+  /**
+   * Radio del círculo, en píxeles.
+   *
+   * @default 14, 18 desde 10 puntos, 24 desde 100 y 30 desde 1000
+   */
+  size?: NumberValue
+  /** Color del círculo. @default El color común de la capa si es fijo; si no, el primario del tema */
+  color?: ColorValue
+  /** Opacidad del círculo. @default 0.9 */
+  opacity?: number
+  /** Borde del círculo. @default Blanco de 2 px */
+  stroke?: { color?: string; width?: number }
+  /** Número de puntos en el centro, o `false` para no ponerlo. */
+  count?: ClusterCountStyle | false
+  /**
+   * Propiedades que resumen los puntos de cada grupo, por nombre, para usarlas
+   * en `size` o `color`.
+   */
+  aggregate?: Record<string, ClusterAggregate>
+  /** Anillo con cuántos puntos hay de cada categoría. @default Sin anillo */
+  donut?: ClusterDonut
+}
+
+/**
  * Estilo de una capa vectorial. Va en `LayerConfig.style`, y se aplica igual
  * en Leaflet y en MapLibre.
  */
@@ -399,4 +484,11 @@ export interface LayerStyle extends SymbolStyle {
    * @default Sin tooltip
    */
   tooltip?: string
+  /**
+   * Agrupa los puntos cercanos (`true`, con los valores por defecto). La capa
+   * solo pinta entonces sus puntos: las líneas y los polígonos se quedan fuera.
+   *
+   * @default Sin agrupar
+   */
+  cluster?: ClusterStyle | boolean
 }

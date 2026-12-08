@@ -254,6 +254,10 @@ export type {
   StyleRule,
   FeatureStateStyle,
   FeatureStates,
+  ClusterAggregate,
+  ClusterCountStyle,
+  ClusterDonut,
+  ClusterStyle,
   LayerStyle,
 } from './types/style'
 export { evaluateStyleValue, matchesFilter } from './utils/styleExpressions'

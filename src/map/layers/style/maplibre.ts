@@ -6,6 +6,7 @@ import type {
 } from 'maplibre-gl'
 import type { StyleFilter, StyleValue } from '@/map/types/style'
 import type { ResolvedLayerStyle, ResolvedSymbolizer } from './resolve'
+import { clusterLayers, NOT_CLUSTER } from './maplibreCluster'
 import { labelLayers } from './maplibreLabels'
 import { markerLayers } from './maplibreMarkerLayers'
 import { glowColor, plus, stateValue, times, type StateContext } from './maplibreStates'
@@ -66,7 +67,12 @@ export interface MaplibreStyleLayers {
    * imágenes se dibujan cuando MapLibre las pide (`styleimagemissing`).
    */
   icons: Record<string, string>
+  /** Las capas de los grupos de puntos que reciben clics (acercan el mapa). */
+  clusterIds: string[]
 }
+
+/** Las capas de un grupo de reglas (los grupos de puntos van aparte). */
+type GroupLayers = Omit<MaplibreStyleLayers, 'clusterIds'>
 
 /**
  * Traduce un estilo resuelto a capas de MapLibre.
@@ -86,14 +92,19 @@ export function toMaplibreLayers(
   target: MaplibreStyleTarget,
 ): MaplibreStyleLayers {
   const ruleFilters = style.rules.map((rule) => toMaplibreFilter(rule.filter))
+  // Con grupos, los puntos sueltos son los que no son un grupo.
+  const own = style.cluster ? [NOT_CLUSTER] : []
   const groups = style.rules.map((rule, index) => ({
     prefix: `${target.sourceId}-rule-${index}`,
-    filter: excluding(ruleFilters[index], ruleFilters.slice(0, index)),
+    filter: excluding(
+      allOf([...own, ...optional(ruleFilters[index])]),
+      ruleFilters.slice(0, index),
+    ),
     symbolizer: rule.symbolizer,
   }))
   groups.push({
     prefix: target.sourceId,
-    filter: excluding(undefined, ruleFilters),
+    filter: excluding(allOf(own), ruleFilters),
     symbolizer: style.base,
   })
   const context = { states: style.states, isDimming: target.isDimming ?? false }
@@ -116,11 +127,31 @@ export function toMaplibreLayers(
         })
       : [],
   )
+  // Los grupos, encima de todo (también de las etiquetas de los puntos sueltos).
+  const clusters = style.cluster
+    ? clusterLayers(style.cluster, {
+        base: sourceOf(target),
+        prefix: target.sourceId,
+        opacity: target.opacity,
+        locale: target.locale ?? DEFAULT_LABEL_LOCALE,
+      })
+    : { layers: [], clusterIds: [] }
   return {
-    layers: [...built.flatMap((group) => group.layers), ...labels],
+    layers: [...built.flatMap((group) => group.layers), ...labels, ...clusters.layers],
     interactiveIds: built.flatMap((group) => group.interactiveIds),
     icons: Object.assign({}, ...built.map((group) => group.icons)) as Record<string, string>,
+    clusterIds: clusters.clusterIds,
   }
+}
+
+function optional<T>(value: T | undefined): T[] {
+  return value === undefined ? [] : [value]
+}
+
+/** Todas las condiciones, o ninguna (`undefined`). */
+function allOf(parts: ExpressionSpecification[]): ExpressionSpecification | undefined {
+  if (parts.length === 0) return undefined
+  return parts.length === 1 ? parts[0] : (['all', ...parts] as ExpressionSpecification)
 }
 
 /** La fuente de las capas y, en MVT, su sub-capa. */
@@ -158,7 +189,7 @@ function buildGroup(
   symbolizer: ResolvedSymbolizer,
   target: MaplibreStyleTarget,
   options: { selectionColor: string; context: StateContext },
-): MaplibreStyleLayers {
+): GroupLayers {
   const base = sourceOf(target)
   const ids = {
     fill: `${prefix}-fill`,
@@ -244,7 +275,7 @@ function buildGroup(
   layers.push(...points.layers)
 
   /** Círculo y, debajo, su brillo (solo con tamaño en los estados que brillan). */
-  function circleLayers(): MaplibreStyleLayers {
+  function circleLayers(): GroupLayers {
     return {
       layers: [
         {

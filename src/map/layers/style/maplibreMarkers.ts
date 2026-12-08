@@ -6,6 +6,13 @@ import {
   parseMarkerImageId,
   type MarkerSymbol,
 } from '@/map/utils/markerSymbol'
+import {
+  CLUSTER_IMAGE_PREFIX,
+  clusterBoxSize,
+  drawCluster,
+  parseClusterImageId,
+  type ClusterSymbol,
+} from '@/map/utils/clusterSymbol'
 
 /**
  * Imágenes de los marcadores en MapLibre. Las capas `symbol` piden cada
@@ -52,12 +59,39 @@ function listenForMissingImages(map: MapLibreMap, resolve: (id: string) => void)
 }
 
 function addMissingImage(map: MapLibreMap, icons: Map<string, string>, id: string): void {
-  if (!id.startsWith(MARKER_IMAGE_PREFIX) || map.hasImage(id)) return
-  const symbol = parseMarkerImageId(id, (key) => icons.get(key))
-  if (!symbol) return
+  if (map.hasImage(id)) return
   const pixelRatio = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
-  const image = renderMarkerImage(symbol, pixelRatio)
+  const image = renderImage(id, icons, pixelRatio)
   if (image) map.addImage(id, image, { pixelRatio })
+}
+
+/** La imagen de un marcador o de un grupo con anillo, según el prefijo de su id. */
+function renderImage(id: string, icons: Map<string, string>, pixelRatio: number): ImageData | null {
+  if (id.startsWith(CLUSTER_IMAGE_PREFIX)) {
+    const cluster = parseClusterImageId(id)
+    return cluster ? renderClusterImage(cluster, pixelRatio) : null
+  }
+  if (!id.startsWith(MARKER_IMAGE_PREFIX)) return null
+  const symbol = parseMarkerImageId(id, (key) => icons.get(key))
+  return symbol ? renderMarkerImage(symbol, pixelRatio) : null
+}
+
+/**
+ * Dibuja un grupo con anillo en un canvas.
+ *
+ * @param symbol - El grupo.
+ * @param pixelRatio - Píxeles físicos por píxel CSS.
+ * @returns Los píxeles de la imagen, o `null` si no hay canvas (fuera del navegador).
+ */
+export function renderClusterImage(symbol: ClusterSymbol, pixelRatio: number): ImageData | null {
+  if (typeof document === 'undefined') return null
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.ceil(clusterBoxSize(symbol) * pixelRatio)
+  canvas.height = canvas.width
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  drawCluster(context, symbol, pixelRatio)
+  return context.getImageData(0, 0, canvas.width, canvas.height)
 }
 
 /**

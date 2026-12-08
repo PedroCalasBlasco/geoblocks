@@ -7,7 +7,8 @@ import type { GeoJsonFeatureCollection } from '@/map/types/layers'
  * torno a Zaragoza con estaciones (puntos), ríos (líneas) y subcuencas
  * (polígonos). Las propiedades están pensadas para probar cada forma de
  * `StyleValue`: categorías (`kind`, `alert`), números para rampas (`flow`,
- * `order`, `precipitation`), ángulos para girar marcadores (`wind`) y huecos
+ * `order`, `precipitation`), el aviso como número para agregarlo en los
+ * grupos (`alertLevel`, de 0 a 3), ángulos para girar marcadores (`wind`) y huecos
  * (`flow` ausente en algunas estaciones).
  */
 
@@ -26,12 +27,15 @@ const GRID_ROWS = 2
 const BASIN_PRECIPITATION = [12, 38, 74, 5, 120, 56]
 const BASIN_NAMES = ['Huerva', 'Jalón bajo', 'Ginel', 'Arba', 'Gállego', 'Cinca bajo']
 
+/** Niveles de aviso de menos a más grave: su posición es `alertLevel`. */
+const ALERT_ORDER = ['normal', 'amarillo', 'naranja', 'rojo'] as const
+
 interface StationSeed {
   name: string
   lng: number
   lat: number
   kind: 'aforo' | 'pluviometro' | 'embalse'
-  alert: 'normal' | 'amarillo' | 'naranja' | 'rojo'
+  alert: (typeof ALERT_ORDER)[number]
   /** Caudal en m³/s; sin él, la estación no mide caudal (prueba el `default`). */
   flow?: number
 }
@@ -139,7 +143,11 @@ const FULL_TURN = 360
 /** Una estación, con una dirección del viento sintética (grados desde el norte) para girar marcadores. */
 function stationFeature(seed: StationSeed, index: number): Feature<Point> {
   const { lng, lat, ...rest } = seed
-  const properties = { ...rest, wind: (index * WIND_STEP) % FULL_TURN }
+  const properties = {
+    ...rest,
+    alertLevel: ALERT_ORDER.indexOf(seed.alert),
+    wind: (index * WIND_STEP) % FULL_TURN,
+  }
   return { type: 'Feature', properties, geometry: { type: 'Point', coordinates: [lng, lat] } }
 }
 
@@ -207,12 +215,26 @@ function stressPoints(count: number): Feature<Point>[] {
   function pick<T>(items: readonly T[]): T {
     return defined(items[Math.floor(random() * items.length)], 'elemento de la lista')
   }
-  return Array.from({ length: count }, (_, index) => ({
+  return Array.from({ length: count }, (_, index) => {
+    // En el orden de siempre: primero el tipo y después el aviso, para que salgan los mismos puntos.
+    const kind = pick(STATION_KINDS)
+    return stressPoint(index, kind, pick(ALERT_LEVELS), random)
+  })
+}
+
+function stressPoint(
+  index: number,
+  kind: StationSeed['kind'],
+  alert: StationSeed['alert'],
+  random: () => number,
+): Feature<Point> {
+  return {
     type: 'Feature',
     properties: {
       name: `Punto ${index + 1}`,
-      kind: pick(STATION_KINDS),
-      alert: pick(ALERT_LEVELS),
+      kind,
+      alert,
+      alertLevel: ALERT_ORDER.indexOf(alert),
       // Muchos caudales pequeños y pocos grandes, como en un río de verdad.
       flow: Math.round(STRESS_MAX_FLOW * random() ** 3 * 10) / 10,
     },
@@ -223,7 +245,7 @@ function stressPoints(count: number): Feature<Point>[] {
         GRID_ORIGIN[1] + random() * CELL_HEIGHT * GRID_ROWS,
       ],
     },
-  }))
+  }
 }
 
 /** Esquinas suroeste y noreste de la zona de los datos, `[lng, lat]`, para encuadrar las miniaturas. */

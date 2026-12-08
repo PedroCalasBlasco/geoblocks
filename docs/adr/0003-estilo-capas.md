@@ -64,6 +64,17 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 - **Sin transiciones**: los cambios de estado son inmediatos en los dos motores. En MapLibre las transiciones de `paint` no se aplican a cambios de `feature-state`, y en Leaflet se verían distintas.
 - **Tooltip**: lo pinta `GBMap` en HTML, igual para los dos motores. Sigue al puntero con `onPointer` y `project` del adaptador, y escribe la plantilla con `formatLabelText`, como las etiquetas de Leaflet.
 
+### Grupos de puntos (PR 7)
+
+`cluster` junta los puntos cercanos. Los dos motores usan el mismo algoritmo, supercluster: MapLibre lo trae dentro de su fuente GeoJSON, y Leaflet lo carga con `import()` (dependencia opcional, solo para capas que agrupan). `resolveCluster` (`style/cluster.ts`) resuelve los valores por defecto, los agregados y el anillo, y lanza un error si un valor depende del zoom: el grupo existe en un zoom entero de supercluster y en MapLibre `clusterProperties` no puede depender del zoom.
+
+- **Agregados**: `sum`, `max` y `min` de una propiedad, contando solo números. Un punto sin número aporta el neutro de la operación (0, −`MAX_VALUE`, `MAX_VALUE`), así que no cambia el resultado. En MapLibre es `clusterProperties` (un `case` con `typeof` y la operación); en Leaflet, el `map` y `reduce` de supercluster con las mismas reglas (`clusterPointValues`, `mergeClusterValues`). `maplibreCluster.spec.ts` evalúa las dos cosas con el evaluador de MapLibre.
+- **Anillo**: cada categoría cuenta sus puntos en una propiedad interna (`gb_donut_<i>`), comparando como texto, como `match`; el resto es `point_count` menos la suma. En MapLibre el grupo con anillo es una capa `symbol` cuya `icon-image` es un id que lleva todo lo necesario para dibujarlo (`gb-cluster|radio|color|…|n~color|…`), construido con `concat`. La imagen se dibuja la primera vez que MapLibre la pide, con el mismo resolutor que los marcadores. Sin anillo, una capa `circle`. Leaflet pinta un `divIcon` con el SVG del mismo símbolo (`utils/clusterSymbol.ts`) y el número encima.
+- **Número**: `clusterCountText` en Leaflet y `number-format` en MapLibre, con el idioma activo. `number-format` descarta `max-fraction-digits: 0` (lo toma por falso y deja tres decimales), así que sin decimales se redondea antes. Lo mismo pasaba en las etiquetas con `decimals: 0`, y se corrigió aquí.
+- **Solo puntos**: el `filter` de una fuente GeoJSON de MapLibre evalúa el GeoJSON tal cual, donde `['geometry-type']` vale `'Feature'`; por eso los puntos se filtran en JS antes de crear la fuente (con una URL, se descarga antes). Leaflet agrupa los mismos puntos.
+- **Leaflet**: al terminar cada movimiento se piden a supercluster los grupos de la vista (con un margen) y se vuelven a crear las sub-capas. Por eso los estados guardan el elemento, no su sub-capa, y lo vuelven a encontrar por identidad o por `id`. Las etiquetas solo se ponen a los puntos que se ven sueltos.
+- **Sin estados**: los grupos no se seleccionan ni se señalan. Un clic acerca el mapa con el zoom de expansión del grupo (sin animación si el sistema pide reducir el movimiento).
+
 ## Diferencias entre motores
 
 | Qué | Leaflet | MapLibre |
@@ -84,6 +95,9 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 | Etiquetas en MVT | No hay | Sí |
 | Etiquetas de polígonos grandes | Una por polígono, en su polo | MapLibre trocea los datos en teselas: el polo es el de cada trozo, y un polígono que cruza teselas puede llevar más de una |
 | Prioridad entre etiquetas | El orden de los datos | La de colocación de MapLibre (la capa de encima primero) |
+| Grupos de puntos | supercluster, cargado aparte (`supercluster@^9.1`); se recalculan al terminar cada movimiento | Agrupamiento nativo de la fuente, continuo |
+| Zoom de los grupos | El de Leaflet (teselas de 256 px) | El de MapLibre (512 px): el mismo `maxZoom` corresponde a una escala distinta, como pasa con `minZoom` de las etiquetas |
+| Grupos en MVT | No hay | No hay (solo fuentes GeoJSON) |
 
 ## Consecuencias
 

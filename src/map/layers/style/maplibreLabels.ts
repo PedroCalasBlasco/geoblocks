@@ -164,9 +164,19 @@ export function labelTextField(
     return [
       'case',
       ['==', ['typeof', value], 'number'],
-      ['number-format', value, { locale, 'max-fraction-digits': decimals }],
+      formattedNumber(value, locale, decimals),
       ['to-string', value],
     ]
   })
   return ['concat', '', ...pieces] as ExpressionSpecification
+}
+
+/**
+ * Un número con hasta `decimals` decimales. `number-format` descarta
+ * `'max-fraction-digits': 0` (lo toma por falso y deja tres decimales), así
+ * que sin decimales se redondea antes de formatear.
+ */
+function formattedNumber(value: unknown[], locale: string, decimals: number): unknown[] {
+  if (decimals > 0) return ['number-format', value, { locale, 'max-fraction-digits': decimals }]
+  return ['number-format', ['round', value], { locale }]
 }

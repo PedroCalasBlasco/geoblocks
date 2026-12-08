@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MapLibreMap } from 'maplibre-gl'
+import { clusterImageId, type ClusterSymbol } from '@/map/utils/clusterSymbol'
 import { markerIconKey, markerImageId, type MarkerSymbol } from '@/map/utils/markerSymbol'
-import { registerMarkerIcons, renderMarkerImage } from './maplibreMarkers'
+import { registerMarkerIcons, renderClusterImage, renderMarkerImage } from './maplibreMarkers'
 
 const ICON = 'M12 2L2 22h20z'
 const MARKER: MarkerSymbol = {
@@ -14,6 +15,15 @@ const MARKER: MarkerSymbol = {
   iconColor: 'rgba(255,255,255,1)',
   anchor: 'center',
   glow: '',
+}
+
+const CLUSTER: ClusterSymbol = {
+  radius: 18,
+  color: '#2563eb',
+  opacity: 0.9,
+  strokeColor: '#ffffff',
+  strokeWidth: 2,
+  ring: { width: 5, segments: [{ count: 3, color: '#dc2626' }] },
 }
 
 /**
@@ -52,6 +62,9 @@ function stubCanvas() {
     restore: vi.fn(),
     scale: vi.fn(),
     translate: vi.fn(),
+    arc: vi.fn(),
+    beginPath: vi.fn(),
+    closePath: vi.fn(),
     fill: vi.fn(),
     stroke: vi.fn(),
     getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
@@ -108,6 +121,23 @@ describe('registerMarkerIcons', () => {
     expect(image.width).toBe(Math.ceil(24 * options.pixelRatio))
   })
 
+  it('draws the image of a cluster with a donut, without registered icons', () => {
+    stubCanvas()
+    const { map, ask, asMap } = fakeMap()
+    registerMarkerIcons(asMap, {})
+    const id = clusterImageId(CLUSTER)
+    ask(id)
+    expect(map.addImage).toHaveBeenCalledWith(id, expect.anything(), expect.anything())
+  })
+
+  it('ignores malformed cluster images', () => {
+    stubCanvas()
+    const { map, ask, asMap } = fakeMap()
+    registerMarkerIcons(asMap, {})
+    ask('gb-cluster|x')
+    expect(map.addImage).not.toHaveBeenCalled()
+  })
+
   it('ignores images that are not markers or whose icon it does not know', () => {
     stubCanvas()
     const { map, ask, asMap } = fakeMap()
@@ -135,5 +165,24 @@ describe('renderMarkerImage', () => {
   it('gives nothing without a 2D context', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     expect(renderMarkerImage(MARKER, 1)).toBeNull()
+  })
+})
+
+describe('renderClusterImage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('sizes the canvas to the cluster box times the pixel ratio and draws the ring', () => {
+    const context = stubCanvas()
+    const image = renderClusterImage(CLUSTER, 2)
+    expect(image?.width).toBe(80)
+    expect(context.arc).toHaveBeenCalled()
+  })
+
+  it('gives nothing without a 2D context', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    expect(renderClusterImage(CLUSTER, 1)).toBeNull()
   })
 })

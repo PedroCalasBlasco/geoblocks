@@ -282,6 +282,75 @@ describe('legendFromStyle', () => {
   })
 })
 
+describe('legendFromStyle · clusters', () => {
+  it('draws only the points of a clustered layer', () => {
+    const items = legendFromStyle(
+      { cluster: true },
+      { label: 'Estaciones', geometries: ['point', 'line'] },
+    )
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ label: 'Estaciones', symbol: { type: 'circle' } })
+  })
+
+  it('explains a cluster color that depends on an aggregate, with its title', () => {
+    const style: LayerStyle = {
+      cluster: {
+        aggregate: { peor: ['max', 'nivel'] },
+        color: {
+          property: 'peor',
+          steps: [[3, 'red']],
+          default: 'green',
+          legend: { title: 'Peor nivel del grupo' },
+        },
+      },
+    }
+    const groups = legendFromStyle(style, { label: 'Estaciones' }).filter((item) =>
+      item.id.startsWith('cluster-color'),
+    )
+    expect(groups.map((item) => [item.label, item.color, item.group])).toEqual([
+      ['Menos de 3', 'green', 'Peor nivel del grupo'],
+      ['3 o más', 'red', 'Peor nivel del grupo'],
+    ])
+    expect(groups[0]?.symbol).toMatchObject({ type: 'circle', strokeColor: '#ffffff' })
+  })
+
+  it('lists the donut categories and the rest, with their labels', () => {
+    const style: LayerStyle = {
+      cluster: {
+        donut: {
+          property: 'tipo',
+          colors: { aforo: 'blue', embalse: 'teal' },
+          legend: { title: 'Tipo', labels: { aforo: 'Aforo' } },
+        },
+      },
+    }
+    const donut = legendFromStyle(style, { label: 'Estaciones' }).filter((item) =>
+      item.id.startsWith('cluster-donut'),
+    )
+    expect(donut.map((item) => [item.label, item.color, item.group])).toEqual([
+      ['Aforo', 'blue', 'Tipo'],
+      ['embalse', 'teal', 'Tipo'],
+      ['Otros', '#888888', 'Tipo'],
+    ])
+  })
+
+  it('does not repeat the donut categories when the points use the same colors', () => {
+    const colors = { aforo: 'blue', embalse: 'teal' }
+    const style: LayerStyle = {
+      point: { color: { property: 'tipo', match: colors, default: '#888888' } },
+      cluster: { donut: { property: 'tipo', colors } },
+    }
+    const items = legendFromStyle(style, { label: 'Estaciones' })
+    expect(items.some((item) => item.id.startsWith('cluster-donut'))).toBe(false)
+    expect(items.filter((item) => item.group === 'tipo')).toHaveLength(3)
+  })
+
+  it('adds nothing for a cluster with a fixed color and no donut', () => {
+    const items = legendFromStyle({ cluster: { color: 'red' } }, { label: 'Estaciones' })
+    expect(items.some((item) => item.id.startsWith('cluster'))).toBe(false)
+  })
+})
+
 describe('legendFromStyle · markers', () => {
   const GAUGE = 'M12 2L2 22h20z'
   const WAVES = 'M4 4h16v16H4z'

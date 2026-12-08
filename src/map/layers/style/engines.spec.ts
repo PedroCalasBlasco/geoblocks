@@ -590,6 +590,7 @@ const LABEL_STYLES: Record<string, LayerStyle> = {
       allowOverlap: true,
     },
   },
+  'a label of whole numbers': { label: { text: '{caudal}', decimals: 0 } },
   'a label that grows with the zoom': {
     point: { type: 'marker', shape: 'pin' },
     label: {

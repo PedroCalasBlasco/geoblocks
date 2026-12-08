@@ -34,6 +34,12 @@ import { interpolateColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createLeafletLayerClip } from './leafletClip'
 import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
+import {
+  clusterIcon,
+  createLeafletClusterer,
+  isClusterFeature,
+  loadSupercluster,
+} from './leafletCluster'
 import { resolveLayerStyle, type ResolvedLayerStyle } from './style/resolve'
 import type { FeatureState } from './style/resolve'
 import {
@@ -63,6 +69,24 @@ import {
 async function loadLeaflet(): Promise<typeof L> {
   const mod = await import('leaflet')
   return resolveNamespace<typeof L>(mod)
+}
+
+/** Idioma de los números de los grupos sin `hooks.locale`: el de referencia de la librería. */
+const DEFAULT_LOCALE = 'es-ES'
+
+/** Lo que hace falta para pintar una capa vectorial: Leaflet y, si agrupa, supercluster. */
+interface VectorLibs {
+  Leaflet: typeof L
+  Supercluster: Awaited<ReturnType<typeof loadSupercluster>> | null
+}
+
+/** Carga Leaflet y, solo si la capa agrupa sus puntos, supercluster. */
+async function loadVectorLibs(layer: LayerConfig): Promise<VectorLibs> {
+  const [Leaflet, Supercluster] = await Promise.all([
+    loadLeaflet(),
+    layer.style?.cluster ? loadSupercluster() : Promise.resolve(null),
+  ])
+  return { Leaflet, Supercluster }
 }
 
 /** `georaster` no distribuye tipos propios: se apoya en `GeoRaster` de `georaster-layer-for-leaflet`, la forma que igualmente espera su constructor. */
@@ -176,7 +200,8 @@ function setLayerAttached(map: L.Map, layer: L.Layer, attached: boolean): void {
 function toFeatureEvent(event: L.LeafletMouseEvent, layerId: string): FeatureSelectedEvent | null {
   const source = event.propagatedFrom as (L.Layer & { feature?: GeoJsonFeature }) | undefined
   const feature = source?.feature
-  if (!feature) return null
+  // Un grupo de puntos no se selecciona ni se señala (ver `leafletCluster.ts`).
+  if (!feature || isClusterFeature(feature)) return null
   return {
     layerId,
     feature,
@@ -256,6 +281,8 @@ interface FeatureStates {
   refresh: () => void
   isSelected: (sublayer: FeatureSublayer) => boolean
   isHovered: (sublayer: FeatureSublayer) => boolean
+  isSelectedFeature: (feature: GeoJsonFeature) => boolean
+  isHoveredFeature: (feature: GeoJsonFeature) => boolean
   /** El elemento seleccionado, o `null`. */
   selectedFeature: () => GeoJsonFeature | null
 }
@@ -278,35 +305,41 @@ interface FeatureStateHooks {
  * `LayerStyle`) además las repinta, y a todas cuando cambia el atenuado.
  */
 function createFeatureStates(geoJsonLayer: L.GeoJSON, hooks?: FeatureStateHooks): FeatureStates {
-  let selected: FeatureSublayer | null = null
-  let hovered: FeatureSublayer | null = null
+  // Se guardan los elementos, no sus sub-capas: una capa con grupos las
+  // vuelve a crear en cada movimiento, y un elemento dentro de un grupo no
+  // tiene sub-capa hasta que se separa.
+  let selected: GeoJsonFeature | null = null
+  let hovered: GeoJsonFeature | null = null
 
-  function mark(sublayer: FeatureSublayer): void {
+  function mark(sublayer: FeatureSublayer | null): void {
+    if (!sublayer) return
     // Antes que la clase: un marcador con `LayerStyle` estrena elemento al cambiar de icono.
     hooks?.apply(sublayer)
-    const isSelected = sublayer === selected
+    const isSelected = isSame(sublayer.feature, selected)
     sublayer.getElement?.()?.classList.toggle(SELECTED_FEATURE_CLASS, isSelected)
     sublayer.setZIndexOffset?.(zIndexOffset(sublayer))
-    if (isSelected || sublayer === hovered) sublayer.bringToFront?.()
+    if (isSelected || isSame(sublayer.feature, hovered)) sublayer.bringToFront?.()
   }
   function zIndexOffset(sublayer: FeatureSublayer): number {
-    if (sublayer === selected) return SELECTED_MARKER_Z_OFFSET
-    return sublayer === hovered ? HOVERED_MARKER_Z_OFFSET : 0
+    if (isSame(sublayer.feature, selected)) return SELECTED_MARKER_Z_OFFSET
+    return isSame(sublayer.feature, hovered) ? HOVERED_MARKER_Z_OFFSET : 0
   }
-  function find(feature: GeoJsonFeature): FeatureSublayer | null {
+  function find(feature: GeoJsonFeature | null): FeatureSublayer | null {
+    if (!feature) return null
     const sublayers = geoJsonLayer.getLayers() as FeatureSublayer[]
-    const same = sublayers.find((sublayer) => sublayer.feature === feature)
-    if (same) return same
-    if (feature.id === undefined) return null
-    return sublayers.find((sublayer) => sublayer.feature?.id === feature.id) ?? null
+    return (
+      sublayers.find((sublayer) => sublayer.feature === feature) ??
+      sublayers.find((sublayer) => isSame(sublayer.feature, feature)) ??
+      null
+    )
   }
   /** El seleccionado, siempre encima del señalado. */
   function raiseSelected(): void {
-    selected?.bringToFront?.()
+    find(selected)?.bringToFront?.()
   }
   function setSelected(feature: GeoJsonFeature | null): void {
     const previous = selected
-    selected = feature ? find(feature) : null
+    selected = feature
     const isDimmingChanged = (previous === null) !== (selected === null)
     if (isDimmingChanged && hooks?.isDimmable()) {
       for (const sublayer of geoJsonLayer.getLayers() as FeatureSublayer[]) mark(sublayer)
@@ -314,15 +347,15 @@ function createFeatureStates(geoJsonLayer: L.GeoJSON, hooks?: FeatureStateHooks)
       hooks.onDimmingChange()
       return
     }
-    if (previous) mark(previous)
-    if (selected) mark(selected)
+    mark(find(previous))
+    mark(find(selected))
   }
   function setHovered(feature: GeoJsonFeature | null): void {
     const previous = hovered
-    hovered = feature ? find(feature) : null
+    hovered = feature
     if (previous === hovered) return
-    if (previous) mark(previous)
-    if (hovered) mark(hovered)
+    mark(find(previous))
+    mark(find(hovered))
     raiseSelected()
   }
 
@@ -330,13 +363,21 @@ function createFeatureStates(geoJsonLayer: L.GeoJSON, hooks?: FeatureStateHooks)
     setSelected,
     setHovered,
     refresh: () => {
-      if (hovered) mark(hovered)
-      if (selected) mark(selected)
+      mark(find(hovered))
+      mark(find(selected))
     },
-    isSelected: (sublayer) => sublayer === selected,
-    isHovered: (sublayer) => sublayer === hovered,
-    selectedFeature: () => selected?.feature ?? null,
+    isSelected: (sublayer) => isSame(sublayer.feature, selected),
+    isHovered: (sublayer) => isSame(sublayer.feature, hovered),
+    isSelectedFeature: (feature) => isSame(feature, selected),
+    isHoveredFeature: (feature) => isSame(feature, hovered),
+    selectedFeature: () => selected,
   }
+}
+
+/** Si un elemento es otro: el mismo objeto o, si lo tiene, el mismo `id`. */
+function isSame(feature: GeoJsonFeature | undefined, target: GeoJsonFeature | null): boolean {
+  if (!feature || !target) return false
+  return feature === target || (target.id !== undefined && feature.id === target.id)
 }
 
 /** Pone o quita el brillo de un trazado (Leaflet no tiene sombras: va por CSS). */
@@ -394,7 +435,7 @@ interface GeoJsonLayerHandle {
 
 /** Crea la capa `L.GeoJSON` de unos datos, con `LayerStyle` o con las funciones obsoletas. */
 function createGeoJsonLayer(
-  Leaflet: typeof L,
+  libs: VectorLibs,
   map: L.Map,
   layer: LayerConfig,
   hooks: LayerRenderHooks,
@@ -402,7 +443,7 @@ function createGeoJsonLayer(
   options: GeoJsonLikeOptions,
 ): GeoJsonLayerHandle {
   if (!usesLayerStyle(layer, options)) {
-    const geoJsonLayer = Leaflet.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
+    const geoJsonLayer = libs.Leaflet.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
       style: withOpacity(options.style, layer.opacity),
       pointToLayer: options.pointToLayer as L.GeoJSONOptions['pointToLayer'],
       onEachFeature: options.onEachFeature as L.GeoJSONOptions['onEachFeature'],
@@ -414,7 +455,7 @@ function createGeoJsonLayer(
       dispose: () => {},
     }
   }
-  return createStyledGeoJsonLayer(Leaflet, map, layer, hooks, data, options.onEachFeature)
+  return createStyledGeoJsonLayer(libs, map, layer, hooks, data, options.onEachFeature)
 }
 
 /** Clase del icono de los marcadores de `LayerStyle` (sustituye al fondo de `leaflet-div-icon`). */
@@ -453,15 +494,19 @@ function createPointLayer(
  * repinta al hacer zoom.
  */
 function createStyledGeoJsonLayer(
-  Leaflet: typeof L,
+  libs: VectorLibs,
   map: L.Map,
   layer: LayerConfig,
   hooks: LayerRenderHooks,
   data: GeoJsonFeatureCollection,
   onEachFeature: GeoJSONOptions['onEachFeature'],
 ): GeoJsonLayerHandle {
+  const { Leaflet } = libs
   let resolved = resolveStyle()
   let styler = createStyler()
+  // Las opciones de los grupos se fijan al crear la capa; al repintar solo cambia su aspecto.
+  const clusterOptions = libs.Supercluster ? resolved.cluster : null
+  const points = clusterOptions ? data.features.filter(isPointFeature) : data.features
 
   function resolveStyle(): ResolvedLayerStyle {
     return resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor, hooks.resolveIcon)
@@ -473,50 +518,93 @@ function createStyledGeoJsonLayer(
     return styler.featureStyle(feature as GeoJsonFeature, map.getZoom(), state)
   }
 
-  const geoJsonLayer = Leaflet.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
-    style: (feature) => styleOf(feature),
-    pointToLayer: (feature, latlng) =>
-      createPointLayer(
-        Leaflet,
-        latlng,
-        styler.pointSymbol(feature as unknown as GeoJsonFeature, map.getZoom()),
-      ),
-    onEachFeature: onEachFeature as L.GeoJSONOptions['onEachFeature'],
+  // Vacía al crearla: los estados tienen que existir antes de pintar el primer elemento.
+  const geoJsonLayer = Leaflet.geoJSON(undefined, {
+    style: (feature) => styleOf(feature, stateOfFeature(feature as unknown as GeoJsonFeature)),
+    pointToLayer: (feature, latlng) => pointLayer(feature as unknown as GeoJsonFeature, latlng),
+    onEachFeature: (feature, sublayer) => {
+      if (!isClusterFeature(feature as unknown as GeoJsonFeature)) {
+        ;(onEachFeature as L.GeoJSONOptions['onEachFeature'])?.(feature, sublayer)
+      }
+    },
   })
   const states = createFeatureStates(geoJsonLayer, {
     apply,
     isDimmable: () => resolved.states.dimmed !== null,
     onDimmingChange: () => labels?.update(),
   })
-  const labels = hasLabels(resolved)
+  // Los grupos se pintan antes que las etiquetas, que preguntan al agrupador qué se ve.
+  let labels: LeafletLabels | null = null
+  const clusterer =
+    clusterOptions && libs.Supercluster
+      ? createLeafletClusterer(libs.Supercluster, map, geoJsonLayer, {
+          cluster: clusterOptions,
+          points,
+          onRender: () => {
+            states.refresh()
+            labels?.update()
+          },
+        })
+      : null
+  labels = hasLabels(resolved)
     ? createLeafletLabels(map, {
         layerId: layer.id,
-        features: data.features,
-        label: (feature, zoom) => styler.label(feature, zoom, labelStateOf(feature)),
+        features: clusterOptions ? points : data.features,
+        label: (feature, zoom) =>
+          clusterer && !clusterer.isShown(feature)
+            ? null
+            : styler.label(feature, zoom, labelStateOf(feature)),
         opacity: layer.opacity ?? 1,
       })
     : null
+  if (!clusterer) geoJsonLayer.addData(data as unknown as GeoJSON.GeoJsonObject)
+  if (clusterer) geoJsonLayer.on('click', handleClusterClick)
 
-  function stateOf(sublayer: FeatureSublayer): FeatureState {
+  function stateOfFeature(feature: GeoJsonFeature): FeatureState {
     return featureStateOf(resolved.states, {
-      isSelected: states.isSelected(sublayer),
-      isHovered: states.isHovered(sublayer),
+      isSelected: states.isSelectedFeature(feature),
+      isHovered: states.isHoveredFeature(feature),
       isDimming: states.selectedFeature() !== null,
     })
   }
   /** Las etiquetas solo siguen al atenuado: el señalado no cuenta. */
   function labelStateOf(feature: GeoJsonFeature): FeatureState {
-    const selected = states.selectedFeature()
     return featureStateOf(resolved.states, {
-      isSelected: feature === selected,
+      isSelected: states.isSelectedFeature(feature),
       isHovered: false,
-      isDimming: selected !== null,
+      isDimming: states.selectedFeature() !== null,
     })
+  }
+  function pointLayer(feature: GeoJsonFeature, latlng: L.LatLng): L.Layer {
+    // Con los colores resueltos de ahora, no los de cuando se creó la capa (otro tema).
+    const cluster = resolved.cluster
+    if (cluster && isClusterFeature(feature)) {
+      return Leaflet.marker(latlng, {
+        icon: clusterIcon(Leaflet, cluster, feature.properties ?? {}, locale()),
+        opacity: layer.opacity ?? 1,
+        keyboard: false,
+      })
+    }
+    return createPointLayer(
+      Leaflet,
+      latlng,
+      styler.pointSymbol(feature, map.getZoom(), stateOfFeature(feature)),
+    )
+  }
+  function locale(): string {
+    return hooks.locale?.() ?? DEFAULT_LOCALE
   }
   function apply(sublayer: FeatureSublayer): void {
     const feature = sublayer.feature
     if (!feature) return
-    const state = stateOf(sublayer)
+    if (isClusterFeature(feature)) {
+      // Los grupos no tienen estados: solo cambian de aspecto al repintar (otro tema).
+      const cluster = resolved.cluster
+      if (cluster)
+        sublayer.setIcon?.(clusterIcon(Leaflet, cluster, feature.properties ?? {}, locale()))
+      return
+    }
+    const state = stateOfFeature(feature)
     if (!sublayer.setIcon) {
       const style = styleOf(feature, state)
       sublayer.setStyle?.(style)
@@ -536,6 +624,13 @@ function createStyledGeoJsonLayer(
   function handleZoom(): void {
     if (resolved.usesZoom) applyAll()
   }
+  /** Un clic en un grupo no es una selección: acerca el mapa, si el estilo lo pide. */
+  function handleClusterClick(event: L.LeafletMouseEvent): void {
+    const source = event.propagatedFrom as { feature?: GeoJsonFeature } | undefined
+    if (!source?.feature || !isClusterFeature(source.feature)) return
+    Leaflet.DomEvent.stopPropagation(event)
+    if (clusterOptions?.zoomOnClick) clusterer?.zoomInto(source.feature, event.latlng)
+  }
 
   map.on('zoomend', handleZoom)
   return {
@@ -550,9 +645,15 @@ function createStyledGeoJsonLayer(
     labels,
     dispose: () => {
       map.off('zoomend', handleZoom)
+      clusterer?.remove()
       labels?.remove()
     },
   }
+}
+
+/** Si un elemento es un punto (lo único que se agrupa). */
+function isPointFeature(feature: GeoJsonFeature): boolean {
+  return feature.geometry?.type === 'Point'
 }
 
 function hasLabels(style: ResolvedLayerStyle): boolean {
@@ -569,7 +670,7 @@ function hasLabels(style: ResolvedLayerStyle): boolean {
  * resueltos en el cliente, sin un equivalente a "solo lectura" del servidor.
  */
 function renderGeoJsonFeatureCollection(
-  Leaflet: typeof L,
+  libs: VectorLibs,
   map: L.Map,
   layer: LayerConfig,
   hooks: LayerRenderHooks,
@@ -578,7 +679,7 @@ function renderGeoJsonFeatureCollection(
   capabilities: LayerCapabilities,
 ): RenderedLayer {
   const { geoJsonLayer, states, restyle, labels, dispose } = createGeoJsonLayer(
-    Leaflet,
+    libs,
     map,
     layer,
     hooks,
@@ -586,7 +687,7 @@ function renderGeoJsonFeatureCollection(
     options,
   )
   geoJsonLayer.addTo(map)
-  bindFeatureClick(Leaflet, geoJsonLayer, layer.id, hooks)
+  bindFeatureClick(libs.Leaflet, geoJsonLayer, layer.id, hooks)
   bindFeatureHover(geoJsonLayer, layer.id, hooks)
 
   return {
@@ -614,10 +715,10 @@ async function renderGeoJSON(
   const options = layer.options as GeoJSONOptions
   const capabilities = detectGeoJSONCapabilities(layer)
   try {
-    const Leaflet = await loadLeaflet()
+    const libs = await loadVectorLibs(layer)
     const data =
       typeof options.data === 'string' ? await (await fetch(options.data)).json() : options.data
-    return renderGeoJsonFeatureCollection(Leaflet, map, layer, hooks, data, options, capabilities)
+    return renderGeoJsonFeatureCollection(libs, map, layer, hooks, data, options, capabilities)
   } catch (error) {
     return toErrorResult(layer, capabilities, error)
   }
@@ -631,9 +732,9 @@ async function renderTopoJSON(
   const options = layer.options as TopoJSONOptions
   const capabilities = detectGeoJSONCapabilities(layer)
   try {
-    const Leaflet = await loadLeaflet()
+    const libs = await loadVectorLibs(layer)
     const data = await resolveTopoJsonData(options)
-    return renderGeoJsonFeatureCollection(Leaflet, map, layer, hooks, data, options, capabilities)
+    return renderGeoJsonFeatureCollection(libs, map, layer, hooks, data, options, capabilities)
   } catch (error) {
     return toErrorResult(layer, capabilities, error)
   }
@@ -647,9 +748,9 @@ async function renderKML(
   const options = layer.options as KMLOptions
   const capabilities = detectGeoJSONCapabilities(layer)
   try {
-    const Leaflet = await loadLeaflet()
+    const libs = await loadVectorLibs(layer)
     const data = await resolveKmlData(options)
-    return renderGeoJsonFeatureCollection(Leaflet, map, layer, hooks, data, options, capabilities)
+    return renderGeoJsonFeatureCollection(libs, map, layer, hooks, data, options, capabilities)
   } catch (error) {
     return toErrorResult(layer, capabilities, error)
   }
@@ -699,10 +800,10 @@ async function renderWFS(
 ): Promise<RenderedLayer> {
   const options = layer.options as WFSOptions
   try {
-    const Leaflet = await loadLeaflet()
+    const libs = await loadVectorLibs(layer)
     const data = await fetchWfsFeatures(options)
     const { geoJsonLayer, states, restyle, labels, dispose } = createStyledGeoJsonLayer(
-      Leaflet,
+      libs,
       map,
       layer,
       hooks,
@@ -713,7 +814,7 @@ async function renderWFS(
 
     // Sin edición, una capa WFS solo se mira: ni clic ni puntero.
     if (options.editable) {
-      bindFeatureClick(Leaflet, geoJsonLayer, layer.id, hooks)
+      bindFeatureClick(libs.Leaflet, geoJsonLayer, layer.id, hooks)
       bindFeatureHover(geoJsonLayer, layer.id, hooks)
     }
 

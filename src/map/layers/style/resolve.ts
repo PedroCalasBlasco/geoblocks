@@ -16,6 +16,7 @@ import type {
 import { parseLabelTemplate, type LabelTextPart } from '@/map/utils/labelText'
 import { keepIconPath, PIN_HEIGHT, type MarkerSymbolShape } from '@/map/utils/markerSymbol'
 import { mapStyleValue, usesZoom } from '@/map/utils/styleExpressions'
+import { resolveCluster, type ResolvedCluster } from './cluster'
 
 /**
  * Resolución común de un `LayerStyle`, antes de traducirlo a un motor: rellena
@@ -218,6 +219,8 @@ export interface ResolvedLayerStyle {
   states: ResolvedFeatureStates
   /** Trozos de la plantilla del tooltip, o `null` sin tooltip. */
   tooltip: LabelTextPart[] | null
+  /** Grupos de puntos, o `null` si la capa no agrupa. */
+  cluster: ResolvedCluster | null
 }
 
 /** Convierte un color CSS (también `var(--gb-*)`) en uno que entiendan los motores. */
@@ -233,7 +236,8 @@ export type IconPathResolver = (icon: string) => string
  * @param resolveColor - Cómo convertir los colores CSS para el tema del mapa.
  * @param resolveIcon - Cómo convertir los iconos en trazados. @default Solo los trazados
  * @returns El estilo resuelto, igual para los dos motores.
- * @throws Si un marcador o un icono tiene colores o borde que dependen del zoom.
+ * @throws Si un marcador o un icono tiene colores o borde que dependen del zoom, o
+ *   si los grupos tienen un valor que depende del zoom o un agregado con un nombre reservado.
  */
 export function resolveLayerStyle(
   style: LayerStyle | undefined,
@@ -257,6 +261,7 @@ export function resolveLayerStyle(
     selectionColor: resolveColor(DEFAULT_LAYER_COLOR),
     states: resolveStates(base.states ?? {}, resolveColor),
     tooltip: tooltip.length > 0 ? tooltip : null,
+    cluster: resolveCluster(base, resolveColor, DEFAULT_LAYER_COLOR),
   }
 }
 

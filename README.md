@@ -263,6 +263,31 @@ style: {
 - `tooltip`: un texto junto al puntero, con las propiedades entre llaves como en `label` y los números en el idioma activo. Se aparta de los bordes y no sale mientras un widget se queda los clics (p. ej. midiendo).
 - Las capas WFS sin `editable` no reaccionan al puntero. Las capas MVT en Leaflet avisan del puntero y del clic, pero no pintan estados.
 
+**Grupos de puntos**: con `cluster`, los puntos cercanos se juntan en un círculo con su número. Para capas con cientos o miles de puntos.
+
+```ts
+style: {
+  point: { color: 'var(--gb-data-cat-1)' },
+  cluster: {
+    radius: 60,
+    aggregate: { peorNivel: ['max', 'nivelNum'] },
+    color: {
+      property: 'peorNivel',
+      steps: [[1, 'var(--gb-alert-amarillo-strong)'], [3, 'var(--gb-alert-rojo-strong)']],
+      default: 'var(--gb-alert-normal-strong)',
+    },
+    donut: { property: 'tipo', colors: { aforo: 'var(--gb-data-cat-1)', embalse: 'var(--gb-data-cat-5)' } },
+  },
+}
+```
+
+- `cluster: true` usa los valores por defecto: se agrupan los puntos a menos de 50 px (`radius`), hasta el zoom 14 (`maxZoom`) y desde 2 puntos (`minPoints`). Un clic en un grupo acerca el mapa hasta que se separa (`zoomOnClick: false` para evitarlo).
+- El círculo: `size` (radio en px; por defecto crece con los puntos), `color` (el color común de la capa si es fijo), `opacity` (0,9), `stroke` (`{ color, width }`, blanco de 2 px) y `count` (`{ color, size, bold }` del número, o `false`). El número se acorta: `850`, `1,5k`, `15k`, en el idioma activo.
+- `size` y `color` pueden depender de `point_count` o de un agregado, pero no del zoom. `aggregate` resume una propiedad numérica de los puntos de cada grupo (`'sum'`, `'max'` o `'min'`); los valores que no son números no cuentan.
+- `donut`: un anillo con cuántos puntos hay de cada categoría de `property`, con el color de `colors` y el resto en `default` (gris).
+- La capa solo pinta sus puntos: las líneas y los polígonos se quedan fuera. Los grupos no se seleccionan ni se señalan; los puntos sueltos, sí, con sus estados y etiquetas.
+- En Leaflet hace falta `supercluster@^9.1` (ver [Motores opcionales](#motores-opcionales)); MapLibre agrupa por su cuenta. Las capas MVT no se agrupan.
+
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
@@ -275,6 +300,7 @@ style: {
 - **Un grupo por cada valor que dependa de los datos**: las categorías de un `match`, las clases de un `steps` («Menos de 10 mm», «10 mm – 50 mm»...), una rampa para un color `interpolate` y tres tamaños con valores redondos para un radio o un grosor `interpolate`.
 - **Marcadores**: se dibujan con su forma, su icono y sus colores. Los iconos por categoría tienen su grupo; si el color y el icono dependen de la misma propiedad, van juntos en cada fila.
 - **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
+- **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
 - Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
 
@@ -1534,6 +1560,7 @@ Cada proyecto que instale este paquete necesita un `.npmrc` (en su raíz, o en `
 | `GBMap` con Leaflet                                             | `leaflet@^1.9`                                                                                   |
 | `GBMap` con MapLibre                                            | `maplibre-gl@^6`                                                                                 |
 | Capas MVT en Leaflet                                            | `leaflet.vectorgrid@^1.3`                                                                        |
+| Grupos de puntos (`style.cluster`) en Leaflet                   | `supercluster@^9.1`                                                                              |
 | Capas COG                                                       | Leaflet: `georaster@^1.6 georaster-layer-for-leaflet@^4.1` · MapLibre: `@geomatico/maplibre-cog-protocol@^0.9` |
 | Capas TopoJSON / KML / KMZ                                      | `topojson-client@^3.1` / `@tmcw/togeojson@^7.1` / además `fflate@^0.8`                           |
 | Gráficas con ECharts (por defecto)                              | `echarts@^6`                                                                                     |
