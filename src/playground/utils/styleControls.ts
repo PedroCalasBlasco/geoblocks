@@ -2,6 +2,7 @@ import type { LayerStyle } from '@/map/types/style'
 import { PATTERN_KINDS } from '@/core/utils/patterns'
 import { LINE_DECORATION_DEFAULTS } from '@/map/layers/style/line'
 import { POLYGON_EXTRUSION_DEFAULTS } from '@/map/layers/style/polygon'
+import { CLUSTER_DEFAULTS } from '@/map/layers/style/cluster'
 import { DEFAULT_FEATURE_STATES, LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
 import type {
   StyleControlField,
@@ -9,7 +10,9 @@ import type {
   StyleControlOptionGroup,
   StyleControlSection,
   StyleControlToggle,
+  StylePropertySummary,
 } from '../types'
+import { initialDonut } from './styleDataControls'
 import type { StylePresetGroup } from './stylePresets'
 
 /**
@@ -831,6 +834,185 @@ export const STATE_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+/** Casilla de la agrupación: sus valores por defecto ya dan grupos con su número. */
+const CLUSTER_TOGGLE: StyleControlToggle = {
+  path: ['cluster'],
+  label: 'Agrupar los puntos cercanos',
+  value: true,
+}
+
+/** Los grupos dependen de sus puntos o de sus resúmenes, nunca del zoom. */
+const CLUSTER_MODES = [
+  'fixed',
+  'match',
+  'steps',
+  'interpolate',
+] as const satisfies StyleControlField['modes']
+
+/** Controles de los presets de grupos de puntos. */
+export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'cluster',
+    title: 'Agrupar',
+    toggle: CLUSTER_TOGGLE,
+    fields: [
+      {
+        path: ['cluster', 'radius'],
+        label: 'Distancia para agrupar (px)',
+        kind: 'range',
+        min: 10,
+        max: 150,
+        step: 5,
+        modes: [...STATIC_ONLY],
+        fallback: CLUSTER_DEFAULTS.radius,
+      },
+      {
+        path: ['cluster', 'maxZoom'],
+        label: 'Sin agrupar desde el zoom',
+        kind: 'range',
+        min: 0,
+        max: MAX_STOP_ZOOM,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        fallback: CLUSTER_DEFAULTS.maxZoom,
+      },
+      {
+        path: ['cluster', 'minPoints'],
+        label: 'Puntos mínimos',
+        kind: 'range',
+        min: 2,
+        max: 20,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        fallback: CLUSTER_DEFAULTS.minPoints,
+      },
+      {
+        path: ['cluster', 'zoomOnClick'],
+        label: 'Acercar al hacer clic',
+        kind: 'boolean',
+        defaultChecked: true,
+      },
+    ],
+  },
+  {
+    id: 'aggregate',
+    title: 'Resúmenes',
+    dependsOn: CLUSTER_TOGGLE,
+    fields: [{ path: ['cluster', 'aggregate'], label: 'Resumen', kind: 'aggregate' }],
+  },
+  {
+    id: 'circle',
+    title: 'Círculo',
+    dependsOn: CLUSTER_TOGGLE,
+    fields: [
+      {
+        path: ['cluster', 'size'],
+        label: 'Radio (px)',
+        kind: 'range',
+        min: 6,
+        max: 60,
+        step: 1,
+        modes: [...CLUSTER_MODES],
+        propertySource: 'cluster',
+        // Por defecto crece por clases con los puntos del grupo: no es un número fijo.
+        unsetText: 'por puntos',
+      },
+      {
+        path: ['cluster', 'color'],
+        label: 'Color',
+        kind: 'color',
+        modes: [...CLUSTER_MODES],
+        propertySource: 'cluster',
+      },
+      {
+        path: ['cluster', 'opacity'],
+        label: 'Opacidad',
+        kind: 'range',
+        ...OPACITY,
+        modes: [...STATIC_ONLY],
+        fallback: CLUSTER_DEFAULTS.opacity,
+      },
+      {
+        path: ['cluster', 'stroke', 'color'],
+        label: 'Color del borde',
+        kind: 'color',
+        modes: [...STATIC_ONLY],
+        fallback: CLUSTER_DEFAULTS.strokeColor,
+      },
+      {
+        path: ['cluster', 'stroke', 'width'],
+        label: 'Grosor del borde (px)',
+        kind: 'range',
+        min: 0,
+        max: 6,
+        step: 0.5,
+        modes: [...STATIC_ONLY],
+        fallback: CLUSTER_DEFAULTS.strokeWidth,
+      },
+    ],
+  },
+  {
+    id: 'count',
+    title: 'Número',
+    dependsOn: CLUSTER_TOGGLE,
+    toggle: {
+      path: ['cluster', 'count'],
+      label: 'Con el número de puntos',
+      value: undefined,
+      isOnByDefault: true,
+    },
+    fields: [
+      {
+        path: ['cluster', 'count', 'color'],
+        label: 'Color',
+        kind: 'color',
+        modes: [...STATIC_ONLY],
+        fallback: CLUSTER_DEFAULTS.countColor,
+      },
+      {
+        path: ['cluster', 'count', 'size'],
+        label: 'Tamaño (px)',
+        kind: 'range',
+        min: 8,
+        max: 24,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        fallback: CLUSTER_DEFAULTS.countSize,
+      },
+      {
+        path: ['cluster', 'count', 'bold'],
+        label: 'Negrita',
+        kind: 'boolean',
+        defaultChecked: true,
+      },
+    ],
+  },
+  {
+    id: 'donut',
+    title: 'Anillo por categorías',
+    dependsOn: CLUSTER_TOGGLE,
+    toggle: {
+      path: ['cluster', 'donut'],
+      label: 'Con anillo',
+      value: undefined,
+      initialValue: initialDonut,
+    },
+    fields: [
+      { path: ['cluster', 'donut'], label: 'Color', kind: 'donut' },
+      {
+        path: ['cluster', 'donut', 'width'],
+        label: 'Grosor (px)',
+        kind: 'range',
+        min: 1,
+        max: 20,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        fallback: CLUSTER_DEFAULTS.donutWidth,
+      },
+    ],
+  },
+]
+
 /** Controles de cada grupo de presets que los tiene; el resto se edita solo en el JSON. */
 export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   Record<StylePresetGroup, StyleControlSection[]>
@@ -842,6 +1024,7 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   markers: MARKER_CONTROL_SECTIONS,
   labels: LABEL_CONTROL_SECTIONS,
   states: STATE_CONTROL_SECTIONS,
+  clusters: CLUSTER_CONTROL_SECTIONS,
 }
 
 /** Indica si un control se enseña con el estilo actual (su `showWhen`, si lo tiene). */
@@ -867,11 +1050,13 @@ export function setToggle(
   style: LayerStyle,
   toggle: StyleControlToggle,
   isOn: boolean,
+  properties: StylePropertySummary[] = [],
 ): LayerStyle {
   if (!isOn) return setStyleValue(style, toggle.path, toggle.isOnByDefault ? false : undefined)
+  const initial = toggle.initialValue ? toggle.initialValue(properties) : toggle.value
   // Copia por JSON: el valor inicial es JSON simple y puede llegar envuelto
   // en un proxy de Vue, que `structuredClone` no acepta.
-  const value = toggle.value === undefined ? undefined : JSON.parse(JSON.stringify(toggle.value))
+  const value = initial === undefined ? undefined : JSON.parse(JSON.stringify(initial))
   return setStyleValue(style, toggle.path, value)
 }
 

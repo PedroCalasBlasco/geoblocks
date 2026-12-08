@@ -5,6 +5,11 @@ import { STYLE_PRESETS } from './stylePresets'
 import {
   MAX_CATEGORIES,
   changeDataProperty,
+  clusterProperties,
+  donutAsMatch,
+  initialDonut,
+  matchAsDonut,
+  nextAggregateName,
   isMatchValue,
   modesFor,
   nextCategoryValue,
@@ -313,5 +318,57 @@ describe('list (choice) fields', () => {
 
   it('honours the modes fixed by the field', () => {
     expect(modesFor({ ...RADIUS, modes: ['fixed'] })).toEqual(['fixed'])
+  })
+})
+
+describe('cluster properties', () => {
+  it('offers point_count and each valid summary, with sample values', () => {
+    const cluster = clusterProperties(
+      { worst: ['max', 'flow'], total: ['sum', 'flow'], broken: ['avg', 'flow'] },
+      PROPERTIES,
+    )
+    expect(cluster.map((p) => p.name)).toEqual(['point_count', 'worst', 'total'])
+    expect(cluster[1]?.values).toEqual([10, 100, 1000])
+    expect(cluster[2]?.values).toEqual([10, 110, 1110])
+  })
+
+  it('names a new summary with the first free number', () => {
+    expect(nextAggregateName(undefined)).toBe('resumen1')
+    expect(nextAggregateName({ resumen1: ['max', 'flow'] })).toBe('resumen2')
+  })
+})
+
+describe('donut as categories', () => {
+  const DONUT = { property: 'kind', colors: { aforo: '#111111' }, width: 6 }
+
+  it('reads a donut as a color match with the library default for the rest', () => {
+    expect(donutAsMatch(DONUT)).toEqual({
+      property: 'kind',
+      match: { aforo: '#111111' },
+      default: '#888888',
+    })
+    expect(donutAsMatch({ property: 'kind', colors: { a: 3 } })).toBeNull()
+  })
+
+  it('writes the edited match back, keeping the width and leaving the default out', () => {
+    const match = { property: 'kind', match: { aforo: '#222222' }, default: '#888888' }
+    expect(matchAsDonut(match, DONUT)).toEqual({
+      property: 'kind',
+      colors: { aforo: '#222222' },
+      width: 6,
+    })
+    expect(matchAsDonut({ ...match, default: '#000000' }, DONUT).default).toBe('#000000')
+  })
+
+  it('starts a donut on the first categorical property with the palette', () => {
+    expect(initialDonut(PROPERTIES)).toEqual({
+      property: 'kind',
+      colors: {
+        aforo: 'var(--gb-data-cat-1)',
+        embalse: 'var(--gb-data-cat-2)',
+        pluviometro: 'var(--gb-data-cat-3)',
+      },
+    })
+    expect(initialDonut([])).toBeUndefined()
   })
 })
