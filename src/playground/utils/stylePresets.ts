@@ -1113,6 +1113,45 @@ export const STYLE_PRESETS: StylePreset[] = [
     },
   },
   {
+    id: 'animation-waves',
+    group: 'animations',
+    name: 'Oleaje',
+    description:
+      'Con `waves`, ondas paralelas salen del borde de cada río hacia un lado (`side`, según el sentido en que está dibujado), se alejan y se desvanecen. Pensado para costas y avisos costeros; en Leaflet cada onda es la línea desplazada en píxeles.',
+    dataset: 'rivers',
+    style: {
+      line: {
+        color: 'var(--gb-data-seq-600)',
+        width: 3,
+        waves: { count: 4, spacing: 5, side: 'left' },
+      },
+    },
+  },
+  {
+    id: 'animation-waves-rule',
+    group: 'animations',
+    name: 'Oleaje solo en el eje',
+    description:
+      'Como cualquier efecto del simbolizador, una regla limita el oleaje: aquí solo el eje principal (orden 4) lleva ondas; el resto de ríos va sin animar.',
+    dataset: 'rivers',
+    style: {
+      line: { color: 'var(--gb-data-seq-300)', width: 2 },
+      rules: [
+        {
+          label: 'Eje principal',
+          filter: ['>=', 'order', 4],
+          style: {
+            line: {
+              color: 'var(--gb-data-cat-2)',
+              width: 4,
+              waves: { color: 'var(--gb-data-cat-2)', period: 1.5 },
+            },
+          },
+        },
+      ],
+    },
+  },
+  {
     id: 'animation-control',
     group: 'animations',
     name: 'Control de la capa',

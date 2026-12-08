@@ -311,7 +311,7 @@ export interface LineStyle {
    * @default Sin oleaje
    * @example
    * ```ts
-   * line: { color: 'var(--gb-alert-naranja-strong)', width: 3, waves: { side: 'left', count: 4 } }
+   * line: { color: 'var(--gb-data-seq-600)', width: 3, waves: { side: 'left', count: 4 } }
    * ```
    */
   waves?: LineWavesStyle | boolean
