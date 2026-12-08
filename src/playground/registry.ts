@@ -30,6 +30,7 @@ import GBMapMinimap from '@/map/components/GBMapMinimap.vue'
 import GBMapElevationProfile from '@/map/components/GBMapElevationProfile.vue'
 import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
 import SwipeDemo from './components/SwipeDemo.vue'
+import FramesLayerDemo from './components/FramesLayerDemo.vue'
 import ExportDemo from './components/ExportDemo.vue'
 import ElevationProfileDemo from './components/ElevationProfileDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
@@ -280,6 +281,11 @@ function buildLayerEntry(params: {
   style?: LayerStyle
   /** Una opción de la capa (`LayerConfig.options`) que se edita en vivo como JSON. */
   jsonOption?: { key: string; label: string; docType: string; description: string }
+  /**
+   * Vista previa: un componente con las props de `GBMap` (p. ej. uno que le
+   * añade controles). @default GBMap
+   */
+  component?: Component
 }): RegistryEntry {
   const example = getLayerExample(params.exampleId)
   if (!example) throw new Error(`No existe el ejemplo de capa "${params.exampleId}"`)
@@ -344,7 +350,7 @@ function buildLayerEntry(params: {
     layerKind: LAYER_KIND[example.config.type],
     staticProps: { center: params.center, zoom: params.zoom, layers: [example.config] },
     notes: params.notes,
-    component: GBMap,
+    component: params.component ?? GBMap,
     codeOverride: JSON.stringify(example.config, null, 2),
     ...(isEditable
       ? {
@@ -3442,6 +3448,63 @@ export const registry: RegistryEntry[] = [
     },
     notes:
       'Viento sintético (sin red): cierzo por el valle del Ebro y un remolino al sur. En `style.particles`, `color` puede depender de la velocidad (`property: "speed"`, en las unidades de los datos), `density` son partículas por cada 100 × 100 px, `trail` lo que queda de la estela en cada fotograma (de 0 a menos de 1) y `speed` multiplica el avance. Con movimiento reducido, `animations="off"` en GBMap, `animation.paused` o al exportar, se pintan unas estelas cortas quietas. La leyenda sale del color de las partículas.',
+  }),
+  buildLayerEntry({
+    id: 'layer-frames',
+    name: 'Capa de fotogramas',
+    description:
+      'Una secuencia de fotogramas ráster (radar, satélite) de la que se ve uno, con un fundido al pasar al siguiente. La capa es controlada: enseña `options.current`, y `GBMapTimeControls` lleva el índice, la reproducción y la velocidad con `v-model`. Cambiar de fotograma no recarga la capa: los cercanos ya están cargados.',
+    layerOptionsSchema: [
+      {
+        key: 'frames',
+        type: 'LayerFrame[]',
+        required: true,
+        description:
+          'Los fotogramas, en orden: `{ time, url }` (teselas XYZ), `{ time, image, bbox }` (una imagen georreferenciada) o `{ time }` con `wms` (un WMS temporal, con `TIME` = `time`). Todos del mismo tipo.',
+      },
+      {
+        key: 'current',
+        type: 'number',
+        required: true,
+        description: 'Índice del fotograma que se ve. Cambiarlo no recarga la capa.',
+      },
+      {
+        key: 'wms',
+        type: "Omit<WMSOptions, 'time'>",
+        description: 'El servicio de los fotogramas `{ time }`.',
+      },
+      { key: 'attribution', type: 'string', description: 'Atribución de los datos.' },
+      { key: 'minZoom', type: 'number', description: '@default 0' },
+      { key: 'maxZoom', type: 'number', description: '@default 19' },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar. No se repite al cambiar de fotograma.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description:
+          'Fallo al cargar la capa: sin fotogramas, de tipos distintos, `current` fuera de la lista o `style.frames` no válido.',
+      },
+      {
+        name: 'capability-detected',
+        payload: '{ layerId, capability }',
+        description: "Siempre `'temporal'`, con el rango del primer al último fotograma.",
+      },
+    ],
+    center: [41.75, -0.75],
+    zoom: 7,
+    exampleId: 'demo-frames-radar',
+    component: FramesLayerDemo,
+    style: {
+      frames: { fade: 300, preload: 2 },
+      raster: { brightness: 0, contrast: 0, saturation: 0, hueRotate: 0, resampling: 'linear' },
+    },
+    notes:
+      'Radar sintético (sin red): una línea de tormentas que cruza el valle del Ebro en una hora, en 12 imágenes cada 10 minutos. Pulsa reproducir en los controles: cada paso cambia `options.current` y la capa funde el fotograma anterior con el siguiente (`style.frames.fade`, en ms), sin recargarse. `style.frames.preload` es cuántos fotogramas se tienen cargados a cada lado: la capa usa como mucho `2 × preload + 1` capas del motor y las reutiliza al avanzar. Con movimiento reducido, `animations="off"` en GBMap o al exportar, el cambio es inmediato. `style.raster` ajusta el color de todos los fotogramas.',
   }),
   buildLayerEntry({
     id: 'layer-wms',

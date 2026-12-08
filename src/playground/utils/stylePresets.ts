@@ -24,6 +24,7 @@ export type StylePresetGroup =
   | 'heatmap'
   | 'raster'
   | 'particles'
+  | 'frames'
   | 'animations'
   | 'rules'
   | 'helpers'
@@ -42,6 +43,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   heatmap: 'Mapa de calor',
   raster: 'Ráster',
   particles: 'Campos de vectores',
+  frames: 'Fotogramas',
   animations: 'Animaciones',
   rules: 'Reglas y filtros',
   helpers: 'Ayudantes',
@@ -1255,6 +1257,18 @@ export const STYLE_PRESETS: StylePreset[] = [
         trail: 0.96,
         speed: 0.6,
       },
+    },
+  },
+  {
+    id: 'frames-radar',
+    group: 'frames',
+    name: 'Radar por fotogramas',
+    description:
+      'Una capa `frames` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente en `frames.fade` ms. `frames.preload` es cuántos tiene cargados a cada lado, y `raster` ajusta el color de todos. Aquí se ve uno quieto; para verla avanzar, «Capa de fotogramas» en la galería la enlaza con `GBMapTimeControls`.',
+    dataset: 'storm',
+    style: {
+      frames: { fade: 300, preload: 2 },
+      raster: { saturation: -0.2, contrast: 0.1 },
     },
   },
 ]

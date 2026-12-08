@@ -1,7 +1,13 @@
 import type { Feature, LineString, Point, Polygon } from 'geojson'
 import { defined } from '@/core/utils/defined'
-import type { GeoJsonFeatureCollection, TilesOptions, VectorFieldOptions } from '@/map/types/layers'
+import type {
+  FramesOptions,
+  GeoJsonFeatureCollection,
+  TilesOptions,
+  VectorFieldOptions,
+} from '@/map/types/layers'
 import { createWindField } from './windField'
+import { createRadarFrames } from './radarFrames'
 
 /**
  * Datos sintéticos del banco de pruebas de estilos: una cuenca inventada en
@@ -263,12 +269,13 @@ export type VectorDataset = 'stations' | 'rivers' | 'basins' | 'mixed' | 'stress
 
 /**
  * Datos de un preset: un conjunto vectorial, `raster` (teselas de imagen, para
- * `LayerStyle.raster`) o `wind` (un campo de vectores, para `LayerStyle.particles`).
+ * `LayerStyle.raster`), `wind` (un campo de vectores, para `LayerStyle.particles`)
+ * o `storm` (fotogramas de radar, para `LayerStyle.frames`).
  */
 export type TestbedDataset = VectorDataset | ImageDataset
 
 /** Los conjuntos que no son datos vectoriales, sino una capa de imagen. */
-export type ImageDataset = 'raster' | 'wind'
+export type ImageDataset = 'raster' | 'wind' | 'storm'
 
 /**
  * Teselas de la capa `raster`: OpenTopoMap, con colores variados (relieve,
@@ -286,6 +293,13 @@ export const TESTBED_WIND: VectorFieldOptions = {
   attribution: 'Viento sintético',
 }
 
+/** Fotogramas de la capa `storm`: el radar sintético de `radarFrames.ts`, a media tormenta. */
+export const TESTBED_STORM: FramesOptions = {
+  frames: createRadarFrames(),
+  current: 6,
+  attribution: 'Radar sintético',
+}
+
 /** La capa de cada conjunto de imagen, y cómo se escriben sus opciones en el código de ejemplo. */
 export const TESTBED_IMAGE_LAYERS = {
   raster: {
@@ -294,11 +308,12 @@ export const TESTBED_IMAGE_LAYERS = {
     code: `{ url: '${TESTBED_RASTER_TILES.url}' }`,
   },
   wind: { type: 'vectorfield', options: TESTBED_WIND, code: '{ data: wind }' },
+  storm: { type: 'frames', options: TESTBED_STORM, code: '{ frames: radar, current: 6 }' },
 } as const
 
 /** Si el conjunto es una capa de imagen (teselas o campo de vectores), no unos datos vectoriales. */
 export function isRasterDataset(dataset: TestbedDataset): dataset is ImageDataset {
-  return dataset === 'raster' || dataset === 'wind'
+  return dataset === 'raster' || dataset === 'wind' || dataset === 'storm'
 }
 
 const stations = STATIONS.map(stationFeature)
@@ -323,4 +338,5 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   stress: '10 000 puntos (rendimiento)',
   raster: 'Teselas ráster (OpenTopoMap)',
   wind: 'Viento (campo de vectores)',
+  storm: 'Radar (fotogramas)',
 }

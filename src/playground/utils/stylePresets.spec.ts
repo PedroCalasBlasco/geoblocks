@@ -8,6 +8,8 @@ import { createLeafletStyler } from '@/map/layers/style/leaflet'
 import { featureGeometries, legendFromStyle } from '@/map/legend/fromStyle'
 import { vectorFieldLegendAdapter } from '@/map/legend/vectorfield'
 import { particleColorScale, resolveParticles } from '@/map/layers/style/particles'
+import { resolveFramesStyle } from '@/map/layers/style/frames'
+import { checkCurrentFrame, parseFrames } from '@/map/layers/frames'
 import { parseVectorField } from '@/map/utils/vectorField'
 import {
   STYLE_PRESETS,
@@ -27,6 +29,7 @@ import {
   TESTBED_BOUNDS,
   TESTBED_DATA,
   TESTBED_RASTER_TILES,
+  TESTBED_STORM,
   TESTBED_WIND,
   isRasterDataset,
   type VectorDataset,
@@ -39,6 +42,7 @@ const VECTOR_PRESETS = STYLE_PRESETS.filter(
 )
 const RASTER_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'raster')
 const PARTICLE_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'wind')
+const FRAME_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'storm')
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
 function resolveColor(color: string): string {
@@ -136,6 +140,19 @@ describe('particle presets', () => {
       style: preset.style,
     })
     expect(Array.isArray(items) && items.every((item) => item.label.length > 0)).toBe(true)
+  })
+})
+
+describe('frame presets', () => {
+  it('has some, over valid radar frames', () => {
+    expect(FRAME_PRESETS.length).toBeGreaterThan(0)
+    const frames = parseFrames(TESTBED_STORM)
+    expect(checkCurrentFrame(TESTBED_STORM.current, frames.length)).toBe(TESTBED_STORM.current)
+  })
+
+  it.each(FRAME_PRESETS)('$id resolves its frames and raster style', (preset) => {
+    expect(() => resolveFramesStyle(preset.style.frames)).not.toThrow()
+    expect(() => resolveRasterStyle(preset.style)).not.toThrow()
   })
 })
 
