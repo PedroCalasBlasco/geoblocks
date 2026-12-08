@@ -358,8 +358,9 @@ export interface LayerConfig {
   zIndex?: number
   options: LayerTypeOptions
   /**
-   * Estilo de las capas vectoriales (`geojson`, `topojson`, `kml`, `wfs` y
-   * `mvt`), igual en Leaflet y en MapLibre. Las capas ráster lo ignoran.
+   * Estilo de la capa, igual en Leaflet y en MapLibre. Las capas vectoriales
+   * (`geojson`, `topojson`, `kml`, `wfs` y `mvt`) usan todo menos `raster`, y
+   * las ráster (`wms`, `tiles`, `wmts` y `cog`), solo `raster`.
    *
    * Sin él, la capa se pinta con el color primario del tema. Si no lo tiene
    * pero sí un `options.style` o un `options.pointToLayer` (obsoletos), Leaflet

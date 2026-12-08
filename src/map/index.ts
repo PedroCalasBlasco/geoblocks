@@ -266,6 +266,8 @@ export type {
   ClusterStyle,
   HeatmapColorStop,
   HeatmapStyle,
+  RasterResampling,
+  RasterStyle,
   ZoomNumberValue,
   LayerStyle,
 } from './types/style'
