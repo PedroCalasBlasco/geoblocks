@@ -1,0 +1,265 @@
+import { describe, expect, it } from 'vitest'
+import type { StyleControlField } from '../types'
+import { STYLE_CONTROL_SECTIONS, getStyleValue } from './styleControls'
+import { STYLE_PRESETS } from './stylePresets'
+import {
+  MAX_CATEGORIES,
+  changeDataProperty,
+  isMatchValue,
+  modesFor,
+  nextCategoryValue,
+  numberRamp,
+  quantileBreaks,
+  removeCategory,
+  representativeValue,
+  roundNice,
+  setCategoryValue,
+  summarizeProperties,
+  supportsMode,
+  switchValueMode,
+  valueModeOf,
+  type MatchValue,
+} from './styleDataControls'
+
+const COLOR: StyleControlField = { path: ['point', 'color'], label: 'Color', kind: 'color' }
+const RADIUS: StyleControlField = {
+  path: ['point', 'radius'],
+  label: 'Radio',
+  kind: 'range',
+  min: 1,
+  max: 20,
+  step: 0.5,
+  fallback: 5,
+}
+
+const PROPERTIES = summarizeProperties([
+  { properties: { kind: 'embalse', flow: 10, name: 'A' } },
+  { properties: { kind: 'aforo', flow: 100, name: 'B' } },
+  { properties: { kind: 'aforo', name: 'C' } },
+  { properties: { kind: 'pluviometro', flow: 1000, name: 'D' } },
+  { properties: null },
+])
+
+function property(name: string) {
+  const found = PROPERTIES.find((p) => p.name === name)
+  if (!found) throw new Error(name)
+  return found
+}
+
+describe('summarizeProperties', () => {
+  it('lists each property with its type, categories and sorted values', () => {
+    expect(property('kind')).toEqual({
+      name: 'kind',
+      isNumeric: false,
+      categories: ['aforo', 'embalse', 'pluviometro'],
+      values: [],
+    })
+    expect(property('flow')).toEqual({
+      name: 'flow',
+      isNumeric: true,
+      categories: ['10', '100', '1000'],
+      values: [10, 100, 1000],
+    })
+  })
+
+  it('drops the categories when there are too many for a match', () => {
+    const many = summarizeProperties(
+      Array.from({ length: MAX_CATEGORIES + 1 }, (_, i) => ({ properties: { id: `s${i}` } })),
+    )
+    expect(many[0]?.categories).toBeNull()
+  })
+})
+
+describe('supportsMode and modesFor', () => {
+  it('needs categories for match and numbers for steps and interpolate', () => {
+    expect(supportsMode(property('kind'), 'match')).toBe(true)
+    expect(supportsMode(property('kind'), 'steps')).toBe(false)
+    expect(supportsMode(property('flow'), 'interpolate')).toBe(true)
+  })
+
+  it('offers zoom only for numbers', () => {
+    expect(modesFor(RADIUS)).toContain('zoom')
+    expect(modesFor(COLOR)).not.toContain('zoom')
+  })
+})
+
+describe('valueModeOf', () => {
+  it.each([
+    [undefined, COLOR, 'fixed'],
+    ['#ff0000', COLOR, 'fixed'],
+    [{ zoom: [[6, 2]] }, RADIUS, 'zoom'],
+    [{ property: 'kind', match: { a: '#fff' }, default: '#000' }, COLOR, 'match'],
+    [{ property: 'flow', steps: [[10, 4]], default: 2 }, RADIUS, 'steps'],
+    [{ property: 'flow', interpolate: [[0, '#000']] }, COLOR, 'interpolate'],
+    [{ zoom: [[6, '#fff']] }, COLOR, null],
+    [{ property: 'kind', match: { a: 4 }, default: 2 }, COLOR, null],
+    [3, COLOR, null],
+  ])('%j as %s → %s', (value, field, expected) => {
+    expect(valueModeOf(value, field as StyleControlField)).toBe(expected)
+  })
+})
+
+describe('representativeValue', () => {
+  it.each([
+    [7, 7],
+    [{ zoom: [[6, 2]] }, 2],
+    [{ property: 'flow', steps: [[10, 4]], default: 3 }, 3],
+    [{ property: 'flow', interpolate: [[0, 6]] }, 6],
+    [undefined, undefined],
+  ])('%j → %j', (value, expected) => {
+    expect(representativeValue(value, RADIUS)).toBe(expected)
+  })
+})
+
+describe('switchValueMode', () => {
+  it('goes back to a fixed value from the default of a data mode', () => {
+    const match = { property: 'kind', match: { aforo: '#111111' }, default: '#222222' }
+    expect(switchValueMode('fixed', match, COLOR, PROPERTIES)).toBe('#222222')
+  })
+
+  it('builds zoom stops from the fixed value', () => {
+    expect(switchValueMode('zoom', 4, RADIUS, PROPERTIES)).toEqual({
+      zoom: [
+        [6, 4],
+        [12, 8],
+      ],
+    })
+  })
+
+  it('colors each category of the first categorical property with the palette', () => {
+    expect(switchValueMode('match', undefined, COLOR, PROPERTIES)).toEqual({
+      property: 'kind',
+      match: {
+        aforo: 'var(--gb-data-cat-1)',
+        embalse: 'var(--gb-data-cat-2)',
+        pluviometro: 'var(--gb-data-cat-3)',
+      },
+      default: '#9ca3af',
+    })
+  })
+
+  it('splits a numeric property in classes along the sequential ramp', () => {
+    const steps = switchValueMode('steps', undefined, COLOR, PROPERTIES)
+    expect(steps).toEqual({
+      property: 'flow',
+      steps: [
+        [10, 'var(--gb-data-seq-400)'],
+        [100, 'var(--gb-data-seq-550)'],
+        [1000, 'var(--gb-data-seq-700)'],
+      ],
+      default: 'var(--gb-data-seq-250)',
+    })
+  })
+
+  it('ramps numbers between the data extremes', () => {
+    expect(switchValueMode('interpolate', 5, RADIUS, PROPERTIES)).toEqual({
+      property: 'flow',
+      interpolate: [
+        [10, 4],
+        [1000, 15.5],
+      ],
+    })
+  })
+
+  it('keeps the property and its legend when it suits the new mode', () => {
+    const legend = { title: 'Caudal', unit: 'm³/s' }
+    const steps = { property: 'flow', steps: [[10, 4]], default: 2, legend }
+    expect(switchValueMode('interpolate', steps, RADIUS, PROPERTIES)).toMatchObject({
+      property: 'flow',
+      legend,
+    })
+  })
+
+  it('drops the legend when the property changes', () => {
+    const steps = { property: 'flow', steps: [[10, 4]], default: 2, legend: { title: 'Caudal' } }
+    const match = switchValueMode('match', steps, RADIUS, PROPERTIES)
+    expect(match).toMatchObject({ property: 'flow' })
+    const byKind = changeDataProperty(match, 'kind', RADIUS, PROPERTIES)
+    expect(byKind).toMatchObject({ property: 'kind' })
+    expect(byKind).not.toHaveProperty('legend')
+  })
+
+  it('leaves the value as it is when no property suits the mode', () => {
+    expect(switchValueMode('steps', 4, RADIUS, [property('kind')])).toBe(4)
+  })
+})
+
+describe('changeDataProperty', () => {
+  it('ignores a property that does not suit the mode', () => {
+    const steps = { property: 'flow', steps: [[10, 4]], default: 2 }
+    expect(changeDataProperty(steps, 'kind', RADIUS, PROPERTIES)).toBe(steps)
+  })
+})
+
+describe('quantileBreaks', () => {
+  it('cuts at the 20/40/60/80 % quantiles, rounded', () => {
+    expect(quantileBreaks([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toEqual([3, 5, 7, 9])
+  })
+
+  it('drops repeated cuts and always returns at least one', () => {
+    expect(quantileBreaks([5, 5, 5])).toEqual([5])
+    expect(quantileBreaks([])).toEqual([0])
+  })
+})
+
+describe('roundNice', () => {
+  it.each([
+    [0, 0],
+    [123.4, 120],
+    [0.01234, 0.012],
+    [-47, -47],
+  ])('%d → %d', (value, expected) => {
+    expect(roundNice(value)).toBe(expected)
+  })
+})
+
+describe('numberRamp', () => {
+  it('spreads values from 15 % to 75 % of the slider, on its step', () => {
+    expect(numberRamp(RADIUS, 3)).toEqual([4, 9.5, 15.5])
+    expect(numberRamp(RADIUS, 1)).toEqual([4])
+  })
+})
+
+describe('category editing', () => {
+  const MATCH: MatchValue = {
+    property: 'kind',
+    match: { aforo: 'var(--gb-data-cat-1)' },
+    default: '#9ca3af',
+  }
+
+  it('sets and removes a category without mutating the value', () => {
+    const added = setCategoryValue(MATCH, 'embalse', '#123456')
+    expect(added.match).toEqual({ aforo: 'var(--gb-data-cat-1)', embalse: '#123456' })
+    expect(removeCategory(added, 'aforo').match).toEqual({ embalse: '#123456' })
+    expect(MATCH.match).toEqual({ aforo: 'var(--gb-data-cat-1)' })
+    expect(isMatchValue(added, COLOR)).toBe(true)
+  })
+
+  it('picks the first palette color not in use for a new category', () => {
+    expect(nextCategoryValue(MATCH, COLOR)).toBe('var(--gb-data-cat-2)')
+  })
+
+  it('repeats the last number for a new numeric category', () => {
+    expect(nextCategoryValue({ property: 'kind', match: { a: 3, b: 7 }, default: 1 }, RADIUS)).toBe(
+      7,
+    )
+  })
+})
+
+describe('presets with controls', () => {
+  const fields = STYLE_CONTROL_SECTIONS.flatMap((section) => section.fields).filter(
+    (field) => field.kind !== 'dash',
+  )
+  const presets = STYLE_PRESETS.filter((preset) => ['basics', 'data'].includes(preset.group))
+
+  it.each(presets.map((preset) => [preset.id, preset] as const))(
+    'edits every value of %s without falling back to the JSON',
+    (_id, preset) => {
+      for (const field of fields) {
+        expect(valueModeOf(getStyleValue(preset.style, field.path), field), field.label).not.toBe(
+          null,
+        )
+      }
+    },
+  )
+})

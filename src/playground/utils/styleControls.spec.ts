@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { LayerStyle } from '@/map/types/style'
 import {
   DASH_OPTIONS,
+  addDataStop,
+  isThemeColor,
   MAX_STOP_ZOOM,
   STYLE_CONTROL_SECTIONS,
   addZoomStop,
@@ -11,9 +13,9 @@ import {
   isHexColor,
   isNumberZoomValue,
   isStyleExpression,
-  removeZoomStop,
+  removeStop,
   setStyleValue,
-  updateZoomStop,
+  updateStop,
   type ZoomStop,
 } from './styleControls'
 
@@ -163,7 +165,7 @@ describe('zoom stop editing', () => {
   ]
 
   it('changes a value in place', () => {
-    expect(updateZoomStop(STOPS, 1, [9, 7])).toEqual([
+    expect(updateStop(STOPS, 1, [9, 7])).toEqual([
       [6, 2],
       [9, 7],
       [12, 12],
@@ -171,7 +173,7 @@ describe('zoom stop editing', () => {
   })
 
   it('keeps the stops sorted when a zoom moves past another', () => {
-    expect(updateZoomStop(STOPS, 0, [14, 2])).toEqual([
+    expect(updateStop(STOPS, 0, [14, 2])).toEqual([
       [9, 6],
       [12, 12],
       [14, 2],
@@ -179,7 +181,7 @@ describe('zoom stop editing', () => {
   })
 
   it('ignores a zoom already used by another stop', () => {
-    expect(updateZoomStop(STOPS, 0, [9, 2])).toBe(STOPS)
+    expect(updateStop(STOPS, 0, [9, 2])).toBe(STOPS)
   })
 
   it('adds a stop after the last one with its value', () => {
@@ -193,11 +195,38 @@ describe('zoom stop editing', () => {
   })
 
   it('removes a stop but never leaves fewer than two', () => {
-    expect(removeZoomStop(STOPS, 1)).toEqual([
+    expect(removeStop(STOPS, 1)).toEqual([
       [6, 2],
       [12, 12],
     ])
     const two = STOPS.slice(0, 2)
-    expect(removeZoomStop(two, 0)).toBe(two)
+    expect(removeStop(two, 0)).toBe(two)
+  })
+})
+
+describe('addDataStop', () => {
+  it('repeats the gap between the last two stops and the last value', () => {
+    expect(
+      addDataStop([
+        [10, 'a'],
+        [30, 'b'],
+      ]).at(-1),
+    ).toEqual([50, 'b'])
+  })
+
+  it('steps one unit after a single stop', () => {
+    expect(addDataStop([[10, 4]]).at(-1)).toEqual([11, 4])
+  })
+})
+
+describe('isThemeColor', () => {
+  it.each([
+    ['var(--gb-color-primary)', true],
+    ['var(--gb-data-cat-8)', true],
+    ['var(--gb-data-seq-550)', true],
+    ['var(--gb-alert-rojo)', false],
+    ['#ffffff', false],
+  ])('%s → %s', (value, expected) => {
+    expect(isThemeColor(value)).toBe(expected)
   })
 })

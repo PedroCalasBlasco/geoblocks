@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { LayerStyle } from '@/map/types/style'
+import { summarizeProperties } from '../utils/styleDataControls'
 import StyleControls from './StyleControls.vue'
 
 const FIXED: LayerStyle = {
@@ -10,8 +11,13 @@ const FIXED: LayerStyle = {
   polygon: { fillOpacity: 0.2, stroke: { width: 1, dash: [4, 2] } },
 }
 
+const PROPERTIES = summarizeProperties([
+  { properties: { kind: 'aforo', flow: 10 } },
+  { properties: { kind: 'embalse', flow: 500 } },
+])
+
 function mountControls(styleValue: LayerStyle = FIXED) {
-  return mount(StyleControls, { props: { styleValue } })
+  return mount(StyleControls, { props: { styleValue, properties: PROPERTIES } })
 }
 
 function lastChange(wrapper: ReturnType<typeof mountControls>): LayerStyle {
@@ -47,12 +53,18 @@ describe('StyleControls', () => {
       ).toBe(true)
     })
 
-    it('points to the JSON when a value is a data expression', () => {
+    it('edits a data expression with the data controls', () => {
       const wrapper = mountControls({
-        point: { radius: { property: 'kind', match: { a: 4 }, default: 2 } },
+        point: { radius: { property: 'kind', match: { aforo: 4 }, default: 2 } },
       })
-      expect(wrapper.find('#st-control-point-radius').text()).toContain('JSON')
-      expect(wrapper.find('input#st-control-point-radius').exists()).toBe(false)
+      expect(wrapper.find('[aria-label="Radio (px): propiedad"]').exists()).toBe(true)
+      expect(wrapper.find('[aria-label="Radio (px) de aforo"]').exists()).toBe(true)
+    })
+
+    it('points to the JSON for an expression the controls cannot edit', () => {
+      const wrapper = mountControls({ point: { color: { zoom: [[6, '#ffffff']] } } })
+      expect(wrapper.find('#st-control-point-color').element.tagName).toBe('SELECT')
+      expect(wrapper.text()).toContain('edítalo en el JSON')
     })
 
     it('edits a numeric zoom value with its stops instead of the JSON', () => {
