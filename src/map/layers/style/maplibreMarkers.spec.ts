@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MapLibreMap } from 'maplibre-gl'
 import { clusterImageId, type ClusterSymbol } from '@/map/utils/clusterSymbol'
 import { markerIconKey, markerImageId, type MarkerSymbol } from '@/map/utils/markerSymbol'
+import { PATTERN_SIZE } from '@/core/utils/patterns'
+import { patternImageId } from '@/map/utils/fillPattern'
 import { arrowImageId } from '@/map/utils/lineArrow'
 import { registerMarkerIcons, renderClusterImage, renderMarkerImage } from './maplibreMarkers'
 
@@ -68,6 +70,10 @@ function stubCanvas() {
     closePath: vi.fn(),
     fill: vi.fn(),
     stroke: vi.fn(),
+    clearRect: vi.fn(),
+    fillRect: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
     getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
       width,
       height,
@@ -140,6 +146,34 @@ describe('registerMarkerIcons', () => {
     expect(map.addImage).toHaveBeenCalledWith(id, expect.anything(), expect.anything())
     expect(context.fill).toHaveBeenCalledTimes(1)
     expect((context as unknown as { fillStyle: string }).fillStyle).toBe('#ff0000')
+  })
+
+  it('draws the tile of a pattern on a transparent background', () => {
+    const context = stubCanvas()
+    const { map, ask, asMap } = fakeMap()
+    registerMarkerIcons(asMap, {})
+    const id = patternImageId('grid', '#ff0000')
+    ask(id)
+    const [addedId, image, options] = map.addImage.mock.calls[0] as unknown as [
+      string,
+      ImageData,
+      { pixelRatio: number },
+    ]
+    expect(addedId).toBe(id)
+    expect(image.width).toBe(Math.ceil(PATTERN_SIZE * options.pixelRatio))
+    expect(context.stroke).toHaveBeenCalledTimes(2)
+    expect((context as unknown as { strokeStyle: string }).strokeStyle).toBe('#ff0000')
+  })
+
+  it('draws an empty tile for no pattern, and ignores unknown ones', () => {
+    const context = stubCanvas()
+    const { map, ask, asMap } = fakeMap()
+    registerMarkerIcons(asMap, {})
+    ask(patternImageId('none', '#ff0000'))
+    expect(map.addImage).toHaveBeenCalledTimes(1)
+    expect(context.stroke).not.toHaveBeenCalled()
+    ask('gb-pattern|zigzag|#000')
+    expect(map.addImage).toHaveBeenCalledTimes(1)
   })
 
   it('ignores an arrow image without color', () => {

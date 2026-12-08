@@ -13,6 +13,12 @@ import {
   parseClusterImageId,
   type ClusterSymbol,
 } from '@/map/utils/clusterSymbol'
+import { drawPattern, PATTERN_SIZE } from '@/core/utils/patterns'
+import {
+  PATTERN_IMAGE_PREFIX,
+  parsePatternImageId,
+  type PatternImage,
+} from '@/map/utils/fillPattern'
 import { ARROW_BOX, ARROW_IMAGE_PREFIX, drawArrow, parseArrowImageId } from '@/map/utils/lineArrow'
 
 /**
@@ -66,8 +72,12 @@ function addMissingImage(map: MapLibreMap, icons: Map<string, string>, id: strin
   if (image) map.addImage(id, image, { pixelRatio })
 }
 
-/** La imagen de un marcador, de un grupo con anillo o de una flecha, según el prefijo de su id. */
+/** La imagen de un marcador, de un grupo con anillo, de una flecha o de una trama, según el prefijo de su id. */
 function renderImage(id: string, icons: Map<string, string>, pixelRatio: number): ImageData | null {
+  if (id.startsWith(PATTERN_IMAGE_PREFIX)) {
+    const pattern = parsePatternImageId(id)
+    return pattern ? renderPatternImage(pattern, pixelRatio) : null
+  }
   if (id.startsWith(ARROW_IMAGE_PREFIX)) {
     const color = parseArrowImageId(id)
     return color ? renderArrowImage(color, pixelRatio) : null
@@ -79,6 +89,31 @@ function renderImage(id: string, icons: Map<string, string>, pixelRatio: number)
   if (!id.startsWith(MARKER_IMAGE_PREFIX)) return null
   const symbol = parseMarkerImageId(id, (key) => icons.get(key))
   return symbol ? renderMarkerImage(symbol, pixelRatio) : null
+}
+
+/** Fondo de las teselas de trama: el relleno va en su propia capa, debajo. */
+const TRANSPARENT = 'rgba(0, 0, 0, 0)'
+
+/**
+ * Dibuja la tesela de una trama en un canvas, sobre fondo transparente
+ * (`'none'`, vacía).
+ *
+ * @param pattern - La trama y su color.
+ * @param pixelRatio - Píxeles físicos por píxel CSS.
+ * @returns Los píxeles de la imagen, o `null` si no hay canvas (fuera del navegador).
+ */
+export function renderPatternImage(pattern: PatternImage, pixelRatio: number): ImageData | null {
+  if (typeof document === 'undefined') return null
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.ceil(PATTERN_SIZE * pixelRatio)
+  canvas.height = canvas.width
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  if (pattern.kind !== 'none') {
+    context.scale(pixelRatio, pixelRatio)
+    drawPattern(context, pattern.kind, { background: TRANSPARENT, stroke: pattern.color })
+  }
+  return context.getImageData(0, 0, canvas.width, canvas.height)
 }
 
 /**
