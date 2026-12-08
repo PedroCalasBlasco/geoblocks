@@ -457,6 +457,57 @@ export interface ClusterStyle {
   donut?: ClusterDonut
 }
 
+/** Un número fijo o que cambia con el zoom (no con los datos). */
+export type ZoomNumberValue = number | StyleZoom<number>
+
+/** Una parada de la rampa del mapa de calor: densidad (de 0 a 1) y su color. */
+export type HeatmapColorStop = [number, string]
+
+/**
+ * Mapa de calor: la densidad de los puntos, como una mancha que se colorea
+ * según cuántos puntos (o cuánto peso) hay cerca.
+ *
+ * @example
+ * ```ts
+ * heatmap: {
+ *   radius: { zoom: [[6, 15], [12, 40]] },
+ *   weight: { property: 'lluvia', interpolate: [[0, 0], [50, 1]] },
+ *   maxZoom: 12,
+ * }
+ * ```
+ */
+export interface HeatmapStyle {
+  /** Radio de influencia de cada punto, en píxeles. Puede cambiar con el zoom. @default 20 */
+  radius?: ZoomNumberValue
+  /**
+   * Cuánto aporta cada punto a la densidad: fijo o según sus datos (p. ej. la
+   * lluvia de la estación). Los valores negativos cuentan como 0.
+   *
+   * @default 1
+   */
+  weight?: NumberValue
+  /** Multiplica la densidad de todos los puntos. Puede cambiar con el zoom. @default 1 */
+  intensity?: ZoomNumberValue
+  /**
+   * Color según la densidad, de 0 (sin puntos cerca) a 1 (densidad máxima o
+   * más), como pares `[densidad, color]`. Al menos dos paradas.
+   *
+   * @default Transparente en 0 y la rampa secuencial del tema (`--gb-data-seq-*`)
+   */
+  colors?: HeatmapColorStop[]
+  /** Opacidad del mapa de calor. Puede cambiar con el zoom. @default 0.8 */
+  opacity?: ZoomNumberValue
+  /**
+   * Zoom desde el que la capa deja el mapa de calor y pinta sus elementos con
+   * el resto del estilo.
+   *
+   * @default Siempre mapa de calor
+   */
+  maxZoom?: number
+  /** Título del grupo de la leyenda. @default 'Densidad' */
+  legend?: Pick<StyleValueLegend, 'title'>
+}
+
 /**
  * Estilo de una capa vectorial. Va en `LayerConfig.style`, y se aplica igual
  * en Leaflet y en MapLibre.
@@ -491,4 +542,12 @@ export interface LayerStyle extends SymbolStyle {
    * @default Sin agrupar
    */
   cluster?: ClusterStyle | boolean
+  /**
+   * Pinta los puntos como un mapa de calor (`true`, con los valores por
+   * defecto). Hasta `maxZoom`, la capa es solo el mapa de calor de sus puntos:
+   * ni líneas, ni polígonos, ni clics. No se combina con `cluster`.
+   *
+   * @default Sin mapa de calor
+   */
+  heatmap?: HeatmapStyle | boolean
 }

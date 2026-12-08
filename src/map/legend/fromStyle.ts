@@ -13,6 +13,7 @@ import type {
   SymbolStyle,
 } from '@/map/types/style'
 import type { ResolvedCluster, ResolvedDonut } from '@/map/layers/style/cluster'
+import type { ResolvedHeatmap } from '@/map/layers/style/heatmap'
 import {
   LAYER_STYLE_DEFAULTS,
   resolveLayerStyle,
@@ -108,8 +109,12 @@ export function legendFromStyle(
 ): LegendItem[] {
   const context = options.context ?? DEFAULT_CONTEXT
   const resolved = resolveLayerStyle(style, (color) => color, context.resolveIcon)
+  const heatmap = resolved.heatmap ? [heatmapItem(style, resolved.heatmap, context)] : []
+  // Sin `maxZoom`, la capa no pinta otra cosa que el mapa de calor.
+  if (resolved.heatmap?.maxZoom === null) return heatmap
   const items = symbolizerItems(style, resolved, options, context)
-  return resolved.cluster ? [...items, ...clusterItems(style, resolved.cluster, context)] : items
+  const clusters = resolved.cluster ? clusterItems(style, resolved.cluster, context) : []
+  return [...heatmap, ...items, ...clusters]
 }
 
 function symbolizerItems(
@@ -464,6 +469,61 @@ function clusterColorItems(
     ...symbolItem(`${id}-${index}`, label, { ...symbol, color: String(output) }),
     group,
   }))
+}
+
+// ---------------------------------------------------------------- Mapa de calor
+
+/** Muestras de la rampa del mapa de calor en la leyenda: de densidad 0 a 1. */
+const HEATMAP_LEGEND_SAMPLES = 5
+
+/** La rampa de la densidad, de «Baja» a «Alta», con los colores que pinta el mapa. */
+function heatmapItem(
+  style: LayerStyle | undefined,
+  heatmap: ResolvedHeatmap,
+  context: LegendContext,
+): LegendItem {
+  const own = typeof style?.heatmap === 'object' ? style.heatmap.legend?.title : undefined
+  const label = own ?? context.t('legend.density')
+  const last = HEATMAP_LEGEND_SAMPLES - 1
+  const steps = Array.from({ length: HEATMAP_LEGEND_SAMPLES }, (_, index) => {
+    const density = index / last
+    const text =
+      index === 0
+        ? context.t('legend.densityLow')
+        : index === last
+          ? context.t('legend.densityHigh')
+          : ''
+    return { density, text, color: rampColor(heatmap.colors, density) }
+  })
+  const ramp: LegendRamp = {
+    type: 'ramp',
+    min: 0,
+    max: 1,
+    colormap: Object.fromEntries(steps.map(({ density, color }) => [String(density), color])),
+    steps: steps.map(({ text, color }, index) => ({
+      id: `heatmap-${index}`,
+      label: text,
+      type: 'symbol',
+      color,
+    })),
+  }
+  return { id: 'heatmap', label, type: 'ramp', ramp }
+}
+
+/**
+ * El color de la rampa en una densidad, como color CSS. Los colores pueden ser
+ * tokens (`var(--gb-*)`), que solo resuelve el navegador: entre dos paradas
+ * se mezclan con `color-mix`, sin premultiplicar, como en el mapa.
+ */
+function rampColor(stops: [number, string][], density: number): string {
+  const nextIndex = stops.findIndex(([stop]) => stop >= density)
+  const next = stops[nextIndex] ?? stops[stops.length - 1]
+  const previous = stops[nextIndex - 1]
+  if (!next) return NEUTRAL_COLOR
+  if (!previous || next[0] === density) return next[1]
+  const ratio = (density - previous[0]) / (next[0] - previous[0])
+  const percent = Math.round(ratio * 1000) / 10
+  return `color-mix(in srgb, ${next[1]} ${percent}%, ${previous[1]})`
 }
 
 // ---------------------------------------------------------------- Símbolos

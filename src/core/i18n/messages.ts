@@ -47,6 +47,9 @@ export const es = {
   'legend.point': 'Puntos',
   'legend.line': 'Líneas',
   'legend.polygon': 'Polígonos',
+  'legend.density': 'Densidad',
+  'legend.densityLow': 'Baja',
+  'legend.densityHigh': 'Alta',
 
   'basemaps.current': 'Basemap: {name}. Cambiar basemap',
   'basemaps.none': 'ninguno',
@@ -408,6 +411,9 @@ export const en: Messages = {
   'legend.classRange': '{from} – {to}',
   'legend.classAbove': '{value} or more',
   'legend.point': 'Points',
+  'legend.density': 'Density',
+  'legend.densityLow': 'Low',
+  'legend.densityHigh': 'High',
   'legend.line': 'Lines',
   'legend.polygon': 'Polygons',
 

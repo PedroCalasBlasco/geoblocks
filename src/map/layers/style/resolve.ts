@@ -17,6 +17,7 @@ import { parseLabelTemplate, type LabelTextPart } from '@/map/utils/labelText'
 import { keepIconPath, PIN_HEIGHT, type MarkerSymbolShape } from '@/map/utils/markerSymbol'
 import { mapStyleValue, usesZoom } from '@/map/utils/styleExpressions'
 import { resolveCluster, type ResolvedCluster } from './cluster'
+import { resolveHeatmap, type ResolvedHeatmap } from './heatmap'
 
 /**
  * Resolución común de un `LayerStyle`, antes de traducirlo a un motor: rellena
@@ -221,6 +222,8 @@ export interface ResolvedLayerStyle {
   tooltip: LabelTextPart[] | null
   /** Grupos de puntos, o `null` si la capa no agrupa. */
   cluster: ResolvedCluster | null
+  /** Mapa de calor, o `null` si la capa no lo tiene. */
+  heatmap: ResolvedHeatmap | null
 }
 
 /** Convierte un color CSS (también `var(--gb-*)`) en uno que entiendan los motores. */
@@ -237,7 +240,8 @@ export type IconPathResolver = (icon: string) => string
  * @param resolveIcon - Cómo convertir los iconos en trazados. @default Solo los trazados
  * @returns El estilo resuelto, igual para los dos motores.
  * @throws Si un marcador o un icono tiene colores o borde que dependen del zoom, o
- *   si los grupos tienen un valor que depende del zoom o un agregado con un nombre reservado.
+ *   si los grupos tienen un valor que depende del zoom o un agregado con un nombre reservado,
+ *   o si el mapa de calor no es válido (ver `resolveHeatmap`).
  */
 export function resolveLayerStyle(
   style: LayerStyle | undefined,
@@ -262,6 +266,7 @@ export function resolveLayerStyle(
     states: resolveStates(base.states ?? {}, resolveColor),
     tooltip: tooltip.length > 0 ? tooltip : null,
     cluster: resolveCluster(base, resolveColor, DEFAULT_LAYER_COLOR),
+    heatmap: resolveHeatmap(base, resolveColor),
   }
 }
 

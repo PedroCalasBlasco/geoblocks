@@ -258,6 +258,9 @@ export type {
   ClusterCountStyle,
   ClusterDonut,
   ClusterStyle,
+  HeatmapColorStop,
+  HeatmapStyle,
+  ZoomNumberValue,
   LayerStyle,
 } from './types/style'
 export { evaluateStyleValue, matchesFilter } from './utils/styleExpressions'

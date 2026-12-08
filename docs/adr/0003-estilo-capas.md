@@ -75,6 +75,16 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 - **Leaflet**: al terminar cada movimiento se piden a supercluster los grupos de la vista (con un margen) y se vuelven a crear las sub-capas. Por eso los estados guardan el elemento, no su sub-capa, y lo vuelven a encontrar por identidad o por `id`. Las etiquetas solo se ponen a los puntos que se ven sueltos.
 - **Sin estados**: los grupos no se seleccionan ni se señalan. Un clic acerca el mapa con el zoom de expansión del grupo (sin animación si el sistema pide reducir el movimiento).
 
+### Mapa de calor (PR 7b)
+
+`heatmap` pinta la densidad de los puntos. `resolveHeatmap` (`style/heatmap.ts`) resuelve los valores por defecto y los colores, y lanza un error si se combina con `cluster`, si el radio, la intensidad o la opacidad dependen de los datos (MapLibre solo los admite por zoom) o si la rampa no tiene al menos dos paradas entre 0 y 1.
+
+- **MapLibre**: su capa `heatmap`, debajo del resto. Con `maxZoom`, la capa de calor lleva `maxzoom` y las demás `minzoom` con ese valor (o el suyo, si es mayor); sin él, no hay más capas. El peso negativo se recorta a 0 (en cada parada si cambia con el zoom, porque `['zoom']` tiene que quedar fuera).
+- **Leaflet, sin dependencias**: `leaflet.heat` y similares calculan la densidad de otra forma. `utils/heatmap.ts` repite la del shader de MapLibre: cada punto suma `peso · intensidad · 0,3989 · exp(−4,5 · d²)`, con `d` la distancia en radios, hasta donde baja de 1/255/16. La densidad se recorta a [0, 1] y se colorea con una rampa de 256 colores. Se dibuja en un canvas de un pane propio (`<id>-heatmap`, por debajo de las capas vectoriales) al terminar cada movimiento, y se oculta durante la animación del zoom.
+- **Rampa sin premultiplicar**: la expresión `interpolate` de MapLibre mezcla los canales tal cual (comprobado con su evaluador), así que un tramo desde negro transparente oscurece el borde de las manchas. Leaflet mezcla igual, y la rampa por defecto empieza en su primer color con opacidad 0 para no dejar un halo gris.
+- **Paridad**: `maplibreHeatmap.spec.ts` evalúa radio, peso, intensidad, opacidad y color de la capa de MapLibre y los compara con lo que usa Leaflet.
+- **Leyenda**: una rampa de densidad. Sus colores pueden ser tokens que solo resuelve el navegador, así que entre paradas se mezclan con `color-mix(in srgb, …)`.
+
 ## Diferencias entre motores
 
 | Qué | Leaflet | MapLibre |
@@ -98,6 +108,9 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 | Grupos de puntos | supercluster, cargado aparte (`supercluster@^9.1`); se recalculan al terminar cada movimiento | Agrupamiento nativo de la fuente, continuo |
 | Zoom de los grupos | El de Leaflet (teselas de 256 px) | El de MapLibre (512 px): el mismo `maxZoom` corresponde a una escala distinta, como pasa con `minZoom` de las etiquetas |
 | Grupos en MVT | No hay | No hay (solo fuentes GeoJSON) |
+| Mapa de calor | Canvas propio con la misma fórmula; se recalcula al terminar cada movimiento y se oculta durante la animación del zoom | Capa `heatmap` nativa, continua |
+| Densidad del mapa de calor en el mismo zoom | La de su escala | MapLibre enseña el mapa un nivel más cerca, así que los puntos están más separados y la densidad es menor |
+| Mapa de calor en MVT | No hay: se pintan los puntos | Sí |
 
 ## Consecuencias
 
