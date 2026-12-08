@@ -2,6 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MapLibreMap } from 'maplibre-gl'
 import type { GeoJsonFeature, LayerConfig } from '@/map/types/layers'
 import { maplibreLayerRegistry } from './maplibre'
+import type {
+  AnimationClock,
+  AnimationFrame,
+  AnimationSubscriber,
+} from '@/map/utils/animationClock'
+import { shiftedDash } from '@/map/utils/lineFlow'
 
 type Handler = () => void
 
@@ -507,5 +513,90 @@ describe('maplibreLayerRegistry · raster adjustments', () => {
     )
     expect(rendered.event.error?.message).toMatch(/raster\.contrast/)
     expect(fake.map.addSource).not.toHaveBeenCalled()
+  })
+})
+
+describe('maplibreLayerRegistry · line flow', () => {
+  /** Reloj a mano: `emit` pinta un fotograma a todos los suscritos. */
+  function manualClock() {
+    const subscribers = new Set<AnimationSubscriber>()
+    const clock: AnimationClock = {
+      subscribe: (subscriber) => {
+        subscribers.add(subscriber)
+        subscriber.frame({ time: 0, isStill: false })
+        return () => subscribers.delete(subscriber)
+      },
+      pause: () => undefined,
+      hold: () => undefined,
+      isStill: () => false,
+      destroy: () => subscribers.clear(),
+    }
+    return {
+      clock,
+      emit: (frame: AnimationFrame) => subscribers.forEach((s) => s.frame(frame)),
+      size: () => subscribers.size,
+    }
+  }
+
+  const FLOWING: LayerConfig = { ...LAYER, style: { line: { width: 4, flow: { speed: 1 } } } }
+
+  function dashCalls(fake: ReturnType<typeof fakeMap>) {
+    return fake.map.setPaintProperty.mock.calls.filter(
+      ([, property]) => property === 'line-dasharray',
+    )
+  }
+
+  it('moves the pattern of the flow layer on every frame of the clock, only when it changes', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, FLOWING, {
+      clock,
+    })
+    emit({ time: 0.25, isStill: false })
+    emit({ time: 0.25, isStill: false })
+    const calls = dashCalls(fake)
+    expect(calls.at(-1)).toEqual([
+      'rios-flow',
+      'line-dasharray',
+      ['literal', shiftedDash([2, 3], 0.25)],
+    ])
+    // El mismo patrón otra vez no repinta.
+    expect(calls.filter(([, , value]) => JSON.stringify(value).includes('1.25'))).toHaveLength(1)
+  })
+
+  it('shows the plain pattern when the clock holds it still or the layer pauses it', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    const paused: LayerConfig = {
+      ...FLOWING,
+      style: { ...FLOWING.style, animation: { paused: true } },
+    }
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, paused, {
+      clock,
+    })
+    emit({ time: 0.25, isStill: false })
+    expect(
+      dashCalls(fake).every(([, , value]) => JSON.stringify(value) === '["literal",[0,0,2,3]]'),
+    ).toBe(true)
+  })
+
+  it('lets go of the clock when the layer is removed', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, size } = manualClock()
+    const rendered = await maplibreLayerRegistry.geojson.render(
+      fake.map as unknown as MapLibreMap,
+      FLOWING,
+      { clock },
+    )
+    expect(size()).toBe(1)
+    rendered.remove()
+    expect(size()).toBe(0)
+  })
+
+  it('does not use the clock without a flow', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, size } = manualClock()
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, LAYER, { clock })
+    expect(size()).toBe(0)
   })
 })

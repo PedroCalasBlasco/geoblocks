@@ -1,4 +1,5 @@
 import type {
+  DataDrivenPropertyValueSpecification,
   GeoJSONSource,
   GetResourceResponse,
   MapLayerMouseEvent,
@@ -37,13 +38,20 @@ import { createColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createMaplibreLayerClip } from './maplibreClip'
 import { hasLineGradient } from './style/line'
-import { resolveLayerStyle } from './style/resolve'
+import { resolveLayerStyle, type ResolvedLayerAnimation } from './style/resolve'
 import { maplibreRasterPaint, resolveRasterStyle } from './style/raster'
-import { applyMaplibrePaint, toMaplibreLayers, type MaplibreStyleLayers } from './style/maplibre'
+import {
+  applyMaplibrePaint,
+  toMaplibreLayers,
+  type MaplibreFlowLayer,
+  type MaplibreStyleLayers,
+} from './style/maplibre'
+import { flowDashArray } from './style/maplibreLines'
 import { registerMarkerIcons } from './style/maplibreMarkers'
 import { HOVER_STATE, SELECTED_STATE } from './style/maplibreStates'
 import { clusterPoints, clusterSourceOptions } from './style/maplibreCluster'
 import { prefersReducedMotion } from '@/map/utils/motion'
+import type { AnimationClock } from '@/map/utils/animationClock'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -139,6 +147,8 @@ interface VectorStyleLayers {
    * repinta la capa con otro `paint`.
    */
   setDimming: (isDimming: boolean) => void
+  /** Deja de mover las animaciones de la capa (al quitarla). */
+  stopAnimations: () => void
 }
 
 /**
@@ -155,9 +165,12 @@ function addVectorStyleLayers(
   let isDimming = false
   /** Si el estilo atenúa: si no, la selección no cambia el `paint` y no hace falta repintar. */
   let isDimmable = false
+  /** Lo que mueve el reloj: se actualiza al repintar (otro color, otra velocidad). */
+  const animated: AnimatedFlows = { flows: [], animation: { speed: 1, isPaused: false } }
   function build(): MaplibreStyleLayers {
     const style = resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor, hooks.resolveIcon)
     isDimmable = style.states.dimmed !== null
+    animated.animation = style.animation
     const built = toMaplibreLayers(style, {
       sourceId: layer.id,
       sourceLayer,
@@ -168,6 +181,7 @@ function addVectorStyleLayers(
       hasLineMetrics: sourceLayer === undefined,
     })
     registerMarkerIcons(map, built.icons)
+    animated.flows = built.flows
     return built
   }
   // Las reglas no cambian al repintar: salen las mismas capas, con otro `paint`.
@@ -176,6 +190,7 @@ function addVectorStyleLayers(
   }
   const built = build()
   for (const styleLayer of built.layers) map.addLayer(styleLayer)
+  const stopAnimations = animateFlows(map, animated, hooks.clock)
   const zoomOnClick =
     resolveLayerStyle(layer.style, keepColor, hooks.resolveIcon).cluster?.zoomOnClick ?? false
   return {
@@ -188,7 +203,47 @@ function addVectorStyleLayers(
       isDimming = next
       if (isDimmable) restyle()
     },
+    stopAnimations,
   }
+}
+
+/** Las capas de flujo de una capa vectorial y su control de animación. */
+interface AnimatedFlows {
+  flows: MaplibreFlowLayer[]
+  animation: ResolvedLayerAnimation
+}
+
+/**
+ * Mueve el flujo de las líneas con el reloj del mapa: en cada fotograma
+ * cambia el `line-dasharray` de cada capa de flujo, solo si cambia (cada
+ * cambio repinta el mapa entero).
+ *
+ * @returns Cómo dejar de moverlo.
+ */
+function animateFlows(
+  map: MapLibreMap,
+  animated: AnimatedFlows,
+  clock: AnimationClock | undefined,
+): () => void {
+  if (!clock || animated.flows.length === 0) return () => {}
+  const painted = new Map<string, string>()
+  return clock.subscribe({
+    frame: (frame) => {
+      const { animation } = animated
+      const shown = { time: frame.time, isStill: frame.isStill || animation.isPaused }
+      for (const { layerId, flow } of animated.flows) {
+        const value = flowDashArray(flow, shown, animation.speed)
+        const key = JSON.stringify(value)
+        if (painted.get(layerId) === key || !map.getLayer(layerId)) continue
+        painted.set(layerId, key)
+        map.setPaintProperty(
+          layerId,
+          'line-dasharray',
+          value as DataDrivenPropertyValueSpecification<number[]>,
+        )
+      }
+    },
+  })
 }
 
 /** Cómo marcar los elementos de una capa vectorial como seleccionado o señalado. */
@@ -423,6 +478,7 @@ function addVectorLayer(
     layerIds,
     remove: () => {
       unbind.forEach((off) => off())
+      styleLayers.stopAnimations()
       removeGeoJsonLayers(map, sourceId, layerIds)
     },
     setVisible: (visible) => setLayersVisible(map, layerIds, visible),

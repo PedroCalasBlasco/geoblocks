@@ -11,7 +11,14 @@ import type { LayerStyle } from '@/map/types/style'
 import { ARROW_BOX, parseArrowImageId } from '@/map/utils/lineArrow'
 import { parseColor } from '@/map/utils/styleExpressions'
 import { createLeafletStyler } from './leaflet'
+import {
+  FLOW_PHASE_STEPS,
+  flowPhaseStep,
+  nearestSpeedLevel,
+  shiftedDash,
+} from '@/map/utils/lineFlow'
 import { lineGradientColorAt } from './line'
+import { flowDashArray } from './maplibreLines'
 import { toMaplibreLayers, type MaplibreStyleTarget } from './maplibre'
 import { resolveLayerStyle, type FeatureState } from './resolve'
 
@@ -280,5 +287,107 @@ describe('line decorations · MapLibre and Leaflet parity', () => {
     expect(styler.lineDecoration(point, 10)).toBeNull()
     const plain = createLeafletStyler(resolveLayerStyle({ line: { width: 2 } }, keep), 1)
     expect(plain.lineDecoration(FEATURES[0] as GeoJsonFeature, 10)).toBeNull()
+  })
+})
+
+describe('line flow · MapLibre', () => {
+  const FLOW_STYLE: LayerStyle = {
+    line: {
+      width: 4,
+      opacity: 0.9,
+      flow: {
+        color: '#ffffff',
+        speed: {
+          property: 'caudal',
+          interpolate: [
+            [0, 0.5],
+            [100, 2],
+          ],
+        },
+        dash: [2, 3],
+      },
+    },
+  }
+
+  function flowOf(style: LayerStyle) {
+    const resolved = resolveLayerStyle(style, keep)
+    return toMaplibreLayers(resolved, { sourceId: 'capa', opacity: 1 })
+  }
+
+  it('adds a thinner dashed line above the line and below the arrows, without clicks', () => {
+    const built = flowOf({ line: { ...FLOW_STYLE.line, arrows: true } })
+    const ids = built.layers.map((layer) => layer.id)
+    expect(ids.indexOf('capa-flow')).toBeGreaterThan(ids.indexOf('capa-line'))
+    expect(ids.indexOf('capa-flow')).toBeLessThan(ids.indexOf('capa-arrows'))
+    expect(built.interactiveIds).not.toContain('capa-flow')
+    expect(built.flows.map(({ layerId }) => layerId)).toEqual(['capa-flow'])
+    const flow = layerById(built.layers as Layer[], 'capa-flow')
+    expect(evaluate(flow, 'paint', 'line-width')).toBe(2)
+    expect(flow.paint['line-dasharray-transition']).toEqual({ duration: 0, delay: 0 })
+  })
+
+  it('is a valid MapLibre style, also with every frame of a data-driven speed', () => {
+    const built = flowOf(FLOW_STYLE)
+    const flowLayer = layerById(built.layers as Layer[], 'capa-flow')
+    const flow = built.flows[0]!.flow
+    for (const time of [0, 0.13, 0.4, 1.7]) {
+      const paint = {
+        ...flowLayer.paint,
+        'line-dasharray': flowDashArray(flow, { time, isStill: false }, 1),
+      }
+      const style = {
+        version: 8,
+        sources: { capa: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
+        layers: [{ ...flowLayer, paint }],
+      }
+      expect(validateStyleMin(style as never)).toEqual([])
+    }
+  })
+
+  it.each([
+    [0, 0.5],
+    [30, 0.95],
+    [50, 1.25],
+    [100, 2],
+  ])(
+    'moves the pattern of a line with caudal %s at the speed of its level (%s)',
+    (caudal, speed) => {
+      const built = flowOf(FLOW_STYLE)
+      const flowLayer = layerById(built.layers as Layer[], 'capa-flow')
+      const flow = built.flows[0]!.flow
+      const level = flow.speedLevels[nearestSpeedLevel(flow.speedLevels, speed)]!
+      for (const time of [0.1, 0.37, 2.2]) {
+        const layer = {
+          ...flowLayer,
+          paint: { 'line-dasharray': flowDashArray(flow, { time, isStill: false }, 1) },
+        } as Layer
+        const step = flowPhaseStep(time, level)
+        expect(evaluate(layer, 'paint', 'line-dasharray', { properties: { caudal } })).toEqual(
+          shiftedDash([2, 3], step / FLOW_PHASE_STEPS),
+        )
+      }
+    },
+  )
+
+  it('keeps the plain pattern on every level when still', () => {
+    const flow = flowOf(FLOW_STYLE).flows[0]!.flow
+    const still = flowDashArray(flow, { time: 3.3, isStill: true }, 1) as unknown[]
+    const patterns = still.filter(
+      (part): part is ['literal', number[]] => Array.isArray(part) && part[0] === 'literal',
+    )
+    expect(patterns).toHaveLength(flow.speedLevels.length)
+    expect(patterns.every(([, pattern]) => pattern.join() === '0,0,2,3')).toBe(true)
+  })
+
+  it('applies the speed factor of the layer and the reverse direction', () => {
+    const flow = { ...flowOf({ line: { flow: true } }).flows[0]!.flow }
+    expect(flowDashArray(flow, { time: 0.25, isStill: false }, 2)).toEqual([
+      'literal',
+      shiftedDash([2, 3], flowPhaseStep(0.5, 1) / FLOW_PHASE_STEPS),
+    ])
+    expect(flowDashArray({ ...flow, reverse: true }, { time: 0.25, isStill: false }, 1)).toEqual([
+      'literal',
+      shiftedDash([2, 3], flowPhaseStep(0.25, 1, true) / FLOW_PHASE_STEPS),
+    ])
   })
 })
