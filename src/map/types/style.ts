@@ -208,6 +208,34 @@ export interface PointStyle {
   rotation?: NumberValue
   /** Qué punto cae sobre la coordenada. @default 'bottom' en el pin, 'center' en el resto */
   anchor?: MarkerAnchor
+  /**
+   * Pulso animado: un disco que sale del borde del símbolo, crece y se
+   * desvanece, para llamar la atención sobre unos pocos puntos (estaciones en
+   * aviso, la última lectura). Va en el simbolizador, así que una regla puede
+   * ponérselo solo a los que cumplan algo. `true` usa el pulso por defecto.
+   *
+   * Lo mueve el reloj del mapa (`GBMap`, prop `animations`); con movimiento
+   * reducido, `animations: 'off'`, en pausa o al exportar se pinta quieto: un
+   * halo a medio crecer. En Leaflet cada punto con pulso se repinta en cada
+   * fotograma: pensado para decenas de puntos, no para miles.
+   *
+   * @default Sin pulso
+   * @example
+   * ```ts
+   * rules: [{ label: 'En aviso', filter: ['==', 'nivel', 'rojo'], style: { point: { pulse: true } } }]
+   * ```
+   */
+  pulse?: PointPulseStyle | boolean
+}
+
+/** Pulso animado alrededor de un punto. */
+export interface PointPulseStyle {
+  /** Color del disco. @default El del punto */
+  color?: ColorValue
+  /** Píxeles que crece el disco más allá del borde del símbolo. @default 12 */
+  radius?: number
+  /** Segundos que dura cada pulso. @default 1.5 */
+  period?: number
 }
 
 /** Cómo se pintan las líneas. */

@@ -30,6 +30,7 @@ import {
   type ResolvedLineCasing,
   type ResolvedLineFlow,
 } from './line'
+import { resolvePointPulse, type ResolvedPointPulse } from './pulse'
 import {
   resolvePolygonExtrusion,
   resolvePolygonPattern,
@@ -159,6 +160,8 @@ export interface ResolvedPointStyle {
   iconColor: ColorValue
   rotation: NumberValue
   anchor: MarkerAnchor
+  /** Pulso animado, o `null` sin él. */
+  pulse: ResolvedPointPulse | null
 }
 
 /** Líneas, con todo resuelto. */
@@ -466,10 +469,11 @@ function resolvePoint(
   const type = point.type ?? LAYER_STYLE_DEFAULTS.pointType
   const isMarker = type === 'marker'
   const shape = isMarker ? (point.shape ?? LAYER_STYLE_DEFAULTS.markerShape) : 'none'
+  const pointColor = color(point.color ?? common, resolvers)
   const resolved: ResolvedPointStyle = {
     type,
     radius: number(point.radius ?? LAYER_STYLE_DEFAULTS.pointRadius),
-    color: color(point.color ?? common, resolvers),
+    color: pointColor,
     opacity: number(point.opacity ?? LAYER_STYLE_DEFAULTS.pointOpacity),
     strokeColor: color(point.stroke?.color ?? LAYER_STYLE_DEFAULTS.pointStrokeColor, resolvers),
     strokeWidth: number(
@@ -485,6 +489,7 @@ function resolvePoint(
     iconColor: color(point.iconColor ?? LAYER_STYLE_DEFAULTS.iconColor, resolvers),
     rotation: number(point.rotation ?? LAYER_STYLE_DEFAULTS.rotation),
     anchor: point.anchor ?? (shape === 'pin' ? 'bottom' : 'center'),
+    pulse: resolvePointPulse(point.pulse, pointColor, (value) => color(value, resolvers)),
   }
   if (type !== 'circle') assertImageValuesWithoutZoom(resolved)
   return resolved

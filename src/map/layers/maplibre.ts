@@ -44,6 +44,7 @@ import {
   applyMaplibrePaint,
   toMaplibreLayers,
   type MaplibreFlowLayer,
+  type MaplibrePulseLayer,
   type MaplibreStyleLayers,
 } from './style/maplibre'
 import { flowDashArray } from './style/maplibreLines'
@@ -52,6 +53,7 @@ import { HOVER_STATE, SELECTED_STATE } from './style/maplibreStates'
 import { clusterPoints, clusterSourceOptions } from './style/maplibreCluster'
 import { prefersReducedMotion } from '@/map/utils/motion'
 import type { AnimationClock } from '@/map/utils/animationClock'
+import { pulseFramePhase } from '@/map/utils/pointPulse'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -166,7 +168,12 @@ function addVectorStyleLayers(
   /** Si el estilo atenúa: si no, la selección no cambia el `paint` y no hace falta repintar. */
   let isDimmable = false
   /** Lo que mueve el reloj: se actualiza al repintar (otro color, otra velocidad). */
-  const animated: AnimatedFlows = { flows: [], animation: { speed: 1, isPaused: false } }
+  const animated: AnimatedLayers = {
+    flows: [],
+    pulses: [],
+    animation: { speed: 1, isPaused: false },
+    version: 0,
+  }
   function build(): MaplibreStyleLayers {
     const style = resolveLayerStyle(layer.style, hooks.resolveColor ?? keepColor, hooks.resolveIcon)
     isDimmable = style.states.dimmed !== null
@@ -182,6 +189,9 @@ function addVectorStyleLayers(
     })
     registerMarkerIcons(map, built.icons)
     animated.flows = built.flows
+    animated.pulses = built.pulses
+    // `applyMaplibrePaint` deja el pintado quieto: el siguiente fotograma lo vuelve a mover.
+    animated.version += 1
     return built
   }
   // Las reglas no cambian al repintar: salen las mismas capas, con otro `paint`.
@@ -190,7 +200,7 @@ function addVectorStyleLayers(
   }
   const built = build()
   for (const styleLayer of built.layers) map.addLayer(styleLayer)
-  const stopAnimations = animateFlows(map, animated, hooks.clock)
+  const stopAnimations = animateLayers(map, animated, hooks.clock)
   const zoomOnClick =
     resolveLayerStyle(layer.style, keepColor, hooks.resolveIcon).cluster?.zoomOnClick ?? false
   return {
@@ -207,40 +217,52 @@ function addVectorStyleLayers(
   }
 }
 
-/** Las capas de flujo de una capa vectorial y su control de animación. */
-interface AnimatedFlows {
+/** Las propiedades de `paint` que cambian en cada fotograma. */
+type AnimatedProperty = 'line-dasharray' | 'circle-radius' | 'circle-opacity'
+
+/** Las capas animadas de una capa vectorial y su control de animación. */
+interface AnimatedLayers {
   flows: MaplibreFlowLayer[]
+  pulses: MaplibrePulseLayer[]
   animation: ResolvedLayerAnimation
+  /** Cambia con cada repintado: lo pintado antes ya no vale. */
+  version: number
 }
 
 /**
- * Mueve el flujo de las líneas con el reloj del mapa: en cada fotograma
- * cambia el `line-dasharray` de cada capa de flujo, solo si cambia (cada
- * cambio repinta el mapa entero).
+ * Mueve el flujo de las líneas y el pulso de los puntos con el reloj del
+ * mapa: en cada fotograma cambia el `paint` de sus capas, solo si cambia
+ * (cada cambio repinta el mapa entero).
  *
- * @returns Cómo dejar de moverlo.
+ * @returns Cómo dejar de moverlos.
  */
-function animateFlows(
+function animateLayers(
   map: MapLibreMap,
-  animated: AnimatedFlows,
+  animated: AnimatedLayers,
   clock: AnimationClock | undefined,
 ): () => void {
-  if (!clock || animated.flows.length === 0) return () => {}
+  if (!clock || (animated.flows.length === 0 && animated.pulses.length === 0)) return () => {}
   const painted = new Map<string, string>()
+  /** Pinta una propiedad de una capa si no tiene ya ese valor. */
+  function paint(layerId: string, property: AnimatedProperty, value: unknown): void {
+    const key = `${animated.version}:${JSON.stringify(value)}`
+    const id = `${layerId}|${property}`
+    if (painted.get(id) === key || !map.getLayer(layerId)) return
+    painted.set(id, key)
+    map.setPaintProperty(layerId, property, value as DataDrivenPropertyValueSpecification<number>)
+  }
   return clock.subscribe({
     frame: (frame) => {
       const { animation } = animated
       const shown = { time: frame.time, isStill: frame.isStill || animation.isPaused }
       for (const { layerId, flow } of animated.flows) {
-        const value = flowDashArray(flow, shown, animation.speed)
-        const key = JSON.stringify(value)
-        if (painted.get(layerId) === key || !map.getLayer(layerId)) continue
-        painted.set(layerId, key)
-        map.setPaintProperty(
-          layerId,
-          'line-dasharray',
-          value as DataDrivenPropertyValueSpecification<number[]>,
-        )
+        paint(layerId, 'line-dasharray', flowDashArray(flow, shown, animation.speed))
+      }
+      for (const pulse of animated.pulses) {
+        const phase = pulseFramePhase(shown, pulse.period, animation.speed)
+        const pulsePaint = pulse.paint(phase)
+        paint(pulse.layerId, 'circle-radius', pulsePaint['circle-radius'])
+        paint(pulse.layerId, 'circle-opacity', pulsePaint['circle-opacity'])
       }
     },
   })

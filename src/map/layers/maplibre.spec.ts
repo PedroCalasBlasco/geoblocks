@@ -575,3 +575,65 @@ describe('maplibreLayerRegistry · line flow', () => {
     expect(size()).toBe(0)
   })
 })
+
+describe('maplibreLayerRegistry · point pulse', () => {
+  const PULSING: LayerConfig = { ...LAYER, style: { point: { radius: 4, pulse: { period: 1 } } } }
+
+  function pulseCalls(fake: ReturnType<typeof fakeMap>, property: string) {
+    return fake.map.setPaintProperty.mock.calls.filter(
+      ([layerId, name]) => layerId === 'rios-pulse' && name === property,
+    )
+  }
+  /** Si el valor pintado (con los estados en un `case`) lleva esta expresión. */
+  function paints(call: unknown[] | undefined, expression: unknown[]) {
+    return JSON.stringify(call?.[2]).includes(JSON.stringify(expression))
+  }
+
+  it('grows and fades the pulse on every frame of the clock, only when it changes', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, PULSING, {
+      clock,
+    })
+    emit({ time: 0.25, isStill: false })
+    emit({ time: 0.25, isStill: false })
+    const radius = pulseCalls(fake, 'circle-radius')
+    // Un cuarto del pulso: 3 de los 12 px que crece.
+    expect(paints(radius.at(-1), ['+', 4, 3])).toBe(true)
+    expect(radius.filter((call) => paints(call, ['+', 4, 3]))).toHaveLength(1)
+    expect(paints(pulseCalls(fake, 'circle-opacity').at(-1), ['*', 1, 0.375])).toBe(true)
+  })
+
+  it('shows the still halo when the layer is paused', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    const paused: LayerConfig = {
+      ...PULSING,
+      style: { ...PULSING.style, animation: { paused: true } },
+    }
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, paused, {
+      clock,
+    })
+    emit({ time: 0.25, isStill: false })
+    const radius = pulseCalls(fake, 'circle-radius')
+    expect(radius.length).toBeGreaterThan(0)
+    // Quieto: el halo a medio crecer, 6 de los 12 px.
+    expect(radius.every((call) => paints(call, ['+', 4, 6]))).toBe(true)
+  })
+
+  it('paints the frame again after a restyle, even in the same phase', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const { clock, emit } = manualClock()
+    const rendered = await maplibreLayerRegistry.geojson.render(
+      fake.map as unknown as MapLibreMap,
+      PULSING,
+      { clock },
+    )
+    emit({ time: 0.25, isStill: false })
+    const before = pulseCalls(fake, 'circle-radius').length
+    rendered.restyle?.()
+    emit({ time: 0.25, isStill: false })
+    expect(paints(pulseCalls(fake, 'circle-radius').at(-1), ['+', 4, 3])).toBe(true)
+    expect(pulseCalls(fake, 'circle-radius').length).toBeGreaterThan(before + 1)
+  })
+})

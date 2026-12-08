@@ -25,6 +25,7 @@ import type {
   ResolvedSymbolizer,
 } from './resolve'
 import type { ResolvedLineFlow } from './line'
+import type { ResolvedPointPulse } from './pulse'
 
 /**
  * Traducción pura de un `ResolvedLayerStyle` a opciones de Leaflet. Leaflet
@@ -134,6 +135,22 @@ export interface LeafletLineFlow {
   reverse: boolean
 }
 
+/**
+ * El pulso de un punto (`PointStyle.pulse`): un círculo debajo del punto que
+ * crece desde el borde del símbolo y se desvanece (`pulseShape`).
+ */
+export interface LeafletPointPulse {
+  color: string
+  /** Radio del borde del símbolo, en píxeles, con lo que crece el estado. */
+  radius: number
+  /** Opacidad del punto, con la de la capa y la del estado: la del disco al salir. */
+  opacity: number
+  /** Píxeles que crece el disco a lo largo del pulso. */
+  growth: number
+  /** Segundos de cada pulso. */
+  period: number
+}
+
 /** Estilo de los elementos de una capa, según sus propiedades y el zoom. */
 export interface LeafletStyler {
   /**
@@ -160,6 +177,8 @@ export interface LeafletStyler {
     zoom: number,
     state?: FeatureState,
   ): LeafletLineDecoration | null
+  /** El pulso de un punto, o `null` si no es un punto o no lo tiene. */
+  pointPulse(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletPointPulse | null
   /** El flujo animado de una línea, o `null` si no es una línea o no lo tiene. */
   lineFlow(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletLineFlow | null
   /** Estilo de un elemento de tesela MVT (`leaflet.vectorgrid`), con la geometría de su sub-capa. */
@@ -248,6 +267,13 @@ export function createLeafletStyler(
       }
       const marker = markerStyle(point, evaluate, opacity, active(state), style.selectionColor)
       return { type: 'marker', marker }
+    },
+    pointPulse(feature, zoom, state = 'normal') {
+      if (feature.geometry?.type !== 'Point') return null
+      const properties = feature.properties ?? {}
+      const point = symbolizerFor(properties).point
+      if (!point.pulse) return null
+      return pointPulse(point, point.pulse, evaluatorFor(properties, zoom), opacity, active(state))
     },
     label(feature, zoom, state = 'normal') {
       const properties = feature.properties ?? {}
@@ -498,6 +524,28 @@ function hiddenForGradient(
   style: LeafletFeatureStyle,
 ): LeafletFeatureStyle {
   return line.gradient ? { ...style, opacity: 0, glow: '' } : style
+}
+
+/**
+ * El pulso de un punto, como la capa `-pulse` de MapLibre: parte del borde
+ * del símbolo (el radio del círculo o la mitad del ancho del marcador), que
+ * crece con el estado como el punto.
+ */
+function pointPulse(
+  point: ResolvedPointStyle,
+  pulse: ResolvedPointPulse,
+  evaluate: Evaluator,
+  opacity: number,
+  state: ResolvedFeatureState | null,
+): LeafletPointPulse {
+  const own = point.type === 'circle' ? evaluate(point.radius) : evaluate(point.size) / 2
+  return {
+    color: evaluate(pulse.color),
+    radius: own + (state?.grow ?? 0),
+    opacity: evaluate(point.opacity) * opacity * (state?.opacity ?? 1),
+    growth: pulse.radius,
+    period: pulse.period,
+  }
 }
 
 /**
