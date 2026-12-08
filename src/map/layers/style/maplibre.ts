@@ -5,8 +5,10 @@ import type {
   MapLibreMap,
 } from 'maplibre-gl'
 import type { StyleFilter, StyleValue } from '@/map/types/style'
+import type { ResolvedHeatmap } from './heatmap'
 import type { ResolvedLayerStyle, ResolvedSymbolizer } from './resolve'
 import { clusterLayers, NOT_CLUSTER } from './maplibreCluster'
+import { heatmapLayer } from './maplibreHeatmap'
 import { labelLayers } from './maplibreLabels'
 import { markerLayers } from './maplibreMarkerLayers'
 import { glowColor, plus, stateValue, times, type StateContext } from './maplibreStates'
@@ -136,12 +138,35 @@ export function toMaplibreLayers(
         locale: target.locale ?? DEFAULT_LABEL_LOCALE,
       })
     : { layers: [], clusterIds: [] }
-  return {
+  const result: MaplibreStyleLayers = {
     layers: [...built.flatMap((group) => group.layers), ...labels, ...clusters.layers],
     interactiveIds: built.flatMap((group) => group.interactiveIds),
     icons: Object.assign({}, ...built.map((group) => group.icons)) as Record<string, string>,
     clusterIds: clusters.clusterIds,
   }
+  return style.heatmap ? withHeatmap(result, style.heatmap, target) : result
+}
+
+/**
+ * El mapa de calor debajo de todo y, hasta su `maxZoom`, solo él: el resto de
+ * capas empiezan en ese zoom. Sin `maxZoom`, no hay más capas.
+ */
+function withHeatmap(
+  layers: MaplibreStyleLayers,
+  heatmap: ResolvedHeatmap,
+  target: MaplibreStyleTarget,
+): MaplibreStyleLayers {
+  const heat = heatmapLayer(heatmap, {
+    base: sourceOf(target),
+    prefix: target.sourceId,
+    opacity: target.opacity,
+  })
+  const { maxZoom } = heatmap
+  if (maxZoom === null) return { layers: [heat], interactiveIds: [], icons: {}, clusterIds: [] }
+  const gated = layers.layers.map(
+    (layer) => ({ ...layer, minzoom: Math.max(layer.minzoom ?? 0, maxZoom) }) as LayerSpecification,
+  )
+  return { ...layers, layers: [heat, ...gated] }
 }
 
 function optional<T>(value: T | undefined): T[] {
