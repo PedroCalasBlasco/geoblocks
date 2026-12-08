@@ -23,6 +23,7 @@ export type StylePresetGroup =
   | 'clusters'
   | 'heatmap'
   | 'raster'
+  | 'particles'
   | 'animations'
   | 'rules'
   | 'helpers'
@@ -40,6 +41,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   clusters: 'Grupos de puntos',
   heatmap: 'Mapa de calor',
   raster: 'Ráster',
+  particles: 'Campos de vectores',
   animations: 'Animaciones',
   rules: 'Reglas y filtros',
   helpers: 'Ayudantes',
@@ -1207,6 +1209,53 @@ export const STYLE_PRESETS: StylePreset[] = [
       "`raster.resampling: 'nearest'` amplía cada píxel sin suavizarlo, como hace falta con los datos por categorías (usos del suelo, clases de un índice), donde mezclar dos colores inventaría una clase. Se nota con zoom fraccionario o por encima del zoom máximo de las teselas.",
     dataset: 'raster',
     style: { raster: { resampling: 'nearest', saturation: -0.3 } },
+  },
+  {
+    id: 'particles-wind',
+    group: 'particles',
+    name: 'Partículas de viento',
+    description:
+      'Una capa `vectorfield` pinta partículas que siguen el viento y dejan estela. Sin `particles`, van del color del texto del tema; quietas (movimiento reducido, pausa o al exportar) quedan unas estelas cortas que enseñan hacia dónde sopla.',
+    dataset: 'wind',
+    style: { particles: {} },
+  },
+  {
+    id: 'particles-speed',
+    group: 'particles',
+    name: 'Color según la velocidad',
+    description:
+      "El color puede depender de la velocidad de cada partícula con `property: 'speed'` (m/s en los datos). Se reparte en 16 tramos de 0 a la velocidad máxima del campo, y la leyenda sale de la misma rampa.",
+    dataset: 'wind',
+    style: {
+      particles: {
+        color: {
+          property: 'speed',
+          interpolate: [
+            [0, 'var(--gb-data-seq-200)'],
+            [8, 'var(--gb-data-seq-400)'],
+            [15, 'var(--gb-data-seq-700)'],
+          ],
+        },
+        width: 2,
+      },
+    },
+  },
+  {
+    id: 'particles-long-trails',
+    group: 'particles',
+    name: 'Estelas largas y finas',
+    description:
+      '`trail` es lo que queda de la estela en cada fotograma: cerca de 1, las estelas se alargan; `density` son partículas por cada 100 × 100 px y `speed` multiplica su avance. Más partículas finas y lentas dan un dibujo de líneas de corriente.',
+    dataset: 'wind',
+    style: {
+      particles: {
+        color: 'var(--gb-data-cat-1)',
+        width: 1,
+        density: 60,
+        trail: 0.96,
+        speed: 0.6,
+      },
+    },
   },
 ]
 

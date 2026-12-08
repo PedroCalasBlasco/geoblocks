@@ -6,6 +6,9 @@ import { resolveLayerStyle } from '@/map/layers/style/resolve'
 import { toMaplibreLayers } from '@/map/layers/style/maplibre'
 import { createLeafletStyler } from '@/map/layers/style/leaflet'
 import { featureGeometries, legendFromStyle } from '@/map/legend/fromStyle'
+import { vectorFieldLegendAdapter } from '@/map/legend/vectorfield'
+import { particleColorScale, resolveParticles } from '@/map/layers/style/particles'
+import { parseVectorField } from '@/map/utils/vectorField'
 import {
   STYLE_PRESETS,
   STYLE_PRESETS_BY_GROUP,
@@ -24,15 +27,18 @@ import {
   TESTBED_BOUNDS,
   TESTBED_DATA,
   TESTBED_RASTER_TILES,
+  TESTBED_WIND,
+  isRasterDataset,
   type VectorDataset,
 } from './styleTestbedData'
 
 type VectorPreset = StylePreset & { dataset: VectorDataset }
 
 const VECTOR_PRESETS = STYLE_PRESETS.filter(
-  (preset): preset is VectorPreset => preset.dataset !== 'raster',
+  (preset): preset is VectorPreset => !isRasterDataset(preset.dataset),
 )
 const RASTER_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'raster')
+const PARTICLE_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'wind')
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
 function resolveColor(color: string): string {
@@ -103,6 +109,33 @@ describe('raster presets', () => {
     const raster = resolveRasterStyle(preset.style)
     expect(changesRasterColor(raster) || raster.resampling === 'nearest').toBe(true)
     expect(rasterColorMatrix(raster).every(Number.isFinite)).toBe(true)
+  })
+})
+
+describe('particle presets', () => {
+  const field = parseVectorField(TESTBED_WIND.data)
+
+  it('has some, over a wind with calm and strong areas', () => {
+    expect(PARTICLE_PRESETS.length).toBeGreaterThan(0)
+    expect(field.maxSpeed).toBeGreaterThan(10)
+  })
+
+  it.each(PARTICLE_PRESETS)('$id resolves to colors the canvas can paint', (preset) => {
+    const particles = resolveParticles(preset.style.particles, resolveColor)
+    const { colors } = particleColorScale(particles.color, field.maxSpeed)
+    expect(colors.every((color) => /^#|^rgb/.test(color))).toBe(true)
+  })
+
+  it.each(PARTICLE_PRESETS)('$id builds a legend with a label on every row', async (preset) => {
+    const items = await vectorFieldLegendAdapter.generateLegend({
+      id: 'testbed',
+      name: preset.name,
+      type: 'vectorfield',
+      visible: true,
+      options: TESTBED_WIND,
+      style: preset.style,
+    })
+    expect(Array.isArray(items) && items.every((item) => item.label.length > 0)).toBe(true)
   })
 })
 

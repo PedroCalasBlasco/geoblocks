@@ -11,7 +11,7 @@ import type { LayerStyle } from './style'
  * concatenar la URL y el nombre `workspace:layer` a mano.
  */
 export type LayerType =
-  'geojson' | 'topojson' | 'kml' | 'wms' | 'wfs' | 'tiles' | 'wmts' | 'cog' | 'mvt'
+  'geojson' | 'topojson' | 'kml' | 'wms' | 'wfs' | 'tiles' | 'wmts' | 'cog' | 'mvt' | 'vectorfield'
 
 /**
  * Naturaleza de una capa: si el cliente recibe/edita datos vectoriales en
@@ -31,6 +31,7 @@ export const LAYER_KIND: Record<LayerType, LayerKind> = {
   wmts: 'raster',
   cog: 'raster',
   mvt: 'vector',
+  vectorfield: 'raster',
 }
 
 /**
@@ -347,6 +348,82 @@ export interface MVTOptions {
 }
 
 /**
+ * Rejilla regular de un campo de vectores (viento, corrientes): la componente
+ * hacia el este (`u`) y hacia el norte (`v`) de cada celda, en las unidades
+ * de los datos (normalmente m/s).
+ *
+ * @example
+ * ```ts
+ * { bbox: [-10, 35, 5, 44], width: 3, height: 2, u: [1, 2, 3, 4, 5, 6], v: [0, 0, 1, 1, 2, 2] }
+ * ```
+ */
+export interface VectorFieldGrid {
+  /** Extensión de los centros de las celdas: `[oeste, sur, este, norte]`, en grados. */
+  bbox: [number, number, number, number]
+  /** Columnas, de oeste a este. */
+  width: number
+  /** Filas, de norte a sur. */
+  height: number
+  /** Componente hacia el este de cada celda, fila a fila desde el norte. `null` o `NaN`: sin dato. */
+  u: (number | null)[]
+  /** Componente hacia el norte de cada celda, en el mismo orden que `u`. */
+  v: (number | null)[]
+}
+
+/**
+ * Un registro del JSON de grib2json (el formato de leaflet-velocity y otras
+ * librerías de viento): dos registros, uno con `u` (`parameterNumber` 2) y
+ * otro con `v` (3), con la rejilla en `header`.
+ */
+export interface VectorFieldRecord {
+  header: {
+    /** 2: componente hacia el este (u); 3: hacia el norte (v). */
+    parameterNumber: number
+    /** Columnas y filas. */
+    nx: number
+    ny: number
+    /** Longitud y latitud de la primera celda (la del noroeste). */
+    lo1: number
+    la1: number
+    /** Paso entre columnas y entre filas, en grados. */
+    dx: number
+    dy: number
+  }
+  data: (number | null)[]
+}
+
+/**
+ * Un campo de vectores codificado en un PNG: el canal rojo es `u` y el verde
+ * `v`, de 0 a 255 entre sus valores mínimo y máximo. Un píxel transparente no
+ * tiene dato.
+ */
+export interface VectorFieldImage {
+  /** URL del PNG (con CORS, para poder leer sus píxeles). */
+  image: string
+  /** Extensión de los centros de los píxeles: `[oeste, sur, este, norte]`, en grados. */
+  bbox: [number, number, number, number]
+  /** Valores de `u` que corresponden a 0 y a 255. */
+  u: [number, number]
+  /** Valores de `v` que corresponden a 0 y a 255. */
+  v: [number, number]
+}
+
+/**
+ * Opciones de una capa `'vectorfield'`: un campo de vectores (viento,
+ * corrientes) que se pinta con partículas que lo siguen y dejan estela. Solo
+ * llevan los datos: el aspecto va en `LayerConfig.style.particles`.
+ */
+export interface VectorFieldOptions {
+  /**
+   * La rejilla: un objeto {@link VectorFieldGrid}, los dos registros de
+   * grib2json, un PNG codificado o la URL de un JSON con cualquiera de los dos
+   * primeros.
+   */
+  data: string | VectorFieldGrid | VectorFieldRecord[] | VectorFieldImage
+  attribution?: string
+}
+
+/**
  * Parámetros del helper `geoServerLayer()` (ver `src/map/layers/geoserver.ts`):
  * no es la forma de `options` de ningún `LayerConfig` real (por eso no forma
  * parte de {@link LayerTypeOptions}) — es la entrada con la que se *construye*
@@ -379,6 +456,7 @@ export type LayerTypeOptions =
   | WMTSOptions
   | COGOptions
   | MVTOptions
+  | VectorFieldOptions
 
 /**
  * Configuración de una capa dinámica de `GBMap`. `options` no está acoplado

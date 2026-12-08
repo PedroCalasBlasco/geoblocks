@@ -20,6 +20,7 @@ import type {
   MVTOptions,
   TilesOptions,
   TopoJSONOptions,
+  VectorFieldOptions,
   WFSOptions,
   WMSOptions,
   WMTSOptions,
@@ -38,7 +39,10 @@ import { createColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createMaplibreLayerClip } from './maplibreClip'
 import { hasLineGradient } from './style/line'
-import { resolveLayerStyle, type ResolvedLayerAnimation } from './style/resolve'
+import { resolveAnimation, resolveLayerStyle, type ResolvedLayerAnimation } from './style/resolve'
+import { resolveParticles } from './style/particles'
+import { createMaplibreParticles } from './maplibreVectorField'
+import { loadVectorField } from './vectorFieldData'
 import { maplibreRasterPaint, resolveRasterStyle } from './style/raster'
 import {
   applyMaplibrePaint,
@@ -829,6 +833,56 @@ async function renderMVT(
   }
 }
 
+/**
+ * Capa `'vectorfield'`: partículas que siguen un campo de vectores, en una
+ * fuente `canvas` con su capa `raster` (ver `maplibreVectorField.ts`). El
+ * estilo se comprueba antes de descargar los datos.
+ */
+async function renderVectorField(
+  map: MapLibreMap,
+  layer: LayerConfig,
+  hooks: LayerRenderHooks,
+): Promise<RenderedLayer> {
+  const options = layer.options as VectorFieldOptions
+  const capabilities = detectTilesCapabilities(layer)
+  try {
+    const resolveColor = hooks.resolveColor ?? keepColor
+    let particles = resolveParticles(layer.style?.particles, resolveColor)
+    const animation = resolveAnimation(layer.style?.animation)
+    const field = await loadVectorField(options.data)
+    await waitForStyleLoaded(map)
+    const sourceId = layer.id
+    const rasterLayerId = `${sourceId}-raster`
+    const handle = createMaplibreParticles(map, {
+      sourceId,
+      layerId: rasterLayerId,
+      field,
+      particles: () => particles,
+      animation: () => animation,
+      clock: hooks.clock,
+      opacity: layer.opacity ?? 1,
+      attribution: options.attribution,
+    })
+
+    return {
+      event: {
+        layerId: layer.id,
+        type: 'vectorfield',
+        capabilities,
+        instance: { sourceId, layerId: rasterLayerId },
+      },
+      remove: () => handle.remove(),
+      setVisible: (visible) => setLayersVisible(map, [rasterLayerId], visible),
+      restyle: () => {
+        particles = resolveParticles(layer.style?.particles, resolveColor)
+        handle.restyle()
+      },
+    }
+  } catch (error) {
+    return toErrorResult(layer, capabilities, error)
+  }
+}
+
 const baseRegistry: Record<LayerType, LayerRenderer<MapLibreMap>> = {
   geojson: { render: renderGeoJSON, detectCapabilities: detectGeoJSONCapabilities },
   topojson: { render: renderTopoJSON, detectCapabilities: detectGeoJSONCapabilities },
@@ -839,6 +893,7 @@ const baseRegistry: Record<LayerType, LayerRenderer<MapLibreMap>> = {
   wmts: { render: renderWMTS, detectCapabilities: detectTilesCapabilities },
   cog: { render: renderCOG, detectCapabilities: detectTilesCapabilities },
   mvt: { render: renderMVT, detectCapabilities: detectGeoJSONCapabilities },
+  vectorfield: { render: renderVectorField, detectCapabilities: detectTilesCapabilities },
 }
 
 /** Las capas de estilo que pintan una capa, según el `instance` de su evento de carga. */

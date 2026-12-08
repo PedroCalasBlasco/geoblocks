@@ -385,6 +385,27 @@ style: {
 - Todos los efectos de un mapa van con un solo reloj, que se para con la pestaña oculta o el mapa fuera de la vista. Con movimiento reducido (`prefers-reduced-motion`), con la prop `animations="off"` de `GBMap` o al exportar, se pintan en su versión quieta: el patrón sin moverse, el halo a medio crecer y las ondas a media vuelta.
 - MapLibre cambia en cada fotograma el `line-dasharray` de una capa del flujo, el radio y la opacidad de una capa `circle` del pulso y el `line-offset` de una capa por onda. Leaflet mueve el `stroke-dashoffset` de un trazado por línea y el radio de un círculo por punto, y como no tiene `line-offset`, desplaza la línea en píxeles para cada onda. Las capas MVT en Leaflet no tienen animaciones.
 
+**Campos de vectores**: una capa `'vectorfield'` pinta partículas que siguen un campo de vectores (viento, corrientes), con código propio en un canvas y sin dependencias. `options` lleva solo los datos; el aspecto va en `style.particles`.
+
+```ts
+{
+  id: 'viento',
+  type: 'vectorfield',
+  options: { data: 'https://example.com/viento.json', attribution: 'NOAA GFS' },
+  style: {
+    particles: {
+      color: { property: 'speed', interpolate: [[0, 'var(--gb-data-seq-200)'], [15, 'var(--gb-data-seq-700)']] },
+      density: 30,
+    },
+  },
+}
+```
+
+- `data`: la URL de un JSON o los datos ya resueltos. Puede ser una rejilla `{ bbox, width, height, u, v }` (filas desde el norte; `null` sin dato), los dos registros de grib2json (u y v) o un PNG codificado `{ image, bbox, u: [min, max], v: [min, max] }`, con rojo = u, verde = v y transparente = sin dato.
+- `particles.color`: fijo o según la velocidad, con `property: 'speed'` en las unidades de los datos (el color del texto del tema). `width`: grosor en px (1,5). `density`: partículas por cada 100 × 100 px (30). `trail`: lo que queda de la estela en cada fotograma, de 0 a menos de 1 (0,9). `speed`: multiplica el avance (1).
+- Va con el reloj de las animaciones: `animation` vale igual y, quieto, pinta unas estelas cortas que enseñan hacia dónde va el campo. La leyenda sale del color de las partículas, como la de una línea.
+- Leaflet pinta un canvas en el pane de la capa y lo recoloca al terminar cada movimiento. MapLibre usa una fuente `canvas` con una capa `raster`, que se estira con el mapa mientras se mueve.
+
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
@@ -401,6 +422,7 @@ style: {
 - **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
 - **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
 - **COG**: una rampa, o una fila por clase si `colorScale` tiene `breaks`, con los colores ajustados por `raster` como en el mapa.
+- **Campos de vectores**: las partículas como una línea, con su color: una rampa o unas clases si dependen de la velocidad; si no, una fila con el nombre de la capa.
 - **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
 - Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
@@ -681,7 +703,7 @@ const position = ref(0.5)
 - **Orientación** (`orientation`): `'vertical'` (izquierda y derecha) u `'horizontal'` (arriba y abajo: `leftLayers` es la parte de arriba).
 - **Etiquetas** (`leftLabel`, `rightLabel`): opcionales, junto a la barra, cada una en su lado.
 - **Teclado**: la barra es un `slider`. Se enfoca con Tab y se mueve con las flechas, RePág/AvPág, Inicio y Fin.
-- **Recorte en el motor**: cada capa se recorta en el propio motor (`MapAdapter.setLayerClip`), así que funciona con capas ráster (WMS, teselas, WMTS, COG) y vectoriales (GeoJSON, TopoJSON, KML, WFS y MVT). La parte recortada de una capa tampoco recibe clics. En Leaflet se recorta el pane de las capas de teselas, y los trazos y marcadores de las vectoriales. En MapLibre, que pinta todas las capas en un solo canvas, se encierran las capas de estilo entre dos capas `custom` que activan y desactivan el *scissor* de WebGL.
+- **Recorte en el motor**: cada capa se recorta en el propio motor (`MapAdapter.setLayerClip`), así que funciona con capas ráster (WMS, teselas, WMTS, COG, campos de vectores) y vectoriales (GeoJSON, TopoJSON, KML, WFS y MVT). La parte recortada de una capa tampoco recibe clics. En Leaflet se recorta el pane de las capas de teselas, y los trazos y marcadores de las vectoriales. En MapLibre, que pinta todas las capas en un solo canvas, se encierran las capas de estilo entre dos capas `custom` que activan y desactivan el *scissor* de WebGL.
 - El recorte se guarda por capa: una capa que carga después, o que se vuelve a cargar al cambiar de motor, sale ya recortada.
 - **Limitación**: con relieve 3D (`terrain` de MapLibre) el recorte no se aplica, porque MapLibre pinta las capas en texturas aparte.
 

@@ -1,5 +1,6 @@
 import type { GeoJsonFeatureCollection, LayerConfig, LayerType } from '@/map/types/layers'
 import { geoServerLayer } from '@/map/layers'
+import { createWindField } from './windField'
 
 /** Etiqueta legible por tipo de capa, para los controles del compositor. */
 export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
@@ -12,6 +13,7 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   wmts: 'WMTS',
   cog: 'COG',
   mvt: 'MVT',
+  vectorfield: 'Campo de vectores',
 }
 
 export interface LayerExample {
@@ -212,6 +214,28 @@ export const layerExamples: LayerExample[] = [
         url: 'https://demotiles.maplibre.org/tiles/{z}/{x}/{y}.pbf',
         sourceLayer: 'countries',
         maxZoom: 6,
+      },
+    },
+  },
+  {
+    description:
+      'Campo de vectores sintético (sin red): cierzo por el valle del Ebro y un remolino al sur. Las partículas siguen el viento y dejan estela; su color sale de la velocidad con `style.particles.color`. `data` admite también la URL de un JSON, los registros de grib2json o un PNG codificado.',
+    config: {
+      id: 'demo-vectorfield-wind',
+      name: 'Campo de vectores: viento',
+      type: 'vectorfield',
+      visible: true,
+      options: { data: createWindField(), attribution: 'Viento sintético' },
+      style: {
+        particles: {
+          color: {
+            property: 'speed',
+            interpolate: [
+              [0, 'var(--gb-data-seq-200)'],
+              [15, 'var(--gb-data-seq-700)'],
+            ],
+          },
+        },
       },
     },
   },

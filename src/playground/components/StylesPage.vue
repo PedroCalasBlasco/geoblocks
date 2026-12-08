@@ -110,7 +110,7 @@ import {
   TESTBED_CENTER,
   TESTBED_DATA,
   TESTBED_DATASET_LABELS,
-  TESTBED_RASTER_TILES,
+  TESTBED_IMAGE_LAYERS,
   TESTBED_ZOOM,
   isRasterDataset,
   type TestbedDataset,
@@ -168,12 +168,20 @@ const layers = computed<LayerConfig[]>(() => {
   const source = dataset.value
   return [
     isRasterDataset(source)
-      ? { ...common, type: 'tiles', options: TESTBED_RASTER_TILES }
+      ? {
+          ...common,
+          type: TESTBED_IMAGE_LAYERS[source].type,
+          options: TESTBED_IMAGE_LAYERS[source].options,
+        }
       : { ...common, type: 'geojson', options: { data: TESTBED_DATA[source] } },
   ]
 })
 
 const isRaster = computed(() => isRasterDataset(dataset.value))
+/** La capa de imagen del conjunto (teselas o campo de vectores), o `null` si es vectorial. */
+const imageLayer = computed(() =>
+  isRasterDataset(dataset.value) ? TESTBED_IMAGE_LAYERS[dataset.value] : null,
+)
 /** La descripción partida por las comillas invertidas: los trozos impares son código. */
 const descriptionChunks = computed(() => activePreset.value.description.split('`'))
 const selectedProperties = computed(() => JSON.stringify(selected.value?.properties ?? {}, null, 2))
@@ -196,12 +204,12 @@ const code = computed(() => {
     '',
     'const layer: LayerConfig = {',
     `  id: '${LAYER_ID}',`,
-    `  type: '${isRaster.value ? 'tiles' : 'geojson'}',`,
+    `  type: '${imageLayer.value?.type ?? 'geojson'}',`,
     `  name: '${activePreset.value.name}',`,
     '  visible: true,',
     `  opacity: ${opacity.value},`,
-    isRaster.value
-      ? `  options: { url: '${TESTBED_RASTER_TILES.url}' },`
+    imageLayer.value
+      ? `  options: ${imageLayer.value.code},`
       : `  options: { data: ${dataset.value} },`,
     `  style: ${styleCode},`,
     '}',

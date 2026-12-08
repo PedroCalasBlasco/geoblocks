@@ -320,8 +320,14 @@ export function resolveLayerStyle(
   }
 }
 
-/** El control de las animaciones, con sus valores por defecto. */
-function resolveAnimation(animation: LayerStyle['animation']): ResolvedLayerAnimation {
+/**
+ * El control de las animaciones de una capa, con sus valores por defecto.
+ *
+ * @param animation - `LayerStyle.animation`.
+ * @returns La velocidad y si está en pausa.
+ * @throws Si la velocidad es negativa o no es un número.
+ */
+export function resolveAnimation(animation: LayerStyle['animation']): ResolvedLayerAnimation {
   const speed = animation?.speed ?? 1
   if (!(speed >= 0) || !Number.isFinite(speed)) {
     throw new Error(`animation.speed tiene que ser un número no negativo, y es ${String(speed)}.`)
