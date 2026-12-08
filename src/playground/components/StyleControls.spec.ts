@@ -5,6 +5,7 @@ import {
   LABEL_CONTROL_SECTIONS,
   LINE_CONTROL_SECTIONS,
   MARKER_CONTROL_SECTIONS,
+  STATE_CONTROL_SECTIONS,
   POLYGON_CONTROL_SECTIONS,
   STYLE_CONTROL_SECTIONS,
 } from '../utils/styleControls'
@@ -354,6 +355,66 @@ describe('StyleControls', () => {
       const wrapper = mountLabels({ label: { text: '{name}' } })
       await wrapper.find('#st-control-label-bold').setValue(true)
       expect(lastChange(wrapper)).toEqual({ label: { text: '{name}', bold: true } })
+    })
+  })
+
+  describe('state fields', () => {
+    function mountStates(styleValue: LayerStyle) {
+      return mountControls(styleValue, STATE_CONTROL_SECTIONS)
+    }
+
+    function stateToggle(wrapper: ReturnType<typeof mountStates>, index: number) {
+      return wrapper.findAll('fieldset')[index]?.find<HTMLInputElement>('input[type="checkbox"]')
+    }
+
+    it('edits the tooltip', async () => {
+      const wrapper = mountStates({})
+      await wrapper.find('#st-control-tooltip').setValue('{name}')
+      expect(lastChange(wrapper)).toEqual({ tooltip: '{name}' })
+    })
+
+    it('has hover and selected on by default and the rest not dimmed', () => {
+      const wrapper = mountStates({})
+      expect(stateToggle(wrapper, 1)?.element.checked).toBe(true)
+      expect(stateToggle(wrapper, 2)?.element.checked).toBe(true)
+      expect(stateToggle(wrapper, 3)?.element.checked).toBe(false)
+      expect(wrapper.find('#st-control-states-dimmed-opacity').exists()).toBe(false)
+    })
+
+    it('turns the hover change off with false', async () => {
+      const wrapper = mountStates({})
+      await stateToggle(wrapper, 1)?.setValue(false)
+      expect(lastChange(wrapper)).toEqual({ states: { hover: false } })
+    })
+
+    it('dims the rest with true and shows its defaults', async () => {
+      const wrapper = mountStates({})
+      await stateToggle(wrapper, 3)?.setValue(true)
+      expect(lastChange(wrapper)).toEqual({ states: { dimmed: true } })
+
+      await wrapper.setProps({ styleValue: { states: { dimmed: true } } })
+      expect(
+        wrapper.find<HTMLInputElement>('#st-control-states-dimmed-opacity').element.value,
+      ).toBe('0.35')
+    })
+
+    it('writes a state field and keeps dimming on when it goes back to the default', async () => {
+      const wrapper = mountStates({ states: { dimmed: true } })
+      await wrapper.find('#st-control-states-dimmed-opacity').setValue('0.2')
+      expect(lastChange(wrapper)).toEqual({ states: { dimmed: { opacity: 0.2 } } })
+
+      await wrapper.setProps({ styleValue: { states: { dimmed: { opacity: 0.2 } } } })
+      await wrapper
+        .findAll('fieldset')[3]
+        ?.find('[aria-label="Opacidad: volver al valor por defecto"]')
+        .trigger('click')
+      expect(lastChange(wrapper)).toEqual({ states: { dimmed: true } })
+    })
+
+    it('grows the hovered feature', async () => {
+      const wrapper = mountStates({})
+      await wrapper.find('#st-control-states-hover-grow').setValue('3')
+      expect(lastChange(wrapper)).toEqual({ states: { hover: { grow: 3 } } })
     })
   })
 })
