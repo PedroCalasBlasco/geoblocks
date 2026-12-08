@@ -80,7 +80,15 @@
       <CodePreview :code="code" />
     </main>
 
-    <aside class="st-page__editor" aria-label="Editor del estilo">
+    <aside
+      class="st-page__editor"
+      :class="{ 'st-page__editor--with-controls': hasControls }"
+      aria-label="Editor del estilo"
+    >
+      <template v-if="hasControls">
+        <h2 class="st-page__heading">Controles</h2>
+        <StyleControls :style-value="style" @change="handleStyleChange" />
+      </template>
       <div class="st-page__editor-header">
         <h2 class="st-page__heading">
           <label for="st-style-json">LayerStyle (JSON)</label>
@@ -98,6 +106,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import CodePreview from './CodePreview.vue'
 import JsonField from './JsonField.vue'
+import StyleControls from './StyleControls.vue'
 import StylePresetCatalog from './StylePresetCatalog.vue'
 import StyleTestbedMap from './StyleTestbedMap.vue'
 import type { FeatureSelectedEvent, LayerConfig } from '@/map/types/layers'
@@ -183,6 +192,8 @@ const imageLayer = computed(() =>
   isRasterDataset(dataset.value) ? TESTBED_IMAGE_LAYERS[dataset.value] : null,
 )
 /** La descripción partida por las comillas invertidas: los trozos impares son código. */
+// Por ahora los controles de formulario solo cubren los presets básicos.
+const hasControls = computed(() => activePreset.value.group === 'basics')
 const descriptionChunks = computed(() => activePreset.value.description.split('`'))
 const selectedProperties = computed(() => JSON.stringify(selected.value?.properties ?? {}, null, 2))
 
@@ -321,6 +332,11 @@ function handleStyleChange(value: unknown): void {
     gap: 8px;
     :deep(.pg-json-field__text) {
       min-height: 480px;
+    }
+
+    // Con los controles encima, el JSON cede altura para que quepan los dos.
+    &--with-controls :deep(.pg-json-field__text) {
+      min-height: 240px;
     }
   }
 
