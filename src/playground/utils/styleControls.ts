@@ -1,6 +1,15 @@
 import type { LayerStyle } from '@/map/types/style'
+import { PATTERN_KINDS } from '@/core/utils/patterns'
+import { LINE_DECORATION_DEFAULTS } from '@/map/layers/style/line'
+import { POLYGON_EXTRUSION_DEFAULTS } from '@/map/layers/style/polygon'
 import { LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
-import type { StyleControlOption, StyleControlOptionGroup, StyleControlSection } from '../types'
+import type {
+  StyleControlField,
+  StyleControlOption,
+  StyleControlOptionGroup,
+  StyleControlSection,
+} from '../types'
+import type { StylePresetGroup } from './stylePresets'
 
 /**
  * Controles de formulario de la vista "Estilos": colores, radios, grosores,
@@ -9,6 +18,7 @@ import type { StyleControlOption, StyleControlOptionGroup, StyleControlSection }
  */
 
 const CATEGORICAL_STEPS = [1, 2, 3, 4, 5, 6, 7, 8]
+const DIVERGING_STEPS = ['cool-3', 'cool-2', 'cool-1', 'mid', 'warm-1', 'warm-2', 'warm-3']
 const SEQUENTIAL_STEPS = [100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700]
 
 /** Token de la paleta categórica `n` (1 a 8). */
@@ -26,7 +36,14 @@ export function sequentialToken(step: number): string {
  * (`--gb-alert-*`) no están: son solo para niveles de aviso.
  */
 export const THEME_COLOR_GROUPS: StyleControlOptionGroup<string>[] = [
-  { label: 'Tema', options: [{ label: 'Primario', value: 'var(--gb-color-primary)' }] },
+  {
+    label: 'Tema',
+    options: [
+      { label: 'Primario', value: 'var(--gb-color-primary)' },
+      { label: 'Superficie', value: 'var(--gb-color-surface)' },
+      { label: 'Texto', value: 'var(--gb-color-text)' },
+    ],
+  },
   {
     label: 'Categóricos',
     options: CATEGORICAL_STEPS.map((n) => ({
@@ -39,6 +56,13 @@ export const THEME_COLOR_GROUPS: StyleControlOptionGroup<string>[] = [
     options: SEQUENTIAL_STEPS.map((step) => ({
       label: `Secuencial ${step}`,
       value: sequentialToken(step),
+    })),
+  },
+  {
+    label: 'Divergentes',
+    options: DIVERGING_STEPS.map((step) => ({
+      label: `Divergente ${step}`,
+      value: `var(--gb-data-div-${step})`,
     })),
   },
 ]
@@ -63,6 +87,7 @@ export const DASH_OPTIONS: StyleControlOption<number[] | undefined>[] = [
 
 const OPACITY = { min: 0, max: 1, step: 0.05 } as const
 
+/** Controles de los presets básicos y de datos: un poco de cada geometría. */
 export const STYLE_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'general',
@@ -157,6 +182,254 @@ export const STYLE_CONTROL_SECTIONS: StyleControlSection[] = [
     ],
   },
 ]
+
+const STATIC_ONLY = ['fixed'] as const satisfies StyleControlField['modes']
+
+const LINE_CAP_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Redondos', value: 'round' },
+  { label: 'Planos', value: 'butt' },
+  { label: 'Cuadrados', value: 'square' },
+]
+
+const LINE_JOIN_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Redondas', value: 'round' },
+  { label: 'En punta', value: 'miter' },
+  { label: 'Biseladas', value: 'bevel' },
+]
+
+const PATTERN_KIND_LABELS: Record<string, string> = {
+  none: 'Ninguna',
+  diagonal: 'Diagonal',
+  dots: 'Puntos',
+  'diagonal-reverse': 'Diagonal inversa',
+  horizontal: 'Horizontal',
+  vertical: 'Vertical',
+  grid: 'Cuadrícula',
+}
+
+/** Tramas, con «ninguna» primero: es el valor por defecto de categorías y clases. */
+const PATTERN_KIND_OPTIONS: StyleControlOption<string>[] = ['none', ...PATTERN_KINDS].map(
+  (kind) => ({ label: PATTERN_KIND_LABELS[kind] ?? kind, value: kind }),
+)
+
+/** Degradado con que empieza una línea al activarlo: la rampa secuencial. */
+const INITIAL_GRADIENT = [
+  [0, sequentialToken(200)],
+  [1, sequentialToken(700)],
+]
+
+/** Altura inicial de una extrusión, en metros: se ve sin tapar el mapa. */
+const INITIAL_EXTRUSION_HEIGHT = 2000
+
+/** Controles de los presets de líneas: la línea, su borde, sus flechas y su degradado. */
+export const LINE_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'line',
+    title: 'Línea',
+    fields: [
+      { path: ['line', 'color'], label: 'Color', kind: 'color' },
+      {
+        path: ['line', 'width'],
+        label: 'Grosor (px)',
+        kind: 'range',
+        min: 0.5,
+        max: 12,
+        step: 0.5,
+        fallback: LAYER_STYLE_DEFAULTS.lineWidth,
+      },
+      {
+        path: ['line', 'opacity'],
+        label: 'Opacidad',
+        kind: 'range',
+        ...OPACITY,
+        fallback: LAYER_STYLE_DEFAULTS.opacity,
+      },
+      { path: ['line', 'dash'], label: 'Trazo', kind: 'dash' },
+      {
+        path: ['line', 'cap'],
+        label: 'Extremos',
+        kind: 'choice',
+        options: LINE_CAP_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: LAYER_STYLE_DEFAULTS.lineCap,
+      },
+      {
+        path: ['line', 'join'],
+        label: 'Uniones',
+        kind: 'choice',
+        options: LINE_JOIN_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: LAYER_STYLE_DEFAULTS.lineJoin,
+      },
+    ],
+  },
+  {
+    id: 'casing',
+    title: 'Borde',
+    toggle: { path: ['line', 'casing'], label: 'Con borde', value: true },
+    fields: [
+      {
+        path: ['line', 'casing', 'color'],
+        label: 'Color',
+        kind: 'color',
+        modes: [...STATIC_ONLY],
+        fallback: LINE_DECORATION_DEFAULTS.casingColor,
+      },
+      {
+        path: ['line', 'casing', 'width'],
+        label: 'Grosor a cada lado (px)',
+        kind: 'range',
+        min: 0.5,
+        max: 6,
+        step: 0.5,
+        modes: [...STATIC_ONLY],
+        fallback: LINE_DECORATION_DEFAULTS.casingWidth,
+      },
+    ],
+  },
+  {
+    id: 'arrows',
+    title: 'Flechas',
+    toggle: { path: ['line', 'arrows'], label: 'Con flechas', value: true },
+    fields: [
+      { path: ['line', 'arrows', 'color'], label: 'Color', kind: 'color' },
+      {
+        path: ['line', 'arrows', 'size'],
+        label: 'Tamaño (px)',
+        kind: 'range',
+        min: 4,
+        max: 32,
+        step: 1,
+        fallback: LINE_DECORATION_DEFAULTS.arrowSize,
+      },
+      {
+        path: ['line', 'arrows', 'spacing'],
+        label: 'Separación (px)',
+        kind: 'range',
+        min: 20,
+        max: 300,
+        step: 10,
+        modes: [...STATIC_ONLY],
+        fallback: LINE_DECORATION_DEFAULTS.arrowSpacing,
+      },
+      { path: ['line', 'arrows', 'reverse'], label: 'Al revés', kind: 'boolean' },
+    ],
+  },
+  {
+    id: 'gradient',
+    title: 'Degradado',
+    toggle: { path: ['line', 'gradient'], label: 'Con degradado', value: INITIAL_GRADIENT },
+    fields: [{ path: ['line', 'gradient'], label: 'Paradas', kind: 'gradient' }],
+  },
+]
+
+/** Controles de los presets de polígonos: relleno, borde, trama y extrusión. */
+export const POLYGON_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'fill',
+    title: 'Relleno',
+    fields: [
+      { path: ['polygon', 'fill'], label: 'Color', kind: 'color' },
+      {
+        path: ['polygon', 'fillOpacity'],
+        label: 'Opacidad',
+        kind: 'range',
+        ...OPACITY,
+        fallback: LAYER_STYLE_DEFAULTS.fillOpacity,
+      },
+    ],
+  },
+  {
+    id: 'stroke',
+    title: 'Borde',
+    fields: [
+      { path: ['polygon', 'stroke', 'color'], label: 'Color', kind: 'color' },
+      {
+        path: ['polygon', 'stroke', 'width'],
+        label: 'Grosor (px)',
+        kind: 'range',
+        min: 0,
+        max: 8,
+        step: 0.5,
+        fallback: LAYER_STYLE_DEFAULTS.polygonStrokeWidth,
+      },
+      { path: ['polygon', 'stroke', 'dash'], label: 'Trazo', kind: 'dash' },
+    ],
+  },
+  {
+    id: 'pattern',
+    title: 'Trama',
+    toggle: { path: ['polygon', 'pattern'], label: 'Con trama', value: { kind: 'diagonal' } },
+    fields: [
+      {
+        path: ['polygon', 'pattern', 'kind'],
+        label: 'Tipo',
+        kind: 'choice',
+        options: PATTERN_KIND_OPTIONS,
+        isRequired: true,
+      },
+      { path: ['polygon', 'pattern', 'color'], label: 'Color', kind: 'color' },
+    ],
+  },
+  {
+    id: 'extrusion',
+    title: 'Extrusión 3D (MapLibre)',
+    toggle: {
+      path: ['polygon', 'extrusion'],
+      label: 'Con extrusión',
+      value: { height: INITIAL_EXTRUSION_HEIGHT },
+    },
+    fields: [
+      {
+        path: ['polygon', 'extrusion', 'height'],
+        label: 'Altura (m)',
+        kind: 'range',
+        min: 0,
+        max: 20000,
+        step: 100,
+        isRequired: true,
+        fallback: INITIAL_EXTRUSION_HEIGHT,
+      },
+      {
+        path: ['polygon', 'extrusion', 'base'],
+        label: 'Base (m)',
+        kind: 'range',
+        min: 0,
+        max: 10000,
+        step: 100,
+        fallback: POLYGON_EXTRUSION_DEFAULTS.base,
+      },
+      { path: ['polygon', 'extrusion', 'color'], label: 'Color', kind: 'color' },
+      {
+        path: ['polygon', 'extrusion', 'opacity'],
+        label: 'Opacidad',
+        kind: 'range',
+        ...OPACITY,
+        modes: [...STATIC_ONLY],
+        fallback: POLYGON_EXTRUSION_DEFAULTS.opacity,
+      },
+    ],
+  },
+]
+
+/** Controles de cada grupo de presets que los tiene; el resto se edita solo en el JSON. */
+export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
+  Record<StylePresetGroup, StyleControlSection[]>
+> = {
+  basics: STYLE_CONTROL_SECTIONS,
+  data: STYLE_CONTROL_SECTIONS,
+  lines: LINE_CONTROL_SECTIONS,
+  polygons: POLYGON_CONTROL_SECTIONS,
+}
+
+/**
+ * Indica si la pieza de una casilla está activa: hay valor y no es `false`
+ * (`casing: false` la apaga igual que no ponerla).
+ */
+export function isToggleOn(style: LayerStyle, path: readonly string[]): boolean {
+  const value = getStyleValue(style, path)
+  return value !== undefined && value !== false
+}
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
@@ -326,4 +599,32 @@ export function addDataStop<T>(stops: Stop<T>[]): Stop<T>[] {
 export function removeStop<T>(stops: Stop<T>[], index: number, minCount = MIN_STOPS): Stop<T>[] {
   if (stops.length <= minCount) return stops
   return stops.filter((_, i) => i !== index)
+}
+
+/** Una parada `[posición de 0 a 1, color]` de un degradado a lo largo de una línea. */
+export type GradientStop = Stop<string>
+
+/**
+ * Añade una parada al degradado en el centro del tramo más largo, con el
+ * color de su parada izquierda: el degradado no cambia hasta que se edita.
+ */
+export function addGradientStop(stops: GradientStop[]): GradientStop[] {
+  let widest = -1
+  let widestGap = 0
+  stops.forEach(([position], i) => {
+    const next = stops[i + 1]
+    if (next && next[0] - position > widestGap) {
+      widestGap = next[0] - position
+      widest = i
+    }
+  })
+  const left = stops[widest]
+  if (!left) return stops
+  const middle: GradientStop = [Number((left[0] + widestGap / 2).toFixed(3)), left[1]]
+  return sortStops([...stops, middle])
+}
+
+/** Indica si un valor es un degradado que editan los controles: paradas `[número, color]`. */
+export function isGradientValue(value: unknown): value is GradientStop[] {
+  return isStopList(value, (v): v is string => typeof v === 'string')
 }

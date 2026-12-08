@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StyleControlField } from '../types'
-import { STYLE_CONTROL_SECTIONS, getStyleValue } from './styleControls'
+import { STYLE_CONTROL_SECTIONS_BY_GROUP, getStyleValue } from './styleControls'
 import { STYLE_PRESETS } from './stylePresets'
 import {
   MAX_CATEGORIES,
@@ -247,19 +247,62 @@ describe('category editing', () => {
 })
 
 describe('presets with controls', () => {
-  const fields = STYLE_CONTROL_SECTIONS.flatMap((section) => section.fields).filter(
-    (field) => field.kind !== 'dash',
-  )
-  const presets = STYLE_PRESETS.filter((preset) => ['basics', 'data'].includes(preset.group))
+  const cases = STYLE_PRESETS.flatMap((preset) => {
+    const sections = STYLE_CONTROL_SECTIONS_BY_GROUP[preset.group]
+    return sections ? [[preset.id, preset, sections] as const] : []
+  })
 
-  it.each(presets.map((preset) => [preset.id, preset] as const))(
+  it.each(cases)(
     'edits every value of %s without falling back to the JSON',
-    (_id, preset) => {
-      for (const field of fields) {
+    (_id, preset, sections) => {
+      for (const field of sections.flatMap((section) => section.fields)) {
+        if (!['color', 'range', 'choice'].includes(field.kind)) continue
         expect(valueModeOf(getStyleValue(preset.style, field.path), field), field.label).not.toBe(
           null,
         )
       }
     },
   )
+})
+
+describe('list (choice) fields', () => {
+  const KIND: StyleControlField = {
+    path: ['polygon', 'pattern', 'kind'],
+    label: 'Tipo',
+    kind: 'choice',
+    options: [
+      { label: 'Ninguna', value: 'none' },
+      { label: 'Puntos', value: 'dots' },
+      { label: 'Cuadrícula', value: 'grid' },
+    ],
+  }
+
+  it('accepts only its options and is never interpolated', () => {
+    expect(valueModeOf('dots', KIND)).toBe('fixed')
+    expect(valueModeOf('stripes', KIND)).toBe(null)
+    expect(modesFor(KIND)).toEqual(['fixed', 'match', 'steps'])
+  })
+
+  it('starts classes from the first option as default and the rest in order', () => {
+    expect(switchValueMode('steps', 'dots', KIND, PROPERTIES)).toEqual({
+      property: 'flow',
+      steps: [
+        [10, 'dots'],
+        [100, 'grid'],
+        [1000, 'none'],
+      ],
+      default: 'none',
+    })
+  })
+
+  it('starts categories the same way', () => {
+    expect(switchValueMode('match', undefined, KIND, PROPERTIES)).toMatchObject({
+      match: { aforo: 'dots', embalse: 'grid', pluviometro: 'none' },
+      default: 'none',
+    })
+  })
+
+  it('honours the modes fixed by the field', () => {
+    expect(modesFor({ ...RADIUS, modes: ['fixed'] })).toEqual(['fixed'])
+  })
 })

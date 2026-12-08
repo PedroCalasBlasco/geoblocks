@@ -82,13 +82,14 @@
 
     <aside
       class="st-page__editor"
-      :class="{ 'st-page__editor--with-controls': hasControls }"
+      :class="{ 'st-page__editor--with-controls': controlSections.length > 0 }"
       aria-label="Editor del estilo"
     >
-      <template v-if="hasControls">
+      <template v-if="controlSections.length > 0">
         <h2 class="st-page__heading">Controles</h2>
         <StyleControls
           :style-value="style"
+          :sections="controlSections"
           :properties="dataProperties"
           @change="handleStyleChange"
         />
@@ -118,7 +119,8 @@ import type { MapLibraryOption } from '@/map/types/map'
 import type { LayerStyle } from '@/map/types/style'
 import { defined } from '@/core/utils/defined'
 import { basemapExamples } from '../utils/basemapExamples'
-import { getStylePreset, type StylePresetGroup } from '../utils/stylePresets'
+import { STYLE_CONTROL_SECTIONS_BY_GROUP } from '../utils/styleControls'
+import { getStylePreset } from '../utils/stylePresets'
 import { summarizeProperties } from '../utils/styleDataControls'
 import {
   TESTBED_CENTER,
@@ -145,7 +147,6 @@ const ENGINE_MODE_LABELS: Record<EngineMode, string> = {
   compare: 'Comparar',
 }
 const DATASETS = Object.keys(TESTBED_DATASET_LABELS) as TestbedDataset[]
-const CONTROL_GROUPS = new Set<StylePresetGroup>(['basics', 'data'])
 /** Los mapas base de CARTO ya piden clave de API: aquí solo los que funcionan sin ella. */
 const KEYED_BASEMAPS = new Set(['positron', 'dark-matter'])
 const LAYER_ID = 'style-testbed'
@@ -198,8 +199,10 @@ const imageLayer = computed(() =>
   isRasterDataset(dataset.value) ? TESTBED_IMAGE_LAYERS[dataset.value] : null,
 )
 /** La descripción partida por las comillas invertidas: los trozos impares son código. */
-// Por ahora los controles de formulario cubren los presets básicos y los de datos.
-const hasControls = computed(() => CONTROL_GROUPS.has(activePreset.value.group))
+// Cada grupo de presets enseña sus controles; los que no tienen se editan en el JSON.
+const controlSections = computed(
+  () => STYLE_CONTROL_SECTIONS_BY_GROUP[activePreset.value.group] ?? [],
+)
 // Las propiedades de los datos que se ven, para los modos que dependen de ellas.
 const dataProperties = computed(() =>
   isRasterDataset(dataset.value) ? [] : summarizeProperties(TESTBED_DATA[dataset.value].features),

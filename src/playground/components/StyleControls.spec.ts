@@ -1,6 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { LayerStyle } from '@/map/types/style'
+import {
+  LINE_CONTROL_SECTIONS,
+  POLYGON_CONTROL_SECTIONS,
+  STYLE_CONTROL_SECTIONS,
+} from '../utils/styleControls'
 import { summarizeProperties } from '../utils/styleDataControls'
 import StyleControls from './StyleControls.vue'
 
@@ -16,8 +21,8 @@ const PROPERTIES = summarizeProperties([
   { properties: { kind: 'embalse', flow: 500 } },
 ])
 
-function mountControls(styleValue: LayerStyle = FIXED) {
-  return mount(StyleControls, { props: { styleValue, properties: PROPERTIES } })
+function mountControls(styleValue: LayerStyle = FIXED, sections = STYLE_CONTROL_SECTIONS) {
+  return mount(StyleControls, { props: { styleValue, sections, properties: PROPERTIES } })
 }
 
 function lastChange(wrapper: ReturnType<typeof mountControls>): LayerStyle {
@@ -127,6 +132,106 @@ describe('StyleControls', () => {
 
       await wrapper.find('#st-control-polygon-stroke-dash').setValue('0')
       expect(lastChange(wrapper).polygon).toEqual({ fillOpacity: 0.2, stroke: { width: 1 } })
+    })
+  })
+
+  describe('line pieces', () => {
+    function mountLines(styleValue: LayerStyle) {
+      return mountControls(styleValue, LINE_CONTROL_SECTIONS)
+    }
+
+    it('hides the fields of a piece until its checkbox is on', () => {
+      const wrapper = mountLines({ line: { width: 3 } })
+      expect(wrapper.find('#st-control-line-casing-width').exists()).toBe(false)
+      expect(wrapper.find('#st-control-line-width').exists()).toBe(true)
+
+      const on = mountLines({ line: { casing: true } })
+      expect(on.find<HTMLInputElement>('#st-control-line-casing-width').element.value).toBe('1.5')
+    })
+
+    it('turns a piece on with its initial value and off by removing it', async () => {
+      const wrapper = mountLines({ line: { width: 3 } })
+      const casing = wrapper.findAll('fieldset')[1]?.find('input[type="checkbox"]')
+      await casing?.setValue(true)
+      expect(lastChange(wrapper)).toEqual({ line: { width: 3, casing: true } })
+
+      await wrapper.setProps({ styleValue: { line: { width: 3, casing: { width: 2 } } } })
+      await wrapper.findAll('fieldset')[1]?.find('input[type="checkbox"]').setValue(false)
+      expect(lastChange(wrapper)).toEqual({ line: { width: 3 } })
+    })
+
+    it('treats casing: false as off', () => {
+      const wrapper = mountLines({ line: { casing: false } })
+      expect(
+        wrapper.findAll('fieldset')[1]?.find<HTMLInputElement>('input[type="checkbox"]').element
+          .checked,
+      ).toBe(false)
+    })
+
+    it('writes a sub-field over casing: true', async () => {
+      const wrapper = mountLines({ line: { casing: true } })
+      await wrapper.find('#st-control-line-casing-width').setValue('3')
+      expect(lastChange(wrapper)).toEqual({ line: { casing: { width: 3 } } })
+    })
+
+    it('flips the arrows with a checkbox and keeps them on when the flag is removed', async () => {
+      const wrapper = mountLines({ line: { arrows: { size: 10 } } })
+      await wrapper.find('#st-control-line-arrows-reverse').setValue(true)
+      expect(lastChange(wrapper)).toEqual({ line: { arrows: { size: 10, reverse: true } } })
+
+      await wrapper.setProps({ styleValue: { line: { arrows: { reverse: true } } } })
+      await wrapper.find('#st-control-line-arrows-reverse').setValue(false)
+      expect(lastChange(wrapper)).toEqual({ line: { arrows: true } })
+    })
+
+    it('starts a gradient on the sequential ramp and edits its stops', async () => {
+      const wrapper = mountLines({ line: { width: 5 } })
+      await wrapper.findAll('fieldset')[3]?.find('input[type="checkbox"]').setValue(true)
+      const gradient = (lastChange(wrapper).line as { gradient: unknown }).gradient
+      expect(gradient).toEqual([
+        [0, 'var(--gb-data-seq-200)'],
+        [1, 'var(--gb-data-seq-700)'],
+      ])
+
+      await wrapper.setProps({ styleValue: lastChange(wrapper) })
+      await wrapper.find('[aria-label="Color en 1"]').setValue('var(--gb-data-div-warm-3)')
+      expect(lastChange(wrapper).line?.gradient?.[1]).toEqual([1, 'var(--gb-data-div-warm-3)'])
+    })
+
+    it('keeps the casing on when its last field goes back to the default', async () => {
+      const wrapper = mountLines({ line: { casing: { width: 3 } } })
+      await wrapper
+        .find('[aria-label="Grosor a cada lado (px): volver al valor por defecto"]')
+        .trigger('click')
+      expect(lastChange(wrapper)).toEqual({ line: { casing: true } })
+    })
+
+    it('offers only the fixed mode for the properties the library takes as constants', () => {
+      const wrapper = mountLines({ line: { casing: true, arrows: true } })
+      expect(wrapper.find('[aria-label="Grosor a cada lado (px): modo"]').exists()).toBe(false)
+      expect(wrapper.find('[aria-label="Tamaño (px): modo"]').exists()).toBe(true)
+    })
+  })
+
+  describe('polygon pieces', () => {
+    it('edits the pattern kind from a list, without an option to remove it', async () => {
+      const wrapper = mountControls(
+        { polygon: { pattern: { kind: 'diagonal' } } },
+        POLYGON_CONTROL_SECTIONS,
+      )
+      const kind = wrapper.find<HTMLSelectElement>('#st-control-polygon-pattern-kind')
+      expect(kind.element.value).toBe('diagonal')
+      expect(kind.findAll('option').map((o) => o.text())).not.toContain('Por defecto')
+      await kind.setValue('grid')
+      expect(lastChange(wrapper)).toEqual({ polygon: { pattern: { kind: 'grid' } } })
+    })
+
+    it('turns the extrusion on with a visible height', async () => {
+      const wrapper = mountControls({ polygon: { fill: '#ff0000' } }, POLYGON_CONTROL_SECTIONS)
+      await wrapper.findAll('fieldset')[3]?.find('input[type="checkbox"]').setValue(true)
+      expect(lastChange(wrapper)).toEqual({
+        polygon: { fill: '#ff0000', extrusion: { height: 2000 } },
+      })
     })
   })
 })

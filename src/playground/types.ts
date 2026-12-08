@@ -59,8 +59,12 @@ export interface WidgetPlacement {
   props: Record<string, unknown>
 }
 
-/** Tipo de control con que la vista "Estilos" edita una propiedad de `LayerStyle`. */
-export type StyleControlKind = 'color' | 'range' | 'dash'
+/**
+ * Tipo de control con que la vista "Estilos" edita una propiedad de
+ * `LayerStyle`: un color, un número, un trazo discontinuo, una opción de una
+ * lista, una casilla o las paradas de un degradado.
+ */
+export type StyleControlKind = 'color' | 'range' | 'dash' | 'choice' | 'boolean' | 'gradient'
 
 /**
  * Un control de la vista "Estilos": qué propiedad de `LayerStyle` edita (su
@@ -81,6 +85,15 @@ export interface StyleControlField {
   max?: number
   /** Paso de un deslizador. */
   step?: number
+  /** Opciones de un control `choice`. */
+  options?: StyleControlOption<string>[]
+  /**
+   * Modos que admite, si no son todos los de su tipo: las propiedades que la
+   * librería solo acepta fijas (p. ej. `casing.width`) llevan `['fixed']`.
+   */
+  modes?: StyleValueMode[]
+  /** Si la propiedad es obligatoria en su objeto: no se ofrece quitarla. */
+  isRequired?: boolean
 }
 
 /** Un grupo de controles con su título (General, Puntos, Líneas, Polígonos). */
@@ -91,6 +104,21 @@ export interface StyleControlSection {
   title: string
   /** Controles del grupo, en orden. */
   fields: StyleControlField[]
+  /**
+   * Casilla que activa la pieza del grupo (borde, flechas, trama...). Sin ella
+   * el grupo siempre está activo.
+   */
+  toggle?: StyleControlToggle
+}
+
+/** Casilla que activa una pieza opcional de `LayerStyle` en la vista "Estilos". */
+export interface StyleControlToggle {
+  /** Ruta de la pieza, p. ej. `['line', 'casing']`. */
+  path: readonly string[]
+  /** Texto de la casilla. */
+  label: string
+  /** Valor que se escribe al activarla (p. ej. `true` o una trama inicial). */
+  value: unknown
 }
 
 /** Un grupo de opciones con título (`<optgroup>`) de un control de la vista "Estilos". */
