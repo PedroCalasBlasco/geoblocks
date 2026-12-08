@@ -69,7 +69,7 @@
         />
       </div>
 
-      <section class="st-page__selection" aria-label="Elemento seleccionado">
+      <section v-if="!isRaster" class="st-page__selection" aria-label="Elemento seleccionado">
         <h2 class="st-page__heading">Elemento seleccionado</h2>
         <pre v-if="selected" class="st-page__properties">{{ selectedProperties }}</pre>
         <p v-else class="st-page__hint">
@@ -110,7 +110,9 @@ import {
   TESTBED_CENTER,
   TESTBED_DATA,
   TESTBED_DATASET_LABELS,
+  TESTBED_RASTER_TILES,
   TESTBED_ZOOM,
+  isRasterDataset,
   type TestbedDataset,
 } from '../utils/styleTestbedData'
 
@@ -155,18 +157,23 @@ const libraries = computed<MapLibraryOption[]>(() =>
   engineMode.value === 'compare' ? ['leaflet', 'maplibre'] : [engineMode.value],
 )
 
-const layers = computed<LayerConfig[]>(() => [
-  {
+const layers = computed<LayerConfig[]>(() => {
+  const common = {
     id: LAYER_ID,
     name: activePreset.value.name,
-    type: 'geojson',
     visible: true,
     opacity: opacity.value,
-    options: { data: TESTBED_DATA[dataset.value] },
     style: style.value,
-  },
-])
+  }
+  const source = dataset.value
+  return [
+    isRasterDataset(source)
+      ? { ...common, type: 'tiles', options: TESTBED_RASTER_TILES }
+      : { ...common, type: 'geojson', options: { data: TESTBED_DATA[source] } },
+  ]
+})
 
+const isRaster = computed(() => isRasterDataset(dataset.value))
 /** La descripción partida por las comillas invertidas: los trozos impares son código. */
 const descriptionChunks = computed(() => activePreset.value.description.split('`'))
 const selectedProperties = computed(() => JSON.stringify(selected.value?.properties ?? {}, null, 2))
@@ -189,11 +196,13 @@ const code = computed(() => {
     '',
     'const layer: LayerConfig = {',
     `  id: '${LAYER_ID}',`,
-    "  type: 'geojson',",
+    `  type: '${isRaster.value ? 'tiles' : 'geojson'}',`,
     `  name: '${activePreset.value.name}',`,
     '  visible: true,',
     `  opacity: ${opacity.value},`,
-    `  options: { data: ${dataset.value} },`,
+    isRaster.value
+      ? `  options: { url: '${TESTBED_RASTER_TILES.url}' },`
+      : `  options: { data: ${dataset.value} },`,
     `  style: ${styleCode},`,
     '}',
   ].join('\n')

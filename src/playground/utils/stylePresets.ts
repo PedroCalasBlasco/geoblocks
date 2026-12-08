@@ -22,6 +22,7 @@ export type StylePresetGroup =
   | 'states'
   | 'clusters'
   | 'heatmap'
+  | 'raster'
   | 'rules'
   | 'helpers'
   | 'performance'
@@ -37,6 +38,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   states: 'Estados',
   clusters: 'Grupos de puntos',
   heatmap: 'Mapa de calor',
+  raster: 'Ráster',
   rules: 'Reglas y filtros',
   helpers: 'Ayudantes',
   performance: 'Rendimiento',
@@ -1047,6 +1049,51 @@ export const STYLE_PRESETS: StylePreset[] = [
       point: { radius: 3, color: KIND_COLORS },
       label: { text: '{name}', size: 11 },
     },
+  },
+  {
+    id: 'raster-greyscale',
+    group: 'raster',
+    name: 'Imagen en grises',
+    description:
+      '`raster.saturation: -1` quita el color a una capa de teselas, para que los datos de encima destaquen. Leaflet lo pinta con un filtro SVG cuya matriz reproduce el shader de MapLibre: compara los dos motores.',
+    dataset: 'raster',
+    style: { raster: { saturation: -1 } },
+  },
+  {
+    id: 'raster-faded',
+    group: 'raster',
+    name: 'Fondo apagado',
+    description:
+      'Más brillo, menos contraste y menos saturación: una imagen de fondo que acompaña sin competir con las capas temáticas. El brillo positivo sube el negro (`raster-brightness-min`); el negativo bajaría el blanco.',
+    dataset: 'raster',
+    style: { raster: { brightness: 0.35, contrast: -0.3, saturation: -0.5 } },
+  },
+  {
+    id: 'raster-vivid',
+    group: 'raster',
+    name: 'Más contraste y color',
+    description:
+      'Contraste y saturación positivos para una imagen lavada (una ortofoto de un día con bruma, un WMS pálido). Los dos van de -1 a 1.',
+    dataset: 'raster',
+    style: { raster: { contrast: 0.35, saturation: 0.4 } },
+  },
+  {
+    id: 'raster-hue',
+    group: 'raster',
+    name: 'Giro del tono',
+    description:
+      '`raster.hueRotate` gira el tono, en grados: con 180, cada color pasa a su opuesto (el agua, a naranja; la vegetación, a morado). Útil para distinguir dos capas del mismo servicio.',
+    dataset: 'raster',
+    style: { raster: { hueRotate: 180 } },
+  },
+  {
+    id: 'raster-nearest',
+    group: 'raster',
+    name: 'Píxeles sin suavizar',
+    description:
+      "`raster.resampling: 'nearest'` amplía cada píxel sin suavizarlo, como hace falta con los datos por categorías (usos del suelo, clases de un índice), donde mezclar dos colores inventaría una clase. Se nota con zoom fraccionario o por encima del zoom máximo de las teselas.",
+    dataset: 'raster',
+    style: { raster: { resampling: 'nearest', saturation: -0.3 } },
   },
 ]
 

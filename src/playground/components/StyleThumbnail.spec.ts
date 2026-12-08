@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import type { LayerStyle } from '@/map/types/style'
 import type { TestbedDataset } from '../utils/styleTestbedData'
 import { TESTBED_DATA } from '../utils/styleTestbedData'
+import { rasterColorMatrix, resolveRasterStyle } from '@/map/layers/style/raster'
 import StyleThumbnail from './StyleThumbnail.vue'
 
 async function mountThumbnail(styleValue: LayerStyle, dataset: TestbedDataset) {
@@ -67,6 +68,28 @@ describe('StyleThumbnail', () => {
       expect(Number(circle.attributes('cy'))).toBeGreaterThanOrEqual(0)
       expect(Number(circle.attributes('cy'))).toBeLessThanOrEqual(50)
     }
+  })
+
+  describe('raster', () => {
+    it('filters a color sample with the same matrix Leaflet gives its tiles', async () => {
+      const style: LayerStyle = { raster: { saturation: -1 } }
+      const wrapper = await mountThumbnail(style, 'raster')
+      expect(wrapper.findAll('rect').length).toBeGreaterThan(0)
+      expect(wrapper.findAll('circle')).toHaveLength(0)
+      const filter = wrapper.find('filter')
+      expect(wrapper.find('g').attributes('filter')).toBe(`url(#${filter.attributes('id')})`)
+      expect(wrapper.find('feColorMatrix').attributes('values')).toBe(
+        rasterColorMatrix(resolveRasterStyle(style)).join(' '),
+      )
+    })
+
+    it('draws the sample untouched without color adjustments or with invalid ones', async () => {
+      for (const style of [{}, { raster: { contrast: 5 } }] as LayerStyle[]) {
+        const wrapper = await mountThumbnail(style, 'raster')
+        expect(wrapper.findAll('rect').length).toBeGreaterThan(0)
+        expect(wrapper.find('filter').exists()).toBe(false)
+      }
+    })
   })
 
   it('is decorative for assistive technology', async () => {

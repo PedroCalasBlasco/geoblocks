@@ -1,6 +1,6 @@
 import type { Feature, LineString, Point, Polygon } from 'geojson'
 import { defined } from '@/core/utils/defined'
-import type { GeoJsonFeatureCollection } from '@/map/types/layers'
+import type { GeoJsonFeatureCollection, TilesOptions } from '@/map/types/layers'
 
 /**
  * Datos sintéticos del banco de pruebas de estilos: una cuenca inventada en
@@ -255,16 +255,34 @@ export const TESTBED_BOUNDS: [[number, number], [number, number]] = [
 ]
 
 /**
- * Conjuntos de datos que puede usar un preset. `mixed` junta los tres en una
+ * Conjuntos vectoriales que puede usar un preset. `mixed` junta los tres en una
  * sola capa; `stress`, 10 000 puntos para medir el rendimiento.
  */
-export type TestbedDataset = 'stations' | 'rivers' | 'basins' | 'mixed' | 'stress'
+export type VectorDataset = 'stations' | 'rivers' | 'basins' | 'mixed' | 'stress'
+
+/** Datos de un preset: un conjunto vectorial, o `raster` (teselas de imagen, para `LayerStyle.raster`). */
+export type TestbedDataset = VectorDataset | 'raster'
+
+/**
+ * Teselas de la capa `raster`: OpenTopoMap, con colores variados (relieve,
+ * agua, vegetación) en los que se notan bien los ajustes de color.
+ */
+export const TESTBED_RASTER_TILES: TilesOptions = {
+  url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
+  attribution: '© OpenTopoMap (CC-BY-SA)',
+  maxZoom: 17,
+}
+
+/** Si el conjunto es la capa ráster, no unos datos vectoriales. */
+export function isRasterDataset(dataset: TestbedDataset): dataset is 'raster' {
+  return dataset === 'raster'
+}
 
 const stations = STATIONS.map(stationFeature)
 const rivers = RIVERS.map(riverFeature)
 const basins = Array.from({ length: GRID_COLUMNS * GRID_ROWS }, (_, index) => basinFeature(index))
 
-export const TESTBED_DATA: Record<TestbedDataset, GeoJsonFeatureCollection> = {
+export const TESTBED_DATA: Record<VectorDataset, GeoJsonFeatureCollection> = {
   stations: collection(stations),
   rivers: collection(rivers),
   basins: collection(basins),
@@ -280,4 +298,5 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   basins: 'Subcuencas (polígonos)',
   mixed: 'Todo en una capa',
   stress: '10 000 puntos (rendimiento)',
+  raster: 'Teselas ráster (OpenTopoMap)',
 }
