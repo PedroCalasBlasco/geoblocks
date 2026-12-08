@@ -549,6 +549,7 @@ function buildWmsTileUrl(options: WMSOptions): string {
   // La 1.3.0 usa el parámetro CRS; las versiones anteriores, SRS.
   params[version === '1.3.0' ? 'crs' : 'srs'] = 'EPSG:3857'
   if (options.time) params.time = options.time
+  if (options.sldBody) params.sld_body = options.sldBody
 
   return `${options.url}?${new URLSearchParams(params).toString()}&bbox={bbox-epsg-3857}`
 }

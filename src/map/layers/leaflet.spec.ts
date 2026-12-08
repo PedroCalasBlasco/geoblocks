@@ -120,6 +120,22 @@ describe('tile layers', () => {
     },
   )
 
+  it('sends a client SLD with every WMS GetMap', async () => {
+    tileLayer.wms.mockClear()
+    const sldBody = '<StyledLayerDescriptor version="1.0.0"></StyledLayerDescriptor>'
+    const layer = {
+      id: 'flood',
+      name: 'flood',
+      type: 'wms',
+      options: { url: 'https://wms.example.com', layers: 'flood', sldBody },
+    } as LayerConfig
+    await leafletLayerRegistry.wms.render(fakeMap(), layer, hooks)
+    expect(tileLayer.wms).toHaveBeenCalledWith(
+      'https://wms.example.com',
+      expect.objectContaining({ sld_body: sldBody }),
+    )
+  })
+
   it('reports invalid raster adjustments as a load error', async () => {
     const layer = {
       id: 'topo',

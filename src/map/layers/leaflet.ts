@@ -840,6 +840,8 @@ async function renderWMS(
       pane: layer.id,
       crossOrigin: TILE_CROSS_ORIGIN,
       ...(options.time ? { time: options.time } : {}),
+      // Leaflet manda cada opción que no conoce como un parámetro más de GetMap.
+      ...(options.sldBody ? { sld_body: options.sldBody } : {}),
     } as L.WMSOptions)
     wmsLayer.addTo(map)
     const disposeRaster = applyLeafletRasterStyle(map, layer.id, raster)

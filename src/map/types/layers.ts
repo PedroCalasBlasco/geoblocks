@@ -185,6 +185,16 @@ export interface WMSOptions {
   time?: string
   /** Nombre del estilo SLD a aplicar. */
   style?: string
+  /**
+   * Un SLD completo (XML) que manda el cliente en vez de un estilo guardado en
+   * el servidor (`SLD_BODY`, de la extensión SLD de WMS: GeoServer, MapServer,
+   * QGIS Server...). Va en la URL de cada tesela y de la leyenda, así que
+   * conviene que sea corto. Con él, `style` (si se da) elige uno de los estilos
+   * con nombre del propio SLD.
+   *
+   * @default Sin SLD
+   */
+  sldBody?: string
 }
 
 /** Opciones de una capa WFS (Web Feature Service). */

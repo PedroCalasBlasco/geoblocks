@@ -480,6 +480,23 @@ describe('maplibreLayerRegistry · raster adjustments', () => {
     )
   })
 
+  it('sends a client SLD with every WMS GetMap', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const sldBody =
+      '<StyledLayerDescriptor version="1.0.0"><Name>a&b</Name></StyledLayerDescriptor>'
+    await maplibreLayerRegistry.wms.render(
+      fake.map as unknown as MapLibreMap,
+      {
+        ...RASTER_LAYERS[0]!,
+        options: { url: 'https://example.com/wms', layers: 'ortofoto', sldBody },
+      },
+      {},
+    )
+    const source = fake.map.addSource.mock.calls[0]?.[1] as { tiles: string[] }
+    const url = new URL(source.tiles[0]!.replace('{bbox-epsg-3857}', '0,0,1,1'))
+    expect(url.searchParams.get('sld_body')).toBe(sldBody)
+  })
+
   it('reports invalid adjustments as a load error without touching the map', async () => {
     const fake = fakeMap({ styleParsed: true, tilesLoading: false })
     const config = RASTER_LAYERS[0]!
