@@ -814,11 +814,54 @@ export interface LayerStyle extends SymbolStyle {
    */
   raster?: RasterStyle
   /**
-   * Control de las animaciones de la capa (`line.flow`, `point.pulse`).
+   * Partículas de las capas `'vectorfield'` (viento, corrientes). Las demás
+   * capas lo ignoran.
+   *
+   * @default Partículas del color del texto, como en {@link ParticlesStyle}
+   * @example
+   * ```ts
+   * particles: {
+   *   color: { property: 'speed', interpolate: [[0, 'var(--gb-data-seq-200)'], [20, 'var(--gb-data-seq-700)']] },
+   *   density: 30,
+   * }
+   * ```
+   */
+  particles?: ParticlesStyle
+  /**
+   * Control de las animaciones de la capa (`line.flow`, `point.pulse`,
+   * `line.waves` y las partículas).
    *
    * @default Al ritmo de cada efecto, sin pausa
    */
   animation?: LayerAnimation
+}
+
+/**
+ * Cómo se pintan las partículas de un campo de vectores: cada una sigue el
+ * campo durante unos segundos, deja una estela que se desvanece y vuelve a
+ * salir en otro sitio.
+ */
+export interface ParticlesStyle {
+  /**
+   * Color de cada partícula. Puede depender de su velocidad con la propiedad
+   * `'speed'` (en las unidades de los datos, normalmente m/s), no del zoom.
+   *
+   * @default 'var(--gb-color-text, #0f172a)'
+   */
+  color?: ColorValue
+  /** Grosor de la estela, en píxeles. @default 1.5 */
+  width?: number
+  /** Partículas por cada 100 × 100 píxeles de la vista. @default 30 */
+  density?: number
+  /**
+   * Cuánto queda de la estela de un fotograma al siguiente, de 0 (sin estela)
+   * a menos de 1 (estelas largas).
+   *
+   * @default 0.9
+   */
+  trail?: number
+  /** Multiplicador de la velocidad con que avanzan las partículas. @default 1 */
+  speed?: number
 }
 
 /** Control de las animaciones de una capa. */

@@ -58,6 +58,9 @@ export function detectCapabilities(layer: LayerConfig): LayerCapabilities {
     // teselas/imagen ráster estáticas, sin edición/filtros/búsqueda.
     case 'tiles':
     case 'wmts':
+    // Un campo de vectores es una imagen que se calcula en el cliente: sin
+    // edición, filtros ni búsqueda.
+    case 'vectorfield':
     case 'cog':
       return detectTilesCapabilities(layer)
   }
