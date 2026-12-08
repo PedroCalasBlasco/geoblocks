@@ -302,6 +302,15 @@ describe('list (choice) fields', () => {
     })
   })
 
+  it('accepts any text when the field allows other values', () => {
+    const icon = { ...KIND, allowsOther: true }
+    expect(valueModeOf('mdi:gauge', icon)).toBe('fixed')
+    expect(
+      valueModeOf({ property: 'kind', match: { aforo: 'mdi:gauge' }, default: 'M0 0' }, icon),
+    ).toBe('match')
+    expect(valueModeOf(3, icon)).toBe(null)
+  })
+
   it('honours the modes fixed by the field', () => {
     expect(modesFor({ ...RADIUS, modes: ['fixed'] })).toEqual(['fixed'])
   })

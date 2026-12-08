@@ -13,6 +13,7 @@
           {{ option.label }}
         </option>
       </optgroup>
+      <option v-if="mode === OTHER" :value="OTHER">{{ props.value }}</option>
       <option :value="CUSTOM">Personalizado</option>
     </select>
     <input
@@ -41,6 +42,9 @@ import { THEME_COLOR_GROUPS, isHexColor, isThemeColor } from '../utils/styleCont
 
 const UNSET = ''
 const CUSTOM = 'custom'
+// Un color CSS que no es un token de la lista ni un hex (`rgb()`, `red`...):
+// se conserva como una opción más en vez de pasar al selector libre.
+const OTHER = 'other'
 const DEFAULT_PICKER_COLOR = '#2563eb'
 
 const props = defineProps<{
@@ -59,7 +63,8 @@ const emit = defineEmits<{ change: [value: string | undefined] }>()
 
 const mode = computed(() => {
   if (props.value === undefined) return UNSET
-  return isThemeColor(props.value) ? props.value : CUSTOM
+  if (isThemeColor(props.value)) return props.value
+  return isHexColor(props.value) ? CUSTOM : OTHER
 })
 const hex = computed(() => {
   if (isHexColor(props.value)) return props.value
@@ -69,6 +74,7 @@ const hex = computed(() => {
 function handleModeChange(event: Event): void {
   const next = (event.target as HTMLSelectElement).value
   if (next === UNSET) return emit('change', undefined)
+  if (next === OTHER) return
   // Al pasar a libre se parte del color que muestra el selector.
   emit('change', next === CUSTOM ? hex.value : next)
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { LayerStyle } from '@/map/types/style'
 import {
   LINE_CONTROL_SECTIONS,
+  MARKER_CONTROL_SECTIONS,
   POLYGON_CONTROL_SECTIONS,
   STYLE_CONTROL_SECTIONS,
 } from '../utils/styleControls'
@@ -232,6 +233,79 @@ describe('StyleControls', () => {
       expect(lastChange(wrapper)).toEqual({
         polygon: { fill: '#ff0000', extrusion: { height: 2000 } },
       })
+    })
+  })
+
+  describe('marker fields', () => {
+    function mountMarkers(styleValue: LayerStyle) {
+      return mountControls(styleValue, MARKER_CONTROL_SECTIONS)
+    }
+
+    it('shows the fields of the point type only', () => {
+      const circle = mountMarkers({})
+      expect(circle.find('#st-control-point-radius').exists()).toBe(true)
+      expect(circle.find('#st-control-point-shape').exists()).toBe(false)
+      expect(circle.find('#st-control-point-icon').exists()).toBe(false)
+
+      const marker = mountMarkers({ point: { type: 'marker' } })
+      expect(marker.find('#st-control-point-radius').exists()).toBe(false)
+      expect(marker.find<HTMLSelectElement>('#st-control-point-shape').element.value).toBe('')
+      expect(marker.find('#st-control-point-iconColor').exists()).toBe(true)
+
+      const icon = mountMarkers({ point: { type: 'icon' } })
+      expect(icon.find('#st-control-point-shape').exists()).toBe(false)
+      expect(icon.find('#st-control-point-iconColor').exists()).toBe(false)
+      expect(icon.find('#st-control-point-icon').exists()).toBe(true)
+    })
+
+    it('shows the stroke width default of each type', () => {
+      const marker = mountMarkers({ point: { type: 'marker' } })
+      expect(marker.find<HTMLInputElement>('#st-control-point-stroke-width').element.value).toBe(
+        '1.5',
+      )
+      const icon = mountMarkers({ point: { type: 'icon' } })
+      expect(icon.find<HTMLInputElement>('#st-control-point-stroke-width').element.value).toBe('0')
+    })
+
+    it('switches the point type', async () => {
+      const wrapper = mountMarkers({})
+      await wrapper.find('#st-control-point-type').setValue('marker')
+      expect(lastChange(wrapper)).toEqual({ point: { type: 'marker' } })
+    })
+
+    it('keeps an icon name that is not in the list and offers no icon', async () => {
+      const wrapper = mountMarkers({ point: { type: 'marker', icon: 'mdi:gauge' } })
+      const icon = wrapper.find<HTMLSelectElement>('#st-control-point-icon')
+      expect(icon.element.value).toBe('mdi:gauge')
+      expect(icon.findAll('option').map((o) => o.text())).toContain('Otro: mdi:gauge')
+      expect(icon.find('option').text()).toBe('Sin icono')
+      await icon.setValue('')
+      expect(lastChange(wrapper)).toEqual({ point: { type: 'marker' } })
+    })
+
+    it('labels a custom SVG path without printing it', () => {
+      const wrapper = mountMarkers({ point: { type: 'icon', icon: `M0 0 ${'L1 1 '.repeat(20)}Z` } })
+      expect(wrapper.find('#st-control-point-icon').text()).toContain('Trazado propio')
+    })
+
+    it('does not offer zoom for the marker border', () => {
+      const wrapper = mountMarkers({ point: { type: 'marker' } })
+      const modes = wrapper
+        .find('[aria-label="Grosor del borde (px): modo"]')
+        .findAll('option')
+        .map((o) => o.text())
+      expect(modes).not.toContain('Por zoom')
+      expect(modes).toContain('Por categorías')
+    })
+  })
+
+  describe('colors outside the list', () => {
+    it('keeps a CSS color that is neither a theme token nor a hex', () => {
+      const wrapper = mountControls({ color: 'rgb(10, 20, 30)' })
+      const select = wrapper.find<HTMLSelectElement>('#st-control-color')
+      expect(select.element.value).toBe('other')
+      expect(select.find('option[value="other"]').text()).toBe('rgb(10, 20, 30)')
+      expect(wrapper.find('[aria-label="Color común: color personalizado"]').exists()).toBe(false)
     })
   })
 })

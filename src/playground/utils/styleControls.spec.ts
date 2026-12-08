@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { LayerStyle } from '@/map/types/style'
 import {
   DASH_OPTIONS,
+  MARKER_CONTROL_SECTIONS,
   STYLE_CONTROL_SECTIONS_BY_GROUP,
+  isFieldVisible,
   addDataStop,
   addGradientStop,
   isGradientValue,
@@ -232,7 +234,9 @@ describe('isThemeColor', () => {
     ['var(--gb-color-primary)', true],
     ['var(--gb-data-cat-8)', true],
     ['var(--gb-data-seq-550)', true],
-    ['var(--gb-alert-rojo)', false],
+    ['var(--gb-alert-rojo)', true],
+    ['var(--gb-alert-rojo-text)', true],
+    ['var(--gb-alert-morado)', false],
     ['#ffffff', false],
   ])('%s → %s', (value, expected) => {
     expect(isThemeColor(value)).toBe(expected)
@@ -284,11 +288,12 @@ describe('isToggleOn', () => {
 })
 
 describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
-  it('has controls for the basics, data, lines and polygons groups', () => {
+  it('has controls for the basics, data, lines, polygons and markers groups', () => {
     expect(Object.keys(STYLE_CONTROL_SECTIONS_BY_GROUP).sort()).toEqual([
       'basics',
       'data',
       'lines',
+      'markers',
       'polygons',
     ])
   })
@@ -300,6 +305,34 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
       for (const field of section.fields.filter((f) => f.kind === 'choice')) {
         expect(field.options?.length).toBeGreaterThan(1)
       }
+    }
+  })
+})
+
+describe('isFieldVisible', () => {
+  const SHAPE = MARKER_CONTROL_SECTIONS.flatMap((section) => section.fields).find(
+    (field) => field.path.join('.') === 'point.shape',
+  )
+
+  it('shows a field without condition always', () => {
+    expect(isFieldVisible({}, { path: ['color'], label: 'Color', kind: 'color' })).toBe(true)
+  })
+
+  it.each([
+    [{ point: { type: 'marker' } }, true],
+    [{ point: { type: 'icon' } }, false],
+    [{}, false],
+  ])('shows the marker shape for %j → %s', (style, expected) => {
+    expect(SHAPE && isFieldVisible(style as LayerStyle, SHAPE)).toBe(expected)
+  })
+
+  it('shows exactly one stroke width for each point type', () => {
+    const widths = MARKER_CONTROL_SECTIONS.flatMap((section) => section.fields).filter(
+      (field) => field.path.join('.') === 'point.stroke.width',
+    )
+    for (const type of ['circle', 'marker', 'icon']) {
+      const style: LayerStyle = { point: { type: type as 'circle' } }
+      expect(widths.filter((field) => isFieldVisible(style, field))).toHaveLength(1)
     }
   })
 })

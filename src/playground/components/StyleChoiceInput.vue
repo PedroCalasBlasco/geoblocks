@@ -10,22 +10,27 @@
     <option v-for="option in props.options" :key="option.value" :value="option.value">
       {{ option.label }}
     </option>
+    <option v-if="otherLabel" :value="props.value">{{ otherLabel }}</option>
   </select>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { StyleControlOption } from '../types'
 
 /**
  * Selector de una opción de estilo de una lista cerrada (extremos de línea,
- * tipo de trama...). Es controlado: emite la opción elegida, o `undefined`
- * al elegir la opción sin valor (si la hay).
+ * tipo de trama, icono...). Un valor que no está en la lista (un icono por
+ * nombre, un trazado propio) se conserva como una opción más. Es controlado:
+ * emite la opción elegida, o `undefined` al elegir la opción sin valor.
  *
  * @example
  * <StyleChoiceInput id="st-cap" label="Extremos" :options="caps" :value="cap" @change="set" />
  */
 
 const UNSET = ''
+/** Textos más largos que esto son trazados SVG: no se enseñan enteros. */
+const MAX_OTHER_LABEL = 40
 
 const props = defineProps<{
   /** Id del selector, para una `<label>` externa. Sin él, `label` va en `aria-label`. */
@@ -40,6 +45,14 @@ const props = defineProps<{
   unsetLabel?: string
 }>()
 const emit = defineEmits<{ change: [value: string | undefined] }>()
+
+// Un valor de fuera de la lista: un nombre se enseña tal cual; un trazado, no.
+const otherLabel = computed(() => {
+  const { value, options } = props
+  if (typeof value !== 'string' || value === UNSET) return null
+  if (options.some((option) => option.value === value)) return null
+  return value.length > MAX_OTHER_LABEL ? 'Trazado propio' : `Otro: ${value}`
+})
 
 function handleChange(event: Event): void {
   const next = (event.target as HTMLSelectElement).value

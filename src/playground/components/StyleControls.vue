@@ -72,6 +72,7 @@ import {
   DASH_OPTIONS,
   dashOptionIndex,
   getStyleValue,
+  isFieldVisible,
   isGradientValue,
   isToggleOn,
   setStyleValue,
@@ -104,15 +105,17 @@ const sections = computed(() =>
   props.sections.map((section) => ({
     ...section,
     isOn: !section.toggle || isToggleOn(props.styleValue, section.toggle.path),
-    rows: section.fields.map((field) => {
-      const value = getStyleValue(props.styleValue, field.path)
-      return {
-        field,
-        id: `st-control-${field.path.join('-')}`,
-        value,
-        dashIndex: dashOptionIndex(value),
-      }
-    }),
+    rows: section.fields
+      .filter((field) => isFieldVisible(props.styleValue, field))
+      .map((field) => {
+        const value = getStyleValue(props.styleValue, field.path)
+        return {
+          field,
+          id: `st-control-${field.path.join('-')}`,
+          value,
+          dashIndex: dashOptionIndex(value),
+        }
+      }),
   })),
 )
 

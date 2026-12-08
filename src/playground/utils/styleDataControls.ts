@@ -131,7 +131,10 @@ export function modesFor(field: StyleControlField): StyleValueMode[] {
 /** Indica si un valor es un literal válido para el control (color, número u opción). */
 export function isVisualValue(value: unknown, field: StyleControlField): value is VisualValue {
   if (field.kind === 'range') return typeof value === 'number'
-  if (field.kind === 'choice') return field.options?.some((o) => o.value === value) ?? false
+  if (field.kind === 'choice') {
+    if (field.allowsOther) return typeof value === 'string'
+    return field.options?.some((o) => o.value === value) ?? false
+  }
   return typeof value === 'string'
 }
 
