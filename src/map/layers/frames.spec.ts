@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
+import { manualClock } from '@/map/utils/animationClock.fixtures'
 import type { FramesOptions, LayerConfig } from '@/map/types/layers'
 import {
   canUpdateFramesInPlace,
   checkCurrentFrame,
   createFrameController,
+  createFramesUpdate,
   parseFrames,
   type ResolvedFrame,
 } from './frames'
@@ -172,5 +174,59 @@ describe('canUpdateFramesInPlace', () => {
       false,
     )
     expect(canUpdateFramesInPlace(layer, { ...layer, style: { frames: { fade: 0 } } })).toBe(false)
+  })
+})
+
+describe('createFramesUpdate', () => {
+  const layer: LayerConfig = {
+    id: 'radar',
+    name: 'Radar',
+    type: 'frames',
+    visible: true,
+    options: {
+      frames: [
+        { time: 'a', url: 'a/{z}/{x}/{y}' },
+        { time: 'b', url: 'b/{z}/{x}/{y}' },
+      ],
+      current: 0,
+    },
+  }
+  const at = (current: number, extra: Partial<LayerConfig> = {}): LayerConfig => ({
+    ...layer,
+    ...extra,
+    options: { ...(layer.options as FramesOptions), current },
+  })
+
+  it('shows the new frame with the fade and the new opacity', () => {
+    const target = { setOpacity: vi.fn(), show: vi.fn() }
+    const update = createFramesUpdate(layer, 2, 300, manualClock().clock, target)
+    expect(update(at(1, { opacity: 0.5 }))).toBe(true)
+    expect(target.setOpacity).toHaveBeenCalledWith(0.5)
+    expect(target.show).toHaveBeenCalledWith(1, 300)
+  })
+
+  it('changes at once when the animations are still or there is no clock', () => {
+    const target = { setOpacity: vi.fn(), show: vi.fn() }
+    const still = { ...manualClock().clock, isStill: () => true }
+    createFramesUpdate(layer, 2, 300, still, target)(at(1))
+    createFramesUpdate(layer, 2, 300, undefined, target)(at(1))
+    expect(target.show.mock.calls).toEqual([
+      [1, 0],
+      [1, 0],
+    ])
+  })
+
+  it('compares with the last config it applied', () => {
+    const target = { setOpacity: vi.fn(), show: vi.fn() }
+    const update = createFramesUpdate(layer, 2, 300, undefined, target)
+    update(at(1))
+    expect(update(at(0, { name: 'Otro' }))).toBe(false)
+    expect(update(at(0))).toBe(true)
+  })
+
+  it('asks for a reload for an index out of range', () => {
+    const target = { setOpacity: vi.fn(), show: vi.fn() }
+    expect(createFramesUpdate(layer, 2, 300, undefined, target)(at(2))).toBe(false)
+    expect(target.show).not.toHaveBeenCalled()
   })
 })

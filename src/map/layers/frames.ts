@@ -1,4 +1,5 @@
 import type { FramesOptions, LayerConfig, WMSOptions } from '@/map/types/layers'
+import type { AnimationClock } from '@/map/utils/animationClock'
 import { assignFrameSlots, frameSlotCount, frameWindow } from '@/map/utils/frameSlots'
 
 /**
@@ -80,7 +81,7 @@ export function parseFrames(options: FramesOptions): ResolvedFrame[] {
  * @throws Si no es un índice de la lista.
  */
 export function checkCurrentFrame(current: number, count: number): number {
-  if (!Number.isInteger(current) || current < 0 || current >= count) {
+  if (!isFrameIndex(current, count)) {
     throw new Error(
       `El fotograma actual (\`current\`) tiene que ir de 0 a ${count - 1}, y es ${current}.`,
     )
@@ -138,6 +139,50 @@ export function createFrameController(
  */
 export function canUpdateFramesInPlace(previous: LayerConfig, next: LayerConfig): boolean {
   return framesKey(previous) === framesKey(next)
+}
+
+/** Lo que cambia un motor al actualizar una capa `'frames'` en el sitio. */
+export interface FramesUpdateTarget {
+  /** Cambia la opacidad de la capa. */
+  setOpacity: (opacity: number) => void
+  /** Enseña otro fotograma (`FrameController.show`). */
+  show: (current: number, fade: number) => void
+}
+
+/**
+ * El `RenderedLayer.update` de una capa `'frames'`, igual en los dos motores:
+ * aplica otro fotograma y la opacidad sin recargarla. El fundido es
+ * inmediato si las animaciones están quietas (movimiento reducido,
+ * `animations="off"`, exportación) o no hay reloj.
+ *
+ * @param initial - La configuración con la que se cargó la capa.
+ * @param count - Fotogramas de la capa.
+ * @param fade - El fundido de `style.frames`, en milisegundos.
+ * @param clock - El reloj del mapa.
+ * @param target - Cómo cambia el motor la opacidad y el fotograma.
+ * @returns La función `update`: `false` si el cambio necesita recargar la capa.
+ */
+export function createFramesUpdate(
+  initial: LayerConfig,
+  count: number,
+  fade: number,
+  clock: AnimationClock | undefined,
+  target: FramesUpdateTarget,
+): (next: LayerConfig) => boolean {
+  let current = initial
+  return (next) => {
+    const nextCurrent = (next.options as FramesOptions).current
+    // Un índice fuera de la lista se recarga, para que la carga avise del error.
+    if (!canUpdateFramesInPlace(current, next) || !isFrameIndex(nextCurrent, count)) return false
+    target.setOpacity(next.opacity ?? 1)
+    target.show(nextCurrent, !clock || clock.isStill() ? 0 : fade)
+    current = next
+    return true
+  }
+}
+
+function isFrameIndex(current: number, count: number): boolean {
+  return Number.isInteger(current) && current >= 0 && current < count
 }
 
 function framesKey(layer: LayerConfig): string {

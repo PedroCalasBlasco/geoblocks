@@ -5,6 +5,7 @@ import { TILE_CROSS_ORIGIN } from '@/map/adapters/capture'
 import type {
   COGOptions,
   FeatureSelectedEvent,
+  FramesOptions,
   GeoJSONOptions,
   GeoJsonFeature,
   GeoJsonFeatureCollection,
@@ -22,6 +23,7 @@ import type {
 } from '@/map/types/layers'
 import { markerGeometry, markerSvg } from '@/map/utils/markerSymbol'
 import {
+  detectFramesCapabilities,
   detectGeoJSONCapabilities,
   detectTilesCapabilities,
   detectWFSCapabilities,
@@ -53,6 +55,9 @@ import { resolveAnimation, resolveLayerStyle, type ResolvedLayerStyle } from './
 import { resolveParticles } from './style/particles'
 import { createLeafletParticles } from './leafletVectorField'
 import { loadVectorField } from './vectorFieldData'
+import { resolveFramesStyle } from './style/frames'
+import { checkCurrentFrame, createFramesUpdate, parseFrames } from './frames'
+import { createLeafletFrames } from './leafletFrames'
 import type { FeatureState } from './style/resolve'
 import {
   createLeafletStyler,
@@ -1311,6 +1316,54 @@ async function renderVectorField(
   }
 }
 
+/**
+ * Capa `'frames'`: una secuencia de fotogramas ráster con un hueco por
+ * fotograma cargado, todos en el pane de la capa (ver `leafletFrames.ts`).
+ * Cambiar `options.current` no la recarga: `update` enseña el otro fotograma.
+ */
+async function renderFrames(
+  map: L.Map,
+  layer: LayerConfig,
+  hooks: LayerRenderHooks,
+): Promise<RenderedLayer> {
+  const options = layer.options as FramesOptions
+  const capabilities = detectFramesCapabilities(layer)
+  try {
+    const raster = resolveRasterStyle(layer.style)
+    const style = resolveFramesStyle(layer.style?.frames)
+    const frames = parseFrames(options)
+    checkCurrentFrame(options.current, frames.length)
+    const Leaflet = await loadLeaflet()
+    ensurePane(map, layer.id)
+    const handle = createLeafletFrames(Leaflet, map, {
+      pane: layer.id,
+      frames,
+      preload: style.preload,
+      opacity: layer.opacity ?? 1,
+      attribution: options.attribution,
+      minZoom: options.minZoom,
+      maxZoom: options.maxZoom,
+    })
+    handle.controller.show(options.current, 0)
+    const disposeRaster = applyLeafletRasterStyle(map, layer.id, raster)
+
+    return {
+      event: { layerId: layer.id, type: 'frames', capabilities, instance: handle.slots },
+      remove: () => {
+        disposeRaster()
+        handle.remove()
+      },
+      setVisible: (visible) => setPaneVisible(map, layer.id, visible),
+      update: createFramesUpdate(layer, frames.length, style.fade, hooks.clock, {
+        setOpacity: handle.setOpacity,
+        show: handle.controller.show,
+      }),
+    }
+  } catch (error) {
+    return toErrorResult(layer, capabilities, error)
+  }
+}
+
 const baseRegistry: Record<LayerType, LayerRenderer<L.Map>> = {
   geojson: { render: renderGeoJSON, detectCapabilities: detectGeoJSONCapabilities },
   topojson: { render: renderTopoJSON, detectCapabilities: detectGeoJSONCapabilities },
@@ -1322,6 +1375,7 @@ const baseRegistry: Record<LayerType, LayerRenderer<L.Map>> = {
   cog: { render: renderCOG, detectCapabilities: detectTilesCapabilities },
   mvt: { render: renderMVT, detectCapabilities: detectGeoJSONCapabilities },
   vectorfield: { render: renderVectorField, detectCapabilities: detectTilesCapabilities },
+  frames: { render: renderFrames, detectCapabilities: detectFramesCapabilities },
 }
 
 export const leafletLayerRegistry = withLayerClipRegistry(baseRegistry, {
