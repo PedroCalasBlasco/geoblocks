@@ -39,6 +39,7 @@ import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
 import { createLeafletHeatmap, type LeafletHeatmap } from './leafletHeatmap'
 import { createLeafletLineFlows, type LeafletLineFlows } from './leafletFlow'
 import { createLeafletPointPulses, type LeafletPointPulses } from './leafletPulse'
+import { createLeafletLineWaves, type LeafletLineWavesHandle } from './leafletWaves'
 import { createLeafletLineDecorations, type LeafletLineDecorations } from './leafletLines'
 import { syncPattern, withPatternFill, type PatternedSublayer } from './leafletPatterns'
 import {
@@ -588,6 +589,7 @@ function createStyledGeoJsonLayer(
   // Con grupos solo se pintan los puntos: no hay líneas que decorar.
   const lineDecorations = clusterOptions ? null : createLineDecorations()
   lineFlows = clusterOptions ? null : createLineFlows()
+  const lineWaves = clusterOptions ? null : createLineWaves()
   pointPulses = createPointPulses()
   let isLayerVisible = false
 
@@ -644,6 +646,7 @@ function createStyledGeoJsonLayer(
       setGlow(sublayer.getElement?.(), style.glow ?? '')
       lineDecorations?.update(feature)
       lineFlows?.update(feature)
+      lineWaves?.update(feature)
       // Antes de que `createFeatureStates` suba el trazado: su borde, justo debajo.
       if (state === 'selected' || state === 'hover') lineDecorations?.bringToFront(feature)
       return
@@ -689,6 +692,19 @@ function createStyledGeoJsonLayer(
     flows.remove()
     return null
   }
+  /** El oleaje de las líneas, o `null` si ninguna lo tiene. */
+  function createLineWaves(): LeafletLineWavesHandle | null {
+    const waves = createLeafletLineWaves(Leaflet, map, {
+      owner: geoJsonLayer,
+      features: data.features,
+      waves: (feature, zoom) => styler.lineWaves(feature, zoom, stateOfFeature(feature)),
+      clock: hooks.clock,
+      animation: () => resolved.animation,
+    })
+    if (!waves.isEmpty) return waves
+    waves.remove()
+    return null
+  }
   /** El pulso de los puntos (solo los sueltos, con grupos), o `null` si ninguno lo tiene. */
   function createPointPulses(): LeafletPointPulses | null {
     const pulses = createLeafletPointPulses(Leaflet, map, {
@@ -725,6 +741,7 @@ function createStyledGeoJsonLayer(
     // Antes que los trazados, para que el borde y el degradado queden debajo.
     lineDecorations?.setVisible(showsFeatures)
     pointPulses?.setVisible(showsFeatures)
+    lineWaves?.setVisible(showsFeatures)
     setLayerAttached(map, geoJsonLayer, showsFeatures)
     // Después que los trazados, para quedar encima.
     lineFlows?.setVisible(showsFeatures)
@@ -761,6 +778,7 @@ function createStyledGeoJsonLayer(
       lineDecorations?.remove()
       lineFlows?.remove()
       pointPulses?.remove()
+      lineWaves?.remove()
       labels?.remove()
       heat?.remove()
     },

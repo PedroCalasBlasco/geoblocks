@@ -15,6 +15,9 @@ import { createLeafletLayerClip } from './leafletClip'
 import { lineDecorationGroupOf } from './leafletLines'
 import { lineFlowGroupOf } from './leafletFlow'
 import { pointPulseGroupOf } from './leafletPulse'
+import { lineWavesGroupOf } from './leafletWaves'
+import { CYCLE_STILL_PHASE, cyclePhase } from '@/map/utils/animationPhase'
+import { waveRings } from '@/map/utils/lineWaves'
 import { pulseShape } from '@/map/utils/pointPulse'
 import { manualClock } from '@/map/utils/animationClock.fixtures'
 import { flowDashOffset } from '@/map/utils/lineFlow'
@@ -850,6 +853,104 @@ describe('vector layers with LayerStyle', () => {
     it('adds no flow to lines without it', async () => {
       const { rendered } = await render({ style: { line: { width: 3 } } })
       expect(lineFlowGroupOf(rendered.event.instance)).toBeUndefined()
+    })
+  })
+
+  describe('line waves', () => {
+    const WAVES: LayerStyle = { line: { width: 4, waves: true } }
+
+    function wavesOf(rendered: { event: { instance?: unknown } }) {
+      return (lineWavesGroupOf(rendered.event.instance)?.getLayers() ?? []) as L.Polyline[]
+    }
+    /** Píxeles de la onda al eje del río, con signo: positivos a su derecha. */
+    function offsetOf(map: L.Map, wave: L.Polyline | undefined) {
+      const zoom = map.getZoom()
+      const [start, end] = (RIVER.geometry as { coordinates: number[][] }).coordinates.map(
+        ([lng, lat]) => map.project([lat!, lng!], zoom),
+      )
+      const middle = (wave?.getLatLngs() as L.LatLng[][] | undefined)?.[0]?.[0]
+      if (!start || !end || !middle) throw new Error('Sin geometría')
+      const point = map.project(middle, zoom)
+      const length = Math.hypot(end.x - start.x, end.y - start.y)
+      const normal = { x: -(end.y - start.y) / length, y: (end.x - start.x) / length }
+      return (point.x - start.x) * normal.x + (point.y - start.y) * normal.y
+    }
+
+    it('draws the waves under the line, as the still waves until the clock moves them', async () => {
+      const { map, rendered, sublayerOf } = await render({ style: WAVES })
+      const waves = wavesOf(rendered)
+      expect(waves).toHaveLength(3)
+      // Quietas, a media vuelta: la primera a 2 px (medio grosor) + 3 px del eje.
+      const rings = waveRings(CYCLE_STILL_PHASE, 3, 6)
+      waves.forEach((wave, index) => {
+        expect(offsetOf(map, wave)).toBeCloseTo(2 + rings[index]!.distance, 4)
+        expect(wave.options.opacity).toBeCloseTo(rings[index]!.fade)
+      })
+      const wavePath = waves[0]?.getElement()
+      const linePath = sublayerOf(RIVER).getElement()
+      expect(wavePath?.parentNode).toBe(linePath?.parentNode)
+      expect(wavePath && linePath && wavePath.compareDocumentPosition(linePath)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      )
+    })
+
+    it('moves the waves out with the clock, like the wave layers of MapLibre', async () => {
+      const { clock, emit } = manualClock()
+      const { map, rendered } = await render({ style: WAVES }, { clock })
+      emit({ time: 0.25, isStill: false })
+      const [first, second] = waveRings(cyclePhase(0.25, 2), 3, 6)
+      const [wave0, wave1] = wavesOf(rendered)
+      expect(offsetOf(map, wave0)).toBeCloseTo(2 + first!.distance, 4)
+      expect(offsetOf(map, wave1)).toBeCloseTo(2 + second!.distance, 4)
+      expect(wave0?.options.opacity).toBeCloseTo(first!.fade)
+    })
+
+    it('puts the waves on the left with side: left', async () => {
+      const style: LayerStyle = { line: { width: 4, waves: { side: 'left' } } }
+      const { map, rendered } = await render({ style })
+      expect(offsetOf(map, wavesOf(rendered)[0])).toBeCloseTo(-5, 4)
+    })
+
+    it('keeps the waves at the same pixels after zooming', async () => {
+      const { map, rendered } = await render({ style: WAVES })
+      map.setZoom(9, { animate: false })
+      expect(offsetOf(map, wavesOf(rendered)[0])).toBeCloseTo(5, 4)
+    })
+
+    it('shows the still waves when the layer is paused', async () => {
+      const { clock, emit } = manualClock()
+      const style: LayerStyle = { ...WAVES, animation: { paused: true } }
+      const { map, rendered } = await render({ style }, { clock })
+      emit({ time: 0.25, isStill: false })
+      expect(offsetOf(map, wavesOf(rendered)[0])).toBeCloseTo(5, 4)
+    })
+
+    it('hides the waves with the layer, and stops them when removed', async () => {
+      const { clock, size } = manualClock()
+      const { map, rendered } = await render({ style: WAVES }, { clock })
+      const group = lineWavesGroupOf(rendered.event.instance)
+      rendered.setVisible(false)
+      expect(group && map.hasLayer(group)).toBe(false)
+      rendered.setVisible(true)
+      expect(group && map.hasLayer(group)).toBe(true)
+      rendered.remove()
+      expect(size()).toBe(0)
+      expect(group && map.hasLayer(group)).toBe(false)
+      expect(lineWavesGroupOf(rendered.event.instance)).toBeUndefined()
+    })
+
+    it('clips the waves with their layer', async () => {
+      const { map, rendered } = await render({ style: WAVES })
+      const clip = createLeafletLayerClip(map, 'estaciones', rendered.event.instance)
+      clip?.({ x: 0, y: 0, width: 10, height: 10 })
+      expect(wavesOf(rendered)[0]?.getElement()?.getAttribute('clip-path')).toMatch(
+        /^url\(#gb-layer-clip-/,
+      )
+    })
+
+    it('adds no waves to lines without them', async () => {
+      const { rendered } = await render({ style: { line: { width: 3 } } })
+      expect(lineWavesGroupOf(rendered.event.instance)).toBeUndefined()
     })
   })
 
