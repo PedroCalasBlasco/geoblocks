@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { drawPattern, PATTERN_KINDS, patternDataUrl, patternTile } from './patterns'
+import {
+  drawPattern,
+  PATTERN_KINDS,
+  PATTERN_SIZE,
+  patternDataUrl,
+  patternShapes,
+  patternSvg,
+  patternTile,
+} from './patterns'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -53,6 +61,54 @@ describe('drawPattern', () => {
     drawPattern(ctx, 'dots', colors)
     expect(ctx.calls).toContain('arc(5)')
     expect(ctx.calls).toContain('fill(0)')
+  })
+})
+
+describe('patternShapes', () => {
+  it.each(PATTERN_KINDS)('draws something for "%s"', (kind) => {
+    const { lines, dots } = patternShapes(kind)
+    expect(lines.length + dots.length).toBeGreaterThan(0)
+  })
+
+  it('matches the calls of drawPattern', () => {
+    for (const kind of PATTERN_KINDS) {
+      const ctx = fakeContext()
+      drawPattern(ctx, kind, colors)
+      const { lines, dots } = patternShapes(kind)
+      expect(ctx.calls.filter((call) => call === 'stroke(0)')).toHaveLength(lines.length)
+      expect(ctx.calls.filter((call) => call === 'arc(5)')).toHaveLength(dots.length)
+    }
+  })
+})
+
+describe('patternSvg', () => {
+  it('draws the same tile as a pattern element', () => {
+    const svg = patternSvg('p1', 'grid', colors)
+    expect(svg).toContain(
+      `<pattern id="p1" patternUnits="userSpaceOnUse" width="${PATTERN_SIZE}" height="${PATTERN_SIZE}">`,
+    )
+    expect(svg).toContain('fill="rgba(0, 0, 255, 1)"')
+    expect(svg.match(/<line /g)).toHaveLength(patternShapes('grid').lines.length)
+    expect(svg).toContain('stroke="#ffffff"')
+  })
+
+  it('draws the dots as circles', () => {
+    expect(patternSvg('p2', 'dots', colors)).toContain(
+      '<circle cx="5" cy="5" r="1.8" fill="#ffffff"/>',
+    )
+  })
+
+  it('parses as SVG', () => {
+    const doc = new DOMParser().parseFromString(
+      `<svg xmlns="http://www.w3.org/2000/svg"><defs>${patternSvg('p3', 'diagonal', colors)}</defs></svg>`,
+      'image/svg+xml',
+    )
+    expect(doc.querySelector('parsererror')).toBeNull()
+    expect(doc.querySelectorAll('pattern line')).toHaveLength(3)
+  })
+
+  it('escapes the colors', () => {
+    expect(patternSvg('p4', 'dots', { background: '"><x', stroke: '#000' })).not.toContain('"><x')
   })
 })
 

@@ -27,6 +27,63 @@ export interface PatternColors {
 /** Lado de la tesela, en px. */
 export const PATTERN_SIZE = 10
 
+/** Grosor de las líneas de la trama, en px. */
+const PATTERN_LINE_WIDTH = 1.5
+/** Radio de los puntos de la trama, en px. */
+const PATTERN_DOT_RADIUS = 1.8
+
+/** Lo que se dibuja de una trama: líneas `[x1, y1, x2, y2]` y puntos `[cx, cy, r]`. */
+export interface PatternShapes {
+  lines: [number, number, number, number][]
+  dots: [number, number, number][]
+}
+
+/**
+ * Las líneas y los puntos de una trama en su tesela, los mismos en canvas y
+ * en SVG. Las diagonales llevan sus trozos de esquina para que la tesela case
+ * con sus vecinas.
+ *
+ * @param kind - La trama.
+ */
+export function patternShapes(kind: PatternKind): PatternShapes {
+  const s = PATTERN_SIZE
+  const half = s / 2
+  switch (kind) {
+    case 'diagonal':
+      return {
+        lines: [
+          [0, s, s, 0],
+          [-half, half, half, -half],
+          [half, s * 1.5, s * 1.5, half],
+        ],
+        dots: [],
+      }
+    case 'diagonal-reverse':
+      return {
+        lines: [
+          [0, 0, s, s],
+          [-half, half, half, s * 1.5],
+          [half, -half, s * 1.5, half],
+        ],
+        dots: [],
+      }
+    case 'horizontal':
+      return { lines: [[0, half, s, half]], dots: [] }
+    case 'vertical':
+      return { lines: [[half, 0, half, s]], dots: [] }
+    case 'grid':
+      return {
+        lines: [
+          [0, half, s, half],
+          [half, 0, half, s],
+        ],
+        dots: [],
+      }
+    case 'dots':
+      return { lines: [], dots: [[half, half, PATTERN_DOT_RADIUS]] }
+  }
+}
+
 /** Dibuja la trama `kind` en una tesela de `PATTERN_SIZE` × `PATTERN_SIZE` (ya escalada). */
 export function drawPattern(
   ctx: CanvasRenderingContext2D,
@@ -39,42 +96,52 @@ export function drawPattern(
   ctx.fillRect(0, 0, s, s)
   ctx.strokeStyle = colors.stroke
   ctx.fillStyle = colors.stroke
-  ctx.lineWidth = 1.5
+  ctx.lineWidth = PATTERN_LINE_WIDTH
   ctx.lineCap = 'square'
-  function line(x1: number, y1: number, x2: number, y2: number): void {
+  const { lines, dots } = patternShapes(kind)
+  for (const [x1, y1, x2, y2] of lines) {
     ctx.beginPath()
     ctx.moveTo(x1, y1)
     ctx.lineTo(x2, y2)
     ctx.stroke()
   }
-  switch (kind) {
-    case 'diagonal':
-      // La diagonal y sus dos trozos en las esquinas: así la tesela casa con sus vecinas.
-      line(0, s, s, 0)
-      line(-s / 2, s / 2, s / 2, -s / 2)
-      line(s / 2, s * 1.5, s * 1.5, s / 2)
-      break
-    case 'diagonal-reverse':
-      line(0, 0, s, s)
-      line(-s / 2, s / 2, s / 2, s * 1.5)
-      line(s / 2, -s / 2, s * 1.5, s / 2)
-      break
-    case 'horizontal':
-      line(0, s / 2, s, s / 2)
-      break
-    case 'vertical':
-      line(s / 2, 0, s / 2, s)
-      break
-    case 'grid':
-      line(0, s / 2, s, s / 2)
-      line(s / 2, 0, s / 2, s)
-      break
-    case 'dots':
-      ctx.beginPath()
-      ctx.arc(s / 2, s / 2, 1.8, 0, Math.PI * 2)
-      ctx.fill()
-      break
+  for (const [cx, cy, r] of dots) {
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.fill()
   }
+}
+
+/**
+ * La trama como elemento `<pattern>` de SVG (para el renderer SVG de Leaflet),
+ * con la misma tesela que {@link drawPattern}.
+ *
+ * @param id - Id del elemento, al que apunta `fill="url(#id)"`.
+ * @param kind - La trama.
+ * @param colors - Fondo y trama.
+ * @returns El marcado del elemento.
+ */
+export function patternSvg(id: string, kind: PatternKind, colors: PatternColors): string {
+  const s = PATTERN_SIZE
+  const { lines, dots } = patternShapes(kind)
+  const stroke = escapeAttribute(colors.stroke)
+  const parts = [
+    `<rect width="${s}" height="${s}" fill="${escapeAttribute(colors.background)}"/>`,
+    ...lines.map(
+      ([x1, y1, x2, y2]) =>
+        `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" ` +
+        `stroke-width="${PATTERN_LINE_WIDTH}" stroke-linecap="square"/>`,
+    ),
+    ...dots.map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${stroke}"/>`),
+  ]
+  return (
+    `<pattern id="${escapeAttribute(id)}" patternUnits="userSpaceOnUse" ` +
+    `width="${s}" height="${s}">${parts.join('')}</pattern>`
+  )
+}
+
+function escapeAttribute(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 }
 
 const tiles = new Map<string, HTMLCanvasElement | null>()
