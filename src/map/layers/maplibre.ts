@@ -3,6 +3,7 @@ import type {
   GetResourceResponse,
   MapLayerMouseEvent,
   MapLibreMap,
+  RasterSourceSpecification,
   RequestParameters,
 } from 'maplibre-gl'
 import { resolveNamespace } from '@/core/utils/resolveNamespace'
@@ -37,6 +38,7 @@ import { withLayerClipRegistry } from './clip'
 import { createMaplibreLayerClip } from './maplibreClip'
 import { hasLineGradient } from './style/line'
 import { resolveLayerStyle } from './style/resolve'
+import { maplibreRasterPaint, resolveRasterStyle } from './style/raster'
 import { applyMaplibrePaint, toMaplibreLayers, type MaplibreStyleLayers } from './style/maplibre'
 import { registerMarkerIcons } from './style/maplibreMarkers'
 import { HOVER_STATE, SELECTED_STATE } from './style/maplibreStates'
@@ -559,30 +561,11 @@ async function renderWMS(
   const options = layer.options as WMSOptions
   try {
     await waitForStyleLoaded(map)
-    const sourceId = layer.id
-    const rasterLayerId = `${sourceId}-raster`
-
-    map.addSource(sourceId, { type: 'raster', tiles: [buildWmsTileUrl(options)], tileSize: 256 })
-    map.addLayer({
-      id: rasterLayerId,
+    return addRasterLayer(map, layer, 'wms', detectWMSCapabilities(layer), {
       type: 'raster',
-      source: sourceId,
-      paint: { 'raster-opacity': layer.opacity ?? 1 },
+      tiles: [buildWmsTileUrl(options)],
+      tileSize: 256,
     })
-
-    return {
-      event: {
-        layerId: layer.id,
-        type: 'wms',
-        capabilities: detectWMSCapabilities(layer),
-        instance: { sourceId, layerId: rasterLayerId },
-      },
-      remove: () => {
-        if (map.getLayer(rasterLayerId)) map.removeLayer(rasterLayerId)
-        if (map.getSource(sourceId)) map.removeSource(sourceId)
-      },
-      setVisible: (visible) => setLayersVisible(map, [rasterLayerId], visible),
-    }
   } catch (error) {
     return toErrorResult(layer, detectWMSCapabilities(layer), error)
   }
@@ -625,37 +608,10 @@ async function renderTiles(
   const options = layer.options as TilesOptions
   try {
     await waitForStyleLoaded(map)
-    const sourceId = layer.id
-    const rasterLayerId = `${sourceId}-raster`
-
-    map.addSource(sourceId, {
-      type: 'raster',
+    return addRasterLayer(map, layer, 'tiles', detectTilesCapabilities(layer), {
+      ...tileSourceOptions(options),
       tiles: [options.url],
-      tileSize: 256,
-      ...(options.attribution ? { attribution: options.attribution } : {}),
-      ...(options.maxZoom !== undefined ? { maxzoom: options.maxZoom } : {}),
-      ...(options.minZoom !== undefined ? { minzoom: options.minZoom } : {}),
     })
-    map.addLayer({
-      id: rasterLayerId,
-      type: 'raster',
-      source: sourceId,
-      paint: { 'raster-opacity': layer.opacity ?? 1 },
-    })
-
-    return {
-      event: {
-        layerId: layer.id,
-        type: 'tiles',
-        capabilities: detectTilesCapabilities(layer),
-        instance: { sourceId, layerId: rasterLayerId },
-      },
-      remove: () => {
-        if (map.getLayer(rasterLayerId)) map.removeLayer(rasterLayerId)
-        if (map.getSource(sourceId)) map.removeSource(sourceId)
-      },
-      setVisible: (visible) => setLayersVisible(map, [rasterLayerId], visible),
-    }
   } catch (error) {
     return toErrorResult(layer, detectTilesCapabilities(layer), error)
   }
@@ -669,39 +625,60 @@ async function renderWMTS(
   const options = layer.options as WMTSOptions
   try {
     await waitForStyleLoaded(map)
-    const sourceId = layer.id
-    const rasterLayerId = `${sourceId}-raster`
-
-    map.addSource(sourceId, {
-      type: 'raster',
+    return addRasterLayer(map, layer, 'wmts', detectTilesCapabilities(layer), {
+      ...tileSourceOptions(options),
       tiles: [buildWmtsTileUrl(options)],
-      tileSize: 256,
-      ...(options.attribution ? { attribution: options.attribution } : {}),
-      ...(options.maxZoom !== undefined ? { maxzoom: options.maxZoom } : {}),
-      ...(options.minZoom !== undefined ? { minzoom: options.minZoom } : {}),
     })
-    map.addLayer({
-      id: rasterLayerId,
-      type: 'raster',
-      source: sourceId,
-      paint: { 'raster-opacity': layer.opacity ?? 1 },
-    })
-
-    return {
-      event: {
-        layerId: layer.id,
-        type: 'wmts',
-        capabilities: detectTilesCapabilities(layer),
-        instance: { sourceId, layerId: rasterLayerId },
-      },
-      remove: () => {
-        if (map.getLayer(rasterLayerId)) map.removeLayer(rasterLayerId)
-        if (map.getSource(sourceId)) map.removeSource(sourceId)
-      },
-      setVisible: (visible) => setLayersVisible(map, [rasterLayerId], visible),
-    }
   } catch (error) {
     return toErrorResult(layer, detectTilesCapabilities(layer), error)
+  }
+}
+
+/** Fuente ráster de teselas con la atribución y los zooms de la capa, si los tiene. */
+function tileSourceOptions(options: TilesOptions | WMTSOptions): RasterSourceSpecification {
+  return {
+    type: 'raster',
+    tileSize: 256,
+    ...(options.attribution ? { attribution: options.attribution } : {}),
+    ...(options.maxZoom !== undefined ? { maxzoom: options.maxZoom } : {}),
+    ...(options.minZoom !== undefined ? { minzoom: options.minZoom } : {}),
+  }
+}
+
+/**
+ * Añade la fuente de una capa ráster y la capa `raster` que la pinta, con la
+ * opacidad y los ajustes de `LayerStyle.raster`. Los ajustes se comprueban
+ * antes de tocar el mapa, para no dejar una fuente a medias si son erróneos.
+ */
+function addRasterLayer(
+  map: MapLibreMap,
+  layer: LayerConfig,
+  type: LayerType,
+  capabilities: LayerCapabilities,
+  source: RasterSourceSpecification,
+): RenderedLayer {
+  const paint = maplibreRasterPaint(resolveRasterStyle(layer.style))
+  const sourceId = layer.id
+  const rasterLayerId = `${sourceId}-raster`
+  map.addSource(sourceId, source)
+  map.addLayer({
+    id: rasterLayerId,
+    type: 'raster',
+    source: sourceId,
+    paint: { ...paint, 'raster-opacity': layer.opacity ?? 1 },
+  })
+  return {
+    event: {
+      layerId: layer.id,
+      type,
+      capabilities,
+      instance: { sourceId, layerId: rasterLayerId },
+    },
+    remove: () => {
+      if (map.getLayer(rasterLayerId)) map.removeLayer(rasterLayerId)
+      if (map.getSource(sourceId)) map.removeSource(sourceId)
+    },
+    setVisible: (visible) => setLayersVisible(map, [rasterLayerId], visible),
   }
 }
 
@@ -714,8 +691,6 @@ async function renderCOG(
   try {
     const cogProtocolModule = await ensureCogProtocol()
     await waitForStyleLoaded(map)
-    const sourceId = layer.id
-    const rasterLayerId = `${sourceId}-raster`
 
     const colorScale = options.colorScale
     if (colorScale) {
@@ -729,27 +704,11 @@ async function renderCOG(
       })
     }
 
-    map.addSource(sourceId, { type: 'raster', url: `cog://${options.url}`, tileSize: 256 })
-    map.addLayer({
-      id: rasterLayerId,
+    return addRasterLayer(map, layer, 'cog', detectTilesCapabilities(layer), {
       type: 'raster',
-      source: sourceId,
-      paint: { 'raster-opacity': layer.opacity ?? 1 },
+      url: `cog://${options.url}`,
+      tileSize: 256,
     })
-
-    return {
-      event: {
-        layerId: layer.id,
-        type: 'cog',
-        capabilities: detectTilesCapabilities(layer),
-        instance: { sourceId, layerId: rasterLayerId },
-      },
-      remove: () => {
-        if (map.getLayer(rasterLayerId)) map.removeLayer(rasterLayerId)
-        if (map.getSource(sourceId)) map.removeSource(sourceId)
-      },
-      setVisible: (visible) => setLayersVisible(map, [rasterLayerId], visible),
-    }
   } catch (error) {
     return toErrorResult(layer, detectTilesCapabilities(layer), error)
   }
