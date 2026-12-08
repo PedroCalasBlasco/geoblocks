@@ -94,6 +94,26 @@ export interface StyleControlField {
   modes?: StyleValueMode[]
   /** Si la propiedad es obligatoria en su objeto: no se ofrece quitarla. */
   isRequired?: boolean
+  /**
+   * Si un control `choice` acepta cualquier texto además de sus opciones (un
+   * icono por nombre o un trazado propio): el valor se conserva y sale como
+   * una opción más.
+   */
+  allowsOther?: boolean
+  /** Texto de la opción sin valor de un control `choice`. @default 'Por defecto' */
+  unsetLabel?: string
+  /** Condición para enseñar el control (p. ej. la forma, solo en los marcadores). */
+  showWhen?: StyleControlCondition
+}
+
+/** Condición sobre otra propiedad del estilo para enseñar un control. */
+export interface StyleControlCondition {
+  /** Ruta de la propiedad que se mira, p. ej. `['point', 'type']`. */
+  path: readonly string[]
+  /** Valores con los que se enseña el control. */
+  values: readonly unknown[]
+  /** Valor de la propiedad si no está en el estilo (el de la librería). */
+  fallback?: unknown
 }
 
 /** Un grupo de controles con su título (General, Puntos, Líneas, Polígonos). */

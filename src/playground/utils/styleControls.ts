@@ -1,3 +1,15 @@
+import {
+  mdiAlert,
+  mdiFlag,
+  mdiGauge,
+  mdiHome,
+  mdiMapMarker,
+  mdiNavigation,
+  mdiStar,
+  mdiWater,
+  mdiWaves,
+  mdiWeatherPouring,
+} from '@mdi/js'
 import type { LayerStyle } from '@/map/types/style'
 import { PATTERN_KINDS } from '@/core/utils/patterns'
 import { LINE_DECORATION_DEFAULTS } from '@/map/layers/style/line'
@@ -18,6 +30,7 @@ import type { StylePresetGroup } from './stylePresets'
  */
 
 const CATEGORICAL_STEPS = [1, 2, 3, 4, 5, 6, 7, 8]
+const ALERT_LEVELS = ['normal', 'amarillo', 'naranja', 'rojo']
 const DIVERGING_STEPS = ['cool-3', 'cool-2', 'cool-1', 'mid', 'warm-1', 'warm-2', 'warm-3']
 const SEQUENTIAL_STEPS = [100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700]
 
@@ -33,7 +46,7 @@ export function sequentialToken(step: number): string {
 
 /**
  * Colores del tema que ofrece el selector, además de uno libre. Los avisos
- * (`--gb-alert-*`) no están: son solo para niveles de aviso.
+ * van aparte, avisando de que son solo para niveles de aviso.
  */
 export const THEME_COLOR_GROUPS: StyleControlOptionGroup<string>[] = [
   {
@@ -57,6 +70,15 @@ export const THEME_COLOR_GROUPS: StyleControlOptionGroup<string>[] = [
       label: `Secuencial ${step}`,
       value: sequentialToken(step),
     })),
+  },
+  {
+    // Reservados a niveles de aviso: siempre con texto o icono (el `-text`,
+    // para el icono sobre su relleno).
+    label: 'Avisos (solo niveles de aviso)',
+    options: ALERT_LEVELS.flatMap((level) => [
+      { label: `Aviso ${level}`, value: `var(--gb-alert-${level})` },
+      { label: `Aviso ${level} (texto)`, value: `var(--gb-alert-${level}-text)` },
+    ]),
   },
   {
     label: 'Divergentes',
@@ -412,6 +434,184 @@ export const POLYGON_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+const POINT_TYPE_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Círculo', value: 'circle' },
+  { label: 'Marcador', value: 'marker' },
+  { label: 'Icono', value: 'icon' },
+]
+
+const MARKER_SHAPE_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Pin', value: 'pin' },
+  { label: 'Círculo', value: 'circle' },
+  { label: 'Cuadrado', value: 'square' },
+  { label: 'Rombo', value: 'diamond' },
+]
+
+const MARKER_ANCHOR_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Abajo', value: 'bottom' },
+  { label: 'Centro', value: 'center' },
+]
+
+/**
+ * Iconos de `@mdi/js` que ofrece la lista, con el genérico primero: es el
+ * `default` de categorías y clases.
+ */
+const ICON_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Marcador', value: mdiMapMarker },
+  { label: 'Aforo', value: mdiGauge },
+  { label: 'Lluvia', value: mdiWeatherPouring },
+  { label: 'Olas', value: mdiWaves },
+  { label: 'Gota', value: mdiWater },
+  { label: 'Flecha', value: mdiNavigation },
+  { label: 'Alerta', value: mdiAlert },
+  { label: 'Casa', value: mdiHome },
+  { label: 'Bandera', value: mdiFlag },
+  { label: 'Estrella', value: mdiStar },
+]
+
+const POINT_TYPE_PATH = ['point', 'type'] as const
+const ONLY_MARKERS = { path: POINT_TYPE_PATH, values: ['marker'], fallback: 'circle' }
+const ONLY_CIRCLES = { path: POINT_TYPE_PATH, values: ['circle'], fallback: 'circle' }
+const NOT_CIRCLES = { path: POINT_TYPE_PATH, values: ['marker', 'icon'], fallback: 'circle' }
+
+/** En marcadores e iconos, los colores y el borde no pueden depender del zoom. */
+const NO_ZOOM = [
+  'fixed',
+  'match',
+  'steps',
+  'interpolate',
+] as const satisfies StyleControlField['modes']
+
+const MARKER_STROKE_WIDTH: StyleControlField = {
+  path: ['point', 'stroke', 'width'],
+  label: 'Grosor del borde (px)',
+  kind: 'range',
+  min: 0,
+  max: 6,
+  step: 0.5,
+  modes: [...NO_ZOOM],
+}
+
+/** Controles de los presets de marcadores e iconos. */
+export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'symbol',
+    title: 'Símbolo',
+    fields: [
+      {
+        path: POINT_TYPE_PATH,
+        label: 'Tipo',
+        kind: 'choice',
+        options: POINT_TYPE_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: LAYER_STYLE_DEFAULTS.pointType,
+      },
+      {
+        path: ['point', 'shape'],
+        label: 'Forma',
+        kind: 'choice',
+        options: MARKER_SHAPE_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: LAYER_STYLE_DEFAULTS.markerShape,
+        showWhen: ONLY_MARKERS,
+      },
+      {
+        path: ['point', 'icon'],
+        label: 'Icono',
+        kind: 'choice',
+        options: ICON_OPTIONS,
+        allowsOther: true,
+        unsetLabel: 'Sin icono',
+        showWhen: NOT_CIRCLES,
+      },
+      {
+        path: ['point', 'anchor'],
+        label: 'Anclaje',
+        kind: 'choice',
+        options: MARKER_ANCHOR_OPTIONS,
+        modes: [...STATIC_ONLY],
+        showWhen: NOT_CIRCLES,
+      },
+    ],
+  },
+  {
+    id: 'size',
+    title: 'Tamaño y giro',
+    fields: [
+      {
+        path: ['point', 'size'],
+        label: 'Tamaño (px)',
+        kind: 'range',
+        min: 8,
+        max: 64,
+        step: 1,
+        fallback: LAYER_STYLE_DEFAULTS.markerSize,
+        showWhen: NOT_CIRCLES,
+      },
+      {
+        path: ['point', 'radius'],
+        label: 'Radio (px)',
+        kind: 'range',
+        min: 1,
+        max: 20,
+        step: 0.5,
+        fallback: LAYER_STYLE_DEFAULTS.pointRadius,
+        showWhen: ONLY_CIRCLES,
+      },
+      {
+        path: ['point', 'rotation'],
+        label: 'Giro (°)',
+        kind: 'range',
+        min: 0,
+        max: 360,
+        step: 5,
+        fallback: LAYER_STYLE_DEFAULTS.rotation,
+        showWhen: NOT_CIRCLES,
+      },
+      {
+        path: ['point', 'opacity'],
+        label: 'Opacidad',
+        kind: 'range',
+        ...OPACITY,
+        fallback: LAYER_STYLE_DEFAULTS.pointOpacity,
+      },
+    ],
+  },
+  {
+    id: 'colors',
+    title: 'Colores',
+    fields: [
+      { path: ['color'], label: 'Color común', kind: 'color' },
+      { path: ['point', 'color'], label: 'Color del símbolo', kind: 'color' },
+      {
+        path: ['point', 'iconColor'],
+        label: 'Color del icono',
+        kind: 'color',
+        fallback: LAYER_STYLE_DEFAULTS.iconColor,
+        showWhen: ONLY_MARKERS,
+      },
+      {
+        path: ['point', 'stroke', 'color'],
+        label: 'Color del borde',
+        kind: 'color',
+        modes: [...NO_ZOOM],
+        fallback: LAYER_STYLE_DEFAULTS.pointStrokeColor,
+      },
+      // El borde por defecto cambia con el tipo: un control para cada caso.
+      {
+        ...MARKER_STROKE_WIDTH,
+        fallback: LAYER_STYLE_DEFAULTS.markerStrokeWidth,
+        showWhen: ONLY_MARKERS,
+      },
+      {
+        ...MARKER_STROKE_WIDTH,
+        fallback: LAYER_STYLE_DEFAULTS.pointStrokeWidth,
+        showWhen: { ...NOT_CIRCLES, values: ['circle', 'icon'] },
+      },
+    ],
+  },
+]
+
 /** Controles de cada grupo de presets que los tiene; el resto se edita solo en el JSON. */
 export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   Record<StylePresetGroup, StyleControlSection[]>
@@ -420,6 +620,14 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   data: STYLE_CONTROL_SECTIONS,
   lines: LINE_CONTROL_SECTIONS,
   polygons: POLYGON_CONTROL_SECTIONS,
+  markers: MARKER_CONTROL_SECTIONS,
+}
+
+/** Indica si un control se enseña con el estilo actual (su `showWhen`, si lo tiene). */
+export function isFieldVisible(style: LayerStyle, field: StyleControlField): boolean {
+  if (!field.showWhen) return true
+  const { path, values, fallback } = field.showWhen
+  return values.includes(getStyleValue(style, path) ?? fallback)
 }
 
 /**

@@ -147,6 +147,7 @@ const hasModeChoice = computed(() => modeOptions.value.length > 1 || mode.value 
 // enseña cuál es la de la librería.
 const unsetChoiceLabel = computed(() => {
   if (props.field.isRequired) return undefined
+  if (props.field.unsetLabel) return props.field.unsetLabel
   const fallback = props.field.options?.find((option) => option.value === props.field.fallback)
   return fallback ? `Por defecto (${fallback.label.toLowerCase()})` : 'Por defecto'
 })
