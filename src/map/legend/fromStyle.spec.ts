@@ -64,6 +64,31 @@ describe('legendFromStyle', () => {
       expect(item?.symbol).toMatchObject({ type: 'line', color: 'red', size: 2 })
     })
 
+    it('carries the casing and the gradient of a line', () => {
+      const style = {
+        line: {
+          casing: { color: '#111111', width: 2 },
+          gradient: [
+            [0, 'red'],
+            [1, 'blue'],
+          ] as [number, string][],
+        },
+      }
+      const [item] = legendFromStyle(style, { label: 'Ríos', geometries: ['line'] })
+      expect(item?.symbol).toMatchObject({
+        type: 'line',
+        strokeColor: '#111111',
+        strokeWidth: 2,
+        gradient: [
+          [0, 'red'],
+          [1, 'blue'],
+        ],
+      })
+      const [plain] = legendFromStyle({}, { label: 'Ríos', geometries: ['line'] })
+      expect(plain?.symbol).not.toHaveProperty('strokeColor')
+      expect(plain?.symbol).not.toHaveProperty('gradient')
+    })
+
     it('shows one row per geometry when the layer mixes them', () => {
       const items = legendFromStyle({}, { label: 'Todo', geometries: ['point', 'polygon'] })
       expect(labels(items)).toEqual(['Puntos', 'Polígonos'])

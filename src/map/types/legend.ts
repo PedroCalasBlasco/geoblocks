@@ -1,6 +1,6 @@
 import type { LocaleContext } from '@/core/composables/useLocale'
 import type { LayerConfig, LayerType } from './layers'
-import type { MarkerShape } from './style'
+import type { LineGradientStop, MarkerShape } from './style'
 
 /** Forma de una entrada de leyenda: un símbolo puntual/lineal/de área, un degradado, una imagen ya renderizada por el servidor, o texto libre. */
 export type LegendType = 'symbol' | 'ramp' | 'image' | 'text'
@@ -19,8 +19,15 @@ export interface LegendSymbol {
   opacity: number
   /** Opacidad solo del relleno (polígonos), sin tocar el borde. @default `opacity` */
   fillOpacity?: number
+  /** Color del borde; en una línea, el de su borde (`LineStyle.casing`). */
   strokeColor?: string
+  /** Grosor del borde; en una línea, lo que su borde sobresale a cada lado. */
   strokeWidth?: number
+  /**
+   * Degradado de la línea, de izquierda a derecha (`LineStyle.gradient`).
+   * Solo con `type: 'line'`.
+   */
+  gradient?: LineGradientStop[]
   /** Forma del marcador; `'none'`, un icono suelto. Solo con `type: 'marker'`. */
   shape?: MarkerShape | 'none'
   /** Trazado SVG de 24 × 24 del icono del marcador. Solo con `type: 'marker'`. */

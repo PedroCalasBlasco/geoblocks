@@ -39,7 +39,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import GBMapMarkerSymbol from './GBMapMarkerSymbol.vue'
-import type { LegendItem, LegendRamp } from '@/map/types/legend'
+import type { LegendItem, LegendRamp, LegendSymbol } from '@/map/types/legend'
 import { legendMarker, type MarkerSymbol } from '@/map/utils/markerSymbol'
 
 /**
@@ -134,11 +134,25 @@ function swatchStyle(item: LegendItem): Record<string, string> {
     backgroundColor: fillOf(symbol.color, symbol.fillOpacity),
     opacity: String(symbol.opacity),
   }
-  if (symbol.strokeColor) style.borderColor = symbol.strokeColor
+  if (symbol.type === 'line') Object.assign(style, lineSwatch(symbol))
+  else if (symbol.strokeColor) style.borderColor = symbol.strokeColor
   if (typeof item.size !== 'number') return style
   const size = `${clampSize(item.size)}px`
   if (symbol.type === 'line') return { ...style, height: size }
   return { ...style, width: size, height: size }
+}
+
+/** Lo propio de una línea: su borde como sombra (la línea no tiene caja) y su degradado. */
+function lineSwatch(symbol: LegendSymbol): Record<string, string> {
+  const style: Record<string, string> = {}
+  if (symbol.strokeColor && symbol.strokeWidth) {
+    style.boxShadow = `0 0 0 ${symbol.strokeWidth}px ${symbol.strokeColor}`
+  }
+  if (symbol.gradient?.length) {
+    const stops = symbol.gradient.map(([position, color]) => `${color} ${position * 100}%`)
+    style.background = `linear-gradient(to right, ${stops.join(', ')})`
+  }
+  return style
 }
 
 /** El relleno con su propia opacidad, sin aclarar el borde. */
