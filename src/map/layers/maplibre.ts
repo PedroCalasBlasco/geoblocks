@@ -1,4 +1,5 @@
 import type {
+  GeoJSONSource,
   GetResourceResponse,
   MapLayerMouseEvent,
   MapLibreMap,
@@ -38,6 +39,8 @@ import { resolveLayerStyle } from './style/resolve'
 import { applyMaplibrePaint, toMaplibreLayers, type MaplibreStyleLayers } from './style/maplibre'
 import { registerMarkerIcons } from './style/maplibreMarkers'
 import { HOVER_STATE, SELECTED_STATE } from './style/maplibreStates'
+import { clusterPoints, clusterSourceOptions } from './style/maplibreCluster'
+import { prefersReducedMotion } from '@/map/utils/motion'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -124,6 +127,8 @@ interface VectorStyleLayers {
   layerIds: string[]
   /** Las que reciben clics (no los brillos). */
   interactiveIds: string[]
+  /** Las de los grupos de puntos que acercan el mapa al hacer clic (vacía si no lo hacen). */
+  zoomingClusterIds: string[]
   restyle: () => void
   /**
    * Activa o quita el atenuado de los elementos no seleccionados. No es un
@@ -166,9 +171,12 @@ function addVectorStyleLayers(
   }
   const built = build()
   for (const styleLayer of built.layers) map.addLayer(styleLayer)
+  const zoomOnClick =
+    resolveLayerStyle(layer.style, keepColor, hooks.resolveIcon).cluster?.zoomOnClick ?? false
   return {
     layerIds: built.layers.map((styleLayer) => styleLayer.id),
     interactiveIds: built.interactiveIds,
+    zoomingClusterIds: zoomOnClick ? built.clusterIds : [],
     restyle,
     setDimming: (next) => {
       if (next === isDimming) return
@@ -219,12 +227,32 @@ function createFeatureStates(
  * Añade una fuente `geojson`. `generateId` numera los elementos: sin `id`
  * no hay feature-state, y la selección lo necesita.
  */
-function addGeoJsonSource(
+async function addGeoJsonSource(
   map: MapLibreMap,
-  sourceId: string,
+  layer: LayerConfig,
+  hooks: LayerRenderHooks,
   data: GeoJSON.GeoJSON | string,
-): void {
-  map.addSource(sourceId, { type: 'geojson', data, generateId: true })
+): Promise<void> {
+  // Los grupos se calculan en la fuente: sus opciones no cambian al repintar.
+  const cluster = resolveLayerStyle(layer.style, keepColor, hooks.resolveIcon).cluster
+  if (!cluster) {
+    map.addSource(layer.id, { type: 'geojson', data, generateId: true })
+    return
+  }
+  // Solo se agrupan los puntos: con una URL, hay que descargarla para quitar el resto.
+  const resolved = typeof data === 'string' ? await fetchGeoJson(data) : data
+  map.addSource(layer.id, {
+    type: 'geojson',
+    data: clusterPoints(resolved),
+    generateId: true,
+    ...clusterSourceOptions(cluster),
+  })
+}
+
+async function fetchGeoJson(url: string): Promise<GeoJSON.GeoJSON> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`No se pudo descargar ${url} (${response.status})`)
+  return (await response.json()) as GeoJSON.GeoJSON
 }
 
 /** Muestra u oculta una o más capas de estilo ya añadidas al mapa. */
@@ -314,6 +342,44 @@ function bindLayerHover(
   }
 }
 
+/**
+ * Al hacer clic en un grupo, acerca el mapa hasta el zoom en que se separa
+ * (`getClusterExpansionZoom`), sin animación si el sistema pide reducir el
+ * movimiento. Pone el cursor de mano sobre los grupos.
+ */
+function bindClusterZoom(map: MapLibreMap, sourceId: string, clusterIds: string[]): () => void {
+  async function handleClick(event: MapLayerMouseEvent): Promise<void> {
+    const feature = event.features?.[0]
+    const clusterId = feature?.properties?.cluster_id
+    const source = map.getSource(sourceId) as GeoJSONSource | undefined
+    if (typeof clusterId !== 'number' || !source || feature?.geometry.type !== 'Point') return
+    try {
+      const zoom = await source.getClusterExpansionZoom(clusterId)
+      const [lng = 0, lat = 0] = feature.geometry.coordinates
+      map.easeTo({ center: [lng, lat], zoom, ...(prefersReducedMotion() ? { duration: 0 } : {}) })
+    } catch {
+      // El grupo ya no existe (los datos o el zoom cambiaron mientras tanto).
+    }
+  }
+  function handleClickEvent(event: MapLayerMouseEvent): void {
+    void handleClick(event)
+  }
+  function handleEnter(): void {
+    map.getCanvasContainer().style.cursor = 'pointer'
+  }
+  function handleLeave(): void {
+    map.getCanvasContainer().style.cursor = ''
+  }
+  map.on('click', clusterIds, handleClickEvent)
+  map.on('mouseenter', clusterIds, handleEnter)
+  map.on('mouseleave', clusterIds, handleLeave)
+  return () => {
+    map.off('click', clusterIds, handleClickEvent)
+    map.off('mouseenter', clusterIds, handleEnter)
+    map.off('mouseleave', clusterIds, handleLeave)
+  }
+}
+
 /** Lo que una capa vectorial ya pintada aporta a su {@link RenderedLayer}. */
 type VectorLayerParts = Pick<
   RenderedLayer,
@@ -340,6 +406,9 @@ function addVectorLayer(
   }
   if (isInteractive && hooks.onFeatureHovered && interactiveIds.length > 0) {
     unbind.push(bindLayerHover(map, interactiveIds, layer.id, hooks))
+  }
+  if (styleLayers.zoomingClusterIds.length > 0) {
+    unbind.push(bindClusterZoom(map, sourceId, styleLayers.zoomingClusterIds))
   }
   const states = createFeatureStates(map, sourceId, sourceLayer, styleLayers.setDimming)
   return {
@@ -384,7 +453,7 @@ async function renderGeoJsonFeatureCollection(
 ): Promise<RenderedLayer> {
   await waitForStyleLoaded(map)
   const sourceId = layer.id
-  addGeoJsonSource(map, sourceId, data)
+  await addGeoJsonSource(map, layer, hooks, data)
   const { layerIds, ...parts } = addVectorLayer(map, layer, hooks)
   return {
     event: {
@@ -523,7 +592,7 @@ async function renderWFS(
     await waitForStyleLoaded(map)
     const data = await fetchWfsFeatures(options)
     const sourceId = layer.id
-    addGeoJsonSource(map, sourceId, data as unknown as GeoJSON.GeoJSON)
+    await addGeoJsonSource(map, layer, hooks, data as unknown as GeoJSON.GeoJSON)
     // Sin edición, una capa WFS solo se mira: ni clic ni puntero.
     const { layerIds, ...parts } = addVectorLayer(map, layer, hooks, {
       isInteractive: Boolean(options.editable),

@@ -289,3 +289,116 @@ describe('maplibreLayerRegistry · style', () => {
     expect(JSON.stringify(relaid?.[2])).toContain('"locale":"es-ES"')
   })
 })
+
+describe('maplibreLayerRegistry · clusters', () => {
+  const POINT = {
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Point', coordinates: [-3.7, 40.4] },
+  }
+  const LINE = {
+    type: 'Feature',
+    properties: {},
+    geometry: {
+      type: 'LineString',
+      coordinates: [
+        [-4, 40],
+        [-3, 41],
+      ],
+    },
+  }
+  const CLUSTERED = {
+    ...LAYER,
+    options: { data: { type: 'FeatureCollection', features: [POINT, LINE] } },
+    style: { cluster: { radius: 40, maxZoom: 12 } },
+  } as LayerConfig
+
+  async function renderClustered(layer: LayerConfig = CLUSTERED) {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const getClusterExpansionZoom = vi.fn(async () => 9)
+    fake.map.getSource.mockReturnValue({ getClusterExpansionZoom })
+    const easeTo = vi.fn()
+    Object.assign(fake.map, { easeTo })
+    const rendered = await maplibreLayerRegistry.geojson.render(
+      fake.map as unknown as MapLibreMap,
+      layer,
+      {},
+    )
+    function clusterClick(): ((event: unknown) => void) | undefined {
+      const call = fake.map.on.mock.calls.find(
+        ([name, ids]) => name === 'click' && Array.isArray(ids) && ids.includes('rios-cluster'),
+      )
+      return call?.[2] as ((event: unknown) => void) | undefined
+    }
+    return { map: fake.map, rendered, getClusterExpansionZoom, easeTo, clusterClick }
+  }
+
+  it('clusters only the points of the source, with the options of the style', async () => {
+    const { map } = await renderClustered()
+    expect(map.addSource).toHaveBeenCalledWith(
+      'rios',
+      expect.objectContaining({
+        data: { type: 'FeatureCollection', features: [POINT] },
+        cluster: true,
+        clusterRadius: 40,
+        clusterMaxZoom: 12,
+      }),
+    )
+  })
+
+  it('downloads the data of a URL to keep only its points', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ type: 'FeatureCollection', features: [POINT, LINE] }),
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const { map } = await renderClustered({
+        ...CLUSTERED,
+        options: { data: 'https://example.com/estaciones.geojson' },
+      } as LayerConfig)
+      expect(fetchMock).toHaveBeenCalledWith('https://example.com/estaciones.geojson')
+      expect(map.addSource.mock.calls[0]?.[1]).toMatchObject({
+        data: { type: 'FeatureCollection', features: [POINT] },
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('does not cluster without the cluster style', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, LAYER, {})
+    expect(fake.map.addSource.mock.calls[0]?.[1]).not.toHaveProperty('cluster')
+  })
+
+  it('zooms into a cluster when clicked', async () => {
+    const { getClusterExpansionZoom, easeTo, clusterClick } = await renderClustered()
+    clusterClick()?.({
+      features: [
+        {
+          geometry: { type: 'Point', coordinates: [-3.7, 40.4] },
+          properties: { cluster: true, cluster_id: 5, point_count: 3 },
+        },
+      ],
+    })
+    await vi.waitFor(() => expect(easeTo).toHaveBeenCalled())
+    expect(getClusterExpansionZoom).toHaveBeenCalledWith(5)
+    expect(easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-3.7, 40.4], zoom: 9 }))
+  })
+
+  it('does not listen to cluster clicks with zoomOnClick: false', async () => {
+    const { clusterClick } = await renderClustered({
+      ...LAYER,
+      style: { cluster: { zoomOnClick: false } },
+    })
+    expect(clusterClick()).toBeUndefined()
+  })
+
+  it('stops listening to cluster clicks when the layer is removed', async () => {
+    const { map, rendered, clusterClick } = await renderClustered()
+    const handler = clusterClick()
+    rendered.remove()
+    expect(map.off).toHaveBeenCalledWith('click', ['rios-cluster'], handler)
+  })
+})
