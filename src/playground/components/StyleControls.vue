@@ -87,10 +87,15 @@ const sections = computed(() =>
           field,
           id: `st-control-${field.path.join('-')}`,
           value: getStyleValue(props.styleValue, field.path),
-          properties: field.propertySource === 'cluster' ? groupProperties.value : props.properties,
+          properties: propertiesFor(field),
         })),
     })),
 )
+
+function propertiesFor(field: StyleControlField): StylePropertySummary[] {
+  if (field.propertySource === 'none') return []
+  return field.propertySource === 'cluster' ? groupProperties.value : props.properties
+}
 
 function handleInput(field: StyleControlField, value: unknown, toggle?: StyleControlToggle): void {
   emit('change', setFieldValue(props.styleValue, field, value, toggle))

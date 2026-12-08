@@ -3,6 +3,7 @@ import { PATTERN_KINDS } from '@/core/utils/patterns'
 import { LINE_DECORATION_DEFAULTS } from '@/map/layers/style/line'
 import { POLYGON_EXTRUSION_DEFAULTS } from '@/map/layers/style/polygon'
 import { CLUSTER_DEFAULTS } from '@/map/layers/style/cluster'
+import { HEATMAP_DEFAULTS } from '@/map/layers/style/heatmap'
 import { DEFAULT_FEATURE_STATES, LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
 import type {
   StyleControlField,
@@ -1013,6 +1014,156 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+/** Casilla del mapa de calor: sus valores por defecto ya pintan la densidad. */
+const HEATMAP_TOGGLE: StyleControlToggle = {
+  path: ['heatmap'],
+  label: 'Mapa de calor',
+  value: true,
+}
+
+/** Lo que admite cambiar con el zoom en el mapa de calor (no con los datos). */
+const ZOOM_ONLY = ['fixed', 'zoom'] as const satisfies StyleControlField['modes']
+
+/** Rampa con que empieza una rampa propia: la secuencial del tema, como la de la librería. */
+const INITIAL_HEATMAP_COLORS = [
+  [0.15, sequentialToken(200)],
+  [0.55, sequentialToken(400)],
+  [1, sequentialToken(700)],
+]
+
+/** Controles de los presets de mapa de calor. */
+export const HEATMAP_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'heatmap',
+    title: 'Mancha',
+    toggle: HEATMAP_TOGGLE,
+    fields: [
+      {
+        path: ['heatmap', 'radius'],
+        label: 'Radio (px)',
+        kind: 'range',
+        min: 1,
+        max: 80,
+        step: 1,
+        modes: [...ZOOM_ONLY],
+        fallback: HEATMAP_DEFAULTS.radius,
+      },
+      {
+        path: ['heatmap', 'weight'],
+        label: 'Peso de cada punto',
+        kind: 'range',
+        min: 0,
+        max: 2,
+        step: 0.01,
+        modes: ['fixed', 'match', 'steps', 'interpolate'],
+        fallback: HEATMAP_DEFAULTS.weight,
+      },
+      {
+        path: ['heatmap', 'intensity'],
+        label: 'Intensidad',
+        kind: 'range',
+        min: 0,
+        max: 5,
+        step: 0.1,
+        modes: [...ZOOM_ONLY],
+        fallback: HEATMAP_DEFAULTS.intensity,
+      },
+      {
+        path: ['heatmap', 'opacity'],
+        label: 'Opacidad',
+        kind: 'range',
+        ...OPACITY,
+        modes: [...ZOOM_ONLY],
+        fallback: HEATMAP_DEFAULTS.opacity,
+      },
+      {
+        path: ['heatmap', 'maxZoom'],
+        label: 'Puntos desde el zoom',
+        kind: 'range',
+        min: 0,
+        max: MAX_STOP_ZOOM,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        unsetText: 'nunca',
+      },
+    ],
+  },
+  {
+    id: 'heatmap-colors',
+    title: 'Rampa propia',
+    dependsOn: HEATMAP_TOGGLE,
+    toggle: {
+      path: ['heatmap', 'colors'],
+      label: 'Con rampa propia (densidad de 0 a 1)',
+      value: INITIAL_HEATMAP_COLORS,
+    },
+    fields: [{ path: ['heatmap', 'colors'], label: 'Paradas', kind: 'gradient' }],
+  },
+  {
+    id: 'heatmap-legend',
+    title: 'Leyenda',
+    dependsOn: HEATMAP_TOGGLE,
+    fields: [
+      {
+        path: ['heatmap', 'legend', 'title'],
+        label: 'Título (por defecto, «Densidad»)',
+        kind: 'text',
+        propertySource: 'none',
+      },
+    ],
+  },
+]
+
+const RASTER_RESAMPLING_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Suavizado', value: 'linear' },
+  { label: 'En bloques (por clases)', value: 'nearest' },
+]
+
+/** Un ajuste de color de -1 a 1, sin cambio en 0. */
+function rasterAdjustment(key: string, label: string): StyleControlField {
+  return {
+    path: ['raster', key],
+    label,
+    kind: 'range',
+    min: -1,
+    max: 1,
+    step: 0.05,
+    modes: [...STATIC_ONLY],
+    fallback: 0,
+  }
+}
+
+/** Controles de los presets de ráster: los ajustes de color y el remuestreo. */
+export const RASTER_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'raster',
+    title: 'Ajustes de la imagen',
+    fields: [
+      rasterAdjustment('brightness', 'Brillo'),
+      rasterAdjustment('contrast', 'Contraste'),
+      rasterAdjustment('saturation', 'Saturación'),
+      {
+        path: ['raster', 'hueRotate'],
+        label: 'Giro del tono (°)',
+        kind: 'range',
+        min: 0,
+        max: 360,
+        step: 5,
+        modes: [...STATIC_ONLY],
+        fallback: 0,
+      },
+      {
+        path: ['raster', 'resampling'],
+        label: 'Al ampliar los píxeles',
+        kind: 'choice',
+        options: RASTER_RESAMPLING_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: 'linear',
+      },
+    ],
+  },
+]
+
 /** Controles de cada grupo de presets que los tiene; el resto se edita solo en el JSON. */
 export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   Record<StylePresetGroup, StyleControlSection[]>
@@ -1025,6 +1176,8 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   labels: LABEL_CONTROL_SECTIONS,
   states: STATE_CONTROL_SECTIONS,
   clusters: CLUSTER_CONTROL_SECTIONS,
+  heatmap: HEATMAP_CONTROL_SECTIONS,
+  raster: RASTER_CONTROL_SECTIONS,
 }
 
 /** Indica si un control se enseña con el estilo actual (su `showWhen`, si lo tiene). */
