@@ -273,19 +273,16 @@ describe('StyleControls', () => {
       expect(lastChange(wrapper)).toEqual({ point: { type: 'marker' } })
     })
 
-    it('keeps an icon name that is not in the list and offers no icon', async () => {
+    it('shows the current icon by name and removes it', async () => {
       const wrapper = mountMarkers({ point: { type: 'marker', icon: 'mdi:gauge' } })
-      const icon = wrapper.find<HTMLSelectElement>('#st-control-point-icon')
-      expect(icon.element.value).toBe('mdi:gauge')
-      expect(icon.findAll('option').map((o) => o.text())).toContain('Otro: mdi:gauge')
-      expect(icon.find('option').text()).toBe('Sin icono')
-      await icon.setValue('')
+      expect(wrapper.find('.st-icon__name').text()).toBe('mdi:gauge')
+      await wrapper.find('[aria-label="Icono: sin icono"]').trigger('click')
       expect(lastChange(wrapper)).toEqual({ point: { type: 'marker' } })
     })
 
     it('labels a custom SVG path without printing it', () => {
       const wrapper = mountMarkers({ point: { type: 'icon', icon: `M0 0 ${'L1 1 '.repeat(20)}Z` } })
-      expect(wrapper.find('#st-control-point-icon').text()).toContain('Trazado propio')
+      expect(wrapper.find('.st-icon__name').text()).toBe('Trazado propio')
     })
 
     it('does not offer zoom for the marker border', () => {

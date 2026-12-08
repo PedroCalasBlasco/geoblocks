@@ -302,8 +302,8 @@ describe('list (choice) fields', () => {
     })
   })
 
-  it('accepts any text when the field allows other values', () => {
-    const icon = { ...KIND, allowsOther: true }
+  it('accepts any name or path in an icon field', () => {
+    const icon: StyleControlField = { ...KIND, kind: 'icon' }
     expect(valueModeOf('mdi:gauge', icon)).toBe('fixed')
     expect(
       valueModeOf({ property: 'kind', match: { aforo: 'mdi:gauge' }, default: 'M0 0' }, icon),

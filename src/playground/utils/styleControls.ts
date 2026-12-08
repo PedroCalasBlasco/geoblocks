@@ -1,15 +1,3 @@
-import {
-  mdiAlert,
-  mdiFlag,
-  mdiGauge,
-  mdiHome,
-  mdiMapMarker,
-  mdiNavigation,
-  mdiStar,
-  mdiWater,
-  mdiWaves,
-  mdiWeatherPouring,
-} from '@mdi/js'
 import type { LayerStyle } from '@/map/types/style'
 import { PATTERN_KINDS } from '@/core/utils/patterns'
 import { LINE_DECORATION_DEFAULTS } from '@/map/layers/style/line'
@@ -453,20 +441,21 @@ const MARKER_ANCHOR_OPTIONS: StyleControlOption<string>[] = [
 ]
 
 /**
- * Iconos de `@mdi/js` que ofrece la lista, con el genérico primero: es el
- * `default` de categorías y clases.
+ * Iconos sugeridos en el buscador antes de escribir nada, por nombre (los
+ * traduce el resolvedor de `provideIcons`). El genérico va primero: es el
+ * `default` de categorías y clases, y el resto sigue en orden.
  */
-const ICON_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Marcador', value: mdiMapMarker },
-  { label: 'Aforo', value: mdiGauge },
-  { label: 'Lluvia', value: mdiWeatherPouring },
-  { label: 'Olas', value: mdiWaves },
-  { label: 'Gota', value: mdiWater },
-  { label: 'Flecha', value: mdiNavigation },
-  { label: 'Alerta', value: mdiAlert },
-  { label: 'Casa', value: mdiHome },
-  { label: 'Bandera', value: mdiFlag },
-  { label: 'Estrella', value: mdiStar },
+const ICON_SUGGESTIONS: StyleControlOption<string>[] = [
+  { label: 'Marcador', value: 'mdi:map-marker' },
+  { label: 'Aforo', value: 'mdi:gauge' },
+  { label: 'Lluvia', value: 'mdi:weather-pouring' },
+  { label: 'Olas', value: 'mdi:waves' },
+  { label: 'Gota', value: 'mdi:water' },
+  { label: 'Flecha', value: 'mdi:navigation' },
+  { label: 'Alerta', value: 'mdi:alert' },
+  { label: 'Casa', value: 'mdi:home' },
+  { label: 'Bandera', value: 'mdi:flag' },
+  { label: 'Estrella', value: 'mdi:star' },
 ]
 
 const POINT_TYPE_PATH = ['point', 'type'] as const
@@ -518,9 +507,8 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
       {
         path: ['point', 'icon'],
         label: 'Icono',
-        kind: 'choice',
-        options: ICON_OPTIONS,
-        allowsOther: true,
+        kind: 'icon',
+        options: ICON_SUGGESTIONS,
         unsetLabel: 'Sin icono',
         showWhen: NOT_CIRCLES,
       },
