@@ -60,6 +60,7 @@
           :label="props.field.label"
           :field="props.field"
           :value="fixedNumber"
+          :display="props.value === undefined ? props.field.unsetText : undefined"
           @change="emit('change', $event)"
         />
         <button

@@ -11,7 +11,9 @@
       :aria-label="props.id ? undefined : props.label"
       @input="emit('change', Number(($event.target as HTMLInputElement).value))"
     />
-    <output :for="sliderId" class="st-slider__value">{{ formatNumber(props.value) }}</output>
+    <output :for="sliderId" class="st-slider__value">{{
+      props.display ?? formatNumber(props.value)
+    }}</output>
   </div>
 </template>
 
@@ -37,6 +39,8 @@ const props = defineProps<{
   field: StyleControlField
   /** Valor actual. */
   value: number
+  /** Texto que se enseña en vez del número (p. ej. `'auto'` sin valor). */
+  display?: string
 }>()
 const emit = defineEmits<{ change: [value: number] }>()
 

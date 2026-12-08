@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { LayerStyle } from '@/map/types/style'
 import {
+  LABEL_CONTROL_SECTIONS,
   LINE_CONTROL_SECTIONS,
   MARKER_CONTROL_SECTIONS,
   POLYGON_CONTROL_SECTIONS,
@@ -303,6 +304,56 @@ describe('StyleControls', () => {
       expect(select.element.value).toBe('other')
       expect(select.find('option[value="other"]').text()).toBe('rgb(10, 20, 30)')
       expect(wrapper.find('[aria-label="Color común: color personalizado"]').exists()).toBe(false)
+    })
+  })
+
+  describe('label fields', () => {
+    function mountLabels(styleValue: LayerStyle) {
+      return mountControls(styleValue, LABEL_CONTROL_SECTIONS)
+    }
+
+    it('shows only the label checkbox while there are no labels', () => {
+      const wrapper = mountLabels({})
+      expect(wrapper.findAll('legend').map((l) => l.text())).toEqual(['Etiqueta'])
+      expect(wrapper.find('#st-control-label-text').exists()).toBe(false)
+    })
+
+    it('turns labels on with the name of each feature', async () => {
+      const wrapper = mountLabels({})
+      await wrapper.find('input[type="checkbox"]').setValue(true)
+      expect(lastChange(wrapper)).toEqual({ label: { text: '{name}' } })
+    })
+
+    it('shows every section and edits the text once labels are on', async () => {
+      const wrapper = mountLabels({ label: { text: '{name}' } })
+      expect(wrapper.findAll('legend').map((l) => l.text())).toEqual([
+        'Etiqueta',
+        'Posición',
+        'Contorno',
+      ])
+      await wrapper.find('#st-control-label-text').setValue('{name} ({kind})')
+      expect(lastChange(wrapper)).toEqual({ label: { text: '{name} ({kind})' } })
+    })
+
+    it('shows a word instead of a number for defaults that are not fixed', () => {
+      const wrapper = mountLabels({ label: { text: '{name}' } })
+      expect(wrapper.find('output[for="st-control-label-offset"]').text()).toBe('auto')
+      expect(wrapper.find('output[for="st-control-label-minZoom"]').text()).toBe('todos')
+    })
+
+    it('keeps the halo on by default and turns it off with false', async () => {
+      const wrapper = mountLabels({ label: { text: '{name}' } })
+      const halo = wrapper.findAll('fieldset')[2]?.find<HTMLInputElement>('input[type="checkbox"]')
+      expect(halo?.element.checked).toBe(true)
+      expect(wrapper.find('#st-control-label-halo-width').exists()).toBe(true)
+      await halo?.setValue(false)
+      expect(lastChange(wrapper)).toEqual({ label: { text: '{name}', halo: false } })
+    })
+
+    it('makes the labels bold with a checkbox', async () => {
+      const wrapper = mountLabels({ label: { text: '{name}' } })
+      await wrapper.find('#st-control-label-bold').setValue(true)
+      expect(lastChange(wrapper)).toEqual({ label: { text: '{name}', bold: true } })
     })
   })
 })

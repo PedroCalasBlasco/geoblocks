@@ -65,7 +65,7 @@ export interface WidgetPlacement {
  * lista, una casilla o las paradas de un degradado.
  */
 export type StyleControlKind =
-  'color' | 'range' | 'dash' | 'choice' | 'icon' | 'boolean' | 'gradient'
+  'color' | 'range' | 'dash' | 'choice' | 'icon' | 'text' | 'boolean' | 'gradient'
 
 /**
  * Un control de la vista "Estilos": qué propiedad de `LayerStyle` edita (su
@@ -95,6 +95,11 @@ export interface StyleControlField {
   modes?: StyleValueMode[]
   /** Si la propiedad es obligatoria en su objeto: no se ofrece quitarla. */
   isRequired?: boolean
+  /**
+   * Texto que enseña un deslizador sin valor cuando el de la librería no es un
+   * número fijo (p. ej. `'auto'` en la separación de las etiquetas).
+   */
+  unsetText?: string
   /** Texto de la opción sin valor de un control `choice`. @default 'Por defecto' */
   unsetLabel?: string
   /** Condición para enseñar el control (p. ej. la forma, solo en los marcadores). */
@@ -124,6 +129,11 @@ export interface StyleControlSection {
    * el grupo siempre está activo.
    */
   toggle?: StyleControlToggle
+  /**
+   * Casilla de otro grupo de la que depende este: si está apagada, el grupo
+   * no se enseña (p. ej. la posición de las etiquetas, sin etiquetas).
+   */
+  dependsOn?: StyleControlToggle
 }
 
 /** Casilla que activa una pieza opcional de `LayerStyle` en la vista "Estilos". */
@@ -132,8 +142,16 @@ export interface StyleControlToggle {
   path: readonly string[]
   /** Texto de la casilla. */
   label: string
-  /** Valor que se escribe al activarla (p. ej. `true` o una trama inicial). */
+  /**
+   * Valor que se escribe al activarla (p. ej. `true` o una trama inicial);
+   * `undefined` la quita, para las piezas activas por defecto.
+   */
   value: unknown
+  /**
+   * Si la pieza está activa sin valor, como el contorno de las etiquetas:
+   * entonces se apaga con `false`.
+   */
+  isOnByDefault?: boolean
 }
 
 /** Un grupo de opciones con título (`<optgroup>`) de un control de la vista "Estilos". */

@@ -26,6 +26,14 @@
               <option v-if="row.dashIndex === -1" :value="-1" disabled>Otro (en el JSON)</option>
             </select>
           </div>
+          <StyleTextInput
+            v-else-if="row.field.kind === 'text'"
+            :id="row.id"
+            :label="row.field.label"
+            :value="row.value"
+            :properties="props.properties"
+            @change="handleInput(row.field, $event, section.toggle)"
+          />
           <label v-else-if="row.field.kind === 'boolean'" class="st-controls__toggle">
             <input
               :id="row.id"
@@ -60,6 +68,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import StyleGradientStops from './StyleGradientStops.vue'
+import StyleTextInput from './StyleTextInput.vue'
 import StyleValueControl from './StyleValueControl.vue'
 import type { LayerStyle } from '@/map/types/style'
 import type {
@@ -74,8 +83,10 @@ import {
   getStyleValue,
   isFieldVisible,
   isGradientValue,
+  isSectionOn,
   isToggleOn,
-  setStyleValue,
+  setFieldValue,
+  setToggle,
 } from '../utils/styleControls'
 
 /**
@@ -102,30 +113,29 @@ const props = defineProps<{
 const emit = defineEmits<{ change: [style: LayerStyle] }>()
 
 const sections = computed(() =>
-  props.sections.map((section) => ({
-    ...section,
-    isOn: !section.toggle || isToggleOn(props.styleValue, section.toggle.path),
-    rows: section.fields
-      .filter((field) => isFieldVisible(props.styleValue, field))
-      .map((field) => {
-        const value = getStyleValue(props.styleValue, field.path)
-        return {
-          field,
-          id: `st-control-${field.path.join('-')}`,
-          value,
-          dashIndex: dashOptionIndex(value),
-        }
-      }),
-  })),
+  // Un grupo que depende de una casilla apagada (la posición, sin etiquetas)
+  // no se enseña entero.
+  props.sections
+    .filter((section) => !section.dependsOn || isToggleOn(props.styleValue, section.dependsOn))
+    .map((section) => ({
+      ...section,
+      isOn: isSectionOn(props.styleValue, section),
+      rows: section.fields
+        .filter((field) => isFieldVisible(props.styleValue, field))
+        .map((field) => {
+          const value = getStyleValue(props.styleValue, field.path)
+          return {
+            field,
+            id: `st-control-${field.path.join('-')}`,
+            value,
+            dashIndex: dashOptionIndex(value),
+          }
+        }),
+    })),
 )
 
 function handleInput(field: StyleControlField, value: unknown, toggle?: StyleControlToggle): void {
-  const next = setStyleValue(props.styleValue, field.path, value)
-  // Quitar el último campo de una pieza activa (`arrows: { reverse }`) la
-  // dejaría vacía y la poda la apagaría: se queda activa con sus valores por
-  // defecto.
-  const isEmptied = toggle?.value === true && !isToggleOn(next, toggle.path)
-  emit('change', isEmptied && toggle ? setStyleValue(next, toggle.path, true) : next)
+  emit('change', setFieldValue(props.styleValue, field, value, toggle))
 }
 
 function isChecked(event: Event): boolean {
@@ -133,10 +143,7 @@ function isChecked(event: Event): boolean {
 }
 
 function handleToggle(toggle: StyleControlToggle, event: Event): void {
-  // Copia por JSON: el valor inicial es JSON simple y puede llegar envuelto
-  // en un proxy de Vue, que `structuredClone` no acepta.
-  const value = isChecked(event) ? JSON.parse(JSON.stringify(toggle.value)) : undefined
-  emit('change', setStyleValue(props.styleValue, toggle.path, value))
+  emit('change', setToggle(props.styleValue, toggle, isChecked(event)))
 }
 
 function handleDashChange(field: StyleControlField, event: Event): void {

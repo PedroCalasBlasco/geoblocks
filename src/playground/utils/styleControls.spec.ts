@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { LayerStyle } from '@/map/types/style'
 import {
   DASH_OPTIONS,
+  LABEL_CONTROL_SECTIONS,
+  isSectionOn,
+  setFieldValue,
+  setToggle,
   MARKER_CONTROL_SECTIONS,
   STYLE_CONTROL_SECTIONS_BY_GROUP,
   isFieldVisible,
@@ -112,12 +116,13 @@ describe('STYLE_CONTROL_SECTIONS', () => {
     expect(new Set(paths).size).toBe(paths.length)
   })
 
-  it('gives every slider bounds and a default inside them', () => {
+  it('gives every slider bounds and a default inside them, or a word for it', () => {
     for (const field of allFields.filter((f) => f.kind === 'range')) {
       expect(field.min).toBeTypeOf('number')
       expect(field.max).toBeGreaterThan(field.min ?? 0)
-      expect(Number(field.fallback)).toBeGreaterThanOrEqual(field.min ?? 0)
-      expect(Number(field.fallback)).toBeLessThanOrEqual(field.max ?? 0)
+      if (field.unsetText) continue
+      expect(Number(field.fallback), field.label).toBeGreaterThanOrEqual(field.min ?? 0)
+      expect(Number(field.fallback), field.label).toBeLessThanOrEqual(field.max ?? 0)
     }
   })
 })
@@ -283,15 +288,18 @@ describe('isToggleOn', () => {
     [{ line: { casing: false } }, false],
     [{ line: {} }, false],
   ])('%j → %s', (style, expected) => {
-    expect(isToggleOn(style as LayerStyle, ['line', 'casing'])).toBe(expected)
+    expect(
+      isToggleOn(style as LayerStyle, { path: ['line', 'casing'], label: '', value: true }),
+    ).toBe(expected)
   })
 })
 
 describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
-  it('has controls for the basics, data, lines, polygons and markers groups', () => {
+  it('has controls for the basics, data, lines, polygons, markers and labels groups', () => {
     expect(Object.keys(STYLE_CONTROL_SECTIONS_BY_GROUP).sort()).toEqual([
       'basics',
       'data',
+      'labels',
       'lines',
       'markers',
       'polygons',
@@ -301,7 +309,10 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
   it('gives every list control its options and every toggle a value', () => {
     const sections = Object.values(STYLE_CONTROL_SECTIONS_BY_GROUP).flat()
     for (const section of sections) {
-      if (section.toggle) expect(section.toggle.value).toBeDefined()
+      // Una pieza activa por defecto se enciende quitando su `false`: no necesita valor.
+      if (section.toggle && !section.toggle.isOnByDefault) {
+        expect(section.toggle.value).toBeDefined()
+      }
       for (const field of section.fields.filter((f) => f.kind === 'choice')) {
         expect(field.options?.length).toBeGreaterThan(1)
       }
@@ -334,5 +345,48 @@ describe('isFieldVisible', () => {
       const style: LayerStyle = { point: { type: type as 'circle' } }
       expect(widths.filter((field) => isFieldVisible(style, field))).toHaveLength(1)
     }
+  })
+})
+
+describe('toggles', () => {
+  const CASING = { path: ['line', 'casing'], label: 'Con borde', value: true }
+  const HALO = {
+    path: ['label', 'halo'],
+    label: 'Con contorno',
+    value: undefined,
+    isOnByDefault: true,
+  }
+
+  it('treats a missing piece as on when it is on by default', () => {
+    expect(isToggleOn({ label: {} }, HALO)).toBe(true)
+    expect(isToggleOn({ label: { halo: false } }, HALO)).toBe(false)
+  })
+
+  it('turns a piece on with its value and off by removing it', () => {
+    expect(setToggle({}, CASING, true)).toEqual({ line: { casing: true } })
+    expect(setToggle({ line: { casing: { width: 2 }, width: 3 } }, CASING, false)).toEqual({
+      line: { width: 3 },
+    })
+  })
+
+  it('turns a piece that is on by default off with false and back on by removing it', () => {
+    const off = setToggle({ label: { text: '{name}' } }, HALO, false)
+    expect(off).toEqual({ label: { text: '{name}', halo: false } })
+    expect(setToggle(off, HALO, true)).toEqual({ label: { text: '{name}' } })
+  })
+
+  it('keeps a piece on when its last field is removed', () => {
+    const field = { path: ['line', 'casing', 'width'], label: 'Grosor', kind: 'range' as const }
+    expect(setFieldValue({ line: { casing: { width: 2 } } }, field, undefined, CASING)).toEqual({
+      line: { casing: true },
+    })
+    expect(setFieldValue({ line: { casing: { width: 2 } } }, field, undefined)).toEqual({})
+  })
+
+  it('hides a section whose dependency is off', () => {
+    const [labelSection, placement] = LABEL_CONTROL_SECTIONS
+    expect(placement && isSectionOn({}, placement)).toBe(false)
+    expect(placement && isSectionOn({ label: { text: '{name}' } }, placement)).toBe(true)
+    expect(labelSection && isSectionOn({ label: false }, labelSection)).toBe(false)
   })
 })
