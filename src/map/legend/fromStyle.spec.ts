@@ -351,6 +351,38 @@ describe('legendFromStyle · clusters', () => {
   })
 })
 
+describe('legendFromStyle · heatmap', () => {
+  const colors: [number, string][] = [
+    [0, 'rgba(0, 0, 0, 0)'],
+    [1, 'rgb(255, 0, 0)'],
+  ]
+
+  it('shows only the density ramp, from low to high, without maxZoom', () => {
+    const items = legendFromStyle({ heatmap: { colors } }, { label: 'Estaciones' })
+    expect(items).toHaveLength(1)
+    const [item] = items
+    expect(item).toMatchObject({ id: 'heatmap', label: 'Densidad', type: 'ramp' })
+    const steps = item?.ramp?.steps ?? []
+    expect(steps.map((step) => step.label)).toEqual(['Baja', '', '', '', 'Alta'])
+    expect(steps[0]?.color).toBe('rgba(0, 0, 0, 0)')
+    expect(steps[1]?.color).toBe('color-mix(in srgb, rgb(255, 0, 0) 25%, rgba(0, 0, 0, 0))')
+    expect(steps.at(-1)?.color).toBe('rgb(255, 0, 0)')
+  })
+
+  it('keeps the theme tokens of the default ramp, for the browser to resolve', () => {
+    const [item] = legendFromStyle({ heatmap: true }, { label: 'Estaciones' })
+    expect(item?.ramp?.steps.at(-1)?.color).toBe('var(--gb-data-seq-700, #0d366b)')
+  })
+
+  it('adds the ramp to the rows of the style with maxZoom, with its own title', () => {
+    const items = legendFromStyle(
+      { heatmap: { colors, maxZoom: 12, legend: { title: 'Estaciones por zona' } } },
+      { label: 'Estaciones' },
+    )
+    expect(labels(items)).toEqual(['Estaciones por zona', 'Estaciones'])
+  })
+})
+
 describe('legendFromStyle · markers', () => {
   const GAUGE = 'M12 2L2 22h20z'
   const WAVES = 'M4 4h16v16H4z'
