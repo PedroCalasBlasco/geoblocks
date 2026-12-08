@@ -220,6 +220,7 @@ export type {
   TilesOptions,
   WMTSOptions,
   COGColorScale,
+  RasterRampName,
   COGOptions,
   MVTOptions,
   GeoServerOptions,
@@ -266,6 +267,8 @@ export type {
   ClusterStyle,
   HeatmapColorStop,
   HeatmapStyle,
+  RasterResampling,
+  RasterStyle,
   ZoomNumberValue,
   LayerStyle,
 } from './types/style'

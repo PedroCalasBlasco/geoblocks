@@ -105,6 +105,18 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 - **Leyenda**: `LegendSymbol.pattern` lleva la trama si `kind` es fijo, y la muestra la pinta con degradados CSS (`patternBackground`), porque los colores de la leyenda pueden ser `var()`, que un canvas no resuelve.
 - **Paridad**: `maplibrePolygons.spec.ts` evalúa con el evaluador de MapLibre el relleno y la imagen de la trama en cada estado y los compara con la tesela que describe `LeafletStyler`; también la altura, la base, la opacidad y el color de la extrusión.
 
+### Ráster (PR 9)
+
+`raster` ajusta el color de las capas de imagen (WMS, teselas, WMTS y COG): `brightness`, `contrast` y `saturation` (de -1 a 1), `hueRotate` (grados) y `resampling` (`'linear'` o `'nearest'`). `resolveRasterStyle` (`style/raster.ts`) resuelve los valores por defecto y lanza un error si un ajuste se sale de su rango o el remuestreo no es válido. Las capas vectoriales lo ignoran.
+
+- **MapLibre**: las propiedades `raster-*` de la capa `raster`. El brillo se traduce a `raster-brightness-min` (el positivo sube el negro) y `raster-brightness-max` (el negativo baja el blanco).
+- **Leaflet, con la misma cuenta**: los filtros CSS (`brightness()`, `contrast()`, `saturate()`, `hue-rotate()`) calculan otra cosa, y el mismo estilo se vería distinto en cada motor. Cada paso del shader ráster de MapLibre (giro del tono, saturación, contraste y brillo) es lineal en el color, así que `rasterColorMatrix` los junta en una matriz de `<feColorMatrix>` con `color-interpolation-filters="sRGB"` (el shader trabaja con los valores sRGB tal cual). El filtro va en un `<svg>` sin tamaño dentro del contenedor del mapa, fuera de `mapPane`, y se aplica con `filter: url(#…)` al pane de la capa. `'nearest'` es `image-rendering: pixelated` en el pane. El contraste 1 (un umbral puro, de factor infinito) se aproxima con 0,999, que da el mismo color en 8 bits.
+- **Exportación en Leaflet**: un canvas no aplica el filtro CSS del pane, así que la captura lee la matriz del `<feColorMatrix>` y la aplica a los píxeles de cada tesela antes de dibujarla.
+- **Rampas de COG**: `colorScale.colors` admite una rampa con nombre (`'seq'`, `'div'`, `'precipitacion'`, `'temperatura'`, `'elevacion'`) y `breaks`, clases de color fijo. Son hexadecimales fijos y no `var(--gb-*)`: el color se calcula píxel a píxel fuera del DOM, y un dato ráster debe pintarse igual en claro y en oscuro. `seq` y `div` son los colores claros de los tokens. `createColorScale` resuelve la escala una vez (antes era cada píxel), y la usan los dos motores y la leyenda.
+- **Leyenda de COG**: una rampa o una fila por clase, con los números en el idioma activo y los colores con los ajustes de `raster` aplicados (`adjustRasterColor`), como se ven en el mapa.
+- **WMS**: `sldBody` manda un SLD del cliente (`SLD_BODY`) con cada `GetMap` y con `GetLegendGraphic`. Generar el SLD a partir de un `LayerStyle` queda fuera: el plan lo dejaba como opcional.
+- **Paridad**: `raster.spec.ts` copia el shader de MapLibre (`raster.fragment.glsl`) y comprueba que la matriz da el mismo color, también en 8 bits con el contraste máximo.
+
 ## Diferencias entre motores
 
 | Qué | Leaflet | MapLibre |
@@ -138,6 +150,8 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 | Trama de los polígonos | Un `<pattern>` SVG por combinación de fondo y trama; el fondo es el relleno | Capa `fill-pattern` encima del relleno, con la tesela transparente |
 | Trama en MVT | No hay: relleno liso | Sí |
 | Extrusión de los polígonos | No hay: polígono plano | Capa `fill-extrusion`, visible con `pitch` |
+| Ajustes ráster | Filtro SVG `<feColorMatrix>` en el pane de la capa, con la cuenta del shader de MapLibre | Propiedades `raster-*` |
+| Remuestreo `'nearest'` | `image-rendering: pixelated` en el pane: solo se nota al ampliar una tesela (zoom fraccionario) | `raster-resampling`, también por encima del zoom máximo de la fuente |
 
 ## Consecuencias
 

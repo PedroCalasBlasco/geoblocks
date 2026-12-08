@@ -185,6 +185,16 @@ export interface WMSOptions {
   time?: string
   /** Nombre del estilo SLD a aplicar. */
   style?: string
+  /**
+   * Un SLD completo (XML) que manda el cliente en vez de un estilo guardado en
+   * el servidor (`SLD_BODY`, de la extensión SLD de WMS: GeoServer, MapServer,
+   * QGIS Server...). Va en la URL de cada tesela y de la leyenda, así que
+   * conviene que sea corto. Con él, `style` (si se da) elige uno de los estilos
+   * con nombre del propio SLD.
+   *
+   * @default Sin SLD
+   */
+  sldBody?: string
 }
 
 /** Opciones de una capa WFS (Web Feature Service). */
@@ -245,17 +255,49 @@ export interface WMTSOptions {
 }
 
 /**
- * Rampa de color lineal para GeoTIFFs de una sola banda (elevación,
- * interpolaciones, índices...): interpola entre `colors` según dónde caiga
- * el valor del píxel entre `min` y `max`. Compartida entre motores (ver
- * `interpolateColorScale` en `src/map/layers/cog.ts`) para que Leaflet y
- * MapLibre pinten el mismo GeoTIFF con los mismos colores.
+ * Rampas de color con nombre para los GeoTIFF de una banda (ver `RASTER_RAMPS`
+ * en `src/map/layers/cog.ts`):
+ *
+ * - `'seq'`: magnitud, los colores de `--gb-data-seq-*`.
+ * - `'div'`: polaridad alrededor de un valor central, los de `--gb-data-div-*`.
+ * - `'precipitacion'`: de casi blanco a azul y morado.
+ * - `'temperatura'`: de azul (frío) a rojo (calor).
+ * - `'elevacion'`: tintas hipsométricas, de verde a marrón y blanco.
+ */
+export type RasterRampName = 'seq' | 'div' | 'precipitacion' | 'temperatura' | 'elevacion'
+
+/**
+ * Colores de un GeoTIFF de una sola banda (elevación, interpolaciones,
+ * índices...): una rampa continua entre `min` y `max`, o clases de color fijo
+ * con `breaks`. Compartida entre motores (ver `createColorScale` en
+ * `src/map/layers/cog.ts`) para que Leaflet, MapLibre y la leyenda pinten el
+ * mismo GeoTIFF con los mismos colores.
+ *
+ * @example
+ * ```ts
+ * colorScale: { min: 0, max: 3000, colors: 'elevacion' } // rampa continua
+ * colorScale: { min: 0, max: 100, colors: 'precipitacion', breaks: [5, 20, 50] } // 4 clases
+ * ```
  */
 export interface COGColorScale {
   min: number
   max: number
-  /** Colores del degradado (mínimo 2), en formato hexadecimal `#rrggbb`. @default ['#000000', '#ffffff'] */
-  colors?: string[]
+  /**
+   * Colores de la rampa (mínimo 2, en `#rrggbb`) o el nombre de una rampa. Con
+   * `breaks`, una lista de exactamente un color por clase se usa tal cual; una
+   * rampa con nombre se reparte entre las clases.
+   *
+   * @default ['#000000', '#ffffff']
+   */
+  colors?: string[] | RasterRampName
+  /**
+   * Umbrales de clases discretas, de menor a mayor: con N umbrales hay N + 1
+   * clases, y cada umbral es el primer valor de su clase. Sin ellos, rampa
+   * continua.
+   *
+   * @default Rampa continua
+   */
+  breaks?: number[]
 }
 
 /**
@@ -358,8 +400,9 @@ export interface LayerConfig {
   zIndex?: number
   options: LayerTypeOptions
   /**
-   * Estilo de las capas vectoriales (`geojson`, `topojson`, `kml`, `wfs` y
-   * `mvt`), igual en Leaflet y en MapLibre. Las capas ráster lo ignoran.
+   * Estilo de la capa, igual en Leaflet y en MapLibre. Las capas vectoriales
+   * (`geojson`, `topojson`, `kml`, `wfs` y `mvt`) usan todo menos `raster`, y
+   * las ráster (`wms`, `tiles`, `wmts` y `cog`), solo `raster`.
    *
    * Sin él, la capa se pinta con el color primario del tema. Si no lo tiene
    * pero sí un `options.style` o un `options.pointToLayer` (obsoletos), Leaflet

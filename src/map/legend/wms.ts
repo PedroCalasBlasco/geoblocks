@@ -16,6 +16,8 @@ function buildGetLegendGraphicUrl(options: WMSOptions): string {
     format: 'image/png',
     layer: options.layers,
     ...(options.style ? { style: options.style } : {}),
+    // Con un SLD propio, la leyenda tiene que salir del mismo SLD que pinta la capa.
+    ...(options.sldBody ? { sld_body: options.sldBody } : {}),
   })
   return `${options.url}?${params.toString()}`
 }

@@ -630,8 +630,44 @@ export interface HeatmapStyle {
 }
 
 /**
- * Estilo de una capa vectorial. Va en `LayerConfig.style`, y se aplica igual
- * en Leaflet y en MapLibre.
+ * Cómo se rellenan los píxeles al ampliar un ráster por encima de su
+ * resolución: mezclando los vecinos (`'linear'`, suave) o repitiendo el más
+ * cercano (`'nearest'`, en bloques, para datos por clases).
+ */
+export type RasterResampling = 'linear' | 'nearest'
+
+/**
+ * Ajustes de color de una capa ráster (`wms`, `tiles`, `wmts` y `cog`), con
+ * el mismo resultado en Leaflet y en MapLibre. Se aplican en este orden: tono,
+ * saturación, contraste y brillo.
+ *
+ * @example
+ * ```ts
+ * raster: { saturation: -1, contrast: 0.2 } // en grises y con más contraste
+ * ```
+ */
+export interface RasterStyle {
+  /**
+   * Brillo, de -1 a 1. Con valores positivos los oscuros se aclaran (en 1, todo
+   * blanco) y con negativos los claros se oscurecen (en -1, todo negro).
+   *
+   * @default 0
+   */
+  brightness?: number
+  /** Contraste, de -1 (todo gris medio) a 1 (máximo). @default 0 */
+  contrast?: number
+  /** Saturación, de -1 (en grises) a 1 (colores muy vivos). @default 0 */
+  saturation?: number
+  /** Giro del tono, en grados (180 cambia cada color por su opuesto). @default 0 */
+  hueRotate?: number
+  /** Cómo se amplían los píxeles. @default 'linear' */
+  resampling?: RasterResampling
+}
+
+/**
+ * Estilo de una capa. Va en `LayerConfig.style`, y se aplica igual en Leaflet
+ * y en MapLibre. Las capas ráster solo usan `raster`, y las vectoriales lo
+ * ignoran.
  */
 export interface LayerStyle extends SymbolStyle {
   /**
@@ -671,4 +707,10 @@ export interface LayerStyle extends SymbolStyle {
    * @default Sin mapa de calor
    */
   heatmap?: HeatmapStyle | boolean
+  /**
+   * Ajustes de color de las capas ráster (`wms`, `tiles`, `wmts` y `cog`).
+   *
+   * @default Sin ajustes
+   */
+  raster?: RasterStyle
 }

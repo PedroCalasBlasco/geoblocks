@@ -1,15 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as L from 'leaflet'
-import { captureLeafletView, parsePolygon, serializeSvg } from './leafletCapture'
+import { applyColorMatrix, captureLeafletView, parsePolygon, serializeSvg } from './leafletCapture'
 
 /** Contexto 2D simulado: registra los dibujos con la opacidad y los recortes vigentes. */
 function fakeContext() {
-  const draws: { source: unknown; args: number[]; alpha: number; clips: number }[] = []
+  const draws: {
+    source: unknown
+    args: number[]
+    alpha: number
+    clips: number
+    smoothing: boolean
+  }[] = []
+  const pixels = { data: new Uint8ClampedArray([255, 0, 0, 255]) }
   let clips = 0
   const saved: number[] = []
   const context = {
     globalAlpha: 1,
+    imageSmoothingEnabled: true,
     scale: vi.fn(),
+    getImageData: vi.fn(() => pixels),
+    putImageData: vi.fn(),
     save: vi.fn(() => saved.push(clips)),
     restore: vi.fn(() => {
       clips = saved.pop() ?? 0
@@ -20,10 +30,16 @@ function fakeContext() {
     closePath: vi.fn(),
     clip: vi.fn(() => clips++),
     drawImage: vi.fn((source: unknown, ...args: number[]) =>
-      draws.push({ source, args, alpha: context.globalAlpha, clips }),
+      draws.push({
+        source,
+        args,
+        alpha: context.globalAlpha,
+        clips,
+        smoothing: context.imageSmoothingEnabled,
+      }),
     ),
   }
-  return { context, draws }
+  return { context, draws, pixels }
 }
 
 function setBox(element: Element, left: number, top: number, width: number, height: number) {
@@ -91,6 +107,44 @@ describe('serializeSvg', () => {
     expect(markup).toContain('stroke="#f00"')
     expect(markup).not.toContain('translate3d')
     expect(svg.getAttribute('width')).toBeNull()
+  })
+})
+
+describe('applyColorMatrix', () => {
+  it('turns red into its grey with the greyscale matrix of saturation -1', () => {
+    const third = 1 / 3
+    const matrix = [
+      third,
+      third,
+      third,
+      0,
+      0,
+      third,
+      third,
+      third,
+      0,
+      0,
+      third,
+      third,
+      third,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ]
+    const data = new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 0, 128])
+    applyColorMatrix(data, matrix)
+    expect([...data]).toEqual([85, 85, 85, 255, 0, 0, 0, 128])
+  })
+
+  it('adds the offset column and clamps to 0..255', () => {
+    const matrix = [2, 0, 0, 0, 0.5, 0, 1, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]
+    const data = new Uint8ClampedArray([200, 100, 50, 255])
+    applyColorMatrix(data, matrix)
+    expect([...data]).toEqual([255, 0, 50, 255])
   })
 })
 
@@ -194,6 +248,31 @@ describe('captureLeafletView', () => {
 
     expect(fake.draws[0]?.clips).toBe(1)
     expect(fake.context.lineTo).toHaveBeenCalledWith(200, 0)
+  })
+
+  it('applies the color adjustments of a raster pane and its resampling', async () => {
+    const { map, container, mapPane } = fakeMap()
+    const filterSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    filterSvg.innerHTML =
+      '<filter id="gb-raster-filter-9"><feColorMatrix type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>'
+    container.appendChild(filterSvg)
+    const tiles = pane(200)
+    tiles.style.filter = 'url("#gb-raster-filter-9")'
+    tiles.style.imageRendering = 'pixelated'
+    const tile = loadedImage('/tile.png')
+    Object.defineProperty(tile, 'naturalHeight', { value: 256 })
+    setBox(tile, 10, 20, 256, 256)
+    tiles.appendChild(tile)
+    mapPane.appendChild(tiles)
+
+    await captureLeafletView(map)
+
+    // El rojo pierde su canal rojo con la matriz, y se dibuja el canvas filtrado.
+    expect([...fake.pixels.data]).toEqual([0, 0, 0, 255])
+    expect(fake.context.putImageData).toHaveBeenCalled()
+    const last = fake.draws[fake.draws.length - 1]
+    expect(last?.source).toBeInstanceOf(HTMLCanvasElement)
+    expect(last?.smoothing).toBe(false)
   })
 
   it('draws the vector layers from their SVG', async () => {

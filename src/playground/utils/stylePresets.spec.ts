@@ -11,8 +11,28 @@ import {
   STYLE_PRESETS_BY_GROUP,
   STYLE_PRESET_GROUPS,
   getStylePreset,
+  type StylePreset,
 } from './stylePresets'
-import { STRESS_POINT_COUNT, TESTBED_BOUNDS, TESTBED_DATA } from './styleTestbedData'
+import {
+  changesRasterColor,
+  maplibreRasterPaint,
+  rasterColorMatrix,
+  resolveRasterStyle,
+} from '@/map/layers/style/raster'
+import {
+  STRESS_POINT_COUNT,
+  TESTBED_BOUNDS,
+  TESTBED_DATA,
+  TESTBED_RASTER_TILES,
+  type VectorDataset,
+} from './styleTestbedData'
+
+type VectorPreset = StylePreset & { dataset: VectorDataset }
+
+const VECTOR_PRESETS = STYLE_PRESETS.filter(
+  (preset): preset is VectorPreset => preset.dataset !== 'raster',
+)
+const RASTER_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'raster')
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
 function resolveColor(color: string): string {
@@ -25,7 +45,7 @@ describe('STYLE_PRESETS', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  describe.each(STYLE_PRESETS)('$id', (preset) => {
+  describe.each(VECTOR_PRESETS)('$id', (preset) => {
     const resolved = resolveLayerStyle(preset.style, resolveColor)
 
     it('translates to a valid MapLibre style', () => {
@@ -55,6 +75,34 @@ describe('STYLE_PRESETS', () => {
         expect(style.color ?? style.fillColor).toMatch(/^#|^rgb/)
       }
     })
+  })
+})
+
+describe('raster presets', () => {
+  it('has some', () => {
+    expect(RASTER_PRESETS.length).toBeGreaterThan(0)
+  })
+
+  it.each(RASTER_PRESETS)('$id translates to a valid MapLibre raster layer', (preset) => {
+    const style = {
+      version: 8,
+      sources: { testbed: { type: 'raster', tiles: [TESTBED_RASTER_TILES.url], tileSize: 256 } },
+      layers: [
+        {
+          id: 'testbed',
+          type: 'raster',
+          source: 'testbed',
+          paint: maplibreRasterPaint(resolveRasterStyle(preset.style)),
+        },
+      ],
+    } as unknown as StyleSpecification
+    expect(validateStyleMin(style)).toEqual([])
+  })
+
+  it.each(RASTER_PRESETS)('$id gives Leaflet a color matrix or a resampling', (preset) => {
+    const raster = resolveRasterStyle(preset.style)
+    expect(changesRasterColor(raster) || raster.resampling === 'nearest').toBe(true)
+    expect(rasterColorMatrix(raster).every(Number.isFinite)).toBe(true)
   })
 })
 

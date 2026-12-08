@@ -255,6 +255,14 @@ const COUNTRIES_STYLE: LayerStyle = {
  * cargado, y muestra el propio `LayerConfig` (no un snippet de props de
  * `GBMap`) en el panel de código.
  */
+/**
+ * Ajustes de partida de las capas ráster (`LayerStyle.raster`), con todas sus
+ * claves para que se vean en el JSON editable: una imagen algo desaturada.
+ */
+const RASTER_ADJUSTMENTS: LayerStyle = {
+  raster: { brightness: 0, contrast: 0, saturation: -0.5, hueRotate: 0, resampling: 'linear' },
+}
+
 function buildLayerEntry(params: {
   id: string
   name: string
@@ -265,8 +273,13 @@ function buildLayerEntry(params: {
   zoom: number
   exampleId: string
   notes: string
-  /** Estilo de partida de una capa vectorial: se edita en vivo como JSON (`LayerConfig.style`). */
+  /**
+   * Estilo de partida: se edita en vivo como JSON (`LayerConfig.style`). En las
+   * capas ráster, sus ajustes (`raster`).
+   */
   style?: LayerStyle
+  /** Una opción de la capa (`LayerConfig.options`) que se edita en vivo como JSON. */
+  jsonOption?: { key: string; label: string; docType: string; description: string }
 }): RegistryEntry {
   const example = getLayerExample(params.exampleId)
   if (!example) throw new Error(`No existe el ejemplo de capa "${params.exampleId}"`)
@@ -284,10 +297,28 @@ function buildLayerEntry(params: {
       ]
     : []
   const exampleConfig = example.config
-  /** El ejemplo, con el estilo del formulario si la capa lo admite. */
+  const jsonOption = params.jsonOption
+  const optionField: PropField[] = jsonOption
+    ? [
+        {
+          key: jsonOption.key,
+          label: jsonOption.label,
+          type: 'json',
+          default:
+            (exampleConfig.options as unknown as Record<string, object>)[jsonOption.key] ?? {},
+          docType: jsonOption.docType,
+          description: jsonOption.description,
+        },
+      ]
+    : []
+  const isEditable = Boolean(params.style || jsonOption)
+  /** El ejemplo, con el estilo y la opción del formulario si la capa los admite. */
   function configFor(values: Record<string, unknown>): LayerConfig {
-    if (!params.style) return exampleConfig
-    return { ...exampleConfig, style: values.style as LayerStyle }
+    const options = jsonOption
+      ? { ...exampleConfig.options, [jsonOption.key]: values[jsonOption.key] }
+      : exampleConfig.options
+    const style = params.style ? { style: values.style as LayerStyle } : {}
+    return { ...exampleConfig, options, ...style } as LayerConfig
   }
 
   return {
@@ -305,6 +336,7 @@ function buildLayerEntry(params: {
         description: 'El sistema de capas es el mismo para los dos motores.',
       },
       ...styleField,
+      ...optionField,
     ],
     events: params.events,
     layerOptionsSchema: params.layerOptionsSchema,
@@ -314,10 +346,12 @@ function buildLayerEntry(params: {
     notes: params.notes,
     component: GBMap,
     codeOverride: JSON.stringify(example.config, null, 2),
-    ...(params.style
+    ...(isEditable
       ? {
           toProps: (values: Record<string, unknown>) => {
-            const { style: _style, ...props } = values
+            const props = { ...values }
+            delete props.style
+            if (jsonOption) delete props[jsonOption.key]
             return { ...props, layers: [configFor(values)] }
           },
           toSnippet: (values) => JSON.stringify(configFor(values), null, 2),
@@ -3229,6 +3263,7 @@ export const registry: RegistryEntry[] = [
     center: [42.6, 1.0],
     zoom: 8,
     exampleId: 'demo-tiles-opentopo',
+    style: RASTER_ADJUSTMENTS,
     notes:
       'OpenTopoMap (relieve/topográfico) superpuesto con opacidad 0.85 sobre el basemap de OpenStreetMap, centrado en los Pirineos para que se note el relieve. No admite click en features (es una imagen, no datos vectoriales): no emite `feature-selected`.',
   }),
@@ -3294,6 +3329,7 @@ export const registry: RegistryEntry[] = [
     center: [40.2, -3.7],
     zoom: 6,
     exampleId: 'demo-wmts-ign-mtn',
+    style: RASTER_ADJUSTMENTS,
     notes:
       'WMTS público del IGN español (Mapa Topográfico Nacional), estilo KVP: `url` es solo el endpoint base, y `buildWmtsTileUrl` construye la petición `GetTile` con `layer: "MTN"`, `tileMatrixSet: "GoogleMapsCompatible"` y `format: "image/jpeg"`. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.',
   }),
@@ -3313,7 +3349,7 @@ export const registry: RegistryEntry[] = [
         key: 'colorScale',
         type: 'string',
         description:
-          'Para GeoTIFFs de una sola banda: `{ min, max, colors? }`, rampa de color a aplicar en vez de la escala de grises por defecto (ver `interpolateColorScale` en `src/map/layers/cog.ts`).',
+          "Para GeoTIFFs de una sola banda: `{ min, max, colors?, breaks? }`. `colors` es una lista de `#rrggbb` o el nombre de una rampa (`'seq'`, `'div'`, `'precipitacion'`, `'temperatura'`, `'elevacion'`); con `breaks`, clases de color fijo en vez de una rampa continua (ver `createColorScale` en `src/map/layers/cog.ts`).",
       },
     ],
     events: [
@@ -3336,8 +3372,16 @@ export const registry: RegistryEntry[] = [
     center: [41.656278, 0.501394],
     zoom: 15,
     exampleId: 'demo-cog-kriging',
+    style: RASTER_ADJUSTMENTS,
+    jsonOption: {
+      key: 'colorScale',
+      label: 'colorScale (JSON)',
+      docType: 'COGColorScale',
+      description:
+        "Rampa continua entre min y max, con colores #rrggbb o una rampa con nombre ('seq', 'div', 'precipitacion', 'temperatura', 'elevacion'); con breaks, una clase de color fijo por intervalo.",
+    },
     notes:
-      'El mismo COG de una sola banda (interpolación kriging) que usa la documentación oficial de `@geomatico/maplibre-cog-protocol` para su ejemplo de rampa de color, con `colorScale: { min: 1.7, max: 1.8 }` — los mismos límites que ese ejemplo. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.',
+      "El mismo COG de una sola banda (interpolación kriging) que usa la documentación oficial de `@geomatico/maplibre-cog-protocol` para su ejemplo de rampa de color, con `colorScale: { min: 1.7, max: 1.8, colors: 'temperatura' }` — los mismos límites que ese ejemplo. Prueba en el JSON otra rampa con nombre o clases discretas (`breaks: [1.73, 1.76]`): la leyenda sale de la misma escala, con los ajustes de `style.raster` aplicados. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.",
   }),
   buildLayerEntry({
     id: 'layer-wms',
@@ -3365,6 +3409,12 @@ export const registry: RegistryEntry[] = [
         description: "Instante para WMS temporales (p. ej. '2024-01-01' o un rango ISO).",
       },
       { key: 'style', type: 'string', description: 'Nombre del estilo SLD a aplicar.' },
+      {
+        key: 'sldBody',
+        type: 'string',
+        description:
+          'Un SLD completo (XML) que se manda con cada GetMap y con la leyenda (`SLD_BODY`), en vez de un estilo guardado en el servidor.',
+      },
     ],
     events: [
       {
@@ -3387,6 +3437,7 @@ export const registry: RegistryEntry[] = [
     center: [40.4168, -3.7038],
     zoom: 6,
     exampleId: 'demo-wms-osm',
+    style: RASTER_ADJUSTMENTS,
     notes:
       "Servidor WMS público de demostración (terrestris.de) sirviendo el propio OpenStreetMap como imagen: visualmente parecido al basemap, pero servido como una capa WMS real independiente. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground. ¿Servidor GeoServer? En vez de construir la URL/`layers` a mano, usa el helper `geoServerLayer({ url, workspace, layer, mode: 'wms' })` (ver categoría \"Capa WFS\" para el ejemplo con `mode: 'wfs'`).",
   }),

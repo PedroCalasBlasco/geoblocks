@@ -424,3 +424,88 @@ describe('maplibreLayerRegistry · clusters', () => {
     expect(map.off).toHaveBeenCalledWith('click', ['rios-cluster'], handler)
   })
 })
+
+describe('maplibreLayerRegistry · raster adjustments', () => {
+  const RASTER_LAYERS: LayerConfig[] = [
+    {
+      id: 'ortofoto',
+      name: 'Ortofoto',
+      type: 'wms',
+      visible: true,
+      options: { url: 'https://example.com/wms', layers: 'ortofoto' },
+    },
+    {
+      id: 'topo',
+      name: 'Topográfico',
+      type: 'tiles',
+      visible: true,
+      options: { url: 'https://example.com/{z}/{x}/{y}.png' },
+    },
+    {
+      id: 'mtn',
+      name: 'MTN',
+      type: 'wmts',
+      visible: true,
+      options: { url: 'https://example.com/wmts', layer: 'MTN' },
+    },
+  ]
+
+  it.each(RASTER_LAYERS)('paints the adjustments of a $type layer', async (config) => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    await maplibreLayerRegistry[config.type].render(
+      fake.map as unknown as MapLibreMap,
+      {
+        ...config,
+        opacity: 0.7,
+        style: {
+          raster: { brightness: -0.2, saturation: -1, hueRotate: 30, resampling: 'nearest' },
+        },
+      },
+      {},
+    )
+    expect(fake.map.addLayer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: `${config.id}-raster`,
+        type: 'raster',
+        paint: {
+          'raster-opacity': 0.7,
+          'raster-brightness-min': 0,
+          'raster-brightness-max': 0.8,
+          'raster-contrast': 0,
+          'raster-saturation': -1,
+          'raster-hue-rotate': 30,
+          'raster-resampling': 'nearest',
+        },
+      }),
+    )
+  })
+
+  it('sends a client SLD with every WMS GetMap', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const sldBody =
+      '<StyledLayerDescriptor version="1.0.0"><Name>a&b</Name></StyledLayerDescriptor>'
+    await maplibreLayerRegistry.wms.render(
+      fake.map as unknown as MapLibreMap,
+      {
+        ...RASTER_LAYERS[0]!,
+        options: { url: 'https://example.com/wms', layers: 'ortofoto', sldBody },
+      },
+      {},
+    )
+    const source = fake.map.addSource.mock.calls[0]?.[1] as { tiles: string[] }
+    const url = new URL(source.tiles[0]!.replace('{bbox-epsg-3857}', '0,0,1,1'))
+    expect(url.searchParams.get('sld_body')).toBe(sldBody)
+  })
+
+  it('reports invalid adjustments as a load error without touching the map', async () => {
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const config = RASTER_LAYERS[0]!
+    const rendered = await maplibreLayerRegistry.wms.render(
+      fake.map as unknown as MapLibreMap,
+      { ...config, style: { raster: { contrast: 3 } } },
+      {},
+    )
+    expect(rendered.event.error?.message).toMatch(/raster\.contrast/)
+    expect(fake.map.addSource).not.toHaveBeenCalled()
+  })
+})

@@ -80,7 +80,7 @@ const CLUSTER_SWATCH = 16
 const SIZE_SAMPLE_DIVISORS = [1, 4, 16]
 
 /** Español, para cuando no se pasa el idioma activo. */
-const DEFAULT_CONTEXT: LegendContext = {
+export const DEFAULT_LEGEND_CONTEXT: LegendContext = {
   t: (key, params) =>
     params
       ? es[key].replace(/\{(\w+)\}/g, (match, name: string) =>
@@ -108,7 +108,7 @@ export function legendFromStyle(
   style: LayerStyle | undefined,
   options: StyleLegendOptions,
 ): LegendItem[] {
-  const context = options.context ?? DEFAULT_CONTEXT
+  const context = options.context ?? DEFAULT_LEGEND_CONTEXT
   const resolved = resolveLayerStyle(style, (color) => color, context.resolveIcon)
   const heatmap = resolved.heatmap ? [heatmapItem(style, resolved.heatmap, context)] : []
   // Sin `maxZoom`, la capa no pinta otra cosa que el mapa de calor.
