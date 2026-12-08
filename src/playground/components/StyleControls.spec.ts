@@ -4,6 +4,7 @@ import type { LayerStyle } from '@/map/types/style'
 import {
   LABEL_CONTROL_SECTIONS,
   LINE_CONTROL_SECTIONS,
+  CLUSTER_CONTROL_SECTIONS,
   MARKER_CONTROL_SECTIONS,
   STATE_CONTROL_SECTIONS,
   POLYGON_CONTROL_SECTIONS,
@@ -415,6 +416,95 @@ describe('StyleControls', () => {
       const wrapper = mountStates({})
       await wrapper.find('#st-control-states-hover-grow').setValue('3')
       expect(lastChange(wrapper)).toEqual({ states: { hover: { grow: 3 } } })
+    })
+  })
+
+  describe('cluster fields', () => {
+    function mountClusters(styleValue: LayerStyle) {
+      return mountControls(styleValue, CLUSTER_CONTROL_SECTIONS)
+    }
+
+    it('shows only the cluster checkbox until points are grouped', async () => {
+      const wrapper = mountClusters({})
+      expect(wrapper.findAll('legend').map((l) => l.text())).toEqual(['Agrupar'])
+      await wrapper.find('input[type="checkbox"]').setValue(true)
+      expect(lastChange(wrapper)).toEqual({ cluster: true })
+    })
+
+    it('shows every section once grouped, with the defaults', () => {
+      const wrapper = mountClusters({ cluster: true })
+      expect(wrapper.findAll('legend').map((l) => l.text())).toEqual([
+        'Agrupar',
+        'Resúmenes',
+        'Círculo',
+        'Número',
+        'Anillo por categorías',
+      ])
+      expect(wrapper.find<HTMLInputElement>('#st-control-cluster-radius').element.value).toBe('50')
+      expect(wrapper.find('output[for="st-control-cluster-size"]').text()).toBe('por puntos')
+      expect(
+        wrapper.find<HTMLInputElement>('#st-control-cluster-zoomOnClick').element.checked,
+      ).toBe(true)
+    })
+
+    it('turns zoom on click off with false and back on by removing it', async () => {
+      const wrapper = mountClusters({ cluster: true })
+      await wrapper.find('#st-control-cluster-zoomOnClick').setValue(false)
+      expect(lastChange(wrapper)).toEqual({ cluster: { zoomOnClick: false } })
+
+      await wrapper.setProps({ styleValue: { cluster: { zoomOnClick: false } } })
+      await wrapper.find('#st-control-cluster-zoomOnClick').setValue(true)
+      expect(lastChange(wrapper)).toEqual({ cluster: true })
+    })
+
+    it('sizes the groups by point_count or a summary, not by zoom', async () => {
+      const wrapper = mountClusters({ cluster: { aggregate: { total: ['sum', 'flow'] } } })
+      const modes = wrapper
+        .find('[aria-label="Radio (px): modo"]')
+        .findAll('option')
+        .map((o) => o.text())
+      expect(modes).not.toContain('Por zoom')
+
+      await wrapper.find('[aria-label="Radio (px): modo"]').setValue('steps')
+      expect(lastChange(wrapper).cluster).toMatchObject({ size: { property: 'point_count' } })
+
+      await wrapper.setProps({ styleValue: lastChange(wrapper) })
+      const property = wrapper.find('[aria-label="Radio (px): propiedad"]')
+      expect(property.findAll('option').map((o) => o.text())).toEqual(['point_count', 'total'])
+    })
+
+    it('adds a summary of a numeric property', async () => {
+      const wrapper = mountClusters({ cluster: true })
+      await wrapper.find('.st-stops__add').trigger('click')
+      expect(lastChange(wrapper)).toEqual({ cluster: { aggregate: { resumen1: ['max', 'flow'] } } })
+    })
+
+    it('starts the donut from the first categorical property and edits it as categories', async () => {
+      const wrapper = mountClusters({ cluster: true })
+      await wrapper.findAll('fieldset')[4]?.find('input[type="checkbox"]').setValue(true)
+      expect(lastChange(wrapper)).toEqual({
+        cluster: {
+          donut: {
+            property: 'kind',
+            colors: { aforo: 'var(--gb-data-cat-1)', embalse: 'var(--gb-data-cat-2)' },
+          },
+        },
+      })
+
+      await wrapper.setProps({ styleValue: lastChange(wrapper) })
+      await wrapper.find('[aria-label="Color de aforo"]').setValue('var(--gb-data-cat-7)')
+      expect(lastChange(wrapper).cluster).toEqual({
+        donut: {
+          property: 'kind',
+          colors: { aforo: 'var(--gb-data-cat-7)', embalse: 'var(--gb-data-cat-2)' },
+        },
+      })
+    })
+
+    it('hides the count with false', async () => {
+      const wrapper = mountClusters({ cluster: true })
+      await wrapper.findAll('fieldset')[3]?.find('input[type="checkbox"]').setValue(false)
+      expect(lastChange(wrapper)).toEqual({ cluster: { count: false } })
     })
   })
 })

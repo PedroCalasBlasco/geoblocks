@@ -395,3 +395,121 @@ export function nextCategoryValue(value: MatchValue, field: StyleControlField): 
   }
   return value.default
 }
+
+/**
+ * Tamaños de grupo de ejemplo para `point_count`: los grupos no existen hasta
+ * que el motor agrupa, así que las clases iniciales salen de estos.
+ */
+const POINT_COUNT_SAMPLE = [2, 5, 10, 25, 50, 100, 250, 500, 1000]
+
+/** Una operación de un resumen de grupo y la propiedad numérica que resume. */
+export type AggregateEntry = ['sum' | 'max' | 'min', string]
+
+function isAggregateEntry(value: unknown): value is AggregateEntry {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    ['sum', 'max', 'min'].includes(value[0]) &&
+    typeof value[1] === 'string'
+  )
+}
+
+/** Los resúmenes válidos de `cluster.aggregate`, por nombre. */
+export function aggregateEntries(value: unknown): [string, AggregateEntry][] {
+  if (!isPlainObject(value)) return []
+  return Object.entries(value).filter((entry): entry is [string, AggregateEntry] =>
+    isAggregateEntry(entry[1]),
+  )
+}
+
+/**
+ * Propiedades de los grupos de puntos, para el tamaño y el color de los
+ * grupos: `point_count` y cada resumen de `aggregate`, con valores de ejemplo
+ * sacados de la propiedad que resume (en la suma, acumulados).
+ */
+export function clusterProperties(
+  aggregate: unknown,
+  features: StylePropertySummary[],
+): StylePropertySummary[] {
+  const count: StylePropertySummary = {
+    name: 'point_count',
+    isNumeric: true,
+    categories: null,
+    values: POINT_COUNT_SAMPLE,
+  }
+  const summaries = aggregateEntries(aggregate).map(([name, [operation, source]]) => {
+    const values = features.find((p) => p.name === source)?.values ?? []
+    const sample = operation === 'sum' ? cumulativeSums(values) : values
+    return summarize(name, sample)
+  })
+  return [count, ...summaries]
+}
+
+function cumulativeSums(values: number[]): number[] {
+  let total = 0
+  return values.map((value) => (total += value))
+}
+
+/** Nombre libre para un resumen nuevo: `resumen1`, `resumen2`... */
+export function nextAggregateName(aggregate: unknown): string {
+  const used = new Set(aggregateEntries(aggregate).map(([name]) => name))
+  let n = 1
+  while (used.has(`resumen${n}`)) n++
+  return `resumen${n}`
+}
+
+/** Un anillo de grupo (`cluster.donut`), como lo editan los controles. */
+export interface DonutValue {
+  property: string
+  colors: Record<string, string>
+  default?: string
+  width?: number
+  legend?: unknown
+}
+
+/** Color del resto de puntos de un anillo, el de la librería. */
+const DONUT_DEFAULT_COLOR = '#888888'
+
+/**
+ * Un anillo como un `match` de colores, para editarlo con el mismo control
+ * que las categorías.
+ *
+ * @returns `null` si no es un anillo que editen los controles.
+ */
+export function donutAsMatch(value: unknown): MatchValue | null {
+  if (!isPlainObject(value) || typeof value.property !== 'string') return null
+  const { colors } = value
+  if (!isPlainObject(colors) || !Object.values(colors).every((c) => typeof c === 'string')) {
+    return null
+  }
+  return {
+    property: value.property,
+    match: colors as Record<string, string>,
+    default: typeof value.default === 'string' ? value.default : DONUT_DEFAULT_COLOR,
+    ...(value.legend !== undefined ? { legend: value.legend } : {}),
+  }
+}
+
+/** El anillo que resulta de editar su `match`, conservando su grosor. */
+export function matchAsDonut(match: MatchValue, previous: unknown): DonutValue {
+  const width =
+    isPlainObject(previous) && typeof previous.width === 'number' ? previous.width : undefined
+  return {
+    property: match.property,
+    colors: Object.fromEntries(Object.entries(match.match).map(([k, v]) => [k, String(v)])),
+    ...(match.default !== DONUT_DEFAULT_COLOR ? { default: String(match.default) } : {}),
+    ...(width !== undefined ? { width } : {}),
+    ...(match.legend !== undefined ? { legend: match.legend } : {}),
+  }
+}
+
+/** Anillo inicial: la primera propiedad por categorías, con la paleta categórica. */
+export function initialDonut(properties: StylePropertySummary[]): DonutValue | undefined {
+  const property = properties.find((p) => supportsMode(p, 'match'))
+  if (!property) return undefined
+  const categories = property.categories ?? []
+  return {
+    property: property.name,
+    colors: Object.fromEntries(categories.map((c, i) => [c, categoricalToken(i + 1)])),
+  }
+}

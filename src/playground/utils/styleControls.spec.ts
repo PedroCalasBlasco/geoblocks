@@ -299,6 +299,7 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
   it('has controls for every group of style properties', () => {
     expect(Object.keys(STYLE_CONTROL_SECTIONS_BY_GROUP).sort()).toEqual([
       'basics',
+      'clusters',
       'data',
       'labels',
       'lines',
@@ -313,7 +314,7 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
     for (const section of sections) {
       // Una pieza activa por defecto se enciende quitando su `false`: no necesita valor.
       if (section.toggle && !section.toggle.isOnByDefault) {
-        expect(section.toggle.value).toBeDefined()
+        expect(section.toggle.value ?? section.toggle.initialValue).toBeDefined()
       }
       for (const field of section.fields.filter((f) => f.kind === 'choice')) {
         expect(field.options?.length).toBeGreaterThan(1)
@@ -412,5 +413,19 @@ describe('STATE_CONTROL_SECTIONS', () => {
       (f) => f.kind === 'range' || f.kind === 'color',
     )
     expect(fields.every((f) => f.modes?.join() === 'fixed')).toBe(true)
+  })
+})
+
+describe('setToggle with a value from the data', () => {
+  it('builds the initial value from the properties', () => {
+    const toggle = {
+      path: ['cluster', 'donut'],
+      label: 'Con anillo',
+      value: undefined,
+      initialValue: () => ({ property: 'kind', colors: {} }),
+    }
+    expect(setToggle({ cluster: true }, toggle, true)).toEqual({
+      cluster: { donut: { property: 'kind', colors: {} } },
+    })
   })
 })

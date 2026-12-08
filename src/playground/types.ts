@@ -65,7 +65,17 @@ export interface WidgetPlacement {
  * lista, una casilla o las paradas de un degradado.
  */
 export type StyleControlKind =
-  'color' | 'range' | 'dash' | 'choice' | 'icon' | 'text' | 'boolean' | 'glow' | 'gradient'
+  | 'color'
+  | 'range'
+  | 'dash'
+  | 'choice'
+  | 'icon'
+  | 'text'
+  | 'boolean'
+  | 'glow'
+  | 'gradient'
+  | 'aggregate'
+  | 'donut'
 
 /**
  * Un control de la vista "Estilos": qué propiedad de `LayerStyle` edita (su
@@ -102,6 +112,13 @@ export interface StyleControlField {
   unsetText?: string
   /** Texto de la opción sin valor de un control `choice`. @default 'Por defecto' */
   unsetLabel?: string
+  /** Si una casilla (`boolean`) está marcada sin valor, porque la librería la activa por defecto. */
+  defaultChecked?: boolean
+  /**
+   * De dónde salen las propiedades de los modos de datos: de los puntos (por
+   * defecto) o de los grupos (`point_count` y los resúmenes de `aggregate`).
+   */
+  propertySource?: 'features' | 'cluster'
   /** Condición para enseñar el control (p. ej. la forma, solo en los marcadores). */
   showWhen?: StyleControlCondition
 }
@@ -147,6 +164,12 @@ export interface StyleControlToggle {
    * `undefined` la quita, para las piezas activas por defecto.
    */
   value: unknown
+  /**
+   * Valor inicial calculado a partir de los datos (p. ej. el anillo de los
+   * grupos, con la primera propiedad por categorías); tiene prioridad sobre
+   * `value`.
+   */
+  initialValue?: (properties: StylePropertySummary[]) => unknown
   /**
    * Si la pieza está activa sin valor, como el contorno de las etiquetas:
    * entonces se apaga con `false`.
