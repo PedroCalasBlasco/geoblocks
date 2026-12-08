@@ -9,6 +9,7 @@ import type {
   LayerConfig,
 } from '@/map/types/layers'
 import type { LayerStyle } from '@/map/types/style'
+import { defined } from '@/core/utils/defined'
 import { leafletLayerRegistry, onlySourceLayer, withOpacity } from './leaflet'
 
 const tileLayer = vi.hoisted(() => {
@@ -402,6 +403,137 @@ describe('vector layers with LayerStyle', () => {
     it('adds no label pane when the style has no labels', async () => {
       const { map } = await render({ style: {} })
       expect(map.getPane('estaciones-labels')).toBeUndefined()
+    })
+  })
+
+  describe('clusters', () => {
+    /** Tres estaciones juntas en Madrid y una sola en Barcelona. */
+    const near = [0, 1, 2].map((index): GeoJsonFeature => ({
+      type: 'Feature',
+      id: 10 + index,
+      geometry: { type: 'Point', coordinates: [-3.7 + index * 0.01, 40.4] },
+      properties: { q: index + 1, tipo: 'aforo' },
+    }))
+    const far: GeoJsonFeature = {
+      type: 'Feature',
+      id: 20,
+      geometry: { type: 'Point', coordinates: [2.17, 41.38] },
+      properties: { q: 10, tipo: 'embalse' },
+    }
+    const points: GeoJsonFeatureCollection = {
+      type: 'FeatureCollection',
+      features: [...near, far, RIVER],
+    }
+
+    beforeEach(() => {
+      // jsdom no mide el mapa: sin tamaño, la vista no tendría extensión.
+      vi.spyOn(Leaflet.Map.prototype, 'getSize').mockImplementation(() => Leaflet.point(800, 600))
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    async function renderClusters(style: LayerStyle = { cluster: true }, hooks = {}) {
+      const map = realMap()
+      const layer = {
+        id: 'estaciones',
+        name: 'Estaciones',
+        type: 'geojson',
+        visible: true,
+        options: { data: points },
+        style,
+      } as LayerConfig
+      const rendered = await leafletLayerRegistry.geojson.render(map, layer, hooks)
+      const group = rendered.event.instance as L.GeoJSON
+      const sublayers = () => group.getLayers() as (L.Layer & { feature: GeoJsonFeature })[]
+      const clusters = () =>
+        sublayers().filter((sublayer) => sublayer.feature.properties?.cluster === true)
+      const pointOf = (feature: GeoJsonFeature) =>
+        sublayers().find((sublayer) => sublayer.feature.id === feature.id) as
+          (L.CircleMarker & { feature: GeoJsonFeature }) | undefined
+      return { map, rendered, group, sublayers, clusters, pointOf }
+    }
+
+    it('groups the near points and leaves the far one alone', async () => {
+      const { clusters, pointOf } = await renderClusters()
+      expect(clusters()).toHaveLength(1)
+      expect(clusters()[0]?.feature.properties?.point_count).toBe(3)
+      expect(pointOf(far)).toBeInstanceOf(Leaflet.CircleMarker)
+      expect(near.map(pointOf)).toEqual([undefined, undefined, undefined])
+    })
+
+    it('paints only the points, not the other geometries', async () => {
+      const { sublayers } = await renderClusters()
+      expect(sublayers().some((sublayer) => sublayer.feature.id === RIVER.id)).toBe(false)
+    })
+
+    it('draws the cluster with its count in the locale of the map', async () => {
+      const { clusters } = await renderClusters()
+      const marker = clusters()[0] as unknown as L.Marker
+      const element = marker.getElement()
+      expect(element?.classList).toContain('gb-feature-cluster')
+      expect(element?.querySelector('svg')).not.toBeNull()
+      expect(element?.textContent).toBe('3')
+    })
+
+    it('computes the aggregates of the style, the same as MapLibre', async () => {
+      const { clusters } = await renderClusters({
+        cluster: { aggregate: { total: ['sum', 'q'], peor: ['max', 'q'] } },
+      })
+      expect(clusters()[0]?.feature.properties).toMatchObject({ total: 6, peor: 3 })
+    })
+
+    it('splits the clusters when zooming in', async () => {
+      const { map, clusters, pointOf } = await renderClusters()
+      map.setZoom(15, { animate: false })
+      expect(clusters()).toHaveLength(0)
+      expect(pointOf(defined(near[0]))).toBeInstanceOf(Leaflet.CircleMarker)
+    })
+
+    it('zooms into a cluster when clicked, without selecting it', async () => {
+      const onFeatureSelected = vi.fn()
+      const { map, clusters } = await renderClusters({ cluster: true }, { onFeatureSelected })
+      const setView = vi.spyOn(map, 'setView')
+      clusters()[0]?.fire('click', { latlng: Leaflet.latLng(40.4, -3.69) }, true)
+      expect(setView).toHaveBeenCalledWith(expect.anything(), expect.any(Number), expect.anything())
+      expect(setView.mock.calls[0]?.[1]).toBeGreaterThan(6)
+      expect(onFeatureSelected).not.toHaveBeenCalled()
+    })
+
+    it('does not zoom with zoomOnClick: false', async () => {
+      const { map, clusters } = await renderClusters({ cluster: { zoomOnClick: false } })
+      const setView = vi.spyOn(map, 'setView')
+      clusters()[0]?.fire('click', { latlng: Leaflet.latLng(40.4, -3.69) }, true)
+      expect(setView).not.toHaveBeenCalled()
+    })
+
+    it('keeps the selection of a point when the clusters are rebuilt', async () => {
+      const { map, rendered, pointOf } = await renderClusters()
+      rendered.setSelected?.(far)
+      map.setZoom(7, { animate: false })
+      expect(pointOf(far)?.options).toMatchObject({ radius: 7, color: '#ffffff' })
+    })
+
+    it('paints the clusters with the colors of the current theme, also after moving', async () => {
+      let theme = 'light'
+      const resolveColor = (color: string) => `${theme}-${color}`
+      const { map, rendered, clusters } = await renderClusters(
+        { cluster: { color: 'surface' } },
+        { resolveColor },
+      )
+      theme = 'dark'
+      rendered.restyle?.()
+      const html = () => (clusters()[0] as unknown as L.Marker).getElement()?.innerHTML ?? ''
+      expect(html()).toContain('fill="dark-surface"')
+      map.setZoom(5, { animate: false })
+      expect(html()).toContain('fill="dark-surface"')
+    })
+
+    it('stops following the map when removed', async () => {
+      const { map, rendered, group } = await renderClusters()
+      rendered.remove()
+      const before = group.getLayers().length
+      map.setZoom(15, { animate: false })
+      expect(group.getLayers()).toHaveLength(before)
     })
   })
 
