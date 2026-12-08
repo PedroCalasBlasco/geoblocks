@@ -326,6 +326,23 @@ style: {
 - `gradient`: pares `[posición, color]` a lo largo de la línea, de 0 a 1 en orden creciente. Sustituye a `color` (también al color de los estados) y no admite `dash`. Las capas MVT no guardan la longitud de cada línea: ahí se pinta con `color`.
 - MapLibre usa una capa `line` para el borde, una `symbol` para las flechas y `line-gradient`. Leaflet pinta el borde y el degradado (en trozos) como trazados debajo de la línea, y las flechas como marcadores que vuelve a colocar al terminar cada movimiento. Las capas MVT en Leaflet no tienen borde ni flechas.
 
+**Polígonos**: además de `fill`, `fillOpacity` y `stroke`, un polígono admite una trama encima del relleno o una extrusión 3D.
+
+```ts
+style: {
+  polygon: {
+    fill: 'var(--gb-data-cat-1)',
+    fillOpacity: 0.35,
+    pattern: { kind: 'diagonal', color: 'var(--gb-color-text)' },
+    // o, en vez de la trama:
+    // extrusion: { height: { property: 'altura', interpolate: [[0, 0], [100, 5000]] } },
+  },
+}
+```
+
+- `pattern`: `kind` es una de las tramas comunes con las gráficas (`diagonal`, `diagonal-reverse`, `horizontal`, `vertical`, `grid`, `dots`) o `'none'`, y puede depender de los datos, pero no del zoom. `color` (el del relleno) es el de las rayas o los puntos, tampoco por zoom. Los estados cambian el fondo (el color y `fillOpacity` del estado), nunca la trama. Las capas MVT en Leaflet se pintan con el relleno liso.
+- `extrusion`: `height` y `base` (0) en metros, con valores calculados; `color` (el del relleno, y el de los estados) y `opacity` (0,9). Solo MapLibre, y solo se ve con el mapa inclinado (`pitch`): Leaflet, que es 2D, pinta el polígono plano. No se combina con `pattern`.
+- MapLibre usa una capa `fill` con `fill-pattern` encima del relleno, con la tesela dibujada la primera vez que se pide (`gb-pattern|<trama>|<color>`), y una capa `fill-extrusion` que sustituye al relleno. Leaflet rellena el trazado con un `<pattern>` SVG en el mismo SVG de la capa, así que también sale al exportar el mapa.
 
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
@@ -339,6 +356,7 @@ style: {
 - **Un grupo por cada valor que dependa de los datos**: las categorías de un `match`, las clases de un `steps` («Menos de 10 mm», «10 mm – 50 mm»...), una rampa para un color `interpolate` y tres tamaños con valores redondos para un radio o un grosor `interpolate`.
 - **Marcadores**: se dibujan con su forma, su icono y sus colores. Los iconos por categoría tienen su grupo; si el color y el icono dependen de la misma propiedad, van juntos en cada fila.
 - **Líneas**: la muestra lleva su borde y su degradado; las flechas no salen.
+- **Polígonos**: la muestra lleva la trama si es fija; si depende de los datos, no sale. La extrusión no cambia la muestra.
 - **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
 - **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
 - **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.

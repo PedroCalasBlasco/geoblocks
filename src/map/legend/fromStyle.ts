@@ -18,6 +18,7 @@ import {
   LAYER_STYLE_DEFAULTS,
   resolveLayerStyle,
   type ResolvedPointStyle,
+  type ResolvedPolygonStyle,
   type ResolvedRule,
   type ResolvedSymbolizer,
 } from '@/map/layers/style/resolve'
@@ -570,7 +571,16 @@ function fixedSymbol(symbolizer: ResolvedSymbolizer, geometry: LegendGeometry): 
     fillOpacity: fixedNumber(polygon.fillOpacity, LAYER_STYLE_DEFAULTS.fillOpacity),
     strokeColor: fixedColor(polygon.strokeColor),
     strokeWidth: fixedNumber(polygon.strokeWidth, LAYER_STYLE_DEFAULTS.polygonStrokeWidth),
+    ...fixedPattern(polygon.pattern),
   }
+}
+
+/** La trama del polígono, si es fija: una que depende de los datos no se dibuja. */
+function fixedPattern(
+  pattern: ResolvedPolygonStyle['pattern'],
+): Pick<LegendSymbol, 'pattern'> | Record<string, never> {
+  if (!pattern || typeof pattern.kind !== 'string' || pattern.kind === 'none') return {}
+  return { pattern: { kind: pattern.kind, color: fixedColor(pattern.color) } }
 }
 
 /**

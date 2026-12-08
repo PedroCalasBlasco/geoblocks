@@ -644,6 +644,75 @@ describe('vector layers with LayerStyle', () => {
     })
   })
 
+  describe('polygon patterns', () => {
+    const BASIN: GeoJsonFeature = {
+      type: 'Feature',
+      id: 3,
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [-4, 40],
+            [-3, 40],
+            [-3, 41],
+            [-4, 40],
+          ],
+        ],
+      },
+      properties: {},
+    }
+    const PATTERN: LayerStyle = {
+      polygon: { fill: '#0891b2', fillOpacity: 0.5, pattern: { kind: 'grid', color: '#111111' } },
+      states: { selected: { color: '#ff0000' } },
+    }
+
+    async function renderBasin(style: LayerStyle) {
+      const data: GeoJsonFeatureCollection = { type: 'FeatureCollection', features: [BASIN] }
+      return render({ style, options: { data } })
+    }
+
+    function patternOf(path: Element | undefined) {
+      const fill = path?.getAttribute('fill') ?? ''
+      const id = /^url\(#(.+)\)$/.exec(fill)?.[1]
+      return id ? path?.closest('svg')?.querySelector(`defs pattern#${id}`) : null
+    }
+
+    it('fills the polygon with the pattern tile, in the same SVG', async () => {
+      const { sublayerOf } = await renderBasin(PATTERN)
+      const basin = sublayerOf(BASIN)
+      const pattern = patternOf(basin.getElement())
+      expect(pattern).toBeTruthy()
+      expect(pattern?.querySelector('rect')?.getAttribute('fill')).toBe('rgba(8, 145, 178, 0.5)')
+      expect(pattern?.querySelectorAll('line')).toHaveLength(2)
+      expect(pattern?.querySelector('line')?.getAttribute('stroke')).toBe('#111111')
+      expect(basin.options.fillOpacity).toBe(1)
+    })
+
+    it('changes the background of the tile with the state (color and fill opacity), keeping the pattern', async () => {
+      const { rendered, sublayerOf } = await renderBasin(PATTERN)
+      rendered.setSelected?.(BASIN)
+      const pattern = patternOf(sublayerOf(BASIN).getElement())
+      expect(pattern?.querySelector('rect')?.getAttribute('fill')).toBe('rgba(255, 0, 0, 0.65)')
+      expect(pattern?.querySelector('line')?.getAttribute('stroke')).toBe('#111111')
+    })
+
+    it('shares one tile between features painted the same, and keeps it when shown again', async () => {
+      const { rendered, sublayerOf } = await renderBasin(PATTERN)
+      rendered.setVisible(false)
+      rendered.setVisible(true)
+      const path = sublayerOf(BASIN).getElement()
+      expect(patternOf(path)).toBeTruthy()
+      expect(path?.closest('svg')?.querySelectorAll('defs.gb-patterns pattern')).toHaveLength(1)
+    })
+
+    it('keeps the extruded polygons flat, with their fill', async () => {
+      const { sublayerOf } = await renderBasin({
+        polygon: { fill: '#0891b2', extrusion: { height: 20 } },
+      })
+      expect(sublayerOf(BASIN).getElement()?.getAttribute('fill')).toBe('#0891b2')
+    })
+  })
+
   describe('heatmap', () => {
     const points: GeoJsonFeatureCollection = {
       type: 'FeatureCollection',

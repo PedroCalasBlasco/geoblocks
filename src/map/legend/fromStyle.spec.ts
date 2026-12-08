@@ -64,6 +64,29 @@ describe('legendFromStyle', () => {
       expect(item?.symbol).toMatchObject({ type: 'line', color: 'red', size: 2 })
     })
 
+    it('carries a fixed pattern of a polygon, but not one by category', () => {
+      const [item] = legendFromStyle(
+        { polygon: { fill: 'red', pattern: { kind: 'dots', color: 'blue' } } },
+        { label: 'Zonas', geometries: ['polygon'] },
+      )
+      expect(item?.symbol).toMatchObject({
+        type: 'polygon',
+        pattern: { kind: 'dots', color: 'blue' },
+      })
+      const byCategory = legendFromStyle(
+        {
+          polygon: { pattern: { kind: { property: 't', match: { a: 'grid' }, default: 'none' } } },
+        },
+        { label: 'Zonas', geometries: ['polygon'] },
+      )
+      expect(byCategory[0]?.symbol).not.toHaveProperty('pattern')
+      const none = legendFromStyle(
+        { polygon: { pattern: { kind: 'none' } } },
+        { label: 'Zonas', geometries: ['polygon'] },
+      )
+      expect(none[0]?.symbol).not.toHaveProperty('pattern')
+    })
+
     it('carries the casing and the gradient of a line', () => {
       const style = {
         line: {

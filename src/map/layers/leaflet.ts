@@ -36,6 +36,7 @@ import { createLeafletLayerClip } from './leafletClip'
 import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
 import { createLeafletHeatmap, type LeafletHeatmap } from './leafletHeatmap'
 import { createLeafletLineDecorations, type LeafletLineDecorations } from './leafletLines'
+import { syncPattern, withPatternFill, type PatternedSublayer } from './leafletPatterns'
 import {
   clusterIcon,
   createLeafletClusterer,
@@ -524,7 +525,7 @@ function createStyledGeoJsonLayer(
     return createLeafletStyler(resolved, layer.opacity ?? 1, hooks.locale?.())
   }
   function styleOf(feature: unknown, state: FeatureState = 'normal'): LeafletFeatureStyle {
-    return styler.featureStyle(feature as GeoJsonFeature, map.getZoom(), state)
+    return withPatternFill(styler.featureStyle(feature as GeoJsonFeature, map.getZoom(), state))
   }
 
   // Vacía al crearla: los estados tienen que existir antes de pintar el primer elemento.
@@ -621,6 +622,7 @@ function createStyledGeoJsonLayer(
     if (!sublayer.setIcon) {
       const style = styleOf(feature, state)
       sublayer.setStyle?.(style)
+      syncPattern(sublayer as PatternedSublayer)
       setGlow(sublayer.getElement?.(), style.glow ?? '')
       lineDecorations?.update(feature)
       // Antes de que `createFeatureStates` suba el trazado: su borde, justo debajo.
@@ -677,6 +679,9 @@ function createStyledGeoJsonLayer(
     // Antes que los trazados, para que el borde y el degradado queden debajo.
     lineDecorations?.setVisible(showsFeatures)
     setLayerAttached(map, geoJsonLayer, showsFeatures)
+    // Los trazados ya están en su SVG: ahora se le pueden dar sus tramas.
+    if (showsFeatures)
+      geoJsonLayer.eachLayer((sublayer) => syncPattern(sublayer as PatternedSublayer))
     labels?.setVisible(showsFeatures)
     heat?.setVisible(visible && showsHeatmap)
     if (showsFeatures) states.refresh()

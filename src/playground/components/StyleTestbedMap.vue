@@ -4,12 +4,14 @@
       <GBMap
         :center="props.center"
         :zoom="props.zoom"
+        :pitch="props.pitch"
         :map-library="props.mapLibrary"
         :layers="props.layers"
         :basemaps="props.basemaps"
         :basemap="props.basemap"
         @update:center="emit('update:center', $event)"
         @update:zoom="emit('update:zoom', $event)"
+        @update:pitch="emit('update:pitch', $event)"
         @update:basemap="emit('update:basemap', $event)"
         @layer-error="handleLayerError"
         @layer-loaded="handleLayerLoaded"
@@ -43,7 +45,7 @@ import type { MapLibraryOption } from '@/map/types/map'
  *
  * @example
  * ```vue
- * <StyleTestbedMap v-model:center="center" v-model:zoom="zoom" map-library="leaflet" :layers="layers" ... />
+ * <StyleTestbedMap v-model:center="center" v-model:zoom="zoom" v-model:pitch="pitch" map-library="leaflet" :layers="layers" ... />
  * ```
  */
 const LIBRARY_LABELS: Record<MapLibraryOption, string> = {
@@ -58,11 +60,14 @@ const props = defineProps<{
   basemap: string
   center: [number, number]
   zoom: number
+  /** Inclinación 3D, solo en MapLibre. */
+  pitch: number
 }>()
 
 const emit = defineEmits<{
   'update:center': [center: [number, number]]
   'update:zoom': [zoom: number]
+  'update:pitch': [pitch: number]
   'update:basemap': [id: string]
   /** Elemento seleccionado en el mapa, o `null` al hacer clic en vacío. */
   select: [event: FeatureSelectedEvent | null]

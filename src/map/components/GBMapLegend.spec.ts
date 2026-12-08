@@ -121,6 +121,16 @@ describe('GBMapLegend', () => {
       expect(wrapper.findAll('.gb-legend-items__symbol path')[1]?.attributes('d')).toBe(icon)
     })
 
+    it('draws the pattern of a polygon over its fill', async () => {
+      const style = {
+        polygon: { fill: 'red', pattern: { kind: 'horizontal' as const, color: 'blue' } },
+      }
+      const wrapper = await mountLegend({ layers: [geojsonLayer({ style })] })
+      const swatch = wrapper.find('.gb-legend-items__swatch--polygon').attributes('style')
+      expect(swatch).toContain('repeating-linear-gradient(0deg')
+      expect(swatch).toContain('blue')
+    })
+
     it('draws the casing and the gradient of a line in its swatch', async () => {
       const style = {
         line: {

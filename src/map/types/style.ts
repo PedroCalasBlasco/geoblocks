@@ -1,3 +1,5 @@
+import type { PatternKind } from '@/core/utils/patterns'
+
 /**
  * Lenguaje de estilo de las capas vectoriales (GeoJSON, TopoJSON, KML, WFS y
  * MVT): un objeto JSON, sin funciones, que describe cómo se pinta cada
@@ -295,6 +297,62 @@ export interface PolygonStyle {
   fillOpacity?: NumberValue
   /** Borde del polígono. @default Del color del relleno y 2 px */
   stroke?: StrokeStyle
+  /**
+   * Trama encima del relleno (rayado, puntos...), para distinguir zonas sin
+   * depender solo del color: una zona inundable, un espacio protegido, o
+   * una impresión en blanco y negro.
+   *
+   * @default Sin trama
+   * @example
+   * ```ts
+   * polygon: { fill: '#0891b2', pattern: { kind: 'diagonal' } }
+   * ```
+   */
+  pattern?: PolygonPatternStyle
+  /**
+   * Polígonos en 3D, con una altura en metros (edificios, volumen de un
+   * embalse). Solo en MapLibre, que puede inclinar el mapa (`pitch`); en
+   * Leaflet se quedan planos, con su relleno. No se combina con `pattern`.
+   *
+   * @default Planos
+   * @example
+   * ```ts
+   * polygon: { extrusion: { height: { property: 'altura', interpolate: [[0, 0], [100, 100]] } } }
+   * ```
+   */
+  extrusion?: PolygonExtrusionStyle
+}
+
+/** Una trama de relleno, o ninguna. */
+export type PolygonPatternKind = PatternKind | 'none'
+
+/** Trama de un polígono, encima de su relleno. */
+export interface PolygonPatternStyle {
+  /**
+   * La trama: `diagonal`, `diagonal-reverse`, `horizontal`, `vertical`,
+   * `grid`, `dots` o `none`. Puede depender de los datos (`match`, `steps`),
+   * pero no del zoom.
+   */
+  kind: StyleValue<PolygonPatternKind>
+  /**
+   * Color de las líneas o los puntos de la trama. Puede depender de los
+   * datos, pero no del zoom.
+   *
+   * @default El del relleno
+   */
+  color?: ColorValue
+}
+
+/** Polígonos en 3D (solo MapLibre). */
+export interface PolygonExtrusionStyle {
+  /** Altura de la cara de arriba, en metros. */
+  height: NumberValue
+  /** Altura de la cara de abajo, en metros (p. ej. un piso que vuela). @default 0 */
+  base?: NumberValue
+  /** Color. @default El del relleno */
+  color?: ColorValue
+  /** Opacidad, de 0 a 1 (la misma para todos los polígonos de la capa). @default 0.9 */
+  opacity?: number
 }
 
 /** Dónde va la etiqueta de un punto respecto a él. */

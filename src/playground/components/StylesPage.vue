@@ -59,6 +59,7 @@
           :key="library"
           v-model:center="center"
           v-model:zoom="zoom"
+          v-model:pitch="pitch"
           :map-library="library"
           :layers="layers"
           :basemaps="basemaps"
@@ -144,6 +145,7 @@ const engineMode = ref<EngineMode>('leaflet')
 const opacity = ref(1)
 const center = ref<[number, number]>([...TESTBED_CENTER])
 const zoom = ref(TESTBED_ZOOM)
+const pitch = ref(activePreset.value.pitch ?? 0)
 const selected = shallowRef<FeatureSelectedEvent | null>(null)
 
 const basemaps = basemapExamples.filter(({ id }) => !KEYED_BASEMAPS.has(id))
@@ -211,6 +213,7 @@ function selectPreset(id: string): void {
 function resetStyle(): void {
   style.value = structuredClone(activePreset.value.style)
   dataset.value = activePreset.value.dataset
+  pitch.value = activePreset.value.pitch ?? 0
   selected.value = null
 }
 

@@ -12,6 +12,7 @@ import { heatmapLayer } from './maplibreHeatmap'
 import { labelLayers } from './maplibreLabels'
 import { arrowLayer, casingLayer, lineGradient } from './maplibreLines'
 import { markerLayers } from './maplibreMarkerLayers'
+import { extrusionLayer, patternLayer } from './maplibrePolygons'
 import { glowColor, plus, stateValue, times, type StateContext } from './maplibreStates'
 import { toMaplibreValue, type PaintValue } from './maplibreValues'
 
@@ -238,6 +239,8 @@ function buildGroup(
   const base = sourceOf(target)
   const ids = {
     fill: `${prefix}-fill`,
+    pattern: `${prefix}-pattern`,
+    extrusion: `${prefix}-extrusion`,
     outlineGlow: `${prefix}-outline-glow`,
     outline: `${prefix}-outline`,
     lineGlow: `${prefix}-line-glow`,
@@ -263,22 +266,14 @@ function buildGroup(
   function colored(value: StyleValue<string>): PaintValue {
     return stateValue(value, context, (output, state) => state?.color ?? output)
   }
+  const polygonOptions = {
+    base,
+    filter: withGeometry(IS_POLYGON, filter),
+    opacity: layerOpacity,
+    context,
+  }
   const layers: LayerSpecification[] = [
-    {
-      ...base,
-      id: ids.fill,
-      type: 'fill',
-      filter: withGeometry(IS_POLYGON, filter),
-      paint: {
-        'fill-color': colored(polygon.fill),
-        'fill-opacity': stateValue(polygon.fillOpacity, context, (output, state) =>
-          times(
-            state ? ['min', 1, ['+', output, state.fillOpacity]] : output,
-            layerOpacity * (state?.opacity ?? 1),
-          ),
-        ),
-      },
-    } as unknown as LayerSpecification,
+    ...surfaceLayers(),
     glowLayer(ids.outlineGlow, IS_POLYGON, polygon.strokeColor, polygon.strokeWidth),
     {
       ...base,
@@ -331,6 +326,33 @@ function buildGroup(
           context,
         })
   layers.push(...points.layers)
+
+  /**
+   * El relleno de los polígonos y, encima, su trama; o, con extrusión, solo
+   * la extrusión (que hace de relleno).
+   */
+  function surfaceLayers(): LayerSpecification[] {
+    if (polygon.extrusion) {
+      return [extrusionLayer(ids.extrusion, polygon.extrusion, polygonOptions)]
+    }
+    const fill = {
+      ...base,
+      id: ids.fill,
+      type: 'fill',
+      filter: withGeometry(IS_POLYGON, filter),
+      paint: {
+        'fill-color': colored(polygon.fill),
+        'fill-opacity': stateValue(polygon.fillOpacity, context, (output, state) =>
+          times(
+            state ? ['min', 1, ['+', output, state.fillOpacity]] : output,
+            layerOpacity * (state?.opacity ?? 1),
+          ),
+        ),
+      },
+    } as unknown as LayerSpecification
+    if (!polygon.pattern) return [fill]
+    return [fill, patternLayer(ids.pattern, polygon.pattern, polygonOptions)]
+  }
 
   /** Círculo y, debajo, su brillo (solo con tamaño en los estados que brillan). */
   function circleLayers(): GroupLayers {
@@ -408,7 +430,7 @@ function buildGroup(
   return {
     layers,
     interactiveIds: [
-      ids.fill,
+      polygon.extrusion ? ids.extrusion : ids.fill,
       ids.outline,
       ...(line.casing ? [ids.casing] : []),
       ids.line,

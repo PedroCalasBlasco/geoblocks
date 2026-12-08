@@ -1,6 +1,6 @@
 import type { ResolvedChartSpec } from '@/charts/core/resolveSpec'
 import { tooltipRows } from '@/charts/core/tooltip'
-import { PATTERN_SIZE, patternDataUrl } from '@/charts/core/patterns'
+import { PATTERN_SIZE, patternDataUrl } from '@/core/utils/patterns'
 import { layoutPanels, legendGroups, legendSample } from './types'
 
 /**

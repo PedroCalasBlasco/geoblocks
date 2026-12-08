@@ -41,6 +41,7 @@ import { computed } from 'vue'
 import GBMapMarkerSymbol from './GBMapMarkerSymbol.vue'
 import type { LegendItem, LegendRamp, LegendSymbol } from '@/map/types/legend'
 import { legendMarker, type MarkerSymbol } from '@/map/utils/markerSymbol'
+import { patternBackground } from '@/map/utils/patternCss'
 
 /**
  * Filas de la leyenda de una capa (pieza interna de `GBMapLegend`): símbolos,
@@ -136,6 +137,9 @@ function swatchStyle(item: LegendItem): Record<string, string> {
   }
   if (symbol.type === 'line') Object.assign(style, lineSwatch(symbol))
   else if (symbol.strokeColor) style.borderColor = symbol.strokeColor
+  // La trama, encima del relleno (que va en `background-color`).
+  if (symbol.pattern)
+    style.backgroundImage = patternBackground(symbol.pattern.kind, symbol.pattern.color)
   if (typeof item.size !== 'number') return style
   const size = `${clampSize(item.size)}px`
   if (symbol.type === 'line') return { ...style, height: size }

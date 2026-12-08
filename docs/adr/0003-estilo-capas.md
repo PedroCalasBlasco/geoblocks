@@ -95,6 +95,16 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 - **Paridad**: `maplibreLines.spec.ts` evalúa con el evaluador de MapLibre el grosor, la opacidad y el color del borde; la imagen, el tamaño y la opacidad de las flechas, y el color del degradado a lo largo de la línea, y los compara con `LeafletStyler.lineDecoration`.
 - **Recorte**: el grupo del borde y el degradado se registra con su capa (`lineDecorationGroupOf`) y se recorta elemento a elemento como ella; el pane de las flechas, entero.
 
+### Tramas y extrusión (PR 8b)
+
+`pattern` y `extrusion` amplían los polígonos. Las tramas eran de las gráficas (`charts/core/patterns.ts`) y pasan a `core/utils/patterns.ts`, que las describe como formas (`patternShapes`): de ahí salen el canvas de las gráficas y de MapLibre y el `<pattern>` SVG de Leaflet (`patternSvg`), así que son las mismas en todas partes. `style/polygon.ts` lanza un error si la trama es desconocida, si `kind` depende del zoom o se interpola, si su color depende del zoom (va en la imagen, como en los marcadores), si la extrusión se combina con una trama o si su opacidad no va de 0 a 1.
+
+- **Trama en MapLibre**: `fill-pattern` no admite `feature-state` y su imagen tiene que estar en el estilo. Por eso va en una capa `fill` aparte, encima del relleno normal (que conserva el color, la opacidad y los estados), con la tesela sobre fondo transparente y la opacidad de la capa y del estado. La imagen se pide por un id con la trama y el color (`gb-pattern|<trama>|<color>`, calculado con `concat` si dependen de los datos) y la dibuja el mismo resolutor que los marcadores; `'none'` da una tesela vacía.
+- **Trama en Leaflet**: SVG no tiene dos rellenos en un trazado, así que el trazado se rellena con `url(#gb-pattern-<hash>)` y la tesela lleva de fondo el color del relleno con su opacidad (la del estado incluida) y encima la trama. El `<pattern>` va en un `<defs class="gb-patterns">` dentro del SVG del renderer de la capa: la exportación serializa cada SVG por separado y así la conserva. Las teselas iguales se comparten (el id es un hash del color, el fondo y la trama) y se vuelven a crear si la capa se oculta y se muestra. `leaflet.vectorgrid` no admite rellenos SVG: en MVT, relleno liso.
+- **Extrusión**: en MapLibre, una capa `fill-extrusion` que sustituye al relleno y a la trama, con el color del estado y la opacidad multiplicada por la de la capa y la del estado. Recibe los clics en lugar del relleno. Leaflet no tiene 3D: se ignora y el polígono se pinta plano con su relleno.
+- **Leyenda**: `LegendSymbol.pattern` lleva la trama si `kind` es fijo, y la muestra la pinta con degradados CSS (`patternBackground`), porque los colores de la leyenda pueden ser `var()`, que un canvas no resuelve.
+- **Paridad**: `maplibrePolygons.spec.ts` evalúa con el evaluador de MapLibre el relleno y la imagen de la trama en cada estado y los compara con la tesela que describe `LeafletStyler`; también la altura, la base, la opacidad y el color de la extrusión.
+
 ## Diferencias entre motores
 
 | Qué | Leaflet | MapLibre |
@@ -125,6 +135,9 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 | Flechas de las líneas | Marcadores recolocados al terminar cada movimiento; la primera a media separación del principio | Colocación de `symbol-placement: line`, continua y por teselas |
 | Degradado de las líneas | 32 trozos con el color de su centro; con opacidad, se nota dónde se solapan sus extremos redondos | `line-gradient` continuo |
 | Borde, flechas y degradado en MVT | No hay | Borde y flechas sí; el degradado no (las teselas no guardan `line-progress`) |
+| Trama de los polígonos | Un `<pattern>` SVG por combinación de fondo y trama; el fondo es el relleno | Capa `fill-pattern` encima del relleno, con la tesela transparente |
+| Trama en MVT | No hay: relleno liso | Sí |
+| Extrusión de los polígonos | No hay: polígono plano | Capa `fill-extrusion`, visible con `pitch` |
 
 ## Consecuencias
 

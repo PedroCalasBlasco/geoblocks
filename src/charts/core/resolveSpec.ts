@@ -4,7 +4,8 @@ import { parseColor } from '@/core/utils/contrast'
 import { defined } from '@/core/utils/defined'
 import { withAlpha } from './color'
 import { extent } from './extent'
-import { PATTERN_KINDS, patternColors, type ChartPatternKind } from './patterns'
+import { PATTERN_KINDS } from '@/core/utils/patterns'
+import { patternColors, type ChartPatternKind } from './patterns'
 import type {
   ChartLibrary,
   ChartLineStyle,
