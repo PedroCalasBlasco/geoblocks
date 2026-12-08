@@ -4,6 +4,7 @@ import type { LabelPosition, LayerStyle, LineGradientStop, StyleValue } from '@/
 import type { PatternColors, PatternKind } from '@/core/utils/patterns'
 import { formatLabelText } from '@/map/utils/labelText'
 import type { MarkerSymbol } from '@/map/utils/markerSymbol'
+import { nearestSpeedLevel } from '@/map/utils/lineFlow'
 import {
   evaluateStyleValue,
   isStyleZoom,
@@ -23,6 +24,7 @@ import type {
   ResolvedPolygonStyle,
   ResolvedSymbolizer,
 } from './resolve'
+import type { ResolvedLineFlow } from './line'
 
 /**
  * Traducción pura de un `ResolvedLayerStyle` a opciones de Leaflet. Leaflet
@@ -115,6 +117,23 @@ export interface LeafletLineDecoration {
   gradient: { stops: LineGradientStop[]; style: LeafletFeatureStyle } | null
 }
 
+/**
+ * El flujo animado de una línea (`LineStyle.flow`): otro trazado discontinuo
+ * encima, cuyo patrón avanza con `stroke-dashoffset`.
+ */
+export interface LeafletLineFlow {
+  /** Estilo del trazado, con el patrón en píxeles y extremos rectos. */
+  style: LeafletFeatureStyle
+  /** Largo del patrón (trazo + hueco), en píxeles. */
+  period: number
+  /** Índice del nivel de velocidad del elemento (`ResolvedLineFlow.speedLevels`). */
+  level: number
+  /** Velocidad de ese nivel, en patrones por segundo. */
+  speed: number
+  /** Si avanza hacia el primer vértice. */
+  reverse: boolean
+}
+
 /** Estilo de los elementos de una capa, según sus propiedades y el zoom. */
 export interface LeafletStyler {
   /**
@@ -141,6 +160,8 @@ export interface LeafletStyler {
     zoom: number,
     state?: FeatureState,
   ): LeafletLineDecoration | null
+  /** El flujo animado de una línea, o `null` si no es una línea o no lo tiene. */
+  lineFlow(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletLineFlow | null
   /** Estilo de un elemento de tesela MVT (`leaflet.vectorgrid`), con la geometría de su sub-capa. */
   vectorTileStyle(
     properties: FeatureProperties,
@@ -242,6 +263,14 @@ export function createLeafletStyler(
       const line = symbolizerFor(properties).line
       if (!line.casing && !line.arrows && !line.gradient) return null
       return lineDecoration(line, evaluatorFor(properties, zoom), opacity, active(state))
+    },
+    lineFlow(feature, zoom, state = 'normal') {
+      const type = feature.geometry?.type
+      if (type !== 'LineString' && type !== 'MultiLineString') return null
+      const properties = feature.properties ?? {}
+      const line = symbolizerFor(properties).line
+      if (!line.flow) return null
+      return lineFlow(line, line.flow, evaluatorFor(properties, zoom), opacity, active(state))
     },
     vectorTileStyle(properties, zoom, geometry) {
       const symbolizer = symbolizerFor(properties)
@@ -469,6 +498,41 @@ function hiddenForGradient(
   style: LeafletFeatureStyle,
 ): LeafletFeatureStyle {
   return line.gradient ? { ...style, opacity: 0, glow: '' } : style
+}
+
+/**
+ * El trazado del flujo, como la capa `-flow` de MapLibre: el grosor de la
+ * línea (sin el que suman los estados) por `flow.width`, su opacidad, extremos
+ * rectos (con redondos cada trazo sería más largo que en el patrón) y el
+ * patrón en múltiplos de ese grosor.
+ */
+function lineFlow(
+  line: ResolvedLineStyle,
+  flow: ResolvedLineFlow,
+  evaluate: Evaluator,
+  opacity: number,
+  state: ResolvedFeatureState | null,
+): LeafletLineFlow {
+  const own = lineStyle(line, evaluate, opacity, state)
+  const weight = evaluate(line.width) * flow.width
+  const level = nearestSpeedLevel(flow.speedLevels, evaluate(flow.speed))
+  return {
+    style: {
+      className: STYLED_FEATURE_CLASS,
+      fill: false,
+      stroke: true,
+      color: evaluate(flow.color),
+      weight,
+      opacity: own.opacity,
+      dashArray: dashArray(flow.dash, weight),
+      lineCap: 'butt',
+      lineJoin: line.join,
+    },
+    period: (flow.dash[0] + flow.dash[1]) * weight,
+    level,
+    speed: flow.speedLevels[level] ?? 0,
+    reverse: flow.reverse,
+  }
 }
 
 function lineDecoration(

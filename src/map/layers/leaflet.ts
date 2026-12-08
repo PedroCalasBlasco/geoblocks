@@ -37,6 +37,7 @@ import { withLayerClipRegistry } from './clip'
 import { createLeafletLayerClip } from './leafletClip'
 import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
 import { createLeafletHeatmap, type LeafletHeatmap } from './leafletHeatmap'
+import { createLeafletLineFlows, type LeafletLineFlows } from './leafletFlow'
 import { createLeafletLineDecorations, type LeafletLineDecorations } from './leafletLines'
 import { syncPattern, withPatternFill, type PatternedSublayer } from './leafletPatterns'
 import {
@@ -300,6 +301,8 @@ interface FeatureStateHooks {
   isDimmable: () => boolean
   /** La capa ha pasado a tener selección o ha dejado de tenerla (ya repintada). */
   onDimmingChange: () => void
+  /** Se ha subido un trazado (el seleccionado o el señalado) sobre los demás. */
+  onRaise?: () => void
 }
 
 /**
@@ -350,10 +353,12 @@ function createFeatureStates(geoJsonLayer: L.GeoJSON, hooks?: FeatureStateHooks)
       for (const sublayer of geoJsonLayer.getLayers() as FeatureSublayer[]) mark(sublayer)
       raiseSelected()
       hooks.onDimmingChange()
+      hooks.onRaise?.()
       return
     }
     mark(find(previous))
     mark(find(selected))
+    hooks?.onRaise?.()
   }
   function setHovered(feature: GeoJsonFeature | null): void {
     const previous = hovered
@@ -362,6 +367,7 @@ function createFeatureStates(geoJsonLayer: L.GeoJSON, hooks?: FeatureStateHooks)
     mark(find(previous))
     mark(find(hovered))
     raiseSelected()
+    hooks?.onRaise?.()
   }
 
   return {
@@ -370,6 +376,7 @@ function createFeatureStates(geoJsonLayer: L.GeoJSON, hooks?: FeatureStateHooks)
     refresh: () => {
       mark(find(hovered))
       mark(find(selected))
+      hooks?.onRaise?.()
     },
     isSelected: (sublayer) => isSame(sublayer.feature, selected),
     isHovered: (sublayer) => isSame(sublayer.feature, hovered),
@@ -544,9 +551,12 @@ function createStyledGeoJsonLayer(
     apply,
     isDimmable: () => resolved.states.dimmed !== null,
     onDimmingChange: () => labels?.update(),
+    // El flujo, siempre encima de los trazados.
+    onRaise: () => lineFlows?.raise(),
   })
   // Los grupos se pintan antes que las etiquetas, que preguntan al agrupador qué se ve.
   let labels: LeafletLabels | null = null
+  let lineFlows: LeafletLineFlows | null = null
   const clusterer =
     clusterOptions && libs.Supercluster
       ? createLeafletClusterer(libs.Supercluster, map, geoJsonLayer, {
@@ -574,6 +584,7 @@ function createStyledGeoJsonLayer(
   const heat = createHeatmap()
   // Con grupos solo se pintan los puntos: no hay líneas que decorar.
   const lineDecorations = clusterOptions ? null : createLineDecorations()
+  lineFlows = clusterOptions ? null : createLineFlows()
   let isLayerVisible = false
 
   function stateOfFeature(feature: GeoJsonFeature): FeatureState {
@@ -627,6 +638,7 @@ function createStyledGeoJsonLayer(
       syncPattern(sublayer as PatternedSublayer)
       setGlow(sublayer.getElement?.(), style.glow ?? '')
       lineDecorations?.update(feature)
+      lineFlows?.update(feature)
       // Antes de que `createFeatureStates` suba el trazado: su borde, justo debajo.
       if (state === 'selected' || state === 'hover') lineDecorations?.bringToFront(feature)
       return
@@ -659,6 +671,19 @@ function createStyledGeoJsonLayer(
     decorations.remove()
     return null
   }
+  /** El flujo animado de las líneas, o `null` si ninguna lo tiene. */
+  function createLineFlows(): LeafletLineFlows | null {
+    const flows = createLeafletLineFlows(Leaflet, map, {
+      owner: geoJsonLayer,
+      features: data.features,
+      flow: (feature, zoom) => styler.lineFlow(feature, zoom, stateOfFeature(feature)),
+      clock: hooks.clock,
+      animation: () => resolved.animation,
+    })
+    if (!flows.isEmpty) return flows
+    flows.remove()
+    return null
+  }
   function createHeatmap(): LeafletHeatmap | null {
     const initial = resolved.heatmap
     if (!initial) return null
@@ -681,6 +706,8 @@ function createStyledGeoJsonLayer(
     // Antes que los trazados, para que el borde y el degradado queden debajo.
     lineDecorations?.setVisible(showsFeatures)
     setLayerAttached(map, geoJsonLayer, showsFeatures)
+    // Después que los trazados, para quedar encima.
+    lineFlows?.setVisible(showsFeatures)
     // Los trazados ya están en su SVG: ahora se le pueden dar sus tramas.
     if (showsFeatures)
       geoJsonLayer.eachLayer((sublayer) => syncPattern(sublayer as PatternedSublayer))
@@ -712,6 +739,7 @@ function createStyledGeoJsonLayer(
       map.off('zoomend', handleZoom)
       clusterer?.remove()
       lineDecorations?.remove()
+      lineFlows?.remove()
       labels?.remove()
       heat?.remove()
     },

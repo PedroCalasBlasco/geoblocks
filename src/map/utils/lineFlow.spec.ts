@@ -3,6 +3,7 @@ import type { NumberValue } from '@/map/types/style'
 import {
   FLOW_PHASE_STEPS,
   FLOW_SPEED_LEVELS,
+  flowDashOffset,
   flowPhaseStep,
   flowSpeedLevels,
   nearestSpeedLevel,
@@ -44,6 +45,33 @@ describe('shiftedDash', () => {
     expect(shiftedDash([2, 3], 1.2)).toEqual(shiftedDash([2, 3], 0.2))
     expect(shiftedDash([2, 3], -0.2)).toEqual(shiftedDash([2, 3], 0.8))
   })
+})
+
+describe('flowDashOffset', () => {
+  it('is zero for the unshifted pattern', () => {
+    expect(flowDashOffset(5, 0)).toBe(0)
+  })
+
+  it('stays within one period', () => {
+    for (let step = 0; step < FLOW_PHASE_STEPS; step++) {
+      const offset = flowDashOffset(5, step)
+      expect(offset).toBeGreaterThanOrEqual(0)
+      expect(offset).toBeLessThan(5)
+    }
+  })
+
+  // Leaflet mueve el patrón con `stroke-dashoffset` y MapLibre con el patrón
+  // desplazado: tienen que pintar los mismos puntos de la línea.
+  it.each(Array.from({ length: FLOW_PHASE_STEPS }, (_, step) => step))(
+    'draws the same dashes as the shifted pattern at step %i',
+    (step) => {
+      const offset = flowDashOffset(5, step)
+      const shifted = shiftedDash([2, 3], step / FLOW_PHASE_STEPS)
+      for (let x = 0.05; x < 10; x += 0.1) {
+        expect(isDash([2, 3], x + offset)).toBe(isDash(shifted, x))
+      }
+    },
+  )
 })
 
 describe('flowPhaseStep', () => {

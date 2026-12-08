@@ -254,8 +254,8 @@ export function createLeafletLineDecorations(
   }
 }
 
-/** Las partes de una línea o de una multilínea, en latitud/longitud. */
-function lineParts(Leaflet: typeof L, feature: GeoJsonFeature): L.LatLng[][] {
+/** Las partes de una línea o de una multilínea, en latitud/longitud (también para su flujo). */
+export function lineParts(Leaflet: typeof L, feature: GeoJsonFeature): L.LatLng[][] {
   const geometry = feature.geometry
   const coordinates: unknown = geometry && 'coordinates' in geometry ? geometry.coordinates : null
   const parts = geometry?.type === 'LineString' ? [coordinates] : coordinates

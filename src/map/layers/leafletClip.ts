@@ -3,6 +3,7 @@ import type { ScreenRect } from '@/map/types/map'
 import type { ApplyLayerClip } from './clip'
 import { heatmapPaneName } from './leafletHeatmap'
 import { labelPaneName } from './leafletLabels'
+import { lineFlowGroupOf } from './leafletFlow'
 import { lineArrowPaneName, lineDecorationGroupOf } from './leafletLines'
 
 /** Eventos del mapa tras los que hay que recolocar el recorte (cambia el origen de las capas). */
@@ -38,7 +39,8 @@ let clipPathCount = 0
  *   etiquetas, su mapa de calor y las flechas de sus líneas, que sí tienen
  *   pane propio (`labelPaneName`, `heatmapPaneName`, `lineArrowPaneName`),
  *   con el pane; y el grupo del borde y el degradado de sus líneas
- *   (`lineDecorationGroupOf`), elemento a elemento como la capa.
+ *   (`lineDecorationGroupOf`) y el de su flujo (`lineFlowGroupOf`), elemento
+ *   a elemento como la capa.
  *
  * El recorte llega en píxeles del contenedor; los panes y el SVG van en
  * coordenadas de capa, que se desplazan al mover el mapa: por eso se recoloca
@@ -57,11 +59,11 @@ export function createLeafletLayerClip(
   const pane = map.getPane(layerId)
   if (pane) return followMap(map, (rect) => clipPane(map, pane, rect))
   if (!isGroup(instance)) return undefined
-  // El borde y el degradado de las líneas van en otro grupo, en el mismo pane que los trazados.
-  const decorations = lineDecorationGroupOf(instance)
-  const groups = [instance, ...(decorations ? [decorations] : [])].map((group) =>
-    clipGroup(map, group),
+  // El borde, el degradado y el flujo de las líneas van en otros grupos, en el mismo pane que los trazados.
+  const extras = [lineDecorationGroupOf(instance), lineFlowGroupOf(instance)].flatMap((group) =>
+    group ? [group] : [],
   )
+  const groups = [instance, ...extras].map((group) => clipGroup(map, group))
   // Las etiquetas, el mapa de calor y las flechas sí tienen pane propio: se recorta entero.
   const panes = [labelPaneName(layerId), heatmapPaneName(layerId), lineArrowPaneName(layerId)]
   const paneClips = panes.flatMap((name) => {

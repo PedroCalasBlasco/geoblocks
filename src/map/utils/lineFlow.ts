@@ -41,6 +41,22 @@ export function shiftedDash([dash, gap]: [number, number], fraction: number): Fl
 }
 
 /**
+ * El `stroke-dashoffset` que desplaza el patrón `[trazo, hueco]` lo mismo que
+ * {@link shiftedDash}: avanzar el patrón una fracción es empezar a leerlo
+ * desde lo que le falta para dar la vuelta. Así Leaflet solo cambia un
+ * atributo, sin tocar `stroke-dasharray`.
+ *
+ * @param period - Largo del patrón (trazo + hueco).
+ * @param step - Posición del patrón (`flowPhaseStep`).
+ * @returns El desplazamiento, de `0` a menos de `period`.
+ */
+export function flowDashOffset(period: number, step: number): number {
+  const steps =
+    (((FLOW_PHASE_STEPS - step) % FLOW_PHASE_STEPS) + FLOW_PHASE_STEPS) % FLOW_PHASE_STEPS
+  return (steps / FLOW_PHASE_STEPS) * period
+}
+
+/**
  * La posición del patrón (de `0` a `FLOW_PHASE_STEPS - 1`) en un instante.
  *
  * @param time - Segundos de animación.

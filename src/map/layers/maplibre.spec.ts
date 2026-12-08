@@ -2,11 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MapLibreMap } from 'maplibre-gl'
 import type { GeoJsonFeature, LayerConfig } from '@/map/types/layers'
 import { maplibreLayerRegistry } from './maplibre'
-import type {
-  AnimationClock,
-  AnimationFrame,
-  AnimationSubscriber,
-} from '@/map/utils/animationClock'
+import { manualClock } from '@/map/utils/animationClock.fixtures'
 import { shiftedDash } from '@/map/utils/lineFlow'
 
 type Handler = () => void
@@ -517,27 +513,6 @@ describe('maplibreLayerRegistry · raster adjustments', () => {
 })
 
 describe('maplibreLayerRegistry · line flow', () => {
-  /** Reloj a mano: `emit` pinta un fotograma a todos los suscritos. */
-  function manualClock() {
-    const subscribers = new Set<AnimationSubscriber>()
-    const clock: AnimationClock = {
-      subscribe: (subscriber) => {
-        subscribers.add(subscriber)
-        subscriber.frame({ time: 0, isStill: false })
-        return () => subscribers.delete(subscriber)
-      },
-      pause: () => undefined,
-      hold: () => undefined,
-      isStill: () => false,
-      destroy: () => subscribers.clear(),
-    }
-    return {
-      clock,
-      emit: (frame: AnimationFrame) => subscribers.forEach((s) => s.frame(frame)),
-      size: () => subscribers.size,
-    }
-  }
-
   const FLOWING: LayerConfig = { ...LAYER, style: { line: { width: 4, flow: { speed: 1 } } } }
 
   function dashCalls(fake: ReturnType<typeof fakeMap>) {
