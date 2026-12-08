@@ -366,7 +366,7 @@ options: {
 
 Una capa WMS acepta `sldBody`: un SLD completo que se manda con cada petición (`SLD_BODY`) en vez de un estilo guardado en el servidor, y la leyenda (`GetLegendGraphic`) sale del mismo SLD.
 
-**Animaciones**: dos efectos animados, cada uno en su simbolizador, así que una regla puede limitarlos a unos elementos.
+**Animaciones**: tres efectos animados, cada uno en su simbolizador, así que una regla puede limitarlos a unos elementos.
 
 ```ts
 style: {
@@ -380,9 +380,10 @@ style: {
 
 - `line.flow`: trazos que avanzan a lo largo de la línea, en el sentido en que está dibujada (`reverse: true` les da la vuelta). `color` (el de superficie), `speed` en patrones por segundo (1; puede depender de los datos, no del zoom, y se reparte en 8 niveles iguales en los dos motores), `dash` en múltiplos del grosor de los trazos (`[2, 3]`) y `width` como fracción del grosor de la línea (0,5).
 - `point.pulse`: un disco que sale del borde del punto, crece `radius` px (12) y se desvanece en `period` segundos (1,5), del color `color` (el del punto). Pensado para pocos puntos: en Leaflet cada uno se repinta en cada fotograma.
+- `line.waves`: oleaje, `count` ondas (3) separadas `spacing` px (6) que salen del borde de la línea hacia `side` (`'right'` o `'left'`, según el sentido en que está dibujada), se alejan y se desvanecen; cada una tarda `period` segundos (2) en llegar al sitio de la siguiente. `width` (1,5 px) y `color` (el de la línea). Para costas y avisos costeros.
 - `animation`, a nivel de capa: `speed` multiplica la velocidad de todos sus efectos y `paused: true` los deja quietos.
-- Todos los efectos de un mapa van con un solo reloj, que se para con la pestaña oculta o el mapa fuera de la vista. Con movimiento reducido (`prefers-reduced-motion`), con la prop `animations="off"` de `GBMap` o al exportar, se pintan en su versión quieta: el patrón sin moverse y el halo a medio crecer.
-- MapLibre cambia en cada fotograma el `line-dasharray` de una capa del flujo y el radio y la opacidad de una capa `circle` del pulso. Leaflet mueve el `stroke-dashoffset` de un trazado por línea y el radio de un círculo por punto. Las capas MVT en Leaflet no tienen animaciones.
+- Todos los efectos de un mapa van con un solo reloj, que se para con la pestaña oculta o el mapa fuera de la vista. Con movimiento reducido (`prefers-reduced-motion`), con la prop `animations="off"` de `GBMap` o al exportar, se pintan en su versión quieta: el patrón sin moverse, el halo a medio crecer y las ondas a media vuelta.
+- MapLibre cambia en cada fotograma el `line-dasharray` de una capa del flujo, el radio y la opacidad de una capa `circle` del pulso y el `line-offset` de una capa por onda. Leaflet mueve el `stroke-dashoffset` de un trazado por línea y el radio de un círculo por punto, y como no tiene `line-offset`, desplaza la línea en píxeles para cada onda. Las capas MVT en Leaflet no tienen animaciones.
 
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
