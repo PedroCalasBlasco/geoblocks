@@ -58,6 +58,13 @@ export interface LayerManager {
   loadLayer: (layerConfig: LayerConfig) => Promise<void>
   /** Quita una capa del mapa. */
   unloadLayer: (layerId: string) => void
+  /**
+   * Aplica una configuración nueva a una capa cargada sin recargarla, si su
+   * renderer sabe hacerlo (`RenderedLayer.update`).
+   *
+   * @returns `false` si la capa no está cargada, es de otro tipo o el cambio necesita recargarla.
+   */
+  updateLayer: (layerConfig: LayerConfig) => boolean
   /** Quita todas las capas. */
   unloadAll: () => void
   /** Olvida el estado sin tocar el mapa (p. ej. cuando el mapa ya se ha destruido). */
@@ -157,7 +164,7 @@ export function useLayerManager(
     string,
     Pick<
       RenderedLayer,
-      'remove' | 'setVisible' | 'setSelected' | 'setHovered' | 'setClip' | 'restyle'
+      'remove' | 'setVisible' | 'setSelected' | 'setHovered' | 'setClip' | 'restyle' | 'update'
     >
   >()
   /** Recorte de cada capa, por id (también de las que aún no han cargado). */
@@ -258,6 +265,20 @@ export function useLayerManager(
     }
   }
 
+  function updateLayer(layerConfig: LayerConfig): boolean {
+    const current = layers.value.get(layerConfig.id)
+    const update = rendered.get(layerConfig.id)?.update
+    if (!current || !update || current.type !== layerConfig.type) return false
+    // Las capacidades no cambian sin recargar: se conservan las detectadas al cargar.
+    const resolvedConfig: LayerConfig = { ...layerConfig, capabilities: current.capabilities }
+    if (!update(resolvedConfig)) return false
+    if (resolvedConfig.visible !== current.visible) {
+      rendered.get(layerConfig.id)?.setVisible(resolvedConfig.visible)
+    }
+    layers.value.set(layerConfig.id, resolvedConfig)
+    return true
+  }
+
   /** Quita todas las capas cargadas, dejando el mapa intacto (llama a `remove()` de cada una). */
   function unloadAll(): void {
     for (const layerId of Array.from(layers.value.keys())) {
@@ -344,6 +365,7 @@ export function useLayerManager(
     errors: readonly(errors),
     loadLayer,
     unloadLayer,
+    updateLayer,
     unloadAll,
     reset,
     toggleLayerVisibility,

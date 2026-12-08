@@ -694,7 +694,7 @@ function isSameLayerConfig(a: LayerConfig, b: LayerConfig): boolean {
   return strip(a) === strip(b)
 }
 
-/** Sincroniza las capas cargadas con `nextLayers`: carga las nuevas, quita las que ya no están y recarga las que cambiaron. */
+/** Sincroniza las capas cargadas con `nextLayers`: carga las nuevas, quita las que ya no están y actualiza o recarga las que cambiaron. */
 function syncLayers(nextLayers: LayerConfig[]): void {
   if (!mapInstance.value) return
   const nextIds = new Set(nextLayers.map((layer) => layer.id))
@@ -708,6 +708,8 @@ function syncLayers(nextLayers: LayerConfig[]): void {
     if (!current) {
       void layerManager.loadLayer(layer)
     } else if (!isSameLayerConfig(current as LayerConfig, layer)) {
+      // Algunas capas aplican el cambio en el sitio (p. ej. otro fotograma); el resto se recarga.
+      if (layerManager.updateLayer(layer)) continue
       layerManager.unloadLayer(layer.id)
       void layerManager.loadLayer(layer)
     }
