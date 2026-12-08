@@ -4,6 +4,8 @@ import { LINE_DECORATION_DEFAULTS } from '@/map/layers/style/line'
 import { POLYGON_EXTRUSION_DEFAULTS } from '@/map/layers/style/polygon'
 import { CLUSTER_DEFAULTS } from '@/map/layers/style/cluster'
 import { HEATMAP_DEFAULTS } from '@/map/layers/style/heatmap'
+import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
+import { FRAMES_DEFAULTS } from '@/map/layers/style/frames'
 import { DEFAULT_FEATURE_STATES, LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
 import type {
   StyleControlField,
@@ -1164,6 +1166,81 @@ export const RASTER_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+/** El color de las partículas solo puede depender de la velocidad, que es un número. */
+const PARTICLE_COLOR_MODES = [
+  'fixed',
+  'steps',
+  'interpolate',
+] as const satisfies StyleControlField['modes']
+
+/** Un ajuste numérico fijo de las partículas, con su valor por defecto de la librería. */
+function particleSetting(
+  key: keyof typeof PARTICLES_DEFAULTS & string,
+  label: string,
+  range: { min: number; max: number; step: number },
+): StyleControlField {
+  return {
+    path: ['particles', key],
+    label,
+    kind: 'range',
+    ...range,
+    modes: [...STATIC_ONLY],
+    fallback: PARTICLES_DEFAULTS[key],
+  }
+}
+
+/** Controles de los presets de campos de vectores: el color y el movimiento de las partículas. */
+export const PARTICLE_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'particles',
+    title: 'Partículas',
+    fields: [
+      {
+        path: ['particles', 'color'],
+        label: 'Color (fijo o según la velocidad)',
+        kind: 'color',
+        modes: [...PARTICLE_COLOR_MODES],
+        fallback: PARTICLES_DEFAULTS.color,
+      },
+      particleSetting('width', 'Grosor (px)', { min: 0.5, max: 6, step: 0.5 }),
+      particleSetting('density', 'Densidad (por 100 × 100 px)', { min: 5, max: 150, step: 5 }),
+      particleSetting('trail', 'Estela', { min: 0, max: 0.99, step: 0.01 }),
+      particleSetting('speed', 'Velocidad', { min: 0, max: 3, step: 0.1 }),
+    ],
+  },
+]
+
+/** Controles de los presets de fotogramas: el paso entre ellos y los ajustes de la imagen. */
+export const FRAMES_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'frames',
+    title: 'Paso entre fotogramas',
+    fields: [
+      {
+        path: ['frames', 'fade'],
+        label: 'Fundido (ms)',
+        kind: 'range',
+        min: 0,
+        max: 2000,
+        step: 50,
+        modes: [...STATIC_ONLY],
+        fallback: FRAMES_DEFAULTS.fade,
+      },
+      {
+        path: ['frames', 'preload'],
+        label: 'Precargados a cada lado',
+        kind: 'range',
+        min: 0,
+        max: 6,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        fallback: FRAMES_DEFAULTS.preload,
+      },
+    ],
+  },
+  ...RASTER_CONTROL_SECTIONS,
+]
+
 /** Controles de cada grupo de presets que los tiene; el resto se edita solo en el JSON. */
 export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   Record<StylePresetGroup, StyleControlSection[]>
@@ -1178,6 +1255,8 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   clusters: CLUSTER_CONTROL_SECTIONS,
   heatmap: HEATMAP_CONTROL_SECTIONS,
   raster: RASTER_CONTROL_SECTIONS,
+  particles: PARTICLE_CONTROL_SECTIONS,
+  frames: FRAMES_CONTROL_SECTIONS,
 }
 
 /** Indica si un control se enseña con el estilo actual (su `showWhen`, si lo tiene). */

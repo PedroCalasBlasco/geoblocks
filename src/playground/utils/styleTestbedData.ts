@@ -288,8 +288,11 @@ export const TESTBED_RASTER_TILES: TilesOptions = {
 }
 
 /** Campo de vectores de la capa `wind`: el viento sintético de `windField.ts`. */
+/** La rejilla del viento sintético, aparte para resumir sus velocidades en los controles. */
+export const TESTBED_WIND_GRID = createWindField()
+
 export const TESTBED_WIND: VectorFieldOptions = {
-  data: createWindField(),
+  data: TESTBED_WIND_GRID,
   attribution: 'Viento sintético',
 }
 

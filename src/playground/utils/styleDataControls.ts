@@ -1,3 +1,5 @@
+import type { VectorFieldGrid } from '@/map/types/layers'
+import { PARTICLE_SPEED_PROPERTY } from '@/map/layers/style/particles'
 import type { StyleControlField, StylePropertySummary, StyleValueMode } from '../types'
 import {
   categoricalToken,
@@ -91,6 +93,23 @@ export function summarizeProperties(
     }
   }
   return [...seen].map(([name, values]) => summarize(name, values))
+}
+
+/**
+ * La única propiedad de las partículas de un campo de vectores: la velocidad
+ * de cada celda con dato, en las unidades de la rejilla.
+ *
+ * @param grid - La rejilla del campo.
+ * @returns El resumen de `speed`, o nada si la rejilla no tiene datos.
+ */
+export function windSpeedProperties(grid: VectorFieldGrid): StylePropertySummary[] {
+  const speeds = grid.u.flatMap((u, index) => {
+    const v = grid.v[index]
+    if (u === null || v === null || v === undefined) return []
+    const speed = Math.hypot(u, v)
+    return Number.isFinite(speed) ? [speed] : []
+  })
+  return speeds.length > 0 ? [summarize(PARTICLE_SPEED_PROPERTY, speeds)] : []
 }
 
 function summarize(name: string, values: unknown[]): StylePropertySummary {
