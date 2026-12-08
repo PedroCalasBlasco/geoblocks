@@ -188,3 +188,85 @@ export function dashOptionIndex(dash: unknown): number {
   const key = JSON.stringify(dash)
   return DASH_OPTIONS.findIndex((option) => JSON.stringify(option.value) === key)
 }
+
+/** Una parada `[zoom, valor]` de un valor que cambia con el zoom. */
+export type ZoomStop = [number, number]
+
+/** Zoom máximo que ofrecen las paradas (el de las teselas habituales). */
+export const MAX_STOP_ZOOM = 22
+
+/** Paradas con que empieza un valor al pasar de fijo a "por zoom". */
+const INITIAL_STOP_ZOOMS = [6, 12] as const
+
+/** Distancia en zoom de una parada nueva respecto a la última. */
+const NEW_STOP_ZOOM_GAP = 2
+
+/**
+ * Indica si un valor es numérico por zoom (`{ zoom: [[z, n], ...] }`), el
+ * único tipo de expresión que editan los controles.
+ */
+export function isNumberZoomValue(value: unknown): value is { zoom: ZoomStop[] } {
+  if (!isPlainObject(value) || Object.keys(value).length !== 1) return false
+  const stops = value.zoom
+  return (
+    Array.isArray(stops) &&
+    stops.length > 0 &&
+    stops.every(
+      (stop) =>
+        Array.isArray(stop) &&
+        stop.length === 2 &&
+        typeof stop[0] === 'number' &&
+        typeof stop[1] === 'number',
+    )
+  )
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+/**
+ * Paradas iniciales a partir de un valor fijo: el valor en zoom 6 y el doble
+ * en zoom 12 (o la mitad del rango si el valor es 0), dentro de los límites.
+ */
+export function initialZoomStops(fixed: number, min: number, max: number): ZoomStop[] {
+  const [near, far] = INITIAL_STOP_ZOOMS
+  const grown = fixed === 0 ? (min + max) / 2 : fixed * 2
+  return [
+    [near, clamp(fixed, min, max)],
+    [far, clamp(grown, min, max)],
+  ]
+}
+
+/** Copia de las paradas ordenada por zoom, como piden los dos motores. */
+function sortStops(stops: ZoomStop[]): ZoomStop[] {
+  return [...stops].sort(([a], [b]) => a - b)
+}
+
+/**
+ * Cambia la parada `index`. Un zoom que ya usa otra parada se ignora: MapLibre
+ * exige paradas estrictamente crecientes.
+ */
+export function updateZoomStop(stops: ZoomStop[], index: number, stop: ZoomStop): ZoomStop[] {
+  const clash = stops.some(([zoom], i) => i !== index && zoom === stop[0])
+  if (clash || index < 0 || index >= stops.length) return stops
+  return sortStops(stops.map((current, i) => (i === index ? stop : current)))
+}
+
+/**
+ * Añade una parada detrás de la última, con su mismo valor.
+ *
+ * @returns Las mismas paradas si la última ya está en `MAX_STOP_ZOOM`.
+ */
+export function addZoomStop(stops: ZoomStop[]): ZoomStop[] {
+  const last = stops[stops.length - 1]
+  if (!last) return [[INITIAL_STOP_ZOOMS[0], 0]]
+  if (last[0] >= MAX_STOP_ZOOM) return stops
+  return [...stops, [Math.min(last[0] + NEW_STOP_ZOOM_GAP, MAX_STOP_ZOOM), last[1]]]
+}
+
+/** Quita la parada `index`, siempre que queden al menos dos. */
+export function removeZoomStop(stops: ZoomStop[], index: number): ZoomStop[] {
+  if (stops.length <= 2) return stops
+  return stops.filter((_, i) => i !== index)
+}

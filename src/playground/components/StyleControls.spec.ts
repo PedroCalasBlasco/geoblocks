@@ -47,19 +47,27 @@ describe('StyleControls', () => {
       ).toBe(true)
     })
 
-    it('points to the JSON when a value is an expression', () => {
+    it('points to the JSON when a value is a data expression', () => {
+      const wrapper = mountControls({
+        point: { radius: { property: 'kind', match: { a: 4 }, default: 2 } },
+      })
+      expect(wrapper.find('#st-control-point-radius').text()).toContain('JSON')
+      expect(wrapper.find('input#st-control-point-radius').exists()).toBe(false)
+    })
+
+    it('edits a numeric zoom value with its stops instead of the JSON', () => {
       const wrapper = mountControls({
         point: {
           radius: {
             zoom: [
-              [5, 2],
-              [12, 8],
+              [6, 2],
+              [12, 12],
             ],
           },
         },
       })
-      expect(wrapper.find('#st-control-point-radius').text()).toContain('JSON')
-      expect(wrapper.find('input#st-control-point-radius').exists()).toBe(false)
+      expect(wrapper.find('[aria-label="Radio (px) en zoom 12"]').exists()).toBe(true)
+      expect(wrapper.text()).not.toContain('edítalo en el JSON')
     })
   })
 

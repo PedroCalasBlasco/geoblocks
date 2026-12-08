@@ -2,7 +2,12 @@
   <div class="st-controls">
     <fieldset v-for="section in sections" :key="section.id" class="st-controls__section">
       <legend class="st-controls__legend">{{ section.title }}</legend>
-      <div v-for="row in section.rows" :key="row.id" class="st-controls__row">
+      <div
+        v-for="row in section.rows"
+        :key="row.id"
+        class="st-controls__row"
+        :class="{ 'st-controls__row--wide': row.isZoom }"
+      >
         <label class="st-controls__label" :for="row.id">{{ row.field.label }}</label>
 
         <p v-if="row.isExpression" :id="row.id" class="st-controls__note">
@@ -32,29 +37,13 @@
           />
         </div>
 
-        <div v-else-if="row.field.kind === 'range'" class="st-controls__control">
-          <input
-            :id="row.id"
-            type="range"
-            class="st-controls__range"
-            :min="row.field.min"
-            :max="row.field.max"
-            :step="row.field.step"
-            :value="row.number"
-            @input="handleInput(row.field, Number(inputValue($event)))"
-          />
-          <output :for="row.id" class="st-controls__value">{{ formatNumber(row.number) }}</output>
-          <button
-            type="button"
-            class="st-controls__clear"
-            :disabled="!row.isSet"
-            :aria-label="`${row.field.label}: volver al valor por defecto`"
-            title="Volver al valor por defecto"
-            @click="handleInput(row.field, undefined)"
-          >
-            ↺
-          </button>
-        </div>
+        <StyleNumberControl
+          v-else-if="row.field.kind === 'range'"
+          :id="row.id"
+          :field="row.field"
+          :value="row.value"
+          @change="handleInput(row.field, $event)"
+        />
 
         <select
           v-else
@@ -75,7 +64,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useLocale } from '@/core/composables/useLocale'
+import StyleNumberControl from './StyleNumberControl.vue'
 import type { LayerStyle } from '@/map/types/style'
 import type { StyleControlField } from '../types'
 import {
@@ -85,6 +74,7 @@ import {
   dashOptionIndex,
   getStyleValue,
   isHexColor,
+  isNumberZoomValue,
   isStyleExpression,
   setStyleValue,
 } from '../utils/styleControls'
@@ -93,7 +83,8 @@ import {
  * Controles de formulario (selectores de color, deslizadores y trazos) para
  * jugar con un `LayerStyle` sin escribir JSON. Es controlado: recibe el
  * estilo y emite una copia con el cambio, que el editor JSON refleja al
- * momento. Las propiedades calculadas con expresiones se editan en el JSON.
+ * momento. Los números pueden ser fijos o por zoom; el resto de expresiones
+ * (`match`, `interpolate`...) se editan en el JSON.
  *
  * @example
  * <StyleControls :style-value="style" @change="style = $event" />
@@ -106,8 +97,6 @@ const DEFAULT_PICKER_COLOR = '#2563eb'
 const props = defineProps<{ styleValue: LayerStyle }>()
 const emit = defineEmits<{ change: [style: LayerStyle] }>()
 
-const { formatNumber } = useLocale()
-
 const sections = computed(() =>
   STYLE_CONTROL_SECTIONS.map((section) => ({
     ...section,
@@ -118,21 +107,23 @@ const sections = computed(() =>
 function describeRow(field: StyleControlField): {
   field: StyleControlField
   id: string
+  value: unknown
   isExpression: boolean
-  isSet: boolean
+  isZoom: boolean
   colorMode: string
   unsetLabel: string
   hex: string
-  number: number
   dashIndex: number
 } {
   const value = getStyleValue(props.styleValue, field.path)
   const isThemeColor = THEME_COLOR_OPTIONS.some((option) => option.value === value)
+  const isZoom = field.kind === 'range' && isNumberZoomValue(value)
   return {
     field,
     id: `st-control-${field.path.join('-')}`,
-    isExpression: isStyleExpression(value),
-    isSet: value !== undefined,
+    value,
+    isExpression: isStyleExpression(value) && !isZoom,
+    isZoom,
     colorMode: value === undefined ? UNSET : isThemeColor ? String(value) : CUSTOM,
     // Sin `fallback` el color se hereda del general (o del tema).
     unsetLabel: field.fallback === undefined ? 'Heredado' : 'Por defecto',
@@ -141,7 +132,6 @@ function describeRow(field: StyleControlField): {
       : isHexColor(field.fallback)
         ? field.fallback
         : DEFAULT_PICKER_COLOR,
-    number: typeof value === 'number' ? value : Number(field.fallback ?? 0),
     dashIndex: dashOptionIndex(value),
   }
 }
@@ -198,6 +188,11 @@ function handleDashChange(field: StyleControlField, event: Event): void {
     gap: 8px;
   }
 
+  // Con paradas de zoom el control necesita todo el ancho: la etiqueta va encima.
+  &__row--wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   &__label {
     color: var(--pg-text-muted);
   }
@@ -225,30 +220,6 @@ function handleDashChange(field: StyleControlField, event: Event): void {
     border: 1px solid var(--pg-border);
     border-radius: 4px;
     background: none;
-  }
-
-  &__range {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__value {
-    min-width: 2.5rem;
-    text-align: end;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__clear {
-    border: 1px solid var(--pg-border);
-    border-radius: 6px;
-    background: none;
-    color: var(--pg-text);
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
   }
 
   &__note {
