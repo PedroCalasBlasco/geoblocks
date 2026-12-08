@@ -19,6 +19,7 @@ export type StylePresetGroup =
   | 'labels'
   | 'states'
   | 'clusters'
+  | 'heatmap'
   | 'rules'
   | 'helpers'
   | 'performance'
@@ -31,6 +32,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   labels: 'Etiquetas',
   states: 'Estados',
   clusters: 'Grupos de puntos',
+  heatmap: 'Mapa de calor',
   rules: 'Reglas y filtros',
   helpers: 'Ayudantes',
   performance: 'Rendimiento',
@@ -737,6 +739,83 @@ export const STYLE_PRESETS: StylePreset[] = [
         },
         color: 'var(--gb-data-seq-600)',
         count: false,
+      },
+    },
+  },
+  {
+    id: 'heatmap-basic',
+    group: 'heatmap',
+    name: 'Densidad de puntos',
+    description:
+      'Con `heatmap`, cada estación es una mancha que se colorea según cuántas hay cerca, con la rampa secuencial del tema; donde se juntan, se suman. La leyenda muestra la densidad de baja a alta.',
+    dataset: 'stations',
+    style: { heatmap: { radius: 40 } },
+  },
+  {
+    id: 'heatmap-weight',
+    group: 'heatmap',
+    name: 'Peso por caudal',
+    description:
+      'Diez mil puntos, cada uno con un peso según su caudal (`weight`) y un radio que crece al acercarse (`radius` por zoom): destaca dónde hay más caudal, no dónde hay más estaciones. Con tantos puntos, pesos pequeños: si no, todo llega a la densidad máxima.',
+    dataset: 'stress',
+    style: {
+      heatmap: {
+        weight: {
+          property: 'flow',
+          interpolate: [
+            [0, 0],
+            [1000, 0.1],
+          ],
+        },
+        radius: {
+          zoom: [
+            [6, 8],
+            [12, 30],
+          ],
+        },
+      },
+    },
+  },
+  {
+    id: 'heatmap-max-zoom',
+    group: 'heatmap',
+    name: 'De calor a puntos',
+    description:
+      'Con `maxZoom: 11`, hasta ese zoom se ve el mapa de calor y desde él, los puntos con el resto del estilo (y sus clics). Acerca el mapa para ver el cambio.',
+    dataset: 'stress',
+    style: {
+      point: { radius: 4, color: KIND_COLORS },
+      heatmap: {
+        maxZoom: 11,
+        weight: 0.03,
+        radius: {
+          zoom: [
+            [6, 8],
+            [11, 25],
+          ],
+        },
+      },
+    },
+  },
+  {
+    id: 'heatmap-colors',
+    group: 'heatmap',
+    name: 'Rampa propia',
+    description:
+      'Los colores de la densidad se eligen con `colors`, como pares `[densidad, color]` de 0 a 1. Aquí, de transparente a amarillo, naranja y rojo oscuro, con menos opacidad.',
+    dataset: 'stress',
+    style: {
+      heatmap: {
+        colors: [
+          [0, 'rgba(255, 237, 160, 0)'],
+          [0.2, '#ffeda0'],
+          [0.5, '#feb24c'],
+          [0.8, '#f03b20'],
+          [1, '#800026'],
+        ],
+        weight: 0.03,
+        opacity: 0.6,
+        legend: { title: 'Concentración de estaciones' },
       },
     },
   },
