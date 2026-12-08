@@ -3,6 +3,7 @@
     <div class="st-value__head">
       <label class="st-value__label" :for="props.id">{{ props.field.label }}</label>
       <select
+        v-if="hasModeChoice"
         :id="mode === 'fixed' ? undefined : props.id"
         class="st-value__mode"
         :value="mode ?? EXPRESSION"
@@ -35,6 +36,15 @@
         :fallback="props.field.fallback"
         @change="emit('change', $event)"
       />
+      <StyleChoiceInput
+        v-else-if="props.field.kind === 'choice'"
+        :id="props.id"
+        :label="props.field.label"
+        :options="props.field.options ?? []"
+        :value="props.value"
+        :unset-label="unsetChoiceLabel"
+        @change="emit('change', $event)"
+      />
       <div v-else class="st-value__fixed">
         <StyleSliderInput
           :id="props.id"
@@ -46,7 +56,7 @@
         <button
           type="button"
           class="st-value__reset"
-          :disabled="props.value === undefined"
+          :disabled="props.value === undefined || props.field.isRequired"
           :aria-label="`${props.field.label}: volver al valor por defecto`"
           title="Volver al valor por defecto"
           @click="emit('change', undefined)"
@@ -75,6 +85,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import StyleChoiceInput from './StyleChoiceInput.vue'
 import StyleColorInput from './StyleColorInput.vue'
 import StyleDataControl from './StyleDataControl.vue'
 import StyleSliderInput from './StyleSliderInput.vue'
@@ -95,7 +106,8 @@ import {
 /**
  * Control de una propiedad de `LayerStyle` que puede ser fija o calculada:
  * elige el modo (fijo, por zoom en los números, por categorías, por clases
- * o con una rampa) y muestra su editor. Es controlado: emite el valor nuevo,
+ * o con una rampa) y muestra su editor: un color, un número o una opción de
+ * una lista. Es controlado: emite el valor nuevo,
  * o `undefined` para volver al valor por defecto de la librería.
  *
  * @example
@@ -129,6 +141,15 @@ const modeOptions = computed(() =>
       !props.properties.some((property) => supportsMode(property, option)),
   })),
 )
+// Las propiedades que solo admiten un modo no enseñan el selector.
+const hasModeChoice = computed(() => modeOptions.value.length > 1 || mode.value === null)
+// Una opción obligatoria (el tipo de trama) no se puede quitar; el resto
+// enseña cuál es la de la librería.
+const unsetChoiceLabel = computed(() => {
+  if (props.field.isRequired) return undefined
+  const fallback = props.field.options?.find((option) => option.value === props.field.fallback)
+  return fallback ? `Por defecto (${fallback.label.toLowerCase()})` : 'Por defecto'
+})
 const fixedNumber = computed(() =>
   typeof props.value === 'number' ? props.value : Number(props.field.fallback ?? 0),
 )

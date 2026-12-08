@@ -115,14 +115,37 @@ export function supportsMode(property: StylePropertySummary, mode: StyleValueMod
   return false
 }
 
-/** Modos que ofrece un control: el zoom solo para números. */
+/**
+ * Modos que ofrece un control: los que fije el propio control o, si no, los
+ * de su tipo. El zoom solo para números, y una opción de lista no se
+ * interpola (no hay nada entre dos tramas).
+ */
 export function modesFor(field: StyleControlField): StyleValueMode[] {
-  return field.kind === 'range' ? ['fixed', 'zoom', ...DATA_MODES] : ['fixed', ...DATA_MODES]
+  if (field.modes) return field.modes
+  if (field.kind === 'range') return ['fixed', 'zoom', ...DATA_MODES]
+  if (field.kind === 'color') return ['fixed', ...DATA_MODES]
+  if (field.kind === 'choice') return ['fixed', 'match', 'steps']
+  return ['fixed']
 }
 
-/** Indica si un valor es un literal válido para el control (color o número). */
+/** Indica si un valor es un literal válido para el control (color, número u opción). */
 export function isVisualValue(value: unknown, field: StyleControlField): value is VisualValue {
-  return field.kind === 'range' ? typeof value === 'number' : typeof value === 'string'
+  if (field.kind === 'range') return typeof value === 'number'
+  if (field.kind === 'choice') return field.options?.some((o) => o.value === value) ?? false
+  return typeof value === 'string'
+}
+
+/**
+ * `count` valores iniciales de una lista para categorías o clases: el primero
+ * de la lista va al `default` y estos siguen desde el segundo, en orden.
+ */
+function choiceRamp(field: StyleControlField, count: number): string[] {
+  const options = field.options ?? []
+  return Array.from({ length: count }, (_, i) => options[(i + 1) % options.length]?.value ?? '')
+}
+
+function choiceDefault(field: StyleControlField): string {
+  return field.options?.[0]?.value ?? ''
 }
 
 /** Indica si un valor es un `match` que editan los controles. */
@@ -243,29 +266,45 @@ export function initialDataValue(
 
 function initialMatch(property: StylePropertySummary, field: StyleControlField): MatchValue {
   const categories = property.categories ?? []
-  const values =
-    field.kind === 'color'
-      ? categories.map((_, i) => categoricalToken(i + 1))
-      : numberRamp(field, categories.length)
   return {
     property: property.name,
-    match: Object.fromEntries(categories.map((category, i) => [category, values[i] ?? 0])),
-    default: field.kind === 'color' ? MATCH_DEFAULT_COLOR : fallbackNumber(field),
+    match: Object.fromEntries(
+      categories.map((category, i) => [category, matchValues(field, categories.length)[i] ?? 0]),
+    ),
+    default: matchDefault(field),
   }
+}
+
+function matchValues(field: StyleControlField, count: number): VisualValue[] {
+  if (field.kind === 'color')
+    return Array.from({ length: count }, (_, i) => categoricalToken(i + 1))
+  if (field.kind === 'choice') return choiceRamp(field, count)
+  return numberRamp(field, count)
+}
+
+function matchDefault(field: StyleControlField): VisualValue {
+  if (field.kind === 'color') return MATCH_DEFAULT_COLOR
+  if (field.kind === 'choice') return choiceDefault(field)
+  return fallbackNumber(field)
 }
 
 function initialSteps(property: StylePropertySummary, field: StyleControlField): StepsValue {
   const breaks = quantileBreaks(property.values)
   // Uno más que cortes: el primero es el `default`, por debajo del primer corte.
-  const values =
-    field.kind === 'color'
-      ? STEP_COLOR_RAMP.slice(STEP_COLOR_RAMP.length - breaks.length - 1).map(sequentialToken)
-      : numberRamp(field, breaks.length + 1)
+  const values = stepValues(field, breaks.length + 1)
   return {
     property: property.name,
     steps: breaks.map((threshold, i) => [threshold, values[i + 1] ?? 0]),
     default: values[0] ?? 0,
   }
+}
+
+function stepValues(field: StyleControlField, count: number): VisualValue[] {
+  if (field.kind === 'color') {
+    return STEP_COLOR_RAMP.slice(STEP_COLOR_RAMP.length - count).map(sequentialToken)
+  }
+  if (field.kind === 'choice') return [choiceDefault(field), ...choiceRamp(field, count - 1)]
+  return numberRamp(field, count)
 }
 
 function initialInterpolate(
@@ -334,11 +373,12 @@ export function removeCategory(value: MatchValue, category: string): MatchValue 
 
 /**
  * Valor para una categoría nueva: el primer color categórico que no se usa
- * (o el `default` si ya están todos) o, en números, el de la última categoría.
+ * (o el `default` si ya están todos) o, en números y opciones, el de la
+ * última categoría.
  */
 export function nextCategoryValue(value: MatchValue, field: StyleControlField): VisualValue {
   const used = Object.values(value.match)
-  if (field.kind === 'range') return used[used.length - 1] ?? value.default
+  if (field.kind !== 'color') return used[used.length - 1] ?? value.default
   for (let n = 1; n <= MAX_CATEGORIES; n++) {
     const token = categoricalToken(n)
     if (!used.includes(token)) return token

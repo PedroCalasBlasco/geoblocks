@@ -83,7 +83,7 @@
             class="st-stops__key"
             :value="stop[0]"
             :aria-label="`${props.field.label}: ${keyLabel} ${index + 1}`"
-            @change="handleStopChange(index, [Number(selectValue($event)), stop[1]])"
+            @change="handleKeyChange(index, $event)"
           />
           <StyleVisualInput
             :label="`${props.field.label} desde ${stop[0]}`"
@@ -190,6 +190,22 @@ function emitStops(next: Stop<VisualValue>[]): void {
 
 function handleStopChange(index: number, stop: Stop<VisualValue>): void {
   if (stops.value) emitStops(updateStop(stops.value, index, stop))
+}
+
+function handleKeyChange(index: number, event: Event): void {
+  const input = event.target as HTMLInputElement
+  const stop = stops.value?.[index]
+  if (!stops.value || !stop) return
+  const next =
+    input.value === ''
+      ? stops.value
+      : updateStop(stops.value, index, [Number(input.value), stop[1]])
+  // Un corte repetido o vacío no cambia nada: el campo vuelve al de verdad.
+  if (next === stops.value) {
+    input.value = String(stop[0])
+    return
+  }
+  emitStops(next)
 }
 
 function handleAddCategory(event: Event): void {

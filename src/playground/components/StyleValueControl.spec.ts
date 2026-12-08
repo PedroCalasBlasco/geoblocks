@@ -119,3 +119,42 @@ describe('StyleValueControl', () => {
     })
   })
 })
+
+describe('StyleValueControl with list fields', () => {
+  const CAP: StyleControlField = {
+    path: ['line', 'cap'],
+    label: 'Extremos',
+    kind: 'choice',
+    options: [
+      { label: 'Redondos', value: 'round' },
+      { label: 'Planos', value: 'butt' },
+    ],
+    modes: ['fixed'],
+    fallback: 'round',
+  }
+
+  it('shows no mode select when only the fixed mode is allowed', () => {
+    const wrapper = mountControl(undefined, CAP)
+    expect(wrapper.find('[aria-label="Extremos: modo"]').exists()).toBe(false)
+  })
+
+  it('names the library default in the unset option and emits the chosen option', async () => {
+    const wrapper = mountControl(undefined, CAP)
+    const select = wrapper.find<HTMLSelectElement>('#st-x')
+    expect(select.find('option').text()).toBe('Por defecto (redondos)')
+    await select.setValue('butt')
+    expect(lastChange(wrapper)).toBe('butt')
+    await wrapper.setProps({ value: 'butt' })
+    await select.setValue('')
+    expect(lastChange(wrapper)).toBeUndefined()
+  })
+
+  it('cannot reset a required number', () => {
+    const height: StyleControlField = { ...RADIUS, label: 'Altura', isRequired: true }
+    const wrapper = mountControl(3000, height)
+    expect(
+      wrapper.find<HTMLButtonElement>('[aria-label="Altura: volver al valor por defecto"]').element
+        .disabled,
+    ).toBe(true)
+  })
+})

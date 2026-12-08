@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { LayerStyle } from '@/map/types/style'
 import {
   DASH_OPTIONS,
+  STYLE_CONTROL_SECTIONS_BY_GROUP,
   addDataStop,
+  addGradientStop,
+  isGradientValue,
+  isToggleOn,
+  type GradientStop,
   isThemeColor,
   MAX_STOP_ZOOM,
   STYLE_CONTROL_SECTIONS,
@@ -96,6 +101,9 @@ describe('dashOptionIndex', () => {
 
 describe('STYLE_CONTROL_SECTIONS', () => {
   const fields = STYLE_CONTROL_SECTIONS.flatMap((section) => section.fields)
+  const allFields = Object.values(STYLE_CONTROL_SECTIONS_BY_GROUP)
+    .flat()
+    .flatMap((section) => section.fields)
 
   it('has unique paths', () => {
     const paths = fields.map((field) => field.path.join('.'))
@@ -103,7 +111,7 @@ describe('STYLE_CONTROL_SECTIONS', () => {
   })
 
   it('gives every slider bounds and a default inside them', () => {
-    for (const field of fields.filter((f) => f.kind === 'range')) {
+    for (const field of allFields.filter((f) => f.kind === 'range')) {
       expect(field.min).toBeTypeOf('number')
       expect(field.max).toBeGreaterThan(field.min ?? 0)
       expect(Number(field.fallback)).toBeGreaterThanOrEqual(field.min ?? 0)
@@ -228,5 +236,70 @@ describe('isThemeColor', () => {
     ['#ffffff', false],
   ])('%s → %s', (value, expected) => {
     expect(isThemeColor(value)).toBe(expected)
+  })
+})
+
+describe('addGradientStop', () => {
+  it('splits the widest gap with the color of its left stop', () => {
+    expect(
+      addGradientStop([
+        [0, 'a'],
+        [0.2, 'b'],
+        [1, 'c'],
+      ]),
+    ).toEqual([
+      [0, 'a'],
+      [0.2, 'b'],
+      [0.6, 'b'],
+      [1, 'c'],
+    ])
+  })
+
+  it('leaves a single stop alone', () => {
+    const one: GradientStop[] = [[0, 'a']]
+    expect(addGradientStop(one)).toBe(one)
+  })
+})
+
+describe('isGradientValue', () => {
+  it.each([
+    [[[0, '#fff']], true],
+    [[[0, 3]], false],
+    [[], false],
+    [true, false],
+  ])('%j → %s', (value, expected) => {
+    expect(isGradientValue(value)).toBe(expected)
+  })
+})
+
+describe('isToggleOn', () => {
+  it.each([
+    [{ line: { casing: true } }, true],
+    [{ line: { casing: { width: 2 } } }, true],
+    [{ line: { casing: false } }, false],
+    [{ line: {} }, false],
+  ])('%j → %s', (style, expected) => {
+    expect(isToggleOn(style as LayerStyle, ['line', 'casing'])).toBe(expected)
+  })
+})
+
+describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
+  it('has controls for the basics, data, lines and polygons groups', () => {
+    expect(Object.keys(STYLE_CONTROL_SECTIONS_BY_GROUP).sort()).toEqual([
+      'basics',
+      'data',
+      'lines',
+      'polygons',
+    ])
+  })
+
+  it('gives every list control its options and every toggle a value', () => {
+    const sections = Object.values(STYLE_CONTROL_SECTIONS_BY_GROUP).flat()
+    for (const section of sections) {
+      if (section.toggle) expect(section.toggle.value).toBeDefined()
+      for (const field of section.fields.filter((f) => f.kind === 'choice')) {
+        expect(field.options?.length).toBeGreaterThan(1)
+      }
+    }
   })
 })
