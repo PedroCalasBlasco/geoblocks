@@ -5,9 +5,11 @@ import {
   LABEL_CONTROL_SECTIONS,
   LINE_CONTROL_SECTIONS,
   CLUSTER_CONTROL_SECTIONS,
+  HEATMAP_CONTROL_SECTIONS,
   MARKER_CONTROL_SECTIONS,
   STATE_CONTROL_SECTIONS,
   POLYGON_CONTROL_SECTIONS,
+  RASTER_CONTROL_SECTIONS,
   STYLE_CONTROL_SECTIONS,
 } from '../utils/styleControls'
 import { summarizeProperties } from '../utils/styleDataControls'
@@ -505,6 +507,90 @@ describe('StyleControls', () => {
       const wrapper = mountClusters({ cluster: true })
       await wrapper.findAll('fieldset')[3]?.find('input[type="checkbox"]').setValue(false)
       expect(lastChange(wrapper)).toEqual({ cluster: { count: false } })
+    })
+  })
+
+  describe('heatmap fields', () => {
+    function mountHeatmap(styleValue: LayerStyle) {
+      return mountControls(styleValue, HEATMAP_CONTROL_SECTIONS)
+    }
+
+    it('turns the heatmap on and shows its defaults', async () => {
+      const wrapper = mountHeatmap({})
+      expect(wrapper.findAll('legend').map((l) => l.text())).toEqual(['Mancha'])
+      await wrapper.find('input[type="checkbox"]').setValue(true)
+      expect(lastChange(wrapper)).toEqual({ heatmap: true })
+
+      await wrapper.setProps({ styleValue: { heatmap: true } })
+      expect(wrapper.find<HTMLInputElement>('#st-control-heatmap-radius').element.value).toBe('20')
+      expect(wrapper.find('output[for="st-control-heatmap-maxZoom"]').text()).toBe('nunca')
+    })
+
+    it('lets the radius follow the zoom and the weight follow the data', () => {
+      const wrapper = mountHeatmap({ heatmap: true })
+      const options = (label: string) =>
+        wrapper
+          .find(`[aria-label="${label}: modo"]`)
+          .findAll('option')
+          .map((o) => o.text())
+      expect(options('Radio (px)')).toEqual(['Fijo', 'Por zoom'])
+      expect(options('Peso de cada punto')).toEqual([
+        'Fijo',
+        'Por categorías',
+        'Por clases',
+        'Rampa continua',
+      ])
+    })
+
+    it('starts a custom ramp on the sequential tokens and keeps rgba colors', async () => {
+      const wrapper = mountHeatmap({ heatmap: true })
+      await wrapper.findAll('fieldset')[1]?.find('input[type="checkbox"]').setValue(true)
+      expect(lastChange(wrapper)).toEqual({
+        heatmap: {
+          colors: [
+            [0.15, 'var(--gb-data-seq-200)'],
+            [0.55, 'var(--gb-data-seq-400)'],
+            [1, 'var(--gb-data-seq-700)'],
+          ],
+        },
+      })
+
+      const custom = mountHeatmap({
+        heatmap: {
+          colors: [
+            [0, 'rgba(255, 237, 160, 0)'],
+            [1, '#800026'],
+          ],
+        },
+      })
+      expect(custom.find<HTMLSelectElement>('[aria-label="Color en 0"]').element.value).toBe(
+        'other',
+      )
+    })
+
+    it('sets the legend title without offering properties', async () => {
+      const wrapper = mountHeatmap({ heatmap: true })
+      expect(wrapper.find('[aria-label$="insertar propiedad"]').exists()).toBe(false)
+      await wrapper.find('#st-control-heatmap-legend-title').setValue('Concentración')
+      expect(lastChange(wrapper)).toEqual({ heatmap: { legend: { title: 'Concentración' } } })
+    })
+  })
+
+  describe('raster fields', () => {
+    it('adjusts the image with fixed values around 0', async () => {
+      const wrapper = mountControls({}, RASTER_CONTROL_SECTIONS)
+      const saturation = wrapper.find<HTMLInputElement>('#st-control-raster-saturation')
+      expect(saturation.element.value).toBe('0')
+      expect(saturation.attributes('min')).toBe('-1')
+      expect(wrapper.find('[aria-label="Saturación: modo"]').exists()).toBe(false)
+      await saturation.setValue('-1')
+      expect(lastChange(wrapper)).toEqual({ raster: { saturation: -1 } })
+    })
+
+    it('switches the resampling to blocks', async () => {
+      const wrapper = mountControls({ raster: { saturation: -0.3 } }, RASTER_CONTROL_SECTIONS)
+      await wrapper.find('#st-control-raster-resampling').setValue('nearest')
+      expect(lastChange(wrapper)).toEqual({ raster: { saturation: -0.3, resampling: 'nearest' } })
     })
   })
 })

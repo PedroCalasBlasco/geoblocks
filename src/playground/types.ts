@@ -115,10 +115,11 @@ export interface StyleControlField {
   /** Si una casilla (`boolean`) está marcada sin valor, porque la librería la activa por defecto. */
   defaultChecked?: boolean
   /**
-   * De dónde salen las propiedades de los modos de datos: de los puntos (por
-   * defecto) o de los grupos (`point_count` y los resúmenes de `aggregate`).
+   * De dónde salen las propiedades de los modos de datos y del texto: de los
+   * puntos (por defecto), de los grupos (`point_count` y los resúmenes de
+   * `aggregate`) o de ninguna parte (un título, que no lleva propiedades).
    */
-  propertySource?: 'features' | 'cluster'
+  propertySource?: 'features' | 'cluster' | 'none'
   /** Condición para enseñar el control (p. ej. la forma, solo en los marcadores). */
   showWhen?: StyleControlCondition
 }

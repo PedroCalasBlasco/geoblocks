@@ -301,10 +301,12 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
       'basics',
       'clusters',
       'data',
+      'heatmap',
       'labels',
       'lines',
       'markers',
       'polygons',
+      'raster',
       'states',
     ])
   })
