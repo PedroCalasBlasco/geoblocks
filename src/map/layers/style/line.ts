@@ -2,9 +2,11 @@ import type {
   ColorValue,
   LineArrowsStyle,
   LineCasingStyle,
+  LineFlowStyle,
   LineGradientStop,
   NumberValue,
 } from '@/map/types/style'
+import { flowSpeedLevels } from '@/map/utils/lineFlow'
 import { interpolateColor, usesZoom } from '@/map/utils/styleExpressions'
 import type { ResolvedLayerStyle } from './resolve'
 
@@ -19,6 +21,10 @@ export const LINE_DECORATION_DEFAULTS = {
   casingWidth: 1.5,
   arrowSize: 12,
   arrowSpacing: 100,
+  flowColor: 'var(--gb-color-surface, #ffffff)',
+  flowSpeed: 1,
+  flowDash: [2, 3] as [number, number],
+  flowWidth: 0.5,
 } as const
 
 /** El borde de una línea, con todo resuelto. */
@@ -36,6 +42,20 @@ export interface ResolvedLineArrows {
   /** Píxeles de pantalla entre flechas. */
   spacing: number
   /** Si apuntan del último vértice al primero. */
+  reverse: boolean
+}
+
+/** El flujo animado de una línea, con todo resuelto. */
+export interface ResolvedLineFlow {
+  color: ColorValue
+  /** Velocidad de cada elemento, en patrones por segundo. */
+  speed: NumberValue
+  /** Niveles en que se reparte la velocidad (uno si es fija), de menor a mayor. */
+  speedLevels: number[]
+  /** Largo del trazo y del hueco, en múltiplos del grosor de los trazos. */
+  dash: [number, number]
+  /** Grosor de los trazos, como fracción del de la línea. */
+  width: number
   reverse: boolean
 }
 
@@ -156,4 +176,43 @@ export function hasLineGradient(style: ResolvedLayerStyle): boolean {
   return [style.base, ...style.rules.map((rule) => rule.symbolizer)].some(
     (symbolizer) => symbolizer.line.gradient !== null,
   )
+}
+
+/**
+ * Resuelve el flujo animado de una línea.
+ *
+ * @param flow - El de `LineStyle.flow`.
+ * @param color - Cómo resolver sus colores.
+ * @returns El flujo, o `null` si no tiene.
+ * @throws Si la velocidad depende del zoom o es negativa, si el trazo o el hueco no son
+ *   positivos, o si el grosor no es mayor que cero.
+ */
+export function resolveLineFlow(
+  flow: LineFlowStyle | boolean | undefined,
+  color: ColorMapper,
+): ResolvedLineFlow | null {
+  if (!flow) return null
+  const own = flow === true ? {} : flow
+  const speed = own.speed ?? LINE_DECORATION_DEFAULTS.flowSpeed
+  if (usesZoom(speed)) {
+    throw new Error('La velocidad del flujo (`flow.speed`) no puede depender del zoom.')
+  }
+  const speedLevels = flowSpeedLevels(speed)
+  if (speedLevels.some((level) => !(level >= 0))) {
+    throw new Error('La velocidad del flujo (`flow.speed`) no puede ser negativa.')
+  }
+  const dash = own.dash ?? LINE_DECORATION_DEFAULTS.flowDash
+  if (dash.length !== 2 || !dash.every((length) => length > 0)) {
+    throw new Error('El patrón del flujo (`flow.dash`) son dos largos positivos: trazo y hueco.')
+  }
+  const width = own.width ?? LINE_DECORATION_DEFAULTS.flowWidth
+  if (!(width > 0)) throw new Error('El grosor del flujo (`flow.width`) tiene que ser mayor que 0.')
+  return {
+    color: color(own.color ?? LINE_DECORATION_DEFAULTS.flowColor),
+    speed,
+    speedLevels,
+    dash: [dash[0], dash[1]],
+    width,
+    reverse: own.reverse ?? false,
+  }
 }

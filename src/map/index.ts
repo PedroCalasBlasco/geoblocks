@@ -269,6 +269,8 @@ export type {
   HeatmapColorStop,
   HeatmapStyle,
   RasterResampling,
+  LineFlowStyle,
+  LayerAnimation,
   RasterStyle,
   ZoomNumberValue,
   LayerStyle,

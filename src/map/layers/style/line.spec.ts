@@ -5,6 +5,7 @@ import {
   lineGradientColorAt,
   resolveLineArrows,
   resolveLineCasing,
+  resolveLineFlow,
   resolveLineGradient,
 } from './line'
 import { resolveLayerStyle } from './resolve'
@@ -207,5 +208,62 @@ describe('resolveLayerStyle with line decorations', () => {
     }
     expect(resolveLayerStyle(style, keep).usesZoom).toBe(true)
     expect(resolveLayerStyle({ line: { arrows: true } }, keep).usesZoom).toBe(false)
+  })
+})
+
+describe('resolveLineFlow', () => {
+  const keep = (value: ColorValue) => value
+
+  it('has no flow without it', () => {
+    expect(resolveLineFlow(undefined, keep)).toBeNull()
+    expect(resolveLineFlow(false, keep)).toBeNull()
+  })
+
+  it('fills in the defaults with true', () => {
+    expect(resolveLineFlow(true, keep)).toEqual({
+      color: 'var(--gb-color-surface, #ffffff)',
+      speed: 1,
+      speedLevels: [1],
+      dash: [2, 3],
+      width: 0.5,
+      reverse: false,
+    })
+  })
+
+  it('spreads a speed that depends on the data in levels', () => {
+    const flow = resolveLineFlow(
+      {
+        speed: {
+          property: 'q',
+          interpolate: [
+            [0, 0],
+            [100, 2],
+          ],
+        },
+        reverse: true,
+      },
+      keep,
+    )
+    expect(flow?.speedLevels).toHaveLength(8)
+    expect(flow?.reverse).toBe(true)
+  })
+
+  it.each<[Parameters<typeof resolveLineFlow>[0], RegExp]>([
+    [
+      {
+        speed: {
+          zoom: [
+            [5, 1],
+            [10, 2],
+          ],
+        },
+      },
+      /flow\.speed.*zoom/,
+    ],
+    [{ speed: -1 }, /flow\.speed.*negativa/],
+    [{ dash: [2, 0] }, /flow\.dash/],
+    [{ width: 0 }, /flow\.width/],
+  ])('rejects %o', (flow, message) => {
+    expect(() => resolveLineFlow(flow, keep)).toThrow(message)
   })
 })

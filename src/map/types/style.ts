@@ -256,6 +256,40 @@ export interface LineStyle {
    * ```
    */
   gradient?: LineGradientStop[]
+  /**
+   * Flujo animado («hormigas en marcha»): trazos que avanzan encima de la
+   * línea en el sentido en que está dibujada, para enseñar el sentido y la
+   * velocidad del agua en ríos, canales o trasvases. `true` usa el flujo por
+   * defecto. Con movimiento reducido, `GBMap animations="off"` o al exportar,
+   * los trazos se quedan quietos.
+   *
+   * @default Sin flujo
+   * @example
+   * ```ts
+   * line: { width: 4, flow: { speed: { property: 'caudal', interpolate: [[0, 0.2], [500, 2]] } } }
+   * ```
+   */
+  flow?: LineFlowStyle | boolean
+}
+
+/** Flujo animado a lo largo de una línea. */
+export interface LineFlowStyle {
+  /** Color de los trazos. @default 'var(--gb-color-surface, #ffffff)' */
+  color?: ColorValue
+  /**
+   * Velocidad, en patrones (trazo + hueco) por segundo. Puede depender de los
+   * datos (no del zoom): entonces se reparte en 8 niveles, los mismos en los
+   * dos motores. `0` deja los trazos quietos.
+   *
+   * @default 1
+   */
+  speed?: NumberValue
+  /** Largo del trazo y del hueco, en múltiplos del grosor de los trazos. @default [2, 3] */
+  dash?: [number, number]
+  /** Grosor de los trazos, como fracción del grosor de la línea. @default 0.5 */
+  width?: number
+  /** Si avanzan del último vértice al primero. @default false */
+  reverse?: boolean
 }
 
 /** Borde de una línea: otra línea más ancha, debajo de ella. */
@@ -713,4 +747,18 @@ export interface LayerStyle extends SymbolStyle {
    * @default Sin ajustes
    */
   raster?: RasterStyle
+  /**
+   * Control de las animaciones de la capa (`line.flow`, `point.pulse`).
+   *
+   * @default Al ritmo de cada efecto, sin pausa
+   */
+  animation?: LayerAnimation
+}
+
+/** Control de las animaciones de una capa. */
+export interface LayerAnimation {
+  /** Multiplica la velocidad de todos los efectos de la capa. @default 1 */
+  speed?: number
+  /** Deja los efectos de la capa en su versión quieta. @default false */
+  paused?: boolean
 }
