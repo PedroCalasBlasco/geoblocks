@@ -33,7 +33,7 @@ import { fetchWfsFeatures } from './wfs'
 import { resolveTopoJsonData } from './topojson'
 import { resolveKmlData } from './kml'
 import { buildWmtsTileUrl } from './wmts'
-import { interpolateColorScale } from './cog'
+import { createColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createMaplibreLayerClip } from './maplibreClip'
 import { hasLineGradient } from './style/line'
@@ -690,18 +690,19 @@ async function renderCOG(
 ): Promise<RenderedLayer> {
   const options = layer.options as COGOptions
   try {
+    // Se comprueba antes de cargar nada, como los ajustes.
+    const colorOf = options.colorScale ? createColorScale(options.colorScale) : null
     const cogProtocolModule = await ensureCogProtocol()
     await waitForStyleLoaded(map)
 
-    const colorScale = options.colorScale
-    if (colorScale) {
+    if (colorOf) {
       cogProtocolModule.setColorFunction(options.url, (pixel, color, metadata) => {
         const value = pixel[0] ?? NaN
         if (value === metadata.noData || !Number.isFinite(value)) {
           color.set([0, 0, 0, 0])
           return
         }
-        color.set(interpolateColorScale(value, colorScale))
+        color.set(colorOf(value))
       })
     }
 

@@ -220,6 +220,7 @@ export type {
   TilesOptions,
   WMTSOptions,
   COGColorScale,
+  RasterRampName,
   COGOptions,
   MVTOptions,
   GeoServerOptions,

@@ -30,7 +30,7 @@ import { fetchWfsFeatures } from './wfs'
 import { resolveTopoJsonData } from './topojson'
 import { resolveKmlData } from './kml'
 import { buildWmtsTileUrl } from './wmts'
-import { interpolateColorScale } from './cog'
+import { createColorScale } from './cog'
 import { applyLeafletRasterStyle } from './leafletRaster'
 import { resolveRasterStyle } from './style/raster'
 import { withLayerClipRegistry } from './clip'
@@ -996,6 +996,8 @@ async function renderCOG(
   const options = layer.options as COGOptions
   try {
     const raster = resolveRasterStyle(layer.style)
+    // Se comprueba antes de descargar nada, como los ajustes.
+    const colorOf = options.colorScale ? createColorScale(options.colorScale) : null
     const [parseGeoraster, GeoRasterLayer] = await Promise.all([
       loadGeoraster(),
       loadGeoRasterLayer(),
@@ -1003,13 +1005,12 @@ async function renderCOG(
     const georaster = await parseGeoraster(options.url)
     ensurePane(map, layer.id)
 
-    const colorScale = options.colorScale
     const cogLayer = new GeoRasterLayer({
       georaster,
       opacity: layer.opacity ?? 1,
       pane: layer.id,
       resolution: 256,
-      ...(colorScale
+      ...(colorOf
         ? {
             pixelValuesToColorFn: (values: number[]) => {
               const value = values[0]
@@ -1020,7 +1021,7 @@ async function renderCOG(
               ) {
                 return null
               }
-              const [r, g, b, a] = interpolateColorScale(value, colorScale)
+              const [r, g, b, a] = colorOf(value)
               return `rgba(${r}, ${g}, ${b}, ${a})`
             },
           }
