@@ -65,7 +65,7 @@ export interface WidgetPlacement {
  * lista, una casilla o las paradas de un degradado.
  */
 export type StyleControlKind =
-  'color' | 'range' | 'dash' | 'choice' | 'icon' | 'text' | 'boolean' | 'gradient'
+  'color' | 'range' | 'dash' | 'choice' | 'icon' | 'text' | 'boolean' | 'glow' | 'gradient'
 
 /**
  * Un control de la vista "Estilos": qué propiedad de `LayerStyle` edita (su

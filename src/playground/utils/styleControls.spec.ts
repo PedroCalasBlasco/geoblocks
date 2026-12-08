@@ -3,6 +3,7 @@ import type { LayerStyle } from '@/map/types/style'
 import {
   DASH_OPTIONS,
   LABEL_CONTROL_SECTIONS,
+  STATE_CONTROL_SECTIONS,
   isSectionOn,
   setFieldValue,
   setToggle,
@@ -295,7 +296,7 @@ describe('isToggleOn', () => {
 })
 
 describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
-  it('has controls for the basics, data, lines, polygons, markers and labels groups', () => {
+  it('has controls for every group of style properties', () => {
     expect(Object.keys(STYLE_CONTROL_SECTIONS_BY_GROUP).sort()).toEqual([
       'basics',
       'data',
@@ -303,6 +304,7 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
       'lines',
       'markers',
       'polygons',
+      'states',
     ])
   })
 
@@ -388,5 +390,27 @@ describe('toggles', () => {
     expect(placement && isSectionOn({}, placement)).toBe(false)
     expect(placement && isSectionOn({ label: { text: '{name}' } }, placement)).toBe(true)
     expect(labelSection && isSectionOn({ label: false }, labelSection)).toBe(false)
+  })
+})
+
+describe('STATE_CONTROL_SECTIONS', () => {
+  function fieldOf(section: string, key: string) {
+    return STATE_CONTROL_SECTIONS.find((s) => s.id === section)?.fields.find(
+      (f) => f.path.at(-1) === key,
+    )
+  }
+
+  it('shows the defaults of each state', () => {
+    expect(fieldOf('hover', 'grow')?.fallback).toBe(1)
+    expect(fieldOf('selected', 'grow')?.fallback).toBe(2)
+    expect(fieldOf('dimmed', 'opacity')?.fallback).toBe(0.35)
+    expect(fieldOf('dimmed', 'strokeWidth')?.unsetText).toBe('el suyo')
+  })
+
+  it('offers only fixed values, since states take no expressions', () => {
+    const fields = STATE_CONTROL_SECTIONS.flatMap((s) => s.fields).filter(
+      (f) => f.kind === 'range' || f.kind === 'color',
+    )
+    expect(fields.every((f) => f.modes?.join() === 'fixed')).toBe(true)
   })
 })

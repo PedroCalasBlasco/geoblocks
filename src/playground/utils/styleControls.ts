@@ -2,7 +2,7 @@ import type { LayerStyle } from '@/map/types/style'
 import { PATTERN_KINDS } from '@/core/utils/patterns'
 import { LINE_DECORATION_DEFAULTS } from '@/map/layers/style/line'
 import { POLYGON_EXTRUSION_DEFAULTS } from '@/map/layers/style/polygon'
-import { LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
+import { DEFAULT_FEATURE_STATES, LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
 import type {
   StyleControlField,
   StyleControlOption,
@@ -722,6 +722,115 @@ export const LABEL_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+type FeatureStateName = keyof typeof DEFAULT_FEATURE_STATES
+
+/** Texto del brillo por defecto de cada estado, para su opción sin valor. */
+const GLOW_DEFAULT_LABELS: Record<FeatureStateName, string> = {
+  hover: 'Por defecto (sin brillo)',
+  selected: 'Por defecto (del color del elemento)',
+  dimmed: 'Por defecto (sin brillo)',
+}
+
+/**
+ * Controles de un estado, con los valores por defecto de ese estado. Los
+ * estados solo admiten valores fijos: no hay modos.
+ */
+function stateFields(state: FeatureStateName): StyleControlField[] {
+  function path(key: string): string[] {
+    return ['states', state, key]
+  }
+
+  const defaults = DEFAULT_FEATURE_STATES[state]
+  const fixed = { modes: [...STATIC_ONLY] }
+  return [
+    {
+      path: path('grow'),
+      label: 'Crece (px)',
+      kind: 'range',
+      min: 0,
+      max: 10,
+      step: 0.5,
+      fallback: defaults.grow,
+      ...fixed,
+    },
+    { path: path('color'), label: 'Color', kind: 'color', ...fixed },
+    {
+      path: path('opacity'),
+      label: 'Opacidad',
+      kind: 'range',
+      ...OPACITY,
+      fallback: defaults.opacity,
+      ...fixed,
+    },
+    {
+      path: path('fillOpacity'),
+      label: 'Más relleno (polígonos)',
+      kind: 'range',
+      ...OPACITY,
+      fallback: defaults.fillOpacity,
+      ...fixed,
+    },
+    {
+      path: path('strokeColor'),
+      label: 'Color del borde',
+      kind: 'color',
+      fallback: defaults.strokeColor ?? undefined,
+      ...fixed,
+    },
+    {
+      path: path('strokeWidth'),
+      label: 'Grosor mínimo del borde (px)',
+      kind: 'range',
+      min: 0,
+      max: 8,
+      step: 0.5,
+      ...fixed,
+      // Atenuado, el borde se queda como está: no hay un número por defecto.
+      ...(defaults.strokeColor === null
+        ? { unsetText: 'el suyo' }
+        : { fallback: defaults.strokeWidth }),
+    },
+    { path: path('glow'), label: 'Brillo', kind: 'glow', unsetLabel: GLOW_DEFAULT_LABELS[state] },
+  ]
+}
+
+/** Controles de los presets de estados: el tooltip y el aspecto de cada estado. */
+export const STATE_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'tooltip',
+    title: 'Tooltip',
+    fields: [{ path: ['tooltip'], label: 'Texto junto al puntero', kind: 'text' }],
+  },
+  {
+    id: 'hover',
+    title: 'Al pasar el puntero',
+    toggle: {
+      path: ['states', 'hover'],
+      label: 'Cambia al pasar el puntero',
+      value: undefined,
+      isOnByDefault: true,
+    },
+    fields: stateFields('hover'),
+  },
+  {
+    id: 'selected',
+    title: 'Seleccionado',
+    toggle: {
+      path: ['states', 'selected'],
+      label: 'Cambia al seleccionarlo',
+      value: undefined,
+      isOnByDefault: true,
+    },
+    fields: stateFields('selected'),
+  },
+  {
+    id: 'dimmed',
+    title: 'El resto, con uno seleccionado',
+    toggle: { path: ['states', 'dimmed'], label: 'Atenuar el resto', value: true },
+    fields: stateFields('dimmed'),
+  },
+]
+
 /** Controles de cada grupo de presets que los tiene; el resto se edita solo en el JSON. */
 export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   Record<StylePresetGroup, StyleControlSection[]>
@@ -732,6 +841,7 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   polygons: POLYGON_CONTROL_SECTIONS,
   markers: MARKER_CONTROL_SECTIONS,
   labels: LABEL_CONTROL_SECTIONS,
+  states: STATE_CONTROL_SECTIONS,
 }
 
 /** Indica si un control se enseña con el estilo actual (su `showWhen`, si lo tiene). */

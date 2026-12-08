@@ -34,6 +34,14 @@
             :properties="props.properties"
             @change="handleInput(row.field, $event, section.toggle)"
           />
+          <StyleGlowInput
+            v-else-if="row.field.kind === 'glow'"
+            :id="row.id"
+            :label="row.field.label"
+            :value="row.value"
+            :unset-label="row.field.unsetLabel"
+            @change="handleInput(row.field, $event, section.toggle)"
+          />
           <label v-else-if="row.field.kind === 'boolean'" class="st-controls__toggle">
             <input
               :id="row.id"
@@ -67,6 +75,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import StyleGlowInput from './StyleGlowInput.vue'
 import StyleGradientStops from './StyleGradientStops.vue'
 import StyleTextInput from './StyleTextInput.vue'
 import StyleValueControl from './StyleValueControl.vue'
