@@ -2,6 +2,7 @@ import { es, type MessageKey } from '@/core/i18n/messages'
 import { formatNumber, formatUnit } from '@/core/utils/format'
 import type { LegendContext, LegendItem, LegendRamp, LegendSymbol } from '@/map/types/legend'
 import type {
+  ClusterStyle,
   ColorValue,
   LayerStyle,
   NumberValue,
@@ -11,6 +12,7 @@ import type {
   StyleValue,
   SymbolStyle,
 } from '@/map/types/style'
+import type { ResolvedCluster, ResolvedDonut } from '@/map/layers/style/cluster'
 import {
   LAYER_STYLE_DEFAULTS,
   resolveLayerStyle,
@@ -70,6 +72,8 @@ const REFERENCE_ZOOM = 10
 const NEUTRAL_COLOR = 'var(--gb-color-text-muted, #64748b)'
 /** Lado del símbolo de polígono, en píxeles. */
 const POLYGON_SWATCH = 14
+/** Diámetro del círculo de las filas de los grupos de puntos, en píxeles. */
+const CLUSTER_SWATCH = 16
 /** Los tamaños de ejemplo de una interpolación: el máximo, su cuarta parte y su dieciseisava parte. */
 const SIZE_SAMPLE_DIVISORS = [1, 4, 16]
 
@@ -104,7 +108,22 @@ export function legendFromStyle(
 ): LegendItem[] {
   const context = options.context ?? DEFAULT_CONTEXT
   const resolved = resolveLayerStyle(style, (color) => color, context.resolveIcon)
-  const geometries = options.geometries?.length ? options.geometries : styleGeometries(style)
+  const items = symbolizerItems(style, resolved, options, context)
+  return resolved.cluster ? [...items, ...clusterItems(style, resolved.cluster, context)] : items
+}
+
+function symbolizerItems(
+  style: LayerStyle | undefined,
+  resolved: ReturnType<typeof resolveLayerStyle>,
+  options: StyleLegendOptions,
+  context: LegendContext,
+): LegendItem[] {
+  // Con grupos, la capa solo pinta sus puntos.
+  const geometries: LegendGeometry[] = resolved.cluster
+    ? ['point']
+    : options.geometries?.length
+      ? options.geometries
+      : styleGeometries(style)
   const primary = defaultGeometry(geometries)
   const groups = groupItems(resolved.base, geometries, context)
   // Una regla que solo cambia la etiqueta se pinta igual que el resto: no es una fila.
@@ -379,6 +398,72 @@ function rampItem(
     })),
   }
   return { id, label, type: 'ramp', ramp }
+}
+
+// ---------------------------------------------------------------- Grupos de puntos
+
+/**
+ * Lo que explica la leyenda de los grupos de puntos: su color, si depende de
+ * los datos (un agregado), y las categorías del anillo. El número de puntos
+ * se explica solo.
+ */
+function clusterItems(
+  style: LayerStyle | undefined,
+  cluster: ResolvedCluster,
+  context: LegendContext,
+): LegendItem[] {
+  const symbol: LegendSymbol = {
+    type: 'circle',
+    color: NEUTRAL_COLOR,
+    size: CLUSTER_SWATCH,
+    opacity: cluster.opacity,
+    strokeColor: cluster.strokeColor,
+    strokeWidth: cluster.strokeWidth,
+  }
+  const items: LegendItem[] = []
+  if (isDataDriven(cluster.color)) {
+    items.push(...clusterColorItems('cluster-color', cluster.color, symbol, context))
+  }
+  const donut = cluster.donut
+  if (donut && !hasSamePointColors(style, donut)) {
+    const own = typeof style?.cluster === 'object' ? (style.cluster as ClusterStyle).donut : null
+    const categories: StyleMatch<string> = {
+      property: donut.property,
+      match: Object.fromEntries(donut.categories.map(({ key, color }) => [key, color])),
+      default: donut.otherColor,
+      ...(own?.legend ? { legend: own.legend } : {}),
+    }
+    items.push(...clusterColorItems('cluster-donut', categories, symbol, context))
+  }
+  return items
+}
+
+/** Si los puntos ya se pintan con los colores del anillo: su grupo de la leyenda ya lo explica. */
+function hasSamePointColors(style: LayerStyle | undefined, donut: ResolvedDonut): boolean {
+  const color = style?.point?.color ?? style?.color
+  if (!color || typeof color !== 'object' || !isStyleMatch(color)) return false
+  const keys = Object.keys(color.match)
+  return (
+    color.property === donut.property &&
+    color.default === donut.otherColor &&
+    keys.length === donut.categories.length &&
+    donut.categories.every(({ key, color: output }) => color.match[key] === output)
+  )
+}
+
+function clusterColorItems(
+  id: string,
+  value: DataDriven<string>,
+  symbol: LegendSymbol,
+  context: LegendContext,
+): LegendItem[] {
+  const group = value.legend?.title ?? value.property
+  if (isStyleInterpolate(value)) return [rampItem(id, group, value, context)]
+  const entries = isStyleMatch(value) ? matchEntries(value, context) : stepsEntries(value, context)
+  return entries.map(({ label, output }, index) => ({
+    ...symbolItem(`${id}-${index}`, label, { ...symbol, color: String(output) }),
+    group,
+  }))
 }
 
 // ---------------------------------------------------------------- Símbolos
