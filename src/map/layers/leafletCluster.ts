@@ -90,7 +90,9 @@ export function createLeafletClusterer(
     reduce: (accumulated, properties) => mergeClusterValues(cluster, accumulated, properties),
   })
   index.load(options.points as PointFeature<Record<string, unknown>>[])
-  let shown = new Set<GeoJsonFeature>()
+  // supercluster devuelve cada punto suelto como un objeto nuevo, con el mismo
+  // `properties` y el mismo `id` que el original: se reconoce por ellos.
+  let shown = new Set<unknown>()
 
   function update(): void {
     const bounds = map.getBounds().pad(VIEW_PADDING)
@@ -103,14 +105,14 @@ export function createLeafletClusterer(
     const features = index.getClusters(bbox, Math.floor(map.getZoom())) as GeoJsonFeature[]
     geoJsonLayer.clearLayers()
     geoJsonLayer.addData({ type: 'FeatureCollection', features } as GeoJSON.FeatureCollection)
-    shown = new Set(features.filter((feature) => !isClusterFeature(feature)))
+    shown = new Set(features.filter((feature) => !isClusterFeature(feature)).flatMap(shownKeys))
     options.onRender()
   }
 
   map.on('moveend', update)
   update()
   return {
-    isShown: (feature) => shown.has(feature),
+    isShown: (feature) => shownKeys(feature).some((key) => shown.has(key)),
     zoomInto: (feature, latlng) => {
       const clusterId = feature.properties?.cluster_id
       if (typeof clusterId !== 'number') return
@@ -165,4 +167,12 @@ function countHtml(cluster: ResolvedCluster, count: number, locale: string): str
     pointerEvents: 'none',
   })
   return element.outerHTML
+}
+
+/** Por qué se reconoce un punto suelto: su objeto `properties` y, si lo tiene, su `id`. */
+function shownKeys(feature: GeoJsonFeature): unknown[] {
+  const keys: unknown[] = []
+  if (feature.properties) keys.push(feature.properties)
+  if (feature.id !== undefined) keys.push(`id:${String(feature.id)}`)
+  return keys
 }

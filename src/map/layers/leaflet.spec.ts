@@ -519,6 +519,15 @@ describe('vector layers with LayerStyle', () => {
       return { map, rendered, group, sublayers, clusters, pointOf }
     }
 
+    it('labels the points outside a cluster, and not those inside one', async () => {
+      const { map } = await renderClusters({ cluster: true, label: { text: '{tipo}' } })
+      const pane = map.getPane('estaciones-labels')
+      const texts = [...(pane?.querySelectorAll('.gb-feature-label') ?? [])].map(
+        (label) => label.textContent,
+      )
+      expect(texts).toEqual(['embalse'])
+    })
+
     it('groups the near points and leaves the far one alone', async () => {
       const { clusters, pointOf } = await renderClusters()
       expect(clusters()).toHaveLength(1)
