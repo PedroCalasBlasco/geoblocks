@@ -288,6 +288,27 @@ style: {
 - La capa solo pinta sus puntos: las líneas y los polígonos se quedan fuera. Los grupos no se seleccionan ni se señalan; los puntos sueltos, sí, con sus estados y etiquetas.
 - En Leaflet hace falta `supercluster@^9.1` (ver [Motores opcionales](#motores-opcionales)); MapLibre agrupa por su cuenta. Las capas MVT no se agrupan.
 
+**Mapa de calor**: con `heatmap`, los puntos se pintan como una mancha que se colorea según cuántos hay cerca (o cuánto pesan).
+
+```ts
+style: {
+  point: { color: 'var(--gb-data-cat-1)' },
+  heatmap: {
+    weight: { property: 'lluvia', interpolate: [[0, 0], [50, 1]] },
+    radius: { zoom: [[6, 10], [12, 30]] },
+    maxZoom: 12,
+  },
+}
+```
+
+- `heatmap: true` usa los valores por defecto: `radius` 20 px, `weight` 1, `intensity` 1, `opacity` 0,8 y la rampa secuencial del tema, que empieza transparente.
+- `weight` puede depender de los datos (los negativos cuentan como 0); `radius`, `intensity` y `opacity`, solo del zoom.
+- `colors`: la rampa como pares `[densidad, color]`, de 0 a 1. La densidad se calcula como en MapLibre: cada punto suma una campana que se apaga en su radio, multiplicada por su peso y la intensidad.
+- `maxZoom`: desde ese zoom la capa deja el mapa de calor y se pinta con el resto del estilo (y vuelve a admitir clics). Sin él, la capa es siempre mapa de calor: solo sus puntos, sin líneas, polígonos, etiquetas ni clics.
+- Con muchos puntos juntos, usa pesos pequeños o un radio menor: si no, todo llega a la densidad máxima.
+- No se combina con `cluster`. MapLibre usa su capa `heatmap`; Leaflet lo dibuja en un canvas, sin dependencias. Las capas MVT solo tienen mapa de calor en MapLibre.
+
+
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
@@ -300,6 +321,7 @@ style: {
 - **Un grupo por cada valor que dependa de los datos**: las categorías de un `match`, las clases de un `steps` («Menos de 10 mm», «10 mm – 50 mm»...), una rampa para un color `interpolate` y tres tamaños con valores redondos para un radio o un grosor `interpolate`.
 - **Marcadores**: se dibujan con su forma, su icono y sus colores. Los iconos por categoría tienen su grupo; si el color y el icono dependen de la misma propiedad, van juntos en cada fila.
 - **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
+- **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
 - **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
 - Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
