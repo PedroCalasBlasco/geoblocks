@@ -1,12 +1,14 @@
 import type * as L from 'leaflet'
 import type { GeoJsonFeature } from '@/map/types/layers'
 import type { LabelPosition, LayerStyle, LineGradientStop, StyleValue } from '@/map/types/style'
+import type { PatternColors, PatternKind } from '@/core/utils/patterns'
 import { formatLabelText } from '@/map/utils/labelText'
 import type { MarkerSymbol } from '@/map/utils/markerSymbol'
 import {
   evaluateStyleValue,
   isStyleZoom,
   matchesFilter,
+  parseColor,
   sortStops,
   type FeatureProperties,
 } from '@/map/utils/styleExpressions'
@@ -35,12 +37,23 @@ export const STYLED_FEATURE_CLASS = 'gb-feature--styled'
 /** Geometría con que se pinta una sub-capa MVT en Leaflet. */
 export type VectorTileGeometry = 'point' | 'line' | 'polygon'
 
+/** La tesela de la trama de un polígono en Leaflet: la trama y sus colores. */
+export interface LeafletFillPattern {
+  kind: PatternKind
+  colors: PatternColors
+}
+
 /**
  * Opciones de un elemento de Leaflet: trazado o círculo. `glow` es el color
- * del brillo del estado (`''` sin brillo): Leaflet no lo entiende, y la capa
- * lo pinta con CSS.
+ * del brillo del estado (`''` sin brillo) y `pattern` la tesela de la trama
+ * de un polígono: Leaflet no los entiende, y la capa los pinta con CSS y con
+ * un `<pattern>` de SVG.
  */
-export type LeafletFeatureStyle = L.PathOptions & { radius?: number; glow?: string }
+export type LeafletFeatureStyle = L.PathOptions & {
+  radius?: number
+  glow?: string
+  pattern?: LeafletFillPattern
+}
 
 /** Un marcador de Leaflet, listo para `markerSvg` y `L.divIcon`. */
 export interface LeafletMarkerStyle {
@@ -235,7 +248,8 @@ export function createLeafletStyler(
       const evaluate = evaluatorFor(properties, zoom)
       if (geometry === 'point') return circleStyle(symbolizer.point, evaluate, opacity, null)
       if (geometry === 'line') return lineStyle(symbolizer.line, evaluate, opacity, null)
-      return polygonStyle(symbolizer.polygon, evaluate, opacity, null)
+      // `leaflet.vectorgrid` no pinta un `<pattern>`: el polígono, con su relleno liso.
+      return polygonStyle(symbolizer.polygon, evaluate, opacity, null, false)
     },
   }
 }
@@ -391,6 +405,7 @@ function polygonStyle(
   evaluate: Evaluator,
   opacity: number,
   state: ResolvedFeatureState | null,
+  hasPattern = true,
 ): LeafletFeatureStyle {
   const strokeWidth = evaluate(polygon.strokeWidth)
   const weight = strokeWidth + (state?.grow ?? 0)
@@ -399,11 +414,15 @@ function polygonStyle(
   // Como en MapLibre: el tope de 1 solo en los estados, que suben la opacidad.
   const fillOpacity = state ? Math.min(1, ownFill + state.fillOpacity) : ownFill
   const strokeColor = evaluate(polygon.strokeColor)
+  const fillColor = state?.color ?? evaluate(polygon.fill)
+  const pattern = hasPattern ? fillPattern(polygon, evaluate, fillColor, fillOpacity) : null
   return {
     className: STYLED_FEATURE_CLASS,
     fill: true,
-    fillColor: state?.color ?? evaluate(polygon.fill),
-    fillOpacity: fillOpacity * factor,
+    fillColor,
+    // Con trama, la opacidad del relleno va en el fondo de la tesela, y la trama queda opaca.
+    fillOpacity: (pattern ? 1 : fillOpacity) * factor,
+    ...(pattern ? { pattern } : {}),
     stroke: weight > 0,
     color: strokeColor,
     weight,
@@ -411,6 +430,33 @@ function polygonStyle(
     dashArray: dashArray(polygon.strokeDash, strokeWidth),
     lineJoin: 'round',
     glow: glowColor(state, state?.color ?? strokeColor),
+  }
+}
+
+/**
+ * La tesela de la trama de un polígono, como la pintan las dos capas de
+ * MapLibre: de fondo el relleno con su opacidad (la capa `fill`) y encima la
+ * trama opaca (la capa `fill-pattern`). Sin trama, o si el color del relleno
+ * no se puede leer (un token sin resolver), `null`: el relleno liso.
+ */
+function fillPattern(
+  polygon: ResolvedPolygonStyle,
+  evaluate: Evaluator,
+  fillColor: string,
+  fillOpacity: number,
+): LeafletFillPattern | null {
+  const pattern = polygon.pattern
+  if (!pattern) return null
+  const kind = evaluate(pattern.kind)
+  const fill = parseColor(fillColor)
+  if (kind === 'none' || !fill) return null
+  const alpha = fill.a * fillOpacity
+  return {
+    kind,
+    colors: {
+      background: `rgba(${fill.r}, ${fill.g}, ${fill.b}, ${alpha})`,
+      stroke: evaluate(pattern.color),
+    },
   }
 }
 
