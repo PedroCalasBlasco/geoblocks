@@ -188,7 +188,7 @@ export const layerExamples: LayerExample[] = [
   },
   {
     description:
-      'COG público de ejemplo (el mismo que usa la documentación de `@geomatico/maplibre-cog-protocol` para su rampa de color): un ráster de una sola banda (interpolación kriging) cerca de Lleida, con una rampa de color azul→rojo entre 1.7 y 1.8.',
+      "COG público de ejemplo (el mismo que usa la documentación de `@geomatico/maplibre-cog-protocol` para su rampa de color): un ráster de una sola banda (interpolación kriging) cerca de Lleida, con la rampa con nombre `'temperatura'` (de azul a rojo) entre 1.7 y 1.8.",
     config: {
       id: 'demo-cog-kriging',
       name: 'COG: interpolación kriging (Lleida)',
@@ -196,7 +196,7 @@ export const layerExamples: LayerExample[] = [
       visible: true,
       options: {
         url: 'https://labs.geomatico.es/maplibre-cog-protocol/data/kriging.tif',
-        colorScale: { min: 1.7, max: 1.8, colors: ['#2166ac', '#f7f7f7', '#b2182b'] },
+        colorScale: { min: 1.7, max: 1.8, colors: 'temperatura' },
       },
     },
   },
