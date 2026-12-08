@@ -13,7 +13,15 @@ import { TESTBED_DATA, type TestbedDataset } from './styleTestbedData'
  */
 /** Grupo del catálogo, por lo que enseña el preset. */
 export type StylePresetGroup =
-  'basics' | 'data' | 'markers' | 'labels' | 'states' | 'rules' | 'helpers' | 'performance'
+  | 'basics'
+  | 'data'
+  | 'markers'
+  | 'labels'
+  | 'states'
+  | 'clusters'
+  | 'rules'
+  | 'helpers'
+  | 'performance'
 
 /** Título de cada grupo, en el orden en que salen en el catálogo. */
 export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
@@ -22,6 +30,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   markers: 'Marcadores e iconos',
   labels: 'Etiquetas',
   states: 'Estados',
+  clusters: 'Grupos de puntos',
   rules: 'Reglas y filtros',
   helpers: 'Ayudantes',
   performance: 'Rendimiento',
@@ -639,6 +648,99 @@ export const STYLE_PRESETS: StylePreset[] = [
     },
   },
   {
+    id: 'cluster-basic',
+    group: 'clusters',
+    name: 'Agrupar puntos',
+    description:
+      'Con `cluster: true`, los puntos cercanos se juntan en un círculo con su número, que crece con los puntos que tiene. Un clic en un grupo acerca el mapa hasta que se separa; desde el zoom 14 ya no se agrupan.',
+    dataset: 'stress',
+    style: {
+      point: { radius: 4, color: KIND_COLORS },
+      cluster: true,
+    },
+  },
+  {
+    id: 'cluster-worst-alert',
+    group: 'clusters',
+    name: 'Color por el peor aviso',
+    description:
+      'Cada grupo calcula con `aggregate` el máximo de `alertLevel` de sus estaciones y se pinta con el color de ese aviso: de un vistazo se ve dónde hay alguna en rojo. El número del centro sigue siendo el de estaciones.',
+    dataset: 'stations',
+    style: {
+      point: {
+        radius: 4,
+        color: {
+          property: 'alert',
+          match: {
+            amarillo: 'var(--gb-alert-amarillo)',
+            naranja: 'var(--gb-alert-naranja)',
+            rojo: 'var(--gb-alert-rojo)',
+          },
+          default: 'var(--gb-alert-normal)',
+          legend: { title: 'Aviso' },
+        },
+      },
+      cluster: {
+        radius: 80,
+        aggregate: { worstAlert: ['max', 'alertLevel'] },
+        color: {
+          property: 'worstAlert',
+          steps: [
+            [1, 'var(--gb-alert-amarillo-strong)'],
+            [2, 'var(--gb-alert-naranja-strong)'],
+            [3, 'var(--gb-alert-rojo-strong)'],
+          ],
+          default: 'var(--gb-alert-normal-strong)',
+          legend: { title: 'Peor aviso del grupo' },
+        },
+      },
+    },
+  },
+  {
+    id: 'cluster-donut',
+    group: 'clusters',
+    name: 'Anillo por tipo',
+    description:
+      'Con `donut`, cada grupo lleva un anillo con cuántas estaciones hay de cada tipo, como una tarta. Como usa los mismos colores que los puntos, la leyenda no repite las categorías. En MapLibre cada anillo distinto es una imagen que se dibuja la primera vez que hace falta.',
+    dataset: 'stations',
+    style: {
+      point: { radius: 6, color: KIND_COLORS },
+      cluster: {
+        radius: 60,
+        color: 'var(--gb-color-surface)',
+        count: { color: 'var(--gb-color-text)' },
+        donut: {
+          property: 'kind',
+          colors: KIND_COLORS.match,
+          width: 6,
+        },
+      },
+    },
+  },
+  {
+    id: 'cluster-flow',
+    group: 'clusters',
+    name: 'Tamaño por caudal total',
+    description:
+      'El tamaño del grupo sale de la suma del caudal de sus puntos (`aggregate` con `sum`), no del número de puntos. Los puntos sin caudal no suman.',
+    dataset: 'stress',
+    style: {
+      point: { radius: 3, color: 'var(--gb-data-seq-500)' },
+      cluster: {
+        aggregate: { totalFlow: ['sum', 'flow'] },
+        size: {
+          property: 'totalFlow',
+          interpolate: [
+            [10_000, 12],
+            [300_000, 30],
+          ],
+        },
+        color: 'var(--gb-data-seq-600)',
+        count: false,
+      },
+    },
+  },
+  {
     id: 'stress',
     group: 'performance',
     name: '10 000 puntos',
@@ -675,7 +777,7 @@ export const STYLE_PRESETS: StylePreset[] = [
     group: 'performance',
     name: '10 000 marcadores',
     description:
-      'Los mismos diez mil puntos como marcadores con icono. Aquí se ve la diferencia: Leaflet crea un elemento HTML por marcador y tarda varios segundos (con tantos, mejor círculos o, más adelante, clusters); MapLibre dibuja una imagen por combinación de color e icono y la reutiliza.',
+      'Los mismos diez mil puntos como marcadores con icono. Aquí se ve la diferencia: Leaflet crea un elemento HTML por marcador y tarda varios segundos (con tantos, mejor círculos o grupos de puntos); MapLibre dibuja una imagen por combinación de color e icono y la reutiliza.',
     dataset: 'stress',
     style: {
       point: { type: 'marker', shape: 'circle', size: 16, color: KIND_COLORS, icon: STATION_ICONS },
