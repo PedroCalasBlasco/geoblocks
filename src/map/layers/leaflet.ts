@@ -31,6 +31,8 @@ import { resolveTopoJsonData } from './topojson'
 import { resolveKmlData } from './kml'
 import { buildWmtsTileUrl } from './wmts'
 import { interpolateColorScale } from './cog'
+import { applyLeafletRasterStyle } from './leafletRaster'
+import { resolveRasterStyle } from './style/raster'
 import { withLayerClipRegistry } from './clip'
 import { createLeafletLayerClip } from './leafletClip'
 import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
@@ -825,6 +827,7 @@ async function renderWMS(
 ): Promise<RenderedLayer> {
   const options = layer.options as WMSOptions
   try {
+    const raster = resolveRasterStyle(layer.style)
     const Leaflet = await loadLeaflet()
     ensurePane(map, layer.id)
     const wmsLayer = Leaflet.tileLayer.wms(options.url, {
@@ -839,6 +842,7 @@ async function renderWMS(
       ...(options.time ? { time: options.time } : {}),
     } as L.WMSOptions)
     wmsLayer.addTo(map)
+    const disposeRaster = applyLeafletRasterStyle(map, layer.id, raster)
 
     return {
       event: {
@@ -847,7 +851,10 @@ async function renderWMS(
         capabilities: detectWMSCapabilities(layer),
         instance: wmsLayer,
       },
-      remove: () => wmsLayer.remove(),
+      remove: () => {
+        disposeRaster()
+        wmsLayer.remove()
+      },
       setVisible: (visible) => setPaneVisible(map, layer.id, visible),
     }
   } catch (error) {
@@ -908,6 +915,7 @@ async function renderTiles(
 ): Promise<RenderedLayer> {
   const options = layer.options as TilesOptions
   try {
+    const raster = resolveRasterStyle(layer.style)
     const Leaflet = await loadLeaflet()
     ensurePane(map, layer.id)
     const tiles = Leaflet.tileLayer(options.url, {
@@ -919,6 +927,7 @@ async function renderTiles(
       crossOrigin: TILE_CROSS_ORIGIN,
     })
     tiles.addTo(map)
+    const disposeRaster = applyLeafletRasterStyle(map, layer.id, raster)
 
     return {
       event: {
@@ -927,7 +936,10 @@ async function renderTiles(
         capabilities: detectTilesCapabilities(layer),
         instance: tiles,
       },
-      remove: () => tiles.remove(),
+      remove: () => {
+        disposeRaster()
+        tiles.remove()
+      },
       setVisible: (visible) => setPaneVisible(map, layer.id, visible),
     }
   } catch (error) {
@@ -942,6 +954,7 @@ async function renderWMTS(
 ): Promise<RenderedLayer> {
   const options = layer.options as WMTSOptions
   try {
+    const raster = resolveRasterStyle(layer.style)
     const Leaflet = await loadLeaflet()
     ensurePane(map, layer.id)
     const tiles = Leaflet.tileLayer(buildWmtsTileUrl(options), {
@@ -953,6 +966,7 @@ async function renderWMTS(
       crossOrigin: TILE_CROSS_ORIGIN,
     })
     tiles.addTo(map)
+    const disposeRaster = applyLeafletRasterStyle(map, layer.id, raster)
 
     return {
       event: {
@@ -961,7 +975,10 @@ async function renderWMTS(
         capabilities: detectTilesCapabilities(layer),
         instance: tiles,
       },
-      remove: () => tiles.remove(),
+      remove: () => {
+        disposeRaster()
+        tiles.remove()
+      },
       setVisible: (visible) => setPaneVisible(map, layer.id, visible),
     }
   } catch (error) {
@@ -976,6 +993,7 @@ async function renderCOG(
 ): Promise<RenderedLayer> {
   const options = layer.options as COGOptions
   try {
+    const raster = resolveRasterStyle(layer.style)
     const [parseGeoraster, GeoRasterLayer] = await Promise.all([
       loadGeoraster(),
       loadGeoRasterLayer(),
@@ -1007,6 +1025,7 @@ async function renderCOG(
         : {}),
     })
     cogLayer.addTo(map)
+    const disposeRaster = applyLeafletRasterStyle(map, layer.id, raster)
 
     return {
       event: {
@@ -1015,7 +1034,10 @@ async function renderCOG(
         capabilities: detectTilesCapabilities(layer),
         instance: cogLayer,
       },
-      remove: () => cogLayer.remove(),
+      remove: () => {
+        disposeRaster()
+        cogLayer.remove()
+      },
       setVisible: (visible) => setPaneVisible(map, layer.id, visible),
     }
   } catch (error) {

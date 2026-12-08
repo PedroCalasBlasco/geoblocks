@@ -27,7 +27,9 @@ vi.mock('leaflet', async (importOriginal) => {
 /** Mapa de Leaflet simulado, con lo que usan las capas de teselas. */
 function fakeMap() {
   const panes = new Map<string, HTMLElement>()
+  const container = document.createElement('div')
   return {
+    getContainer: () => container,
     getPane: (name: string) => panes.get(name),
     createPane: (name: string) => {
       const pane = document.createElement('div')
@@ -86,6 +88,49 @@ describe('tile layers', () => {
       )
     },
   )
+
+  it.each([
+    ['tiles', { url: 'https://tiles.example.com/{z}/{x}/{y}.png' }],
+    ['wmts', { url: 'https://wmts.example.com', layer: 'ortho' }],
+    ['wms', { url: 'https://wms.example.com', layers: 'flood' }],
+  ] as const)(
+    'adjusts the colors of a %s layer on its pane until it is removed',
+    async (type, options) => {
+      const map = fakeMap()
+      const layer = {
+        id: type,
+        name: type,
+        type,
+        options,
+        style: { raster: { saturation: -1, resampling: 'nearest' } },
+      } as unknown as LayerConfig
+      const rendered = await leafletLayerRegistry[type].render(map, layer, hooks)
+      const pane = defined(map.getPane(type), 'pane de la capa')
+      const filterId = /^url\("?#([^")]+)"?\)$/.exec(pane.style.filter)?.[1]
+      expect(filterId).toBeDefined()
+      expect(
+        map.getContainer().querySelector(`filter[id="${filterId}"] feColorMatrix`),
+      ).not.toBeNull()
+      expect(pane.style.imageRendering).toBe('pixelated')
+
+      rendered.remove()
+      expect(pane.style.filter).toBe('')
+      expect(pane.style.imageRendering).toBe('')
+      expect(map.getContainer().querySelector('filter')).toBeNull()
+    },
+  )
+
+  it('reports invalid raster adjustments as a load error', async () => {
+    const layer = {
+      id: 'topo',
+      name: 'topo',
+      type: 'tiles',
+      options: { url: 'https://tiles.example.com/{z}/{x}/{y}.png' },
+      style: { raster: { brightness: 2 } },
+    } as unknown as LayerConfig
+    const rendered = await leafletLayerRegistry.tiles.render(fakeMap(), layer, hooks)
+    expect(rendered.event.error?.message).toMatch(/raster\.brightness/)
+  })
 })
 
 describe('vector layers with LayerStyle', () => {
