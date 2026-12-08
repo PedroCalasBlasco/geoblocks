@@ -58,3 +58,45 @@ export interface WidgetPlacement {
   /** Valores de props editables actuales, mutados en vivo desde `WidgetPanel`. */
   props: Record<string, unknown>
 }
+
+/** Tipo de control con que la vista "Estilos" edita una propiedad de `LayerStyle`. */
+export type StyleControlKind = 'color' | 'range' | 'dash'
+
+/**
+ * Un control de la vista "Estilos": qué propiedad de `LayerStyle` edita (su
+ * ruta) y cómo. Las listas viven en `utils/styleControls.ts`.
+ */
+export interface StyleControlField {
+  /** Ruta de la propiedad dentro del estilo, p. ej. `['point', 'stroke', 'width']`. */
+  path: readonly string[]
+  /** Texto de la etiqueta del control. */
+  label: string
+  /** Tipo de control. */
+  kind: StyleControlKind
+  /** Valor que aplica la librería si la propiedad no está en el estilo. */
+  fallback?: number | string
+  /** Mínimo de un deslizador. */
+  min?: number
+  /** Máximo de un deslizador. */
+  max?: number
+  /** Paso de un deslizador. */
+  step?: number
+}
+
+/** Un grupo de controles con su título (General, Puntos, Líneas, Polígonos). */
+export interface StyleControlSection {
+  /** Identificador estable del grupo. */
+  id: string
+  /** Título visible del grupo. */
+  title: string
+  /** Controles del grupo, en orden. */
+  fields: StyleControlField[]
+}
+
+/** Una opción con nombre de un control de la vista "Estilos". */
+export interface StyleControlOption<T> {
+  /** Texto de la opción. */
+  label: string
+  /** Valor que escribe en el estilo. */
+  value: T
+}
