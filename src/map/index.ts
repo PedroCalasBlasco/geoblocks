@@ -270,6 +270,7 @@ export type {
   HeatmapStyle,
   RasterResampling,
   LineFlowStyle,
+  LineWavesStyle,
   PointPulseStyle,
   LayerAnimation,
   RasterStyle,

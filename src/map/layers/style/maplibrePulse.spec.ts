@@ -8,7 +8,8 @@ import {
 import type { LayerSpecification } from 'maplibre-gl'
 import type { GeoJsonFeature } from '@/map/types/layers'
 import type { LayerStyle } from '@/map/types/style'
-import { PULSE_STILL_PHASE, pulseShape } from '@/map/utils/pointPulse'
+import { CYCLE_STILL_PHASE } from '@/map/utils/animationPhase'
+import { pulseShape } from '@/map/utils/pointPulse'
 import { createLeafletStyler } from './leaflet'
 import { toMaplibreLayers } from './maplibre'
 import { resolveLayerStyle, type FeatureState } from './resolve'
@@ -57,7 +58,7 @@ const STATES: { state: FeatureState; selected: boolean; hover: boolean; isDimmin
 ]
 
 const ZOOMS = [5, 10, 15]
-const PHASES = [0, 0.25, PULSE_STILL_PHASE, 0.875]
+const PHASES = [0, 0.25, CYCLE_STILL_PHASE, 0.875]
 
 function point(): GeoJsonFeature['geometry'] {
   return { type: 'Point', coordinates: [0, 0] }

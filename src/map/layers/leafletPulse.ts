@@ -1,7 +1,8 @@
 import type * as L from 'leaflet'
 import type { GeoJsonFeature } from '@/map/types/layers'
 import type { AnimationClock, AnimationFrame } from '@/map/utils/animationClock'
-import { pulseFramePhase, pulseShape } from '@/map/utils/pointPulse'
+import { cycleFramePhase } from '@/map/utils/animationPhase'
+import { pulseShape } from '@/map/utils/pointPulse'
 import type { LeafletPointPulse } from './style/leaflet'
 import type { ResolvedLayerAnimation } from './style/resolve'
 
@@ -107,7 +108,7 @@ export function createLeafletPointPulses(
   function paint(point: PulsePoint): void {
     const animation = options.animation()
     const speed = animation.isPaused ? 0 : animation.speed
-    const phase = pulseFramePhase(frame, point.pulse.period, speed)
+    const phase = cycleFramePhase(frame, point.pulse.period, speed)
     if (phase === point.phase) return
     point.phase = phase
     const { growth, fade } = pulseShape(phase, point.pulse.growth)

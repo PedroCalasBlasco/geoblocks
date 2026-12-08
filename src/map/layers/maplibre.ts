@@ -53,7 +53,7 @@ import { HOVER_STATE, SELECTED_STATE } from './style/maplibreStates'
 import { clusterPoints, clusterSourceOptions } from './style/maplibreCluster'
 import { prefersReducedMotion } from '@/map/utils/motion'
 import type { AnimationClock } from '@/map/utils/animationClock'
-import { pulseFramePhase } from '@/map/utils/pointPulse'
+import { cycleFramePhase } from '@/map/utils/animationPhase'
 import {
   toErrorInstance,
   type LayerRenderer,
@@ -259,7 +259,7 @@ function animateLayers(
         paint(layerId, 'line-dasharray', flowDashArray(flow, shown, animation.speed))
       }
       for (const pulse of animated.pulses) {
-        const phase = pulseFramePhase(shown, pulse.period, animation.speed)
+        const phase = cycleFramePhase(shown, pulse.period, animation.speed)
         const pulsePaint = pulse.paint(phase)
         paint(pulse.layerId, 'circle-radius', pulsePaint['circle-radius'])
         paint(pulse.layerId, 'circle-opacity', pulsePaint['circle-opacity'])
