@@ -828,6 +828,17 @@ export interface LayerStyle extends SymbolStyle {
    */
   particles?: ParticlesStyle
   /**
+   * Fundido y precarga de una capa `'frames'` (radar, satélite). Las demás
+   * capas lo ignoran.
+   *
+   * @default Fundido de 300 ms y 2 fotogramas precargados a cada lado
+   * @example
+   * ```ts
+   * frames: { fade: 500, preload: 3 }
+   * ```
+   */
+  frames?: FramesStyle
+  /**
    * Control de las animaciones de la capa (`line.flow`, `point.pulse`,
    * `line.waves` y las partículas).
    *
@@ -862,6 +873,26 @@ export interface ParticlesStyle {
   trail?: number
   /** Multiplicador de la velocidad con que avanzan las partículas. @default 1 */
   speed?: number
+}
+
+/** Cómo pasa una capa `'frames'` de un fotograma al siguiente. */
+export interface FramesStyle {
+  /**
+   * Duración del fundido entre dos fotogramas, en milisegundos; 0, sin
+   * fundido. Con movimiento reducido, `animations="off"` en GBMap o al
+   * exportar, el cambio es inmediato.
+   *
+   * @default 300
+   */
+  fade?: number
+  /**
+   * Fotogramas que se tienen cargados a cada lado del que se ve, para que al
+   * avanzar o retroceder ya estén. La capa carga como mucho `2 × preload + 1`
+   * fotogramas a la vez.
+   *
+   * @default 2
+   */
+  preload?: number
 }
 
 /** Control de las animaciones de una capa. */
