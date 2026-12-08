@@ -1,6 +1,7 @@
 import type { GeoJsonFeatureCollection, LayerConfig, LayerType } from '@/map/types/layers'
 import { geoServerLayer } from '@/map/layers'
 import { createWindField } from './windField'
+import { createRadarFrames } from './radarFrames'
 
 /** Etiqueta legible por tipo de capa, para los controles del compositor. */
 export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
@@ -14,6 +15,7 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   cog: 'COG',
   mvt: 'MVT',
   vectorfield: 'Campo de vectores',
+  frames: 'Fotogramas',
 }
 
 export interface LayerExample {
@@ -237,6 +239,19 @@ export const layerExamples: LayerExample[] = [
           },
         },
       },
+    },
+  },
+  {
+    description:
+      'Radar sintético (sin red): 12 imágenes cada 10 minutos de una línea de tormentas que cruza el valle del Ebro. La capa enseña `options.current`; en la galería, `GBMapTimeControls` lo cambia y la capa funde un fotograma con el siguiente sin recargarse.',
+    config: {
+      id: 'demo-frames-radar',
+      name: 'Fotogramas: radar',
+      type: 'frames',
+      visible: true,
+      opacity: 0.85,
+      options: { frames: createRadarFrames(), current: 0, attribution: 'Radar sintético' },
+      style: { frames: { fade: 300, preload: 2 } },
     },
   },
   {

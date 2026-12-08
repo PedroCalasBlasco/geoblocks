@@ -406,6 +406,32 @@ style: {
 - Va con el reloj de las animaciones: `animation` vale igual y, quieto, pinta unas estelas cortas que enseñan hacia dónde va el campo. La leyenda sale del color de las partículas, como la de una línea.
 - Leaflet pinta un canvas en el pane de la capa y lo recoloca al terminar cada movimiento. MapLibre usa una fuente `canvas` con una capa `raster`, que se estira con el mapa mientras se mueve.
 
+**Fotogramas (radar, satélite)**: una capa `'frames'` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente al cambiarlo. Es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado al índice.
+
+```vue
+<GBMap :center="center" :zoom="7" :layers="[radar]">
+  <GBMapTimeControls v-model:current-time-index="current" v-model:is-playing="isPlaying" :timeline="times" />
+</GBMap>
+```
+
+```ts
+const radar = computed<LayerConfig>(() => ({
+  id: 'radar',
+  type: 'frames',
+  visible: true,
+  options: {
+    frames: times.map((time) => ({ time: time.toISOString(), url: `https://radar.example.com/${time.getTime()}/{z}/{x}/{y}.png` })),
+    current: current.value,
+  },
+  style: { frames: { fade: 300, preload: 2 } },
+}))
+```
+
+- Cada fotograma es `{ time, url }` (teselas XYZ), `{ time, image, bbox }` (una imagen georreferenciada) o `{ time }` con `options.wms` (un WMS temporal, con `TIME` = `time`). Todos del mismo tipo.
+- Cambiar `current` no recarga la capa: tiene cargados `style.frames.preload` fotogramas a cada lado (2), en como mucho `2 × preload + 1` capas del motor que reutiliza al avanzar. `fade` es el fundido en ms (300); con movimiento reducido, `animations="off"` o al exportar, el cambio es inmediato.
+- `style.raster` ajusta el color de todos los fotogramas. La capa es temporal (`capability-detected`), y su leyenda es la del WMS si los fotogramas son de un WMS.
+- Cualquier otro cambio del `LayerConfig` recarga la capa. Cada capa puede aplicar algunos cambios en el sitio con `RenderedLayer.update`, y `GBMap` lo intenta antes de recargar.
+
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
@@ -423,6 +449,7 @@ style: {
 - **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
 - **COG**: una rampa, o una fila por clase si `colorScale` tiene `breaks`, con los colores ajustados por `raster` como en el mapa.
 - **Campos de vectores**: las partículas como una línea, con su color: una rampa o unas clases si dependen de la velocidad; si no, una fila con el nombre de la capa.
+- **Fotogramas**: la leyenda del WMS (`GetLegendGraphic`) si los fotogramas son de un WMS; con teselas o imágenes, ninguna.
 - **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
 - Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
@@ -703,7 +730,7 @@ const position = ref(0.5)
 - **Orientación** (`orientation`): `'vertical'` (izquierda y derecha) u `'horizontal'` (arriba y abajo: `leftLayers` es la parte de arriba).
 - **Etiquetas** (`leftLabel`, `rightLabel`): opcionales, junto a la barra, cada una en su lado.
 - **Teclado**: la barra es un `slider`. Se enfoca con Tab y se mueve con las flechas, RePág/AvPág, Inicio y Fin.
-- **Recorte en el motor**: cada capa se recorta en el propio motor (`MapAdapter.setLayerClip`), así que funciona con capas ráster (WMS, teselas, WMTS, COG, campos de vectores) y vectoriales (GeoJSON, TopoJSON, KML, WFS y MVT). La parte recortada de una capa tampoco recibe clics. En Leaflet se recorta el pane de las capas de teselas, y los trazos y marcadores de las vectoriales. En MapLibre, que pinta todas las capas en un solo canvas, se encierran las capas de estilo entre dos capas `custom` que activan y desactivan el *scissor* de WebGL.
+- **Recorte en el motor**: cada capa se recorta en el propio motor (`MapAdapter.setLayerClip`), así que funciona con capas ráster (WMS, teselas, WMTS, COG, campos de vectores, fotogramas) y vectoriales (GeoJSON, TopoJSON, KML, WFS y MVT). La parte recortada de una capa tampoco recibe clics. En Leaflet se recorta el pane de las capas de teselas, y los trazos y marcadores de las vectoriales. En MapLibre, que pinta todas las capas en un solo canvas, se encierran las capas de estilo entre dos capas `custom` que activan y desactivan el *scissor* de WebGL.
 - El recorte se guarda por capa: una capa que carga después, o que se vuelve a cargar al cambiar de motor, sale ya recortada.
 - **Limitación**: con relieve 3D (`terrain` de MapLibre) el recorte no se aplica, porque MapLibre pinta las capas en texturas aparte.
 

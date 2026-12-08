@@ -11,6 +11,7 @@ import { resolveNamespace } from '@/core/utils/resolveNamespace'
 import type {
   COGOptions,
   FeatureSelectedEvent,
+  FramesOptions,
   GeoJSONOptions,
   GeoJsonFeature,
   KMLOptions,
@@ -26,6 +27,7 @@ import type {
   WMTSOptions,
 } from '@/map/types/layers'
 import {
+  detectFramesCapabilities,
   detectGeoJSONCapabilities,
   detectTilesCapabilities,
   detectWFSCapabilities,
@@ -43,6 +45,9 @@ import { resolveAnimation, resolveLayerStyle, type ResolvedLayerAnimation } from
 import { resolveParticles } from './style/particles'
 import { createMaplibreParticles } from './maplibreVectorField'
 import { loadVectorField } from './vectorFieldData'
+import { resolveFramesStyle } from './style/frames'
+import { checkCurrentFrame, createFramesUpdate, parseFrames, type ResolvedFrame } from './frames'
+import { createMaplibreFrames } from './maplibreFrames'
 import { maplibreRasterPaint, resolveRasterStyle } from './style/raster'
 import {
   applyMaplibrePaint,
@@ -883,6 +888,62 @@ async function renderVectorField(
   }
 }
 
+/**
+ * Capa `'frames'`: una secuencia de fotogramas ráster con una fuente y una
+ * capa `raster` por hueco (ver `maplibreFrames.ts`). Cambiar
+ * `options.current` no la recarga: `update` enseña el otro fotograma.
+ */
+async function renderFrames(
+  map: MapLibreMap,
+  layer: LayerConfig,
+  hooks: LayerRenderHooks,
+): Promise<RenderedLayer> {
+  const options = layer.options as FramesOptions
+  const capabilities = detectFramesCapabilities(layer)
+  try {
+    const paint = maplibreRasterPaint(resolveRasterStyle(layer.style))
+    const style = resolveFramesStyle(layer.style?.frames)
+    const frames = parseFrames(options)
+    checkCurrentFrame(options.current, frames.length)
+    await waitForStyleLoaded(map)
+    const handle = createMaplibreFrames(map, {
+      id: layer.id,
+      frames,
+      preload: style.preload,
+      opacity: layer.opacity ?? 1,
+      paint,
+      tileUrl: frameTileUrl,
+      attribution: options.attribution,
+      minZoom: options.minZoom,
+      maxZoom: options.maxZoom,
+    })
+    handle.controller.show(options.current, 0)
+
+    return {
+      event: {
+        layerId: layer.id,
+        type: 'frames',
+        capabilities,
+        instance: { layerIds: handle.layerIds },
+      },
+      remove: handle.remove,
+      setVisible: (visible) => setLayersVisible(map, handle.layerIds, visible),
+      update: createFramesUpdate(layer, frames.length, style.fade, hooks.clock, {
+        setOpacity: handle.setOpacity,
+        show: handle.controller.show,
+      }),
+    }
+  } catch (error) {
+    return toErrorResult(layer, capabilities, error)
+  }
+}
+
+/** Plantilla de teselas de un fotograma: la suya, o el GetMap de su WMS con su `TIME`. */
+function frameTileUrl(frame: ResolvedFrame): string {
+  if (frame.kind === 'wms') return buildWmsTileUrl({ ...frame.wms, time: frame.time })
+  return frame.kind === 'tiles' ? frame.url : ''
+}
+
 const baseRegistry: Record<LayerType, LayerRenderer<MapLibreMap>> = {
   geojson: { render: renderGeoJSON, detectCapabilities: detectGeoJSONCapabilities },
   topojson: { render: renderTopoJSON, detectCapabilities: detectGeoJSONCapabilities },
@@ -894,6 +955,7 @@ const baseRegistry: Record<LayerType, LayerRenderer<MapLibreMap>> = {
   cog: { render: renderCOG, detectCapabilities: detectTilesCapabilities },
   mvt: { render: renderMVT, detectCapabilities: detectGeoJSONCapabilities },
   vectorfield: { render: renderVectorField, detectCapabilities: detectTilesCapabilities },
+  frames: { render: renderFrames, detectCapabilities: detectFramesCapabilities },
 }
 
 /** Las capas de estilo que pintan una capa, según el `instance` de su evento de carga. */

@@ -13,6 +13,10 @@ const hovers = new Map<string, ReturnType<typeof vi.fn>>()
 const clips = new Map<string, ReturnType<typeof vi.fn>>()
 /** El `restyle` de cada capa simulada, por id de capa. */
 const restyles = new Map<string, ReturnType<typeof vi.fn>>()
+/** El `update` de cada capa simulada: aplica cualquier cambio salvo un nombre que empiece por «recargar». */
+const updates = new Map<string, ReturnType<typeof vi.fn>>()
+/** El `setVisible` de cada capa simulada, por id de capa. */
+const visibilities = new Map<string, ReturnType<typeof vi.fn>>()
 /** Los ganchos con que se renderizó cada capa simulada, por id de capa. */
 const renderHooks = new Map<string, LayerRenderHooks>()
 
@@ -31,10 +35,15 @@ vi.mock('@/map/layers', () => ({
         clips.set(config.id, setClip)
         restyles.set(config.id, restyle)
         renderHooks.set(config.id, hooks)
+        const update = vi.fn((next: LayerConfig) => !next.name.startsWith('recargar'))
+        updates.set(config.id, update)
+        const setVisible = vi.fn()
+        visibilities.set(config.id, setVisible)
         return {
           event: { layerId: config.id },
           remove: vi.fn(),
-          setVisible: vi.fn(),
+          setVisible,
+          update,
           setSelected,
           setHovered,
           setClip,
@@ -103,6 +112,37 @@ describe('useLayerManager', () => {
       manager.unloadLayer('rivers')
       manager.restyleLayers()
       expect(restyles.get('rivers')).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('updateLayer', () => {
+    it('applies a change in place and keeps the new config with the detected capabilities', async () => {
+      const manager = await managerWith('radar')
+      const capabilities = manager.layers.value.get('radar')?.capabilities
+      const next = { ...layer('radar'), name: 'Radar 10:10' }
+      expect(manager.updateLayer(next)).toBe(true)
+      expect(updates.get('radar')).toHaveBeenCalledWith({ ...next, capabilities })
+      expect(manager.layers.value.get('radar')?.name).toBe('Radar 10:10')
+    })
+
+    it('shows or hides the layer when the change also touches its visibility', async () => {
+      const manager = await managerWith('radar')
+      visibilities.get('radar')?.mockClear()
+      manager.updateLayer({ ...layer('radar'), visible: false })
+      expect(visibilities.get('radar')).toHaveBeenCalledWith(false)
+    })
+
+    it('asks for a reload when the layer cannot apply the change', async () => {
+      const manager = await managerWith('radar')
+      expect(manager.updateLayer({ ...layer('radar'), name: 'recargar' })).toBe(false)
+      expect(manager.layers.value.get('radar')?.name).toBe('radar')
+    })
+
+    it('asks for a reload for a layer that is not loaded or changes its type', async () => {
+      const manager = await managerWith('radar')
+      expect(manager.updateLayer(layer('rivers'))).toBe(false)
+      expect(manager.updateLayer({ ...layer('radar'), type: 'wms' } as LayerConfig)).toBe(false)
+      expect(updates.get('radar')).not.toHaveBeenCalled()
     })
   })
 

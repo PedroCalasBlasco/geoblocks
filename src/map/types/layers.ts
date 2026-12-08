@@ -11,7 +11,17 @@ import type { LayerStyle } from './style'
  * concatenar la URL y el nombre `workspace:layer` a mano.
  */
 export type LayerType =
-  'geojson' | 'topojson' | 'kml' | 'wms' | 'wfs' | 'tiles' | 'wmts' | 'cog' | 'mvt' | 'vectorfield'
+  | 'geojson'
+  | 'topojson'
+  | 'kml'
+  | 'wms'
+  | 'wfs'
+  | 'tiles'
+  | 'wmts'
+  | 'cog'
+  | 'mvt'
+  | 'vectorfield'
+  | 'frames'
 
 /**
  * Naturaleza de una capa: si el cliente recibe/edita datos vectoriales en
@@ -32,6 +42,7 @@ export const LAYER_KIND: Record<LayerType, LayerKind> = {
   cog: 'raster',
   mvt: 'vector',
   vectorfield: 'raster',
+  frames: 'raster',
 }
 
 /**
@@ -423,6 +434,63 @@ export interface VectorFieldOptions {
   attribution?: string
 }
 
+/** Un fotograma de teselas XYZ (`{z}/{x}/{y}`), p. ej. el radar de un instante. */
+export interface TileFrame {
+  /** Instante del fotograma (ISO 8601). */
+  time: string
+  /** Plantilla de las teselas del fotograma. */
+  url: string
+}
+
+/** Un fotograma de una sola imagen georreferenciada, p. ej. una imagen de satélite. */
+export interface ImageFrame {
+  /** Instante del fotograma (ISO 8601). */
+  time: string
+  /** URL de la imagen. */
+  image: string
+  /** Extensión de la imagen: `[oeste, sur, este, norte]` en grados (EPSG:4326). */
+  bbox: [number, number, number, number]
+}
+
+/** Un fotograma de un WMS temporal: el servicio de `FramesOptions.wms` con `TIME` = `time`. */
+export interface WmsFrame {
+  /** Instante del fotograma (ISO 8601), el valor de `TIME`. */
+  time: string
+}
+
+/** Un fotograma de una capa `'frames'`. Todos los de una capa son del mismo tipo. */
+export type LayerFrame = TileFrame | ImageFrame | WmsFrame
+
+/**
+ * Opciones de una capa `'frames'`: una secuencia de fotogramas ráster (radar,
+ * satélite) de la que se ve uno, con un fundido al pasar al siguiente. La capa
+ * es controlada: enseña `current`, y quien la usa lo cambia (normalmente con
+ * `GBMapTimeControls`). Cambiar `current` no recarga la capa: los fotogramas
+ * cercanos ya están cargados. El fundido y la precarga van en
+ * `LayerConfig.style.frames`.
+ *
+ * @example
+ * ```ts
+ * options: {
+ *   frames: times.map((time) => ({ time, url: `https://radar.example.com/${time}/{z}/{x}/{y}.png` })),
+ *   current: times.length - 1,
+ * }
+ * ```
+ */
+export interface FramesOptions {
+  /** Los fotogramas, en orden cronológico. */
+  frames: LayerFrame[]
+  /** Índice (dentro de `frames`) del fotograma que se ve. */
+  current: number
+  /** El servicio WMS de los fotogramas {@link WmsFrame} (todo menos `time`). */
+  wms?: Omit<WMSOptions, 'time'>
+  attribution?: string
+  /** @default 0 */
+  minZoom?: number
+  /** @default 19 */
+  maxZoom?: number
+}
+
 /**
  * Parámetros del helper `geoServerLayer()` (ver `src/map/layers/geoserver.ts`):
  * no es la forma de `options` de ningún `LayerConfig` real (por eso no forma
@@ -457,6 +525,7 @@ export type LayerTypeOptions =
   | COGOptions
   | MVTOptions
   | VectorFieldOptions
+  | FramesOptions
 
 /**
  * Configuración de una capa dinámica de `GBMap`. `options` no está acoplado

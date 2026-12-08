@@ -144,6 +144,22 @@ Una capa nueva, `'vectorfield'`, pinta partículas que siguen un campo de vector
 - **Resolución** (`style/particles.ts`): lanza un error si el grosor o la densidad no son positivos, si la velocidad es negativa, si `trail` no está en [0, 1) o si el color depende de algo que no sea `'speed'` (también el zoom). El estilo se comprueba antes de descargar los datos.
 - **Leyenda** (`legend/vectorfield.ts`): las partículas se explican como una línea con su color y su grosor, así que un color por velocidad da la misma rampa o las mismas clases que `legendFromStyle`.
 
+### Fotogramas (PR 12)
+
+Otra capa nueva, `'frames'`, enseña una secuencia de fotogramas ráster (radar, satélite) de la que se ve uno, con un fundido al pasar al siguiente. Como en el PR 11, `options` lleva los datos y el aspecto va en el estilo:
+
+- **Datos**: `options.frames` es una lista de `{ time, url }` (teselas XYZ), `{ time, image, bbox }` (imágenes) o `{ time }` con `options.wms` (un WMS temporal), todos del mismo tipo.
+- **Fotograma que se ve**: `options.current`, su índice.
+- **Aspecto**: `LayerStyle.frames: { fade, preload }`. Los ajustes de `raster` valen para todos los fotogramas.
+
+- **Capa controlada**: la reproducción (play, pausa, velocidad) la lleva `GBMapTimeControls`, enlazado con `v-model` al índice. La capa nunca avanza sola, para que el estado no quede escondido dentro de ella.
+- **Actualizar sin recargar**: hasta ahora, `GBMap` descargaba y volvía a cargar una capa con cualquier cambio de su `LayerConfig`. Con eso no habría ni precarga ni fundido. `RenderedLayer.update` aplica un cambio en el sitio si la capa sabe hacerlo (`useLayerManager.updateLayer`, que conserva las capacidades detectadas), y si no, la capa se recarga como antes. Una capa `'frames'` solo lo acepta si cambian `current`, la opacidad o la visibilidad (`canUpdateFramesInPlace`).
+- **Huecos fijos** (`utils/frameSlots.ts`): la capa tiene `min(fotogramas, 2 × preload + 1)` capas del motor y carga en ellas el fotograma actual y `preload` a cada lado, dando la vuelta al final. Al avanzar, el hueco del fotograma que queda lejos carga el que entra (`assignFrameSlots`). Así nunca hay más fotogramas cargados que eso, y los ids de las capas del motor no cambian, cosa que necesitan el recorte y el orden de MapLibre. `createFrameController` (`layers/frames.ts`) decide qué hueco carga qué y cuál se ve, igual para los dos motores. Tras un salto lejos, apaga sin fundido el hueco que se veía antes de cargar en él otro fotograma.
+- **Fundido**: el hueco nuevo sube a la opacidad de la capa y el anterior baja a 0 en `fade` ms. Es inmediato si las animaciones están quietas (movimiento reducido, `animations="off"`, exportación) o si no hay reloj.
+- **Leaflet** (`layers/leafletFrames.ts`): una `tileLayer`, `tileLayer.wms` o `imageOverlay` por hueco, en el pane de la capa, que cambia de fotograma con `setUrl`, `setParams({ time })` o `setUrl` + `setBounds`. El fundido es una transición CSS de la opacidad de su elemento.
+- **MapLibre** (`layers/maplibreFrames.ts`): una fuente y una capa `raster` por hueco (`<id>-frame-N-raster`), que cambia de fotograma con `setTiles` o `updateImage`. El fundido es la transición nativa de `raster-opacity`.
+- **Capacidades y leyenda**: la capa es temporal, con el rango del primer al último fotograma. Su leyenda es la del WMS (`GetLegendGraphic`) si los fotogramas son de un WMS; con teselas o imágenes no tiene, como Tiles.
+
 ## Diferencias entre motores
 
 | Qué | Leaflet | MapLibre |
@@ -185,6 +201,8 @@ Una capa nueva, `'vectorfield'`, pinta partículas que siguen un campo de vector
 | Remuestreo `'nearest'` | `image-rendering: pixelated` en el pane: solo se nota al ampliar una tesela (zoom fraccionario) | `raster-resampling`, también por encima del zoom máximo de la fuente |
 | Partículas de un campo de vectores | Canvas en el pane de la capa, recolocado al terminar cada movimiento y oculto durante la animación del zoom | Fuente `canvas` con una capa `raster`: se estira con el mapa durante el movimiento y se recoloca al terminar |
 | Escala de las partículas con el mapa girado o inclinado | Leaflet no gira ni inclina el mapa | El canvas cubre el rectángulo que envuelve la vista, con un tope de tamaño: con mucha inclinación, las partículas lejanas se ven más grandes y separadas |
+| Fundido entre fotogramas | Transición CSS de la opacidad del elemento de cada hueco | Transición nativa de `raster-opacity` |
+| Atribución de una capa de fotogramas | En el primer hueco | En la primera fuente |
 
 ## Consecuencias
 

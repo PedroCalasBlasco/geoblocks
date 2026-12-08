@@ -13,6 +13,7 @@ import { wmsLegendAdapter } from './wms'
 import { tilesLegendAdapter, wmtsLegendAdapter } from './raster'
 import { cogLegendAdapter } from './cog'
 import { vectorFieldLegendAdapter } from './vectorfield'
+import { framesLegendAdapter } from './frames'
 
 export type { LegendAdapter } from '@/map/types/legend'
 export {
@@ -40,6 +41,7 @@ const legendAdapters: LegendAdapter[] = [
   cogLegendAdapter,
   mvtLegendAdapter,
   vectorFieldLegendAdapter,
+  framesLegendAdapter,
 ]
 
 /** Registra un adapter propio (antepuesto: también sirve para sustituir el de un `LayerType` ya soportado). */

@@ -79,6 +79,14 @@ export interface RenderedLayer {
    * con `LayerStyle` lo tienen.
    */
   restyle?: () => void
+  /**
+   * Aplica una configuración nueva de la capa sin recargarla, si el cambio lo
+   * permite (p. ej. otro fotograma de una capa `'frames'`, que ya tiene
+   * precargados). Las capas que no lo tienen se recargan con cualquier cambio.
+   *
+   * @returns `false` si el cambio necesita recargar la capa.
+   */
+  update?: (layer: LayerConfig) => boolean
 }
 
 /**
