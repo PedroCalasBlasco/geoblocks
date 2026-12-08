@@ -98,7 +98,12 @@ function createSlot(
   options: LeafletFramesOptions,
   attribution: string | undefined,
 ): Slot {
-  const common = { pane: options.pane, opacity: 0, crossOrigin: TILE_CROSS_ORIGIN, attribution }
+  const common = {
+    pane: options.pane,
+    opacity: 0,
+    crossOrigin: TILE_CROSS_ORIGIN,
+    attribution,
+  } as const
   if (first.kind === 'image') {
     const overlay = Leaflet.imageOverlay(first.url, imageBounds(first.bbox), common)
     return {
@@ -127,9 +132,9 @@ function createSlot(
     } as L.WMSOptions)
     return {
       layer: tiles,
-      load: (frame) => tiles.setParams({ time: frame.time } as L.WMSParams),
+      load: (frame) => tiles.setParams({ time: frame.time } as unknown as L.WMSParams),
       setOpacity: (opacity) => tiles.setOpacity(opacity),
-      element: () => tiles.getContainer(),
+      element: () => tiles.getContainer() ?? undefined,
     }
   }
   const tiles = Leaflet.tileLayer(first.url, { ...common, ...zooms })
@@ -139,7 +144,7 @@ function createSlot(
       if (frame.kind === 'tiles') tiles.setUrl(frame.url)
     },
     setOpacity: (opacity) => tiles.setOpacity(opacity),
-    element: () => tiles.getContainer(),
+    element: () => tiles.getContainer() ?? undefined,
   }
 }
 
