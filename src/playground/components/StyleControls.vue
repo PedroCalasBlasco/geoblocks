@@ -75,9 +75,13 @@ const groupProperties = computed(() =>
 )
 const sections = computed(() =>
   // Un grupo que depende de una casilla apagada (la posición, sin etiquetas)
-  // no se enseña entero.
+  // o de una pieza que la capa no tiene (el flujo, sin línea) no se enseña.
   props.sections
     .filter((section) => !section.dependsOn || isToggleOn(props.styleValue, section.dependsOn))
+    .filter(
+      (section) =>
+        !section.requires || getStyleValue(props.styleValue, section.requires) !== undefined,
+    )
     .map((section) => ({
       ...section,
       isOn: isSectionOn(props.styleValue, section),

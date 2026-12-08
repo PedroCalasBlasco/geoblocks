@@ -5,6 +5,7 @@ import { POLYGON_EXTRUSION_DEFAULTS } from '@/map/layers/style/polygon'
 import { CLUSTER_DEFAULTS } from '@/map/layers/style/cluster'
 import { HEATMAP_DEFAULTS } from '@/map/layers/style/heatmap'
 import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
+import { POINT_PULSE_DEFAULTS } from '@/map/layers/style/pulse'
 import { FRAMES_DEFAULTS } from '@/map/layers/style/frames'
 import { DEFAULT_FEATURE_STATES, LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
 import type {
@@ -1241,6 +1242,180 @@ export const FRAMES_CONTROL_SECTIONS: StyleControlSection[] = [
   ...RASTER_CONTROL_SECTIONS,
 ]
 
+const LINE_PIECE = ['line'] as const
+const POINT_PIECE = ['point'] as const
+
+/** La velocidad del flujo puede depender de los datos, pero no del zoom. */
+const NO_ZOOM_MODES = [
+  'fixed',
+  'match',
+  'steps',
+  'interpolate',
+] as const satisfies StyleControlField['modes']
+
+const WAVE_SIDE_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'A la derecha', value: 'right' },
+  { label: 'A la izquierda', value: 'left' },
+]
+
+/** Un número fijo de un efecto, con su valor por defecto de la librería. */
+function effectSetting(
+  path: readonly string[],
+  label: string,
+  range: { min: number; max: number; step: number },
+  fallback: number,
+): StyleControlField {
+  return { path, label, kind: 'range', ...range, modes: [...STATIC_ONLY], fallback }
+}
+
+/** Color fijo de un efecto; sin él, el que diga la librería. */
+function effectColor(path: readonly string[], fallback?: string): StyleControlField {
+  return { path, label: 'Color', kind: 'color', modes: [...STATIC_ONLY], fallback }
+}
+
+/**
+ * Controles de los presets de animaciones: la línea o el punto que se
+ * anima, sus efectos (flujo, oleaje, pulso) y el control de toda la capa.
+ * Cada grupo sale solo si la capa tiene esa geometría.
+ */
+export const ANIMATION_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'animation-line',
+    title: 'Línea',
+    requires: LINE_PIECE,
+    fields: [
+      { path: ['line', 'color'], label: 'Color', kind: 'color' },
+      {
+        path: ['line', 'width'],
+        label: 'Grosor (px)',
+        kind: 'range',
+        min: 0.5,
+        max: 12,
+        step: 0.5,
+        fallback: LAYER_STYLE_DEFAULTS.lineWidth,
+      },
+    ],
+  },
+  {
+    id: 'flow',
+    title: 'Flujo',
+    requires: LINE_PIECE,
+    toggle: { path: ['line', 'flow'], label: 'Con flujo', value: true },
+    fields: [
+      effectColor(['line', 'flow', 'color'], LINE_DECORATION_DEFAULTS.flowColor),
+      {
+        path: ['line', 'flow', 'speed'],
+        label: 'Velocidad (patrones por segundo)',
+        kind: 'range',
+        min: 0,
+        max: 4,
+        step: 0.1,
+        modes: [...NO_ZOOM_MODES],
+        fallback: LINE_DECORATION_DEFAULTS.flowSpeed,
+      },
+      effectSetting(
+        ['line', 'flow', 'width'],
+        'Grosor (fracción de la línea)',
+        { min: 0.1, max: 1, step: 0.05 },
+        LINE_DECORATION_DEFAULTS.flowWidth,
+      ),
+      { path: ['line', 'flow', 'reverse'], label: 'Al revés', kind: 'boolean' },
+    ],
+  },
+  {
+    id: 'waves',
+    title: 'Oleaje',
+    requires: LINE_PIECE,
+    toggle: { path: ['line', 'waves'], label: 'Con oleaje', value: true },
+    fields: [
+      { ...effectColor(['line', 'waves', 'color']), label: 'Color (por defecto, el de la línea)' },
+      effectSetting(
+        ['line', 'waves', 'count'],
+        'Ondas a la vez',
+        { min: 1, max: 8, step: 1 },
+        LINE_DECORATION_DEFAULTS.waveCount,
+      ),
+      effectSetting(
+        ['line', 'waves', 'spacing'],
+        'Separación (px)',
+        { min: 2, max: 20, step: 1 },
+        LINE_DECORATION_DEFAULTS.waveSpacing,
+      ),
+      effectSetting(
+        ['line', 'waves', 'width'],
+        'Grosor de cada onda (px)',
+        { min: 0.5, max: 5, step: 0.5 },
+        LINE_DECORATION_DEFAULTS.waveWidth,
+      ),
+      effectSetting(
+        ['line', 'waves', 'period'],
+        'Periodo (s)',
+        { min: 0.5, max: 6, step: 0.5 },
+        LINE_DECORATION_DEFAULTS.wavePeriod,
+      ),
+      {
+        path: ['line', 'waves', 'side'],
+        label: 'Lado',
+        kind: 'choice',
+        options: WAVE_SIDE_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: LINE_DECORATION_DEFAULTS.waveSide,
+      },
+    ],
+  },
+  {
+    id: 'animation-point',
+    title: 'Punto',
+    requires: POINT_PIECE,
+    fields: [
+      { path: ['point', 'color'], label: 'Color', kind: 'color' },
+      {
+        path: ['point', 'radius'],
+        label: 'Radio (px)',
+        kind: 'range',
+        min: 1,
+        max: 20,
+        step: 0.5,
+        fallback: LAYER_STYLE_DEFAULTS.pointRadius,
+      },
+    ],
+  },
+  {
+    id: 'pulse',
+    title: 'Pulso',
+    requires: POINT_PIECE,
+    toggle: { path: ['point', 'pulse'], label: 'Con pulso', value: true },
+    fields: [
+      { ...effectColor(['point', 'pulse', 'color']), label: 'Color (por defecto, el del punto)' },
+      effectSetting(
+        ['point', 'pulse', 'radius'],
+        'Crece (px más allá del punto)',
+        { min: 2, max: 40, step: 1 },
+        POINT_PULSE_DEFAULTS.radius,
+      ),
+      effectSetting(
+        ['point', 'pulse', 'period'],
+        'Periodo (s)',
+        { min: 0.3, max: 5, step: 0.1 },
+        POINT_PULSE_DEFAULTS.period,
+      ),
+    ],
+  },
+  {
+    id: 'animation',
+    title: 'Control de la capa',
+    fields: [
+      effectSetting(
+        ['animation', 'speed'],
+        'Velocidad de todos los efectos',
+        { min: 0, max: 3, step: 0.1 },
+        1,
+      ),
+      { path: ['animation', 'paused'], label: 'En pausa (versión quieta)', kind: 'boolean' },
+    ],
+  },
+]
+
 /** Controles de cada grupo de presets que los tiene; el resto se edita solo en el JSON. */
 export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   Record<StylePresetGroup, StyleControlSection[]>
@@ -1257,6 +1432,7 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   raster: RASTER_CONTROL_SECTIONS,
   particles: PARTICLE_CONTROL_SECTIONS,
   frames: FRAMES_CONTROL_SECTIONS,
+  animations: ANIMATION_CONTROL_SECTIONS,
 }
 
 /** Indica si un control se enseña con el estilo actual (su `showWhen`, si lo tiene). */

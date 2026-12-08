@@ -152,6 +152,12 @@ export interface StyleControlSection {
    * no se enseña (p. ej. la posición de las etiquetas, sin etiquetas).
    */
   dependsOn?: StyleControlToggle
+  /**
+   * Pieza del estilo que tiene que existir para enseñar el grupo (p. ej.
+   * `['line']` para el flujo): así un grupo que mezcla geometrías solo enseña
+   * lo que pinta la capa.
+   */
+  requires?: readonly string[]
 }
 
 /** Casilla que activa una pieza opcional de `LayerStyle` en la vista "Estilos". */

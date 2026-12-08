@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { resolveParticles } from '@/map/layers/style/particles'
+import { resolveLineFlow, resolveLineWaves } from '@/map/layers/style/line'
+import { resolvePointPulse } from '@/map/layers/style/pulse'
+import { resolveAnimation } from '@/map/layers/style/resolve'
 import { resolveFramesStyle } from '@/map/layers/style/frames'
 import type { LayerStyle } from '@/map/types/style'
 import {
+  ANIMATION_CONTROL_SECTIONS,
   DASH_OPTIONS,
   FRAMES_CONTROL_SECTIONS,
   PARTICLE_CONTROL_SECTIONS,
@@ -302,6 +306,7 @@ describe('isToggleOn', () => {
 describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
   it('has controls for every group of style properties', () => {
     expect(Object.keys(STYLE_CONTROL_SECTIONS_BY_GROUP).sort()).toEqual([
+      'animations',
       'basics',
       'clusters',
       'data',
@@ -466,5 +471,40 @@ describe('vector field and frames controls', () => {
 
   it('adds the raster adjustments to the frames controls', () => {
     expect(frameFields.map((field) => field.path.join('.'))).toContain('raster.saturation')
+  })
+})
+
+describe('animation controls', () => {
+  const sliders = ANIMATION_CONTROL_SECTIONS.flatMap((section) => section.fields).filter(
+    (field) =>
+      field.kind === 'range' && ['flow', 'waves', 'pulse', 'speed'].includes(field.path[1] ?? ''),
+  )
+
+  function resolveEffects(style: LayerStyle): void {
+    const keep = (color: unknown) => color as string
+    resolveLineFlow(style.line?.flow, keep)
+    resolveLineWaves(style.line?.waves, '#000000', keep)
+    resolvePointPulse(style.point?.pulse, '#000000', keep)
+    resolveAnimation(style.animation)
+  }
+
+  it('covers the flow, the waves, the pulse and the layer speed', () => {
+    expect(new Set(sliders.map((field) => field.path[1]))).toEqual(
+      new Set(['flow', 'waves', 'pulse', 'speed']),
+    )
+  })
+
+  it.each(['min', 'max'] as const)('keeps every effect slider %s valid for the library', (end) => {
+    for (const field of sliders) {
+      expect(
+        () => resolveEffects(setStyleValue({}, field.path, field[end])),
+        field.label,
+      ).not.toThrow()
+    }
+  })
+
+  it('never lets the flow speed depend on the zoom', () => {
+    const speed = sliders.find((field) => field.path.join('.') === 'line.flow.speed')
+    expect(speed?.modes).not.toContain('zoom')
   })
 })
