@@ -160,4 +160,24 @@ describe('StyleDataControl', () => {
       expect(wrapper.find('.st-stops__add').text()).toBe('Añadir parada')
     })
   })
+
+  describe('icons', () => {
+    it('picks the icon of each category with the icon search', () => {
+      const ICON: StyleControlField = {
+        path: ['point', 'icon'],
+        label: 'Icono',
+        kind: 'icon',
+        options: [{ label: 'Marcador', value: 'mdi:map-marker' }],
+      }
+      const wrapper = mountData(
+        { property: 'kind', match: { aforo: 'mdi:gauge' }, default: 'mdi:map-marker' },
+        ICON,
+      )
+      expect(wrapper.find('[aria-label="Icono de aforo: elegir icono"]').exists()).toBe(true)
+      expect(wrapper.findAll('.st-icon__name').map((n) => n.text())).toEqual([
+        'mdi:gauge',
+        'mdi:map-marker',
+      ])
+    })
+  })
 })

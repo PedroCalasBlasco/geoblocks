@@ -64,7 +64,8 @@ export interface WidgetPlacement {
  * `LayerStyle`: un color, un número, un trazo discontinuo, una opción de una
  * lista, una casilla o las paradas de un degradado.
  */
-export type StyleControlKind = 'color' | 'range' | 'dash' | 'choice' | 'boolean' | 'gradient'
+export type StyleControlKind =
+  'color' | 'range' | 'dash' | 'choice' | 'icon' | 'boolean' | 'gradient'
 
 /**
  * Un control de la vista "Estilos": qué propiedad de `LayerStyle` edita (su
@@ -85,7 +86,7 @@ export interface StyleControlField {
   max?: number
   /** Paso de un deslizador. */
   step?: number
-  /** Opciones de un control `choice`. */
+  /** Opciones de un control `choice`, o los iconos sugeridos de un control `icon`. */
   options?: StyleControlOption<string>[]
   /**
    * Modos que admite, si no son todos los de su tipo: las propiedades que la
@@ -94,12 +95,6 @@ export interface StyleControlField {
   modes?: StyleValueMode[]
   /** Si la propiedad es obligatoria en su objeto: no se ofrece quitarla. */
   isRequired?: boolean
-  /**
-   * Si un control `choice` acepta cualquier texto además de sus opciones (un
-   * icono por nombre o un trazado propio): el valor se conserva y sale como
-   * una opción más.
-   */
-  allowsOther?: boolean
   /** Texto de la opción sin valor de un control `choice`. @default 'Por defecto' */
   unsetLabel?: string
   /** Condición para enseñar el control (p. ej. la forma, solo en los marcadores). */

@@ -124,17 +124,24 @@ export function modesFor(field: StyleControlField): StyleValueMode[] {
   if (field.modes) return field.modes
   if (field.kind === 'range') return ['fixed', 'zoom', ...DATA_MODES]
   if (field.kind === 'color') return ['fixed', ...DATA_MODES]
-  if (field.kind === 'choice') return ['fixed', 'match', 'steps']
+  if (isListField(field)) return ['fixed', 'match', 'steps']
   return ['fixed']
+}
+
+/**
+ * Indica si los valores del control salen de una lista (opciones o iconos):
+ * se reparten en orden en categorías y clases y nunca se interpolan.
+ */
+function isListField(field: StyleControlField): boolean {
+  return field.kind === 'choice' || field.kind === 'icon'
 }
 
 /** Indica si un valor es un literal válido para el control (color, número u opción). */
 export function isVisualValue(value: unknown, field: StyleControlField): value is VisualValue {
   if (field.kind === 'range') return typeof value === 'number'
-  if (field.kind === 'choice') {
-    if (field.allowsOther) return typeof value === 'string'
-    return field.options?.some((o) => o.value === value) ?? false
-  }
+  // Un icono puede ser cualquier nombre o trazado, no solo los sugeridos.
+  if (field.kind === 'icon') return typeof value === 'string'
+  if (field.kind === 'choice') return field.options?.some((o) => o.value === value) ?? false
   return typeof value === 'string'
 }
 
@@ -281,13 +288,13 @@ function initialMatch(property: StylePropertySummary, field: StyleControlField):
 function matchValues(field: StyleControlField, count: number): VisualValue[] {
   if (field.kind === 'color')
     return Array.from({ length: count }, (_, i) => categoricalToken(i + 1))
-  if (field.kind === 'choice') return choiceRamp(field, count)
+  if (isListField(field)) return choiceRamp(field, count)
   return numberRamp(field, count)
 }
 
 function matchDefault(field: StyleControlField): VisualValue {
   if (field.kind === 'color') return MATCH_DEFAULT_COLOR
-  if (field.kind === 'choice') return choiceDefault(field)
+  if (isListField(field)) return choiceDefault(field)
   return fallbackNumber(field)
 }
 
@@ -306,7 +313,7 @@ function stepValues(field: StyleControlField, count: number): VisualValue[] {
   if (field.kind === 'color') {
     return STEP_COLOR_RAMP.slice(STEP_COLOR_RAMP.length - count).map(sequentialToken)
   }
-  if (field.kind === 'choice') return [choiceDefault(field), ...choiceRamp(field, count - 1)]
+  if (isListField(field)) return [choiceDefault(field), ...choiceRamp(field, count - 1)]
   return numberRamp(field, count)
 }
 

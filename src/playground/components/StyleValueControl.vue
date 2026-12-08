@@ -36,6 +36,15 @@
         :fallback="props.field.fallback"
         @change="emit('change', $event)"
       />
+      <StyleIconPicker
+        v-else-if="props.field.kind === 'icon'"
+        :id="props.id"
+        :label="props.field.label"
+        :value="props.value"
+        :suggestions="props.field.options"
+        :unset-label="props.field.unsetLabel"
+        @change="emit('change', $event)"
+      />
       <StyleChoiceInput
         v-else-if="props.field.kind === 'choice'"
         :id="props.id"
@@ -88,6 +97,7 @@ import { computed } from 'vue'
 import StyleChoiceInput from './StyleChoiceInput.vue'
 import StyleColorInput from './StyleColorInput.vue'
 import StyleDataControl from './StyleDataControl.vue'
+import StyleIconPicker from './StyleIconPicker.vue'
 import StyleSliderInput from './StyleSliderInput.vue'
 import StyleZoomStops from './StyleZoomStops.vue'
 import type { StyleControlField, StylePropertySummary, StyleValueMode } from '../types'

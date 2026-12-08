@@ -5,6 +5,13 @@
     :value="props.value"
     @change="handleChange"
   />
+  <StyleIconPicker
+    v-else-if="props.field.kind === 'icon'"
+    :label="props.label"
+    :value="props.value"
+    :suggestions="props.field.options"
+    @change="handleChange"
+  />
   <StyleChoiceInput
     v-else-if="props.field.kind === 'choice'"
     :label="props.label"
@@ -24,14 +31,15 @@
 <script setup lang="ts">
 import StyleChoiceInput from './StyleChoiceInput.vue'
 import StyleColorInput from './StyleColorInput.vue'
+import StyleIconPicker from './StyleIconPicker.vue'
 import StyleSliderInput from './StyleSliderInput.vue'
 import type { StyleControlField } from '../types'
 import type { VisualValue } from '../utils/styleDataControls'
 
 /**
  * Editor de un valor visual dentro de una lista (una parada, una categoría,
- * el valor por defecto): un selector de color, una lista de opciones o un
- * deslizador según el control. Es controlado: emite el valor nuevo.
+ * el valor por defecto): un selector de color, una lista de opciones, un
+ * buscador de iconos o un deslizador según el control. Es controlado: emite el valor nuevo.
  *
  * @example
  * <StyleVisualInput label="Aforo" :field="field" :value="color" @change="set" />
