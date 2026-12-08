@@ -344,6 +344,28 @@ style: {
 - `extrusion`: `height` y `base` (0) en metros, con valores calculados; `color` (el del relleno, y el de los estados) y `opacity` (0,9). Solo MapLibre, y solo se ve con el mapa inclinado (`pitch`): Leaflet, que es 2D, pinta el polígono plano. No se combina con `pattern`.
 - MapLibre usa una capa `fill` con `fill-pattern` encima del relleno, con la tesela dibujada la primera vez que se pide (`gb-pattern|<trama>|<color>`), y una capa `fill-extrusion` que sustituye al relleno. Leaflet rellena el trazado con un `<pattern>` SVG en el mismo SVG de la capa, así que también sale al exportar el mapa.
 
+**Capas ráster**: en las capas WMS, de teselas, WMTS y COG, `raster` ajusta el color de la imagen. Las capas vectoriales lo ignoran.
+
+```ts
+style: { raster: { saturation: -1, contrast: 0.2, resampling: 'nearest' } }
+```
+
+- `brightness`, `contrast` y `saturation` van de -1 a 1 (0 por defecto). El brillo positivo aclara los oscuros y el negativo oscurece los claros; la saturación -1 deja la imagen en grises.
+- `hueRotate`: giro del tono en grados (180 cambia cada color por su opuesto).
+- `resampling`: `'nearest'` amplía los píxeles sin suavizarlos, para datos por categorías.
+- MapLibre usa sus propiedades `raster-*`. Leaflet pone al pane de la capa un filtro SVG con la misma cuenta que el shader de MapLibre, así que los dos motores dan el mismo color, también al exportar el mapa.
+
+Un COG de una banda se colorea con `options.colorScale`: una rampa continua entre `min` y `max` o, con `breaks`, clases de color fijo. `colors` es una lista de `#rrggbb` o una rampa con nombre: `'seq'`, `'div'`, `'precipitacion'`, `'temperatura'` o `'elevacion'` (`RASTER_RAMPS`). Las rampas no cambian con el tema: un dato ráster se ve igual en claro y en oscuro.
+
+```ts
+options: {
+  url: 'https://example.com/precipitacion.tif',
+  colorScale: { min: 0, max: 200, colors: 'precipitacion', breaks: [5, 20, 50, 100] },
+}
+```
+
+Una capa WMS acepta `sldBody`: un SLD completo que se manda con cada petición (`SLD_BODY`) en vez de un estilo guardado en el servidor, y la leyenda (`GetLegendGraphic`) sale del mismo SLD.
+
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
@@ -359,6 +381,7 @@ style: {
 - **Polígonos**: la muestra lleva la trama si es fija; si depende de los datos, no sale. La extrusión no cambia la muestra.
 - **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
 - **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
+- **COG**: una rampa, o una fila por clase si `colorScale` tiene `breaks`, con los colores ajustados por `raster` como en el mapa.
 - **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
 - Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
