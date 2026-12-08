@@ -7,7 +7,7 @@ import type {
   VectorFieldOptions,
 } from '@/map/types/layers'
 import { createWindField } from './windField'
-import { createRadarFrames } from './radarFrames'
+import { createRadarFrames, createRadarLegend } from './radarFrames'
 
 /**
  * Datos sintéticos del banco de pruebas de estilos: una cuenca inventada en
@@ -297,6 +297,7 @@ export const TESTBED_WIND: VectorFieldOptions = {
 export const TESTBED_STORM: FramesOptions = {
   frames: createRadarFrames(),
   current: 6,
+  legend: createRadarLegend(),
   attribution: 'Radar sintético',
 }
 
@@ -308,7 +309,11 @@ export const TESTBED_IMAGE_LAYERS = {
     code: `{ url: '${TESTBED_RASTER_TILES.url}' }`,
   },
   wind: { type: 'vectorfield', options: TESTBED_WIND, code: '{ data: wind }' },
-  storm: { type: 'frames', options: TESTBED_STORM, code: '{ frames: radar, current: 6 }' },
+  storm: {
+    type: 'frames',
+    options: TESTBED_STORM,
+    code: '{ frames: radar, current: 6, legend: radarLegend }',
+  },
 } as const
 
 /** Si el conjunto es una capa de imagen (teselas o campo de vectores), no unos datos vectoriales. */

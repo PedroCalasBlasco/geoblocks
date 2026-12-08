@@ -1,7 +1,7 @@
 import type { GeoJsonFeatureCollection, LayerConfig, LayerType } from '@/map/types/layers'
 import { geoServerLayer } from '@/map/layers'
 import { createWindField } from './windField'
-import { createRadarFrames } from './radarFrames'
+import { createRadarFrames, createRadarLegend } from './radarFrames'
 
 /** Etiqueta legible por tipo de capa, para los controles del compositor. */
 export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
@@ -250,7 +250,12 @@ export const layerExamples: LayerExample[] = [
       type: 'frames',
       visible: true,
       opacity: 0.85,
-      options: { frames: createRadarFrames(), current: 0, attribution: 'Radar sintético' },
+      options: {
+        frames: createRadarFrames(),
+        current: 0,
+        legend: createRadarLegend(),
+        attribution: 'Radar sintético',
+      },
       style: { frames: { fade: 300, preload: 2 } },
     },
   },
