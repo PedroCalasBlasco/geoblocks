@@ -71,9 +71,11 @@ describe('framesLegendAdapter', () => {
     })
 
     it('adjusts the hex colors with style.raster and keeps the rest', async () => {
-      const [weak, strong] = await framesLegendAdapter.generateLegend(
+      const legend = await framesLegendAdapter.generateLegend(
         declared({ raster: { saturation: -1 } }),
       )
+      if (!Array.isArray(legend)) throw new Error('expected a list of items')
+      const [weak, strong] = legend
       expect(weak?.color).not.toBe('#28a046')
       const [r, g, b] = [1, 3, 5].map((start) => weak?.color?.slice(start, start + 2))
       expect(r).toBe(g)
