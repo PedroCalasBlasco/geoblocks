@@ -55,13 +55,12 @@ export function detectCapabilities(layer: LayerConfig): LayerCapabilities {
     case 'wfs':
       return detectWFSCapabilities(layer)
     // WMTS/COG son, para efectos de capacidades, indistinguibles de Tiles:
-    // teselas/imagen ráster estáticas, sin edición/filtros/búsqueda.
+    // teselas/imagen ráster estáticas, sin edición/filtros/búsqueda. Un campo
+    // de vectores (`vectorfield`) es una imagen que se calcula en el cliente.
     case 'tiles':
     case 'wmts':
-    // Un campo de vectores es una imagen que se calcula en el cliente: sin
-    // edición, filtros ni búsqueda.
-    case 'vectorfield':
     case 'cog':
+    case 'vectorfield':
       return detectTilesCapabilities(layer)
   }
 }

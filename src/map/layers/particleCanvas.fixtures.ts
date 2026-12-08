@@ -1,0 +1,36 @@
+import { vi } from 'vitest'
+
+/**
+ * Contexto 2D falso para los tests de las partículas (jsdom no tiene canvas):
+ * apunta lo que se le pide, y en `strokes` el color de cada trazo.
+ */
+export function fakeContext() {
+  const context = {
+    globalCompositeOperation: 'source-over',
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineCap: 'butt',
+    setTransform: vi.fn(),
+    clearRect: vi.fn(),
+    fillRect: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    stroke: vi.fn(),
+    strokes: [] as string[],
+  }
+  context.stroke.mockImplementation(() => context.strokes.push(context.strokeStyle))
+  return context
+}
+
+/** Hace que todo `<canvas>` devuelva un contexto falso; devuelve el último creado. */
+export function stubCanvasContext() {
+  const contexts: ReturnType<typeof fakeContext>[] = []
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
+    const context = fakeContext()
+    contexts.push(context)
+    return context as unknown as CanvasRenderingContext2D
+  })
+  return { last: () => contexts.at(-1) }
+}

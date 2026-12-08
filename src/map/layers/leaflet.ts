@@ -15,6 +15,7 @@ import type {
   MVTOptions,
   TilesOptions,
   TopoJSONOptions,
+  VectorFieldOptions,
   WFSOptions,
   WMSOptions,
   WMTSOptions,
@@ -48,7 +49,10 @@ import {
   isClusterFeature,
   loadSupercluster,
 } from './leafletCluster'
-import { resolveLayerStyle, type ResolvedLayerStyle } from './style/resolve'
+import { resolveAnimation, resolveLayerStyle, type ResolvedLayerStyle } from './style/resolve'
+import { resolveParticles } from './style/particles'
+import { createLeafletParticles } from './leafletVectorField'
+import { loadVectorField } from './vectorFieldData'
 import type { FeatureState } from './style/resolve'
 import {
   createLeafletStyler,
@@ -1260,6 +1264,53 @@ async function renderMVT(
   }
 }
 
+/**
+ * Capa `'vectorfield'`: partículas que siguen un campo de vectores, en un
+ * canvas dentro del pane propio de la capa (ver `leafletVectorField.ts`). El
+ * estilo se comprueba antes de descargar los datos.
+ */
+async function renderVectorField(
+  map: L.Map,
+  layer: LayerConfig,
+  hooks: LayerRenderHooks,
+): Promise<RenderedLayer> {
+  const options = layer.options as VectorFieldOptions
+  const capabilities = detectTilesCapabilities(layer)
+  try {
+    const resolveColor = hooks.resolveColor ?? keepColor
+    let particles = resolveParticles(layer.style?.particles, resolveColor)
+    const animation = resolveAnimation(layer.style?.animation)
+    const field = await loadVectorField(options.data)
+    ensurePane(map, layer.id)
+    const pane = map.getPane(layer.id)
+    if (!pane) throw new Error(`No se pudo crear el pane de la capa ${layer.id}.`)
+    const handle = createLeafletParticles(map, {
+      pane,
+      field,
+      particles: () => particles,
+      animation: () => animation,
+      clock: hooks.clock,
+      opacity: layer.opacity ?? 1,
+    })
+    if (options.attribution) map.attributionControl?.addAttribution(options.attribution)
+
+    return {
+      event: { layerId: layer.id, type: 'vectorfield', capabilities, instance: handle.canvas },
+      remove: () => {
+        handle.remove()
+        if (options.attribution) map.attributionControl?.removeAttribution(options.attribution)
+      },
+      setVisible: (visible) => setPaneVisible(map, layer.id, visible),
+      restyle: () => {
+        particles = resolveParticles(layer.style?.particles, resolveColor)
+        handle.restyle()
+      },
+    }
+  } catch (error) {
+    return toErrorResult(layer, capabilities, error)
+  }
+}
+
 const baseRegistry: Record<LayerType, LayerRenderer<L.Map>> = {
   geojson: { render: renderGeoJSON, detectCapabilities: detectGeoJSONCapabilities },
   topojson: { render: renderTopoJSON, detectCapabilities: detectGeoJSONCapabilities },
@@ -1270,6 +1321,7 @@ const baseRegistry: Record<LayerType, LayerRenderer<L.Map>> = {
   wmts: { render: renderWMTS, detectCapabilities: detectTilesCapabilities },
   cog: { render: renderCOG, detectCapabilities: detectTilesCapabilities },
   mvt: { render: renderMVT, detectCapabilities: detectGeoJSONCapabilities },
+  vectorfield: { render: renderVectorField, detectCapabilities: detectTilesCapabilities },
 }
 
 export const leafletLayerRegistry = withLayerClipRegistry(baseRegistry, {

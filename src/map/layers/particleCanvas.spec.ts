@@ -1,32 +1,13 @@
-﻿import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { ColorValue } from '@/map/types/style'
 import { parseVectorField, toMercator } from '@/map/utils/vectorField'
 import type { ParticleView } from '@/map/utils/particles'
 import { createParticleCanvas, MAX_PARTICLES } from './particleCanvas'
+import { fakeContext } from './particleCanvas.fixtures'
 import { PARTICLES_DEFAULTS, type ResolvedParticles } from './style/particles'
 import type { ResolvedLayerAnimation } from './style/resolve'
 
-/** Contexto 2D falso que apunta lo que se le pide (jsdom no tiene canvas). */
-function fakeContext() {
-  return {
-    globalCompositeOperation: 'source-over',
-    fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 1,
-    lineCap: 'butt',
-    setTransform: vi.fn(),
-    clearRect: vi.fn(),
-    fillRect: vi.fn(),
-    beginPath: vi.fn(),
-    moveTo: vi.fn(),
-    lineTo: vi.fn(),
-    stroke: vi.fn(),
-    strokes: [] as string[],
-  }
-}
-
 function fakeCanvas(context: ReturnType<typeof fakeContext> | null) {
-  context?.stroke.mockImplementation(() => context.strokes.push(context.strokeStyle))
   return { width: 0, height: 0, getContext: () => context } as unknown as HTMLCanvasElement
 }
 
