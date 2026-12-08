@@ -1,0 +1,61 @@
+// Listas de paradas de los controles de la vista "Estilos" (zoom, clases,
+// rampas, categorías): una fila por parada con su clave, su valor y un botón.
+
+.st-stops {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+
+  &__list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__key {
+    flex: none;
+    width: 4.5rem;
+    padding: 4px 6px;
+    border: 1px solid var(--pg-border);
+    border-radius: 6px;
+    background-color: var(--pg-surface);
+    color: var(--pg-text);
+  }
+
+  &__name {
+    flex: none;
+    width: 4.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--pg-text-muted);
+  }
+
+  &__button {
+    flex: none;
+    border: 1px solid var(--pg-border);
+    border-radius: 6px;
+    background: none;
+    color: var(--pg-text);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  &__add {
+    justify-self: start;
+    padding: 2px 8px;
+  }
+}

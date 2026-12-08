@@ -93,6 +93,35 @@ export interface StyleControlSection {
   fields: StyleControlField[]
 }
 
+/** Un grupo de opciones con título (`<optgroup>`) de un control de la vista "Estilos". */
+export interface StyleControlOptionGroup<T> {
+  /** Título del grupo. */
+  label: string
+  /** Opciones del grupo, en orden. */
+  options: StyleControlOption<T>[]
+}
+
+/**
+ * Cómo se calcula un valor en los controles de la vista "Estilos": fijo, con
+ * el zoom o con una propiedad de los datos (`match`, `steps`, `interpolate`).
+ */
+export type StyleValueMode = 'fixed' | 'zoom' | 'match' | 'steps' | 'interpolate'
+
+/**
+ * Resumen de una propiedad de los datos de prueba, para ofrecerla en los
+ * modos que dependen de los datos.
+ */
+export interface StylePropertySummary {
+  /** Nombre de la propiedad (`feature.properties`). */
+  name: string
+  /** Si todos sus valores son números: vale para clases y rampas. */
+  isNumeric: boolean
+  /** Valores distintos como texto, ordenados; `null` si son demasiados para un `match`. */
+  categories: string[] | null
+  /** Valores numéricos ordenados de menor a mayor (vacío si no es numérica). */
+  values: number[]
+}
+
 /** Una opción con nombre de un control de la vista "Estilos". */
 export interface StyleControlOption<T> {
   /** Texto de la opción. */

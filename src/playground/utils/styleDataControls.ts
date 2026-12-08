@@ -1,0 +1,347 @@
+import type { StyleControlField, StylePropertySummary, StyleValueMode } from '../types'
+import {
+  categoricalToken,
+  initialZoomStops,
+  isNumberZoomValue,
+  isStopList,
+  sequentialToken,
+  type Stop,
+} from './styleControls'
+
+/**
+ * Lógica de los modos de la vista "Estilos" que calculan un valor (color o
+ * número) con el zoom o con una propiedad de los datos: detectar el modo de
+ * un valor, pasar de uno a otro con valores iniciales razonables sacados de
+ * los datos, y editar las categorías de un `match`.
+ */
+
+/** Un valor visual de un control: un color (texto) o un número. */
+export type VisualValue = string | number
+
+/** Un valor por categorías, como lo editan los controles. */
+export interface MatchValue {
+  property: string
+  match: Record<string, VisualValue>
+  default: VisualValue
+  legend?: unknown
+}
+
+/** Un valor por clases (umbrales), como lo editan los controles. */
+export interface StepsValue {
+  property: string
+  steps: Stop<VisualValue>[]
+  default: VisualValue
+  legend?: unknown
+}
+
+/** Un valor interpolado con una propiedad, como lo editan los controles. */
+export interface InterpolateValue {
+  property: string
+  interpolate: Stop<VisualValue>[]
+  legend?: unknown
+}
+
+/** Texto de cada modo en el selector. */
+export const VALUE_MODE_LABELS: Record<StyleValueMode, string> = {
+  fixed: 'Fijo',
+  zoom: 'Por zoom',
+  match: 'Por categorías',
+  steps: 'Por clases',
+  interpolate: 'Rampa continua',
+}
+
+/** Categorías como máximo de un `match`: las de la paleta categórica, sin ciclar. */
+export const MAX_CATEGORIES = 8
+
+/** Cuantiles de los cortes iniciales de unas clases (cinco clases). */
+const STEP_QUANTILES = [0.2, 0.4, 0.6, 0.8]
+
+/** Rampa secuencial de las clases: la primera es el `default`, por debajo del primer corte. */
+const STEP_COLOR_RAMP = [100, 250, 400, 550, 700]
+
+/** Extremos secuenciales de una rampa continua de color. */
+const INTERPOLATE_COLOR_RAMP = [200, 700]
+
+/** Color del resto de categorías: neutro, para que no compita con las elegidas. */
+const MATCH_DEFAULT_COLOR = '#9ca3af'
+
+/** Fracciones del rango de un deslizador entre las que se reparten los números iniciales. */
+const NUMBER_RAMP_RANGE = [0.15, 0.75] as const
+
+/** Cifras significativas de los cortes iniciales (30, 120, 1.5...). */
+const NICE_DIGITS = 2
+
+const DATA_MODES: StyleValueMode[] = ['match', 'steps', 'interpolate']
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Resume las propiedades de unos elementos para ofrecerlas en los modos de datos. */
+export function summarizeProperties(
+  features: { properties?: Record<string, unknown> | null }[],
+): StylePropertySummary[] {
+  const seen = new Map<string, unknown[]>()
+  for (const feature of features) {
+    for (const [name, value] of Object.entries(feature.properties ?? {})) {
+      if (value === null || value === undefined) continue
+      const list = seen.get(name) ?? []
+      list.push(value)
+      seen.set(name, list)
+    }
+  }
+  return [...seen].map(([name, values]) => summarize(name, values))
+}
+
+function summarize(name: string, values: unknown[]): StylePropertySummary {
+  const isNumeric = values.every((value) => typeof value === 'number')
+  const numbers = isNumeric ? (values as number[]).slice().sort((a, b) => a - b) : []
+  const distinct = [...new Set(values.map(String))]
+  const categories = isNumeric
+    ? [...new Set(numbers)].map(String)
+    : distinct.sort((a, b) => a.localeCompare(b))
+  return {
+    name,
+    isNumeric,
+    categories: categories.length <= MAX_CATEGORIES ? categories : null,
+    values: numbers,
+  }
+}
+
+/** Indica si una propiedad sirve para un modo de datos. */
+export function supportsMode(property: StylePropertySummary, mode: StyleValueMode): boolean {
+  if (mode === 'match') return property.categories !== null
+  if (mode === 'steps' || mode === 'interpolate') return property.isNumeric
+  return false
+}
+
+/** Modos que ofrece un control: el zoom solo para números. */
+export function modesFor(field: StyleControlField): StyleValueMode[] {
+  return field.kind === 'range' ? ['fixed', 'zoom', ...DATA_MODES] : ['fixed', ...DATA_MODES]
+}
+
+/** Indica si un valor es un literal válido para el control (color o número). */
+export function isVisualValue(value: unknown, field: StyleControlField): value is VisualValue {
+  return field.kind === 'range' ? typeof value === 'number' : typeof value === 'string'
+}
+
+/** Indica si un valor es un `match` que editan los controles. */
+export function isMatchValue(value: unknown, field: StyleControlField): value is MatchValue {
+  return (
+    isPlainObject(value) &&
+    typeof value.property === 'string' &&
+    isPlainObject(value.match) &&
+    Object.values(value.match).every((v) => isVisualValue(v, field)) &&
+    isVisualValue(value.default, field)
+  )
+}
+
+/** Indica si un valor es unas clases (`steps`) que editan los controles. */
+export function isStepsValue(value: unknown, field: StyleControlField): value is StepsValue {
+  return (
+    isPlainObject(value) &&
+    typeof value.property === 'string' &&
+    isStopList(value.steps, (v): v is VisualValue => isVisualValue(v, field)) &&
+    isVisualValue(value.default, field)
+  )
+}
+
+/** Indica si un valor es una rampa (`interpolate`) que editan los controles. */
+export function isInterpolateValue(
+  value: unknown,
+  field: StyleControlField,
+): value is InterpolateValue {
+  return (
+    isPlainObject(value) &&
+    typeof value.property === 'string' &&
+    isStopList(value.interpolate, (v): v is VisualValue => isVisualValue(v, field))
+  )
+}
+
+/**
+ * Modo de un valor. Sin valor o con un literal es `fixed`.
+ *
+ * @returns `null` si es una expresión que los controles no editan (se edita en el JSON).
+ */
+export function valueModeOf(value: unknown, field: StyleControlField): StyleValueMode | null {
+  if (value === undefined || isVisualValue(value, field)) return 'fixed'
+  if (field.kind === 'range' && isNumberZoomValue(value)) return 'zoom'
+  if (isMatchValue(value, field)) return 'match'
+  if (isStepsValue(value, field)) return 'steps'
+  if (isInterpolateValue(value, field)) return 'interpolate'
+  return null
+}
+
+/**
+ * Valor fijo que representa a un valor de cualquier modo: el literal, el
+ * `default` de categorías y clases o la primera parada de zoom y rampas.
+ */
+export function representativeValue(value: unknown, field: StyleControlField): unknown {
+  if (isVisualValue(value, field)) return value
+  if (isNumberZoomValue(value)) return value.zoom[0]?.[1]
+  if (isMatchValue(value, field) || isStepsValue(value, field)) return value.default
+  if (isInterpolateValue(value, field)) return value.interpolate[0]?.[1]
+  return undefined
+}
+
+function propertyOf(value: unknown): string | undefined {
+  return isPlainObject(value) && typeof value.property === 'string' ? value.property : undefined
+}
+
+/**
+ * Valor de `field` en otro modo. Los modos de datos usan la propiedad que ya
+ * tenía el valor si sirve (y entonces conservan su leyenda) o la primera que
+ * sirva; sin ninguna, el valor no cambia.
+ */
+export function switchValueMode(
+  mode: StyleValueMode,
+  value: unknown,
+  field: StyleControlField,
+  properties: StylePropertySummary[],
+): unknown {
+  const fixed = representativeValue(value, field)
+  if (mode === 'fixed') return fixed
+  if (mode === 'zoom') {
+    const { min = 0, max = 1 } = field
+    return {
+      zoom: initialZoomStops(typeof fixed === 'number' ? fixed : fallbackNumber(field), min, max),
+    }
+  }
+  const current = propertyOf(value)
+  const kept = properties.find((p) => p.name === current && supportsMode(p, mode))
+  const property = kept ?? properties.find((p) => supportsMode(p, mode))
+  if (!property) return value
+  const next = initialDataValue(mode, property, field)
+  const legend = isPlainObject(value) ? value.legend : undefined
+  return kept && legend !== undefined ? { ...next, legend } : next
+}
+
+/** Valor del mismo modo de datos con otra propiedad, con valores iniciales nuevos. */
+export function changeDataProperty(
+  value: unknown,
+  name: string,
+  field: StyleControlField,
+  properties: StylePropertySummary[],
+): unknown {
+  const mode = valueModeOf(value, field)
+  const property = properties.find((p) => p.name === name)
+  if (!mode || !property || !supportsMode(property, mode)) return value
+  return initialDataValue(mode, property, field)
+}
+
+/** Valor inicial de un modo de datos para una propiedad. */
+export function initialDataValue(
+  mode: StyleValueMode,
+  property: StylePropertySummary,
+  field: StyleControlField,
+): MatchValue | StepsValue | InterpolateValue | undefined {
+  if (mode === 'match') return initialMatch(property, field)
+  if (mode === 'steps') return initialSteps(property, field)
+  if (mode === 'interpolate') return initialInterpolate(property, field)
+  return undefined
+}
+
+function initialMatch(property: StylePropertySummary, field: StyleControlField): MatchValue {
+  const categories = property.categories ?? []
+  const values =
+    field.kind === 'color'
+      ? categories.map((_, i) => categoricalToken(i + 1))
+      : numberRamp(field, categories.length)
+  return {
+    property: property.name,
+    match: Object.fromEntries(categories.map((category, i) => [category, values[i] ?? 0])),
+    default: field.kind === 'color' ? MATCH_DEFAULT_COLOR : fallbackNumber(field),
+  }
+}
+
+function initialSteps(property: StylePropertySummary, field: StyleControlField): StepsValue {
+  const breaks = quantileBreaks(property.values)
+  // Uno más que cortes: el primero es el `default`, por debajo del primer corte.
+  const values =
+    field.kind === 'color'
+      ? STEP_COLOR_RAMP.slice(STEP_COLOR_RAMP.length - breaks.length - 1).map(sequentialToken)
+      : numberRamp(field, breaks.length + 1)
+  return {
+    property: property.name,
+    steps: breaks.map((threshold, i) => [threshold, values[i + 1] ?? 0]),
+    default: values[0] ?? 0,
+  }
+}
+
+function initialInterpolate(
+  property: StylePropertySummary,
+  field: StyleControlField,
+): InterpolateValue {
+  const min = property.values[0] ?? 0
+  const lastValue = property.values[property.values.length - 1] ?? min
+  // Una rampa necesita dos claves distintas, aunque todos los datos valgan lo mismo.
+  const max = lastValue > min ? lastValue : min + 1
+  const [low, high] =
+    field.kind === 'color' ? INTERPOLATE_COLOR_RAMP.map(sequentialToken) : numberRamp(field, 2)
+  return {
+    property: property.name,
+    interpolate: [
+      [min, low ?? 0],
+      [max, high ?? 0],
+    ],
+  }
+}
+
+/** Cortes por cuantiles, redondeados y sin repetir; al menos uno. */
+export function quantileBreaks(values: number[]): number[] {
+  if (values.length === 0) return [0]
+  const breaks = STEP_QUANTILES.map((q) =>
+    roundNice(values[Math.min(values.length - 1, Math.floor(q * values.length))] ?? 0),
+  )
+  const unique = [...new Set(breaks)].sort((a, b) => a - b)
+  return unique.length > 0 ? unique : [0]
+}
+
+/** Redondea a `NICE_DIGITS` cifras significativas, sin restos de coma flotante. */
+export function roundNice(value: number): number {
+  return value === 0 ? 0 : Number(value.toPrecision(NICE_DIGITS))
+}
+
+/**
+ * `count` números repartidos de forma uniforme dentro del rango del
+ * deslizador (del 15 % al 75 %), redondeados a su paso.
+ */
+export function numberRamp(field: StyleControlField, count: number): number[] {
+  const { min = 0, max = 1, step = 1 } = field
+  const [from, to] = NUMBER_RAMP_RANGE
+  const low = min + (max - min) * from
+  const high = min + (max - min) * to
+  return Array.from({ length: count }, (_, i) => {
+    const raw = count === 1 ? low : low + ((high - low) * i) / (count - 1)
+    return Number((Math.round(raw / step) * step).toPrecision(12))
+  })
+}
+
+function fallbackNumber(field: StyleControlField): number {
+  return typeof field.fallback === 'number' ? field.fallback : (field.min ?? 0)
+}
+
+/** Copia de un `match` con el valor de una categoría cambiado o añadido. */
+export function setCategoryValue(value: MatchValue, category: string, v: VisualValue): MatchValue {
+  return { ...value, match: { ...value.match, [category]: v } }
+}
+
+/** Copia de un `match` sin una categoría (sus elementos pasan al `default`). */
+export function removeCategory(value: MatchValue, category: string): MatchValue {
+  const { [category]: _removed, ...match } = value.match
+  return { ...value, match }
+}
+
+/**
+ * Valor para una categoría nueva: el primer color categórico que no se usa
+ * (o el `default` si ya están todos) o, en números, el de la última categoría.
+ */
+export function nextCategoryValue(value: MatchValue, field: StyleControlField): VisualValue {
+  const used = Object.values(value.match)
+  if (field.kind === 'range') return used[used.length - 1] ?? value.default
+  for (let n = 1; n <= MAX_CATEGORIES; n++) {
+    const token = categoricalToken(n)
+    if (!used.includes(token)) return token
+  }
+  return value.default
+}

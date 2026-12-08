@@ -87,7 +87,11 @@
     >
       <template v-if="hasControls">
         <h2 class="st-page__heading">Controles</h2>
-        <StyleControls :style-value="style" @change="handleStyleChange" />
+        <StyleControls
+          :style-value="style"
+          :properties="dataProperties"
+          @change="handleStyleChange"
+        />
       </template>
       <div class="st-page__editor-header">
         <h2 class="st-page__heading">
@@ -114,7 +118,8 @@ import type { MapLibraryOption } from '@/map/types/map'
 import type { LayerStyle } from '@/map/types/style'
 import { defined } from '@/core/utils/defined'
 import { basemapExamples } from '../utils/basemapExamples'
-import { getStylePreset } from '../utils/stylePresets'
+import { getStylePreset, type StylePresetGroup } from '../utils/stylePresets'
+import { summarizeProperties } from '../utils/styleDataControls'
 import {
   TESTBED_CENTER,
   TESTBED_DATA,
@@ -140,6 +145,7 @@ const ENGINE_MODE_LABELS: Record<EngineMode, string> = {
   compare: 'Comparar',
 }
 const DATASETS = Object.keys(TESTBED_DATASET_LABELS) as TestbedDataset[]
+const CONTROL_GROUPS = new Set<StylePresetGroup>(['basics', 'data'])
 /** Los mapas base de CARTO ya piden clave de API: aquí solo los que funcionan sin ella. */
 const KEYED_BASEMAPS = new Set(['positron', 'dark-matter'])
 const LAYER_ID = 'style-testbed'
@@ -192,8 +198,12 @@ const imageLayer = computed(() =>
   isRasterDataset(dataset.value) ? TESTBED_IMAGE_LAYERS[dataset.value] : null,
 )
 /** La descripción partida por las comillas invertidas: los trozos impares son código. */
-// Por ahora los controles de formulario solo cubren los presets básicos.
-const hasControls = computed(() => activePreset.value.group === 'basics')
+// Por ahora los controles de formulario cubren los presets básicos y los de datos.
+const hasControls = computed(() => CONTROL_GROUPS.has(activePreset.value.group))
+// Las propiedades de los datos que se ven, para los modos que dependen de ellas.
+const dataProperties = computed(() =>
+  isRasterDataset(dataset.value) ? [] : summarizeProperties(TESTBED_DATA[dataset.value].features),
+)
 const descriptionChunks = computed(() => activePreset.value.description.split('`'))
 const selectedProperties = computed(() => JSON.stringify(selected.value?.properties ?? {}, null, 2))
 
