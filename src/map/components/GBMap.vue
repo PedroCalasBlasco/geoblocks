@@ -25,7 +25,9 @@ import GBMapFeatureTooltip from './GBMapFeatureTooltip.vue'
 import { provideMapAdapter } from '@/map/composables/useMapAdapter'
 import { useLayerManager } from '@/map/composables/useLayerManager'
 import { useMapColors } from '@/map/composables/useMapColors'
+import { useAnimationClock } from '@/map/composables/useAnimationClock'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
+import type { MapAnimations } from '@/map/types/map'
 import { readTokenColor } from '@/core/utils/readTokens'
 import { createMapAdapterHub } from '@/map/adapters/hub'
 import { buildRasterStyle, type ResolvedBaseLayer } from '@/map/adapters/basemap'
@@ -115,6 +117,14 @@ export interface GBMapProps {
   zoomControl?: boolean
   /** Muestra el control nativo de atribución. @default true */
   attributionControl?: boolean
+  /**
+   * Animaciones de las capas (`line.flow`, `point.pulse`). `'auto'` las mueve,
+   * salvo con `prefers-reduced-motion`; `'off'` las deja en su versión quieta.
+   * Se pausan solas con la pestaña oculta o el mapa fuera de la vista.
+   *
+   * @default 'auto'
+   */
+  animations?: MapAnimations
   /**
    * Inclinación 3D del mapa, en grados (0 = vista cenital). Solo tiene
    * efecto con `mapLibrary="maplibre"`; Leaflet es estrictamente 2D y la
@@ -259,6 +269,7 @@ const props = withDefaults(defineProps<GBMapProps>(), {
   interactive: true,
   zoomControl: true,
   attributionControl: true,
+  animations: 'auto',
   pitch: 0,
   bearing: 0,
   terrain: undefined,
@@ -302,10 +313,12 @@ const mapInstance = shallowRef<L.Map | MapLibreMap | null>(null)
 const { resolveColor } = useMapColors(containerEl, () => layerManager.restyleLayers())
 // Los iconos de los marcadores, también por nombre con el resolvedor de `provideIcons`.
 const resolveIcon = createIconPathResolver(useIconResolver())
+// Un solo reloj para las animaciones de todas las capas del mapa.
+const animationClock = useAnimationClock(containerEl, () => props.animations)
 const layerManager = useLayerManager(
   mapInstance,
   computed(() => props.mapLibrary),
-  { resolveColor, resolveIcon, locale: () => intlLocale.value },
+  { resolveColor, resolveIcon, locale: () => intlLocale.value, clock: animationClock },
 )
 const mapAdapterHub = createMapAdapterHub({
   fallbackView: () => ({
@@ -322,6 +335,7 @@ const mapAdapterHub = createMapAdapterHub({
     layerManager.hoverFeature(
       selection ? { layerId: selection.layerId, feature: selection.feature } : null,
     ),
+  holdAnimations: (isHeld) => animationClock.hold('capture', isHeld),
   clipLayer: (layerId, rect) => layerManager.setLayerClip(layerId, rect),
 })
 provideMapAdapter(mapAdapterHub.adapter)

@@ -320,3 +320,10 @@ export type MapHoverHandler = (event: FeatureSelectedEvent | null) => void
 
 /** Motor de mapas que instancia `GBMap`. */
 export type MapLibraryOption = 'leaflet' | 'maplibre'
+
+/**
+ * Si se mueven las animaciones de las capas (`line.flow`, `point.pulse`):
+ * `'auto'` las mueve salvo con `prefers-reduced-motion`; `'off'` las deja
+ * todas en su versión quieta (p. ej. en equipos lentos o en una vista impresa).
+ */
+export type MapAnimations = 'auto' | 'off'

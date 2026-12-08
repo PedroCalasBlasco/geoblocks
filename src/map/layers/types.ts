@@ -1,4 +1,5 @@
 import type { ScreenRect } from '@/map/types/map'
+import type { AnimationClock } from '@/map/utils/animationClock'
 import type {
   FeatureSelectedEvent,
   GeoJsonFeature,
@@ -39,6 +40,11 @@ export interface LayerRenderHooks {
    * Sin él, español.
    */
   locale?: () => string
+  /**
+   * Reloj común de las animaciones del mapa (`line.flow`, `point.pulse`). Sin
+   * él, las animaciones se pintan en su versión quieta.
+   */
+  clock?: AnimationClock
 }
 
 /** Resultado de renderizar una capa: el evento de carga y cómo controlarla después. */

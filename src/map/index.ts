@@ -81,6 +81,7 @@ export type {
   MapAdapterEvent,
   MapAdapterEventHandler,
   MapLibraryOption,
+  MapAnimations,
   MapTarget,
   FlyToOptions,
   MapNavigation,
