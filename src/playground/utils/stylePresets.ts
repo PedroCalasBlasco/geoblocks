@@ -16,6 +16,7 @@ export type StylePresetGroup =
   | 'basics'
   | 'data'
   | 'lines'
+  | 'polygons'
   | 'markers'
   | 'labels'
   | 'states'
@@ -30,6 +31,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   basics: 'Básicos',
   data: 'Según los datos',
   lines: 'Líneas',
+  polygons: 'Polígonos',
   markers: 'Marcadores e iconos',
   labels: 'Etiquetas',
   states: 'Estados',
@@ -53,6 +55,12 @@ export interface StylePreset {
    * nombre y la llamada, para enseñarla en el código mientras no se edite el JSON.
    */
   helper?: { name: string; call: string }
+  /**
+   * Inclinación 3D con la que se abre el mapa, para los estilos que solo se ven
+   * en perspectiva (la extrusión). Solo MapLibre: Leaflet es 2D.
+   * @default 0
+   */
+  pitch?: number
 }
 
 /** Icono de cada tipo de estación, en trazados de `@mdi/js`. */
@@ -825,6 +833,86 @@ export const STYLE_PRESETS: StylePreset[] = [
         ],
         casing: { color: 'var(--gb-color-text)', width: 1.5 },
         arrows: { color: 'var(--gb-color-surface)', size: 10, spacing: 50 },
+      },
+    },
+  },
+  {
+    id: 'polygons-pattern',
+    group: 'polygons',
+    name: 'Trama fija',
+    description:
+      'Con `pattern`, cada subcuenca lleva encima una trama de rayas diagonales del color del texto sobre su relleno: la zona se distingue sin depender solo del color, también al imprimir en blanco y negro. Al señalarla o seleccionarla cambia el fondo, no la trama.',
+    dataset: 'basins',
+    style: {
+      polygon: {
+        fill: 'var(--gb-data-cat-1)',
+        fillOpacity: 0.35,
+        stroke: { color: 'var(--gb-data-cat-1)', width: 1.5 },
+        pattern: { kind: 'diagonal', color: 'var(--gb-color-text)' },
+      },
+    },
+  },
+  {
+    id: 'polygons-pattern-steps',
+    group: 'polygons',
+    name: 'Trama según los datos',
+    description:
+      'La trama sale de `precipitation` por tramos: nada por debajo de 30 mm, puntos hasta 60 y cuadrícula a partir de ahí. Combinada con el relleno secuencial, la magnitud se lee por dos vías. La leyenda solo muestra la trama cuando es fija.',
+    dataset: 'basins',
+    style: {
+      polygon: {
+        fill: {
+          property: 'precipitation',
+          steps: [
+            [30, 'var(--gb-data-seq-300)'],
+            [60, 'var(--gb-data-seq-500)'],
+          ],
+          default: 'var(--gb-data-seq-100)',
+        },
+        fillOpacity: 0.6,
+        stroke: { color: 'var(--gb-color-text)', width: 1 },
+        pattern: {
+          kind: {
+            property: 'precipitation',
+            steps: [
+              [30, 'dots'],
+              [60, 'grid'],
+            ],
+            default: 'none',
+          },
+          color: 'var(--gb-color-text)',
+        },
+      },
+    },
+  },
+  {
+    id: 'polygons-extrusion',
+    group: 'polygons',
+    name: 'Extrusión 3D',
+    description:
+      'Con `extrusion`, cada subcuenca se levanta en MapLibre con una altura proporcional a su precipitación (`height` en metros, aquí 100 m por mm) y el mapa se abre inclinado. En Leaflet, que es 2D, se queda plana con su relleno. Se puede señalar y seleccionar igual que el relleno.',
+    dataset: 'basins',
+    pitch: 50,
+    style: {
+      polygon: {
+        fill: {
+          property: 'precipitation',
+          interpolate: [
+            [0, 'var(--gb-data-seq-200)'],
+            [120, 'var(--gb-data-seq-700)'],
+          ],
+        },
+        fillOpacity: 0.8,
+        stroke: { color: 'var(--gb-color-surface)', width: 1 },
+        extrusion: {
+          height: {
+            property: 'precipitation',
+            interpolate: [
+              [0, 0],
+              [120, 12000],
+            ],
+          },
+        },
       },
     },
   },
