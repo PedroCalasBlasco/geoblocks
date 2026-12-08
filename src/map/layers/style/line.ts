@@ -5,7 +5,8 @@ import type {
   LineGradientStop,
   NumberValue,
 } from '@/map/types/style'
-import { interpolateColor } from '@/map/utils/styleExpressions'
+import { interpolateColor, usesZoom } from '@/map/utils/styleExpressions'
+import type { ResolvedLayerStyle } from './resolve'
 
 /**
  * Resolución del borde, las flechas y el degradado de las líneas: los
@@ -68,7 +69,8 @@ export function resolveLineCasing(
  * @param lineColor - Color de la línea ya resuelto: el de las flechas sin color propio.
  * @param color - Cómo resolver sus colores.
  * @returns Las flechas, o `null` si no tiene.
- * @throws Si la separación no es mayor que cero.
+ * @throws Si la separación no es mayor que cero, o si el color depende del zoom (va en la
+ *   imagen de la flecha en MapLibre, como el de los marcadores).
  */
 export function resolveLineArrows(
   arrows: LineArrowsStyle | boolean | undefined,
@@ -81,8 +83,12 @@ export function resolveLineArrows(
   if (!(spacing > 0)) {
     throw new Error('La separación de las flechas (`arrows.spacing`) tiene que ser mayor que cero.')
   }
+  const arrowColor = own.color === undefined ? lineColor : color(own.color)
+  if (typeof arrowColor === 'object' && usesZoom(arrowColor)) {
+    throw new Error('El color de las flechas de una línea no puede depender del zoom.')
+  }
   return {
-    color: own.color === undefined ? lineColor : color(own.color),
+    color: arrowColor,
     size: own.size ?? LINE_DECORATION_DEFAULTS.arrowSize,
     spacing,
     reverse: own.reverse ?? false,
@@ -138,4 +144,16 @@ export function lineGradientColorAt(stops: LineGradientStop[], progress: number)
   const ratio = (progress - previous[0]) / (next[0] - previous[0])
   // Un color que no se puede leer (p. ej. un token sin resolver) no se mezcla.
   return interpolateColor(previous[1], next[1], ratio) ?? previous[1]
+}
+
+/**
+ * Si alguna línea del estilo (de la capa o de una regla) tiene degradado: la
+ * fuente GeoJSON de MapLibre necesita entonces `lineMetrics`.
+ *
+ * @param style - Estilo resuelto.
+ */
+export function hasLineGradient(style: ResolvedLayerStyle): boolean {
+  return [style.base, ...style.rules.map((rule) => rule.symbolizer)].some(
+    (symbolizer) => symbolizer.line.gradient !== null,
+  )
 }

@@ -13,6 +13,7 @@ import {
   parseClusterImageId,
   type ClusterSymbol,
 } from '@/map/utils/clusterSymbol'
+import { ARROW_BOX, ARROW_IMAGE_PREFIX, drawArrow, parseArrowImageId } from '@/map/utils/lineArrow'
 
 /**
  * Imágenes de los marcadores en MapLibre. Las capas `symbol` piden cada
@@ -65,8 +66,12 @@ function addMissingImage(map: MapLibreMap, icons: Map<string, string>, id: strin
   if (image) map.addImage(id, image, { pixelRatio })
 }
 
-/** La imagen de un marcador o de un grupo con anillo, según el prefijo de su id. */
+/** La imagen de un marcador, de un grupo con anillo o de una flecha, según el prefijo de su id. */
 function renderImage(id: string, icons: Map<string, string>, pixelRatio: number): ImageData | null {
+  if (id.startsWith(ARROW_IMAGE_PREFIX)) {
+    const color = parseArrowImageId(id)
+    return color ? renderArrowImage(color, pixelRatio) : null
+  }
   if (id.startsWith(CLUSTER_IMAGE_PREFIX)) {
     const cluster = parseClusterImageId(id)
     return cluster ? renderClusterImage(cluster, pixelRatio) : null
@@ -74,6 +79,24 @@ function renderImage(id: string, icons: Map<string, string>, pixelRatio: number)
   if (!id.startsWith(MARKER_IMAGE_PREFIX)) return null
   const symbol = parseMarkerImageId(id, (key) => icons.get(key))
   return symbol ? renderMarkerImage(symbol, pixelRatio) : null
+}
+
+/**
+ * Dibuja la flecha de una línea en un canvas.
+ *
+ * @param color - Color de la flecha.
+ * @param pixelRatio - Píxeles físicos por píxel CSS.
+ * @returns Los píxeles de la imagen, o `null` si no hay canvas (fuera del navegador).
+ */
+export function renderArrowImage(color: string, pixelRatio: number): ImageData | null {
+  if (typeof document === 'undefined') return null
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.ceil(ARROW_BOX * pixelRatio)
+  canvas.height = canvas.width
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  drawArrow(context, color, pixelRatio)
+  return context.getImageData(0, 0, canvas.width, canvas.height)
 }
 
 /**

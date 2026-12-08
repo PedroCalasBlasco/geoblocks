@@ -63,6 +63,12 @@ describe('resolveLineArrows', () => {
     ).toEqual({ color: '#FFF', size, spacing: 40, reverse: true })
   })
 
+  it('throws when the color, own or from the line, depends on the zoom', () => {
+    const byZoom = { zoom: [[5, '#000000'] as [number, string]] }
+    expect(() => resolveLineArrows({ color: byZoom }, '#111111', upper)).toThrow(/zoom/)
+    expect(() => resolveLineArrows(true, byZoom, upper)).toThrow(/zoom/)
+  })
+
   it.each([0, -10])('throws with a spacing of %d', (spacing) => {
     expect(() => resolveLineArrows({ spacing }, '#111111', upper)).toThrow(/arrows\.spacing/)
   })

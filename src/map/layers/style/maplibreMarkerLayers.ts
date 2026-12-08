@@ -10,7 +10,7 @@ import {
 import { isStyleZoom, mapStyleValue, sortStops } from '@/map/utils/styleExpressions'
 import type { ResolvedFeatureState, ResolvedPointStyle } from './resolve'
 import { IS_HOVERED, IS_SELECTED, times, type StateContext } from './maplibreStates'
-import { dataValue, toMaplibreValue, type PaintValue } from './maplibreValues'
+import { colorText, dataValue, toMaplibreValue, type PaintValue } from './maplibreValues'
 
 /**
  * Marcadores e iconos en MapLibre: capas `symbol` cuyo `icon-image` compone
@@ -154,15 +154,4 @@ function markerScale(size: StyleValue<number>): PaintValue {
 
 function zoomSizeBase(stops: [number, number][]): number {
   return Math.round(Math.max(...stops.map(([, output]) => output)))
-}
-
-/**
- * Un color como texto (`rgba(...)`), para el id de la imagen. En una rampa,
- * MapLibre solo interpola colores: cada parada se convierte antes con `to-color`.
- */
-function colorText(value: StyleValue<string>): ExpressionSpecification {
-  return [
-    'to-string',
-    dataValue(value, (output) => ['to-color', output]),
-  ] as ExpressionSpecification
 }

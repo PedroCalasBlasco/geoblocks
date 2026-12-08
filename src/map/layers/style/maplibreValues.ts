@@ -104,3 +104,14 @@ function ifNumber(
     otherwise,
   ] as ExpressionSpecification
 }
+
+/**
+ * Un color como texto (`rgba(...)`), para el id de la imagen. En una rampa,
+ * MapLibre solo interpola colores: cada parada se convierte antes con `to-color`.
+ */
+export function colorText(value: StyleValue<string>): ExpressionSpecification {
+  return [
+    'to-string',
+    dataValue(value, (output) => ['to-color', output]),
+  ] as ExpressionSpecification
+}
