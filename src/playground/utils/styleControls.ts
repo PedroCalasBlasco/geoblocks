@@ -8,6 +8,7 @@ import type {
   StyleControlOption,
   StyleControlOptionGroup,
   StyleControlSection,
+  StyleControlToggle,
 } from '../types'
 import type { StylePresetGroup } from './stylePresets'
 
@@ -16,6 +17,9 @@ import type { StylePresetGroup } from './stylePresets'
  * opacidades y trazos. Editan el mismo objeto que el editor JSON, así que los
  * dos se mantienen sincronizados.
  */
+
+/** Zoom máximo que ofrecen las paradas (el de las teselas habituales). */
+export const MAX_STOP_ZOOM = 22
 
 const CATEGORICAL_STEPS = [1, 2, 3, 4, 5, 6, 7, 8]
 const ALERT_LEVELS = ['normal', 'amarillo', 'naranja', 'rojo']
@@ -600,6 +604,124 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+const LABEL_POSITION_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Debajo', value: 'bottom' },
+  { label: 'Encima', value: 'top' },
+  { label: 'Izquierda', value: 'left' },
+  { label: 'Derecha', value: 'right' },
+  { label: 'Centrada', value: 'center' },
+]
+
+/** Casilla de las etiquetas: al activarla, el nombre, que tienen todos los datos de prueba. */
+const LABEL_TOGGLE: StyleControlToggle = {
+  path: ['label'],
+  label: 'Con etiquetas',
+  value: { text: '{name}' },
+}
+
+/** Controles de los presets de etiquetas: texto, posición y contorno. */
+export const LABEL_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'label',
+    title: 'Etiqueta',
+    toggle: LABEL_TOGGLE,
+    fields: [
+      { path: ['label', 'text'], label: 'Texto', kind: 'text' },
+      {
+        path: ['label', 'size'],
+        label: 'Tamaño (px)',
+        kind: 'range',
+        min: 8,
+        max: 32,
+        step: 1,
+        fallback: LAYER_STYLE_DEFAULTS.labelSize,
+      },
+      {
+        path: ['label', 'color'],
+        label: 'Color',
+        kind: 'color',
+        fallback: LAYER_STYLE_DEFAULTS.labelColor,
+      },
+      { path: ['label', 'bold'], label: 'Negrita', kind: 'boolean' },
+      {
+        path: ['label', 'decimals'],
+        label: 'Decimales',
+        kind: 'range',
+        min: 0,
+        max: 6,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        fallback: LAYER_STYLE_DEFAULTS.labelDecimals,
+      },
+    ],
+  },
+  {
+    id: 'placement',
+    title: 'Posición',
+    dependsOn: LABEL_TOGGLE,
+    fields: [
+      {
+        path: ['label', 'position'],
+        label: 'Posición (en puntos)',
+        kind: 'choice',
+        options: LABEL_POSITION_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: LAYER_STYLE_DEFAULTS.labelPosition,
+      },
+      {
+        path: ['label', 'offset'],
+        label: 'Separación (px)',
+        kind: 'range',
+        min: 0,
+        max: 40,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        // Por defecto, lo que mide el símbolo más 3 px: no es un número fijo.
+        unsetText: 'auto',
+      },
+      {
+        path: ['label', 'minZoom'],
+        label: 'Desde el zoom',
+        kind: 'range',
+        min: 0,
+        max: MAX_STOP_ZOOM,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        unsetText: 'todos',
+      },
+      { path: ['label', 'allowOverlap'], label: 'Pintar aunque se solapen', kind: 'boolean' },
+    ],
+  },
+  {
+    id: 'halo',
+    title: 'Contorno',
+    dependsOn: LABEL_TOGGLE,
+    toggle: {
+      path: ['label', 'halo'],
+      label: 'Con contorno',
+      value: undefined,
+      isOnByDefault: true,
+    },
+    fields: [
+      {
+        path: ['label', 'halo', 'color'],
+        label: 'Color',
+        kind: 'color',
+        fallback: LAYER_STYLE_DEFAULTS.labelHaloColor,
+      },
+      {
+        path: ['label', 'halo', 'width'],
+        label: 'Grosor (px)',
+        kind: 'range',
+        min: 0,
+        max: 6,
+        step: 0.5,
+        fallback: LAYER_STYLE_DEFAULTS.labelHaloWidth,
+      },
+    ],
+  },
+]
+
 /** Controles de cada grupo de presets que los tiene; el resto se edita solo en el JSON. */
 export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   Record<StylePresetGroup, StyleControlSection[]>
@@ -609,6 +731,7 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   lines: LINE_CONTROL_SECTIONS,
   polygons: POLYGON_CONTROL_SECTIONS,
   markers: MARKER_CONTROL_SECTIONS,
+  labels: LABEL_CONTROL_SECTIONS,
 }
 
 /** Indica si un control se enseña con el estilo actual (su `showWhen`, si lo tiene). */
@@ -620,11 +743,48 @@ export function isFieldVisible(style: LayerStyle, field: StyleControlField): boo
 
 /**
  * Indica si la pieza de una casilla está activa: hay valor y no es `false`
- * (`casing: false` la apaga igual que no ponerla).
+ * (`casing: false` la apaga igual que no ponerla). Con `isOnByDefault`, sin
+ * valor también está activa.
  */
-export function isToggleOn(style: LayerStyle, path: readonly string[]): boolean {
-  const value = getStyleValue(style, path)
-  return value !== undefined && value !== false
+export function isToggleOn(style: LayerStyle, toggle: StyleControlToggle): boolean {
+  const value = getStyleValue(style, toggle.path)
+  if (value === false) return false
+  return value !== undefined || toggle.isOnByDefault === true
+}
+
+/** Copia del estilo con la pieza de una casilla activada o apagada. */
+export function setToggle(
+  style: LayerStyle,
+  toggle: StyleControlToggle,
+  isOn: boolean,
+): LayerStyle {
+  if (!isOn) return setStyleValue(style, toggle.path, toggle.isOnByDefault ? false : undefined)
+  // Copia por JSON: el valor inicial es JSON simple y puede llegar envuelto
+  // en un proxy de Vue, que `structuredClone` no acepta.
+  const value = toggle.value === undefined ? undefined : JSON.parse(JSON.stringify(toggle.value))
+  return setStyleValue(style, toggle.path, value)
+}
+
+/**
+ * Copia del estilo con un campo cambiado. Si era el último campo de una
+ * pieza activa (`arrows: { reverse }`), la poda de objetos vacíos la
+ * apagaría: se queda activa con sus valores por defecto (`true`).
+ */
+export function setFieldValue(
+  style: LayerStyle,
+  field: StyleControlField,
+  value: unknown,
+  toggle?: StyleControlToggle,
+): LayerStyle {
+  const next = setStyleValue(style, field.path, value)
+  if (toggle?.value !== true || isToggleOn(next, toggle)) return next
+  return setStyleValue(next, toggle.path, true)
+}
+
+/** Indica si un grupo de controles se enseña: su casilla y la de la que depende, activas. */
+export function isSectionOn(style: LayerStyle, section: StyleControlSection): boolean {
+  if (section.dependsOn && !isToggleOn(style, section.dependsOn)) return false
+  return !section.toggle || isToggleOn(style, section.toggle)
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
@@ -698,9 +858,6 @@ export type Stop<T> = [number, T]
 
 /** Una parada `[zoom, valor]` de un número que cambia con el zoom. */
 export type ZoomStop = Stop<number>
-
-/** Zoom máximo que ofrecen las paradas (el de las teselas habituales). */
-export const MAX_STOP_ZOOM = 22
 
 /** Paradas con que empieza un valor al pasar de fijo a "por zoom". */
 const INITIAL_STOP_ZOOMS = [6, 12] as const
