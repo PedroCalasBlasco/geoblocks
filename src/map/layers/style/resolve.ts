@@ -8,6 +8,7 @@ import type {
   LineGradientStop,
   LineStyle,
   MarkerAnchor,
+  PolygonStyle,
   NumberValue,
   PointStyle,
   PointSymbolType,
@@ -27,6 +28,12 @@ import {
   type ResolvedLineArrows,
   type ResolvedLineCasing,
 } from './line'
+import {
+  resolvePolygonExtrusion,
+  resolvePolygonPattern,
+  type ResolvedPolygonExtrusion,
+  type ResolvedPolygonPattern,
+} from './polygon'
 
 /**
  * Resolución común de un `LayerStyle`, antes de traducirlo a un motor: rellena
@@ -178,6 +185,10 @@ export interface ResolvedPolygonStyle {
   strokeOpacity: NumberValue
   /** Patrón de discontinuidad del borde, o `null` si es continuo. */
   strokeDash: number[] | null
+  /** Trama encima del relleno, o `null` sin ella. */
+  pattern: ResolvedPolygonPattern | null
+  /** Extrusión en 3D (solo MapLibre), o `null` si es plano. */
+  extrusion: ResolvedPolygonExtrusion | null
 }
 
 /** Etiqueta, con todo resuelto. */
@@ -257,7 +268,8 @@ export type IconPathResolver = (icon: string) => string
  * @throws Si un marcador o un icono tiene colores o borde que dependen del zoom, o
  *   si los grupos tienen un valor que depende del zoom o un agregado con un nombre reservado,
  *   o si el mapa de calor no es válido (ver `resolveHeatmap`), o el borde, las flechas o el
- *   degradado de una línea (ver `style/line.ts`).
+ *   degradado de una línea (ver `style/line.ts`), o la trama o la extrusión de un polígono
+ *   (ver `style/polygon.ts`).
  */
 export function resolveLayerStyle(
   style: LayerStyle | undefined,
@@ -372,14 +384,29 @@ function resolveSymbolizer(style: SymbolStyle, resolvers: StyleResolvers): Resol
     point,
     label: style.label ? resolveLabel(style.label, point, resolvers) : null,
     line: resolveLine(line, common, resolvers),
-    polygon: {
-      fill: color(fill, resolvers),
-      fillOpacity: number(polygon.fillOpacity ?? LAYER_STYLE_DEFAULTS.fillOpacity),
-      strokeColor: color(polygon.stroke?.color ?? fill, resolvers),
-      strokeWidth: number(polygon.stroke?.width ?? LAYER_STYLE_DEFAULTS.polygonStrokeWidth),
-      strokeOpacity: number(polygon.stroke?.opacity ?? LAYER_STYLE_DEFAULTS.opacity),
-      strokeDash: polygon.stroke?.dash?.length ? polygon.stroke.dash : null,
-    },
+    polygon: resolvePolygon(polygon, fill, resolvers),
+  }
+}
+
+function resolvePolygon(
+  polygon: PolygonStyle,
+  fill: ColorValue,
+  resolvers: StyleResolvers,
+): ResolvedPolygonStyle {
+  const fillColor = color(fill, resolvers)
+  function mapColor(value: ColorValue): ColorValue {
+    return color(value, resolvers)
+  }
+  const pattern = resolvePolygonPattern(polygon.pattern, fillColor, mapColor)
+  return {
+    fill: fillColor,
+    fillOpacity: number(polygon.fillOpacity ?? LAYER_STYLE_DEFAULTS.fillOpacity),
+    strokeColor: color(polygon.stroke?.color ?? fill, resolvers),
+    strokeWidth: number(polygon.stroke?.width ?? LAYER_STYLE_DEFAULTS.polygonStrokeWidth),
+    strokeOpacity: number(polygon.stroke?.opacity ?? LAYER_STYLE_DEFAULTS.opacity),
+    strokeDash: polygon.stroke?.dash?.length ? polygon.stroke.dash : null,
+    pattern,
+    extrusion: resolvePolygonExtrusion(polygon.extrusion, fillColor, mapColor, pattern !== null),
   }
 }
 
@@ -525,7 +552,14 @@ function symbolizerUsesZoom(symbolizer: ResolvedSymbolizer): boolean {
     symbolizer.line.casing?.color,
     symbolizer.line.arrows?.color,
     symbolizer.line.arrows?.size,
-    ...Object.values(symbolizer.polygon),
+    symbolizer.polygon.fill,
+    symbolizer.polygon.fillOpacity,
+    symbolizer.polygon.strokeColor,
+    symbolizer.polygon.strokeWidth,
+    symbolizer.polygon.strokeOpacity,
+    symbolizer.polygon.extrusion?.height,
+    symbolizer.polygon.extrusion?.base,
+    symbolizer.polygon.extrusion?.color,
     ...(label ? [label.size, label.color, label.haloColor, label.haloWidth] : []),
   ]
   return values.some(
