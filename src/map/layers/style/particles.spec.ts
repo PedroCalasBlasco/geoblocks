@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { ColorValue } from '@/map/types/style'
 import {
   PARTICLE_COLOR_BUCKETS,
@@ -53,8 +53,10 @@ describe('resolveParticles', () => {
   })
 
   it('rejects a color that depends on something other than the speed', () => {
-    const byZoom: ColorValue = { property: 'zoom', match: {}, default: '#000' }
+    const byZoom: ColorValue = { zoom: [[0, '#000']] }
+    const byName: ColorValue = { property: 'name', match: {}, default: '#000' }
     expect(() => resolveParticles({ color: byZoom }, upper)).toThrow("no de 'zoom'")
+    expect(() => resolveParticles({ color: byName }, upper)).toThrow("no de 'name'")
   })
 })
 

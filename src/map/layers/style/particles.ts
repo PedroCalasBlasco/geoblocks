@@ -78,10 +78,11 @@ export function resolveParticles(
     throw new Error('La velocidad de las partículas (`particles.speed`) no puede ser negativa.')
   }
   const color = own.color ?? PARTICLES_DEFAULTS.color
-  if (typeof color === 'object' && color.property !== PARTICLE_SPEED_PROPERTY) {
+  const input = typeof color !== 'object' ? null : 'property' in color ? color.property : 'zoom'
+  if (input !== null && input !== PARTICLE_SPEED_PROPERTY) {
     throw new Error(
       `El color de las partículas solo puede depender de '${PARTICLE_SPEED_PROPERTY}', ` +
-        `no de '${color.property}'.`,
+        `no de '${input}'.`,
     )
   }
   return { color: mapStyleValue(color, resolveColor), width, density, trail, speed }

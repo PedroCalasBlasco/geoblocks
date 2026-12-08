@@ -1,4 +1,4 @@
-﻿import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VectorFieldGrid } from '@/map/types/layers'
 import { sampleVectorField } from '@/map/utils/vectorField'
 import { loadVectorField } from './vectorFieldData'
@@ -38,7 +38,7 @@ describe('loadVectorField', () => {
   })
 
   it('decodes the pixels of an encoded image', async () => {
-    // Un pÃ­xel con dato (rojo = u mÃ¡ximo, verde = v mÃ­nimo) y otro transparente.
+    // Columna oeste con dato (rojo = u máximo, verde = v mínimo) y columna este transparente.
     const readPixels = vi.fn(async () => ({
       data: [255, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 255, 0, 0, 0, 0],
       width: 2,
