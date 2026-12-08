@@ -537,6 +537,114 @@ describe('vector layers with LayerStyle', () => {
     })
   })
 
+  describe('heatmap', () => {
+    const points: GeoJsonFeatureCollection = {
+      type: 'FeatureCollection',
+      features: [STATION, { ...STATION, id: 3, properties: { lluvia: 10 } }, RIVER],
+    }
+    const putImageData = vi.fn()
+
+    beforeEach(() => {
+      putImageData.mockClear()
+      vi.spyOn(Leaflet.Map.prototype, 'getSize').mockImplementation(() => Leaflet.point(200, 150))
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+        createImageData: (width: number, height: number) => ({
+          width,
+          height,
+          data: new Uint8ClampedArray(width * height * 4),
+        }),
+        putImageData,
+        // Las etiquetas miden su texto con el mismo canvas.
+        measureText: () => ({ width: 10 }),
+      } as unknown as CanvasRenderingContext2D)
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    async function renderHeatmap(style: LayerStyle) {
+      const map = realMap()
+      const layer = {
+        id: 'estaciones',
+        name: 'Estaciones',
+        type: 'geojson',
+        visible: true,
+        options: { data: points },
+        style,
+      } as LayerConfig
+      const rendered = await leafletLayerRegistry.geojson.render(map, layer, {})
+      const group = rendered.event.instance as L.GeoJSON
+      const canvas = () =>
+        map.getPane('estaciones-heatmap')?.querySelector('canvas') as HTMLCanvasElement | null
+      const isHeatShown = () => canvas()?.style.display !== 'none'
+      /** Píxeles con algo de color en el último dibujo. */
+      const paintedPixels = () => {
+        const image = putImageData.mock.calls.at(-1)?.[0] as ImageData | undefined
+        return [...(image?.data ?? [])].filter((_, index) => index % 4 === 3).filter(Boolean).length
+      }
+      return { map, rendered, group, canvas, isHeatShown, paintedPixels }
+    }
+
+    it('paints the density of the points in a canvas, without the features', async () => {
+      // Sin `resolveColor`, los tokens de la rampa por defecto no se resuelven: colores propios.
+      const { map, group, canvas, isHeatShown, paintedPixels } = await renderHeatmap({
+        heatmap: {
+          colors: [
+            [0, 'rgba(0, 0, 0, 0)'],
+            [1, '#ff0000'],
+          ],
+        },
+      })
+      expect(canvas()).not.toBeNull()
+      expect(isHeatShown()).toBe(true)
+      expect(paintedPixels()).toBeGreaterThan(0)
+      expect(map.hasLayer(group)).toBe(false)
+    })
+
+    it('applies the opacity of the heatmap times the one of the layer', async () => {
+      const { canvas } = await renderHeatmap({ heatmap: { opacity: 0.5 } })
+      expect(canvas()?.style.opacity).toBe('0.5')
+    })
+
+    it('switches to the features at maxZoom and back', async () => {
+      const { map, group, isHeatShown } = await renderHeatmap({ heatmap: { maxZoom: 8 } })
+      expect(map.hasLayer(group)).toBe(false)
+      map.setZoom(9, { animate: false })
+      expect(map.hasLayer(group)).toBe(true)
+      expect(isHeatShown()).toBe(false)
+      map.setZoom(7, { animate: false })
+      expect(map.hasLayer(group)).toBe(false)
+      expect(isHeatShown()).toBe(true)
+    })
+
+    it('hides the labels while the heatmap is shown', async () => {
+      const { map } = await renderHeatmap({ heatmap: { maxZoom: 8 }, label: { text: 'E' } })
+      const labels = () => map.getPane('estaciones-labels')?.querySelectorAll('.gb-feature-label')
+      expect(labels()?.length ?? 0).toBe(0)
+      map.setZoom(9, { animate: false })
+      expect(labels()?.length).toBeGreaterThan(0)
+    })
+
+    it('hides the heatmap with the layer, and keeps it hidden past maxZoom', async () => {
+      const { map, rendered, group, isHeatShown } = await renderHeatmap({
+        heatmap: { maxZoom: 8 },
+      })
+      rendered.setVisible?.(false)
+      expect(isHeatShown()).toBe(false)
+      map.setZoom(9, { animate: false })
+      expect(map.hasLayer(group)).toBe(false)
+      rendered.setVisible?.(true)
+      expect(map.hasLayer(group)).toBe(true)
+    })
+
+    it('draws again on restyle and removes the canvas with the layer', async () => {
+      const { rendered, canvas } = await renderHeatmap({ heatmap: true })
+      const draws = putImageData.mock.calls.length
+      rendered.restyle?.()
+      expect(putImageData.mock.calls.length).toBe(draws + 1)
+      rendered.remove()
+      expect(canvas()).toBeNull()
+    })
+  })
+
   it('stops listening to the zoom once removed', async () => {
     const { map, rendered } = await render({ style: { point: { radius: { zoom: [[6, 4]] } } } })
     const off = vi.spyOn(map, 'off')

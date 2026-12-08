@@ -1,6 +1,7 @@
 import type * as L from 'leaflet'
 import type { ScreenRect } from '@/map/types/map'
 import type { ApplyLayerClip } from './clip'
+import { heatmapPaneName } from './leafletHeatmap'
 import { labelPaneName } from './leafletLabels'
 
 /** Eventos del mapa tras los que hay que recolocar el recorte (cambia el origen de las capas). */
@@ -33,7 +34,8 @@ let clipPathCount = 0
  *   `setLayerAttached` en `leaflet.ts`): sus trazos comparten el SVG del mapa
  *   con las demás capas. Se recortan uno a uno con un `<clipPath>` dentro de
  *   ese SVG, y los iconos de los marcadores, con `clip-path` en cada uno. Sus
- *   etiquetas, que sí tienen pane propio (`labelPaneName`), con el pane.
+ *   etiquetas y su mapa de calor, que sí tienen pane propio (`labelPaneName`,
+ *   `heatmapPaneName`), con el pane.
  *
  * El recorte llega en píxeles del contenedor; los panes y el SVG van en
  * coordenadas de capa, que se desplazan al mover el mapa: por eso se recoloca
@@ -53,12 +55,15 @@ export function createLeafletLayerClip(
   if (pane) return followMap(map, (rect) => clipPane(map, pane, rect))
   if (!isGroup(instance)) return undefined
   const clipFeatures = clipGroup(map, instance)
-  const labels = map.getPane(labelPaneName(layerId))
-  if (!labels) return clipFeatures
-  const clipLabels = followMap(map, (rect) => clipPane(map, labels, rect))
+  // Las etiquetas y el mapa de calor sí tienen pane propio: se recorta entero.
+  const panes = [labelPaneName(layerId), heatmapPaneName(layerId)].flatMap((name) => {
+    const own = map.getPane(name)
+    return own ? [followMap(map, (rect) => clipPane(map, own, rect))] : []
+  })
+  if (panes.length === 0) return clipFeatures
   return (rect) => {
     clipFeatures(rect)
-    clipLabels(rect)
+    for (const clip of panes) clip(rect)
   }
 }
 

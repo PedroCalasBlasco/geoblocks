@@ -34,6 +34,7 @@ import { interpolateColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createLeafletLayerClip } from './leafletClip'
 import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
+import { createLeafletHeatmap, type LeafletHeatmap } from './leafletHeatmap'
 import {
   clusterIcon,
   createLeafletClusterer,
@@ -431,6 +432,8 @@ interface GeoJsonLayerHandle {
   labels: LeafletLabels | null
   /** Suelta los listeners que haya puesto en el mapa (y quita las etiquetas). */
   dispose: () => void
+  /** Muestra u oculta la capa: sus elementos y etiquetas o, si toca por el zoom, su mapa de calor. */
+  setVisible: (visible: boolean) => void
 }
 
 /** Crea la capa `L.GeoJSON` de unos datos, con `LayerStyle` o con las funciones obsoletas. */
@@ -448,11 +451,16 @@ function createGeoJsonLayer(
       pointToLayer: options.pointToLayer as L.GeoJSONOptions['pointToLayer'],
       onEachFeature: options.onEachFeature as L.GeoJSONOptions['onEachFeature'],
     })
+    const states = createFeatureStates(geoJsonLayer)
     return {
       geoJsonLayer,
-      states: createFeatureStates(geoJsonLayer),
+      states,
       labels: null,
       dispose: () => {},
+      setVisible: (visible) => {
+        setLayerAttached(map, geoJsonLayer, visible)
+        if (visible) states.refresh()
+      },
     }
   }
   return createStyledGeoJsonLayer(libs, map, layer, hooks, data, options.onEachFeature)
@@ -559,6 +567,8 @@ function createStyledGeoJsonLayer(
     : null
   if (!clusterer) geoJsonLayer.addData(data as unknown as GeoJSON.GeoJsonObject)
   if (clusterer) geoJsonLayer.on('click', handleClusterClick)
+  const heat = createHeatmap()
+  let isLayerVisible = false
 
   function stateOfFeature(feature: GeoJsonFeature): FeatureState {
     return featureStateOf(resolved.states, {
@@ -623,6 +633,32 @@ function createStyledGeoJsonLayer(
   }
   function handleZoom(): void {
     if (resolved.usesZoom) applyAll()
+    // Al cruzar el `maxZoom` del mapa de calor, se pasa de él a los elementos o al revés.
+    if (heat) setVisible(isLayerVisible)
+  }
+  function createHeatmap(): LeafletHeatmap | null {
+    const initial = resolved.heatmap
+    if (!initial) return null
+    return createLeafletHeatmap(Leaflet, map, {
+      layerId: layer.id,
+      points: data.features.filter(isPointFeature),
+      heatmap: () => resolved.heatmap ?? initial,
+      opacity: layer.opacity ?? 1,
+    })
+  }
+  /** Si ahora toca el mapa de calor: hasta su `maxZoom`, o siempre sin él. */
+  function isHeatmapZoom(): boolean {
+    const heatmap = resolved.heatmap
+    return heatmap !== null && (heatmap.maxZoom === null || map.getZoom() < heatmap.maxZoom)
+  }
+  function setVisible(visible: boolean): void {
+    isLayerVisible = visible
+    const showsHeatmap = isHeatmapZoom()
+    const showsFeatures = visible && !showsHeatmap
+    setLayerAttached(map, geoJsonLayer, showsFeatures)
+    labels?.setVisible(showsFeatures)
+    heat?.setVisible(visible && showsHeatmap)
+    if (showsFeatures) states.refresh()
   }
   /** Un clic en un grupo no es una selección: acerca el mapa, si el estilo lo pide. */
   function handleClusterClick(event: L.LeafletMouseEvent): void {
@@ -641,13 +677,16 @@ function createStyledGeoJsonLayer(
       styler = createStyler()
       applyAll()
       labels?.update()
+      heat?.redraw()
     },
     labels,
     dispose: () => {
       map.off('zoomend', handleZoom)
       clusterer?.remove()
       labels?.remove()
+      heat?.remove()
     },
+    setVisible,
   }
 }
 
@@ -678,7 +717,7 @@ function renderGeoJsonFeatureCollection(
   options: GeoJsonLikeOptions,
   capabilities: LayerCapabilities,
 ): RenderedLayer {
-  const { geoJsonLayer, states, restyle, labels, dispose } = createGeoJsonLayer(
+  const { geoJsonLayer, states, restyle, dispose, setVisible } = createGeoJsonLayer(
     libs,
     map,
     layer,
@@ -686,7 +725,7 @@ function renderGeoJsonFeatureCollection(
     data,
     options,
   )
-  geoJsonLayer.addTo(map)
+  setVisible(true)
   bindFeatureClick(libs.Leaflet, geoJsonLayer, layer.id, hooks)
   bindFeatureHover(geoJsonLayer, layer.id, hooks)
 
@@ -696,11 +735,7 @@ function renderGeoJsonFeatureCollection(
       dispose()
       geoJsonLayer.remove()
     },
-    setVisible: (visible) => {
-      setLayerAttached(map, geoJsonLayer, visible)
-      labels?.setVisible(visible)
-      if (visible) states.refresh()
-    },
+    setVisible,
     setSelected: states.setSelected,
     setHovered: states.setHovered,
     restyle,
@@ -802,7 +837,7 @@ async function renderWFS(
   try {
     const libs = await loadVectorLibs(layer)
     const data = await fetchWfsFeatures(options)
-    const { geoJsonLayer, states, restyle, labels, dispose } = createStyledGeoJsonLayer(
+    const { geoJsonLayer, states, restyle, dispose, setVisible } = createStyledGeoJsonLayer(
       libs,
       map,
       layer,
@@ -810,7 +845,7 @@ async function renderWFS(
       data as unknown as GeoJsonFeatureCollection,
       undefined,
     )
-    geoJsonLayer.addTo(map)
+    setVisible(true)
 
     // Sin edición, una capa WFS solo se mira: ni clic ni puntero.
     if (options.editable) {
@@ -829,11 +864,7 @@ async function renderWFS(
         dispose()
         geoJsonLayer.remove()
       },
-      setVisible: (visible) => {
-        setLayerAttached(map, geoJsonLayer, visible)
-        labels?.setVisible(visible)
-        if (visible) states.refresh()
-      },
+      setVisible,
       setSelected: states.setSelected,
       setHovered: states.setHovered,
       restyle,

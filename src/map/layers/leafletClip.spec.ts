@@ -137,6 +137,19 @@ describe('createLeafletLayerClip', () => {
     expect(labels.style.clipPath).toBe('')
   })
 
+  it('also clips the pane of the heatmap, with the labels', () => {
+    const labels = document.createElement('div')
+    const heatmap = document.createElement('div')
+    const { map } = fakeMap({ 'flood-labels': labels, 'flood-heatmap': heatmap })
+    const { group } = fakeGroup()
+    const clip = createLeafletLayerClip(map, 'flood', group)
+    clip?.(RECT)
+    expect(heatmap.style.clipPath).toBe('polygon(100px 0px, 150px 0px, 150px 80px, 100px 80px)')
+    expect(labels.style.clipPath).not.toBe('')
+    clip?.(null)
+    expect(heatmap.style.clipPath).toBe('')
+  })
+
   it('cannot clip a layer without pane that is not a group', () => {
     const { map } = fakeMap()
     expect(createLeafletLayerClip(map, 'other', {})).toBeUndefined()
