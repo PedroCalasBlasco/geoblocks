@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MapLibreMap } from 'maplibre-gl'
 import { clusterImageId, type ClusterSymbol } from '@/map/utils/clusterSymbol'
 import { markerIconKey, markerImageId, type MarkerSymbol } from '@/map/utils/markerSymbol'
+import { arrowImageId } from '@/map/utils/lineArrow'
 import { registerMarkerIcons, renderClusterImage, renderMarkerImage } from './maplibreMarkers'
 
 const ICON = 'M12 2L2 22h20z'
@@ -128,6 +129,25 @@ describe('registerMarkerIcons', () => {
     const id = clusterImageId(CLUSTER)
     ask(id)
     expect(map.addImage).toHaveBeenCalledWith(id, expect.anything(), expect.anything())
+  })
+
+  it('draws the arrow of a line in its color', () => {
+    const context = stubCanvas()
+    const { map, ask, asMap } = fakeMap()
+    registerMarkerIcons(asMap, {})
+    const id = arrowImageId('#ff0000')
+    ask(id)
+    expect(map.addImage).toHaveBeenCalledWith(id, expect.anything(), expect.anything())
+    expect(context.fill).toHaveBeenCalledTimes(1)
+    expect((context as unknown as { fillStyle: string }).fillStyle).toBe('#ff0000')
+  })
+
+  it('ignores an arrow image without color', () => {
+    stubCanvas()
+    const { map, ask, asMap } = fakeMap()
+    registerMarkerIcons(asMap, {})
+    ask(arrowImageId(''))
+    expect(map.addImage).not.toHaveBeenCalled()
   })
 
   it('ignores malformed cluster images', () => {

@@ -222,7 +222,70 @@ export interface LineStyle {
   cap?: 'butt' | 'round' | 'square'
   /** Forma de las esquinas. @default 'round' */
   join?: 'miter' | 'round' | 'bevel'
+  /**
+   * Borde de la línea: otra línea más ancha debajo, para que se lea sobre
+   * cualquier fondo (calles, ríos sobre el relieve). `true` usa el borde por
+   * defecto.
+   *
+   * @default Sin borde
+   * @example
+   * ```ts
+   * line: { color: '#f59e0b', width: 4, casing: { color: '#7c2d12', width: 1 } }
+   * ```
+   */
+  casing?: LineCasingStyle | boolean
+  /**
+   * Flechas a lo largo de la línea, en el sentido en que está dibujada (del
+   * primer vértice al último): el sentido de la corriente de un río o de la
+   * circulación. `true` usa las flechas por defecto.
+   *
+   * @default Sin flechas
+   */
+  arrows?: LineArrowsStyle | boolean
+  /**
+   * Degradado a lo largo de la línea, del principio (`0`) al final (`1`):
+   * sustituye a `color`. No admite `dash`. Las teselas vectoriales (MVT) no
+   * guardan la longitud de cada línea, así que ahí se pinta con `color`.
+   *
+   * @default Sin degradado
+   * @example
+   * ```ts
+   * line: { width: 5, gradient: [[0, '#22c55e'], [0.5, '#eab308'], [1, '#dc2626']] }
+   * ```
+   */
+  gradient?: LineGradientStop[]
 }
+
+/** Borde de una línea: otra línea más ancha, debajo de ella. */
+export interface LineCasingStyle {
+  /** Color del borde. @default 'var(--gb-color-surface, #ffffff)' */
+  color?: ColorValue
+  /**
+   * Píxeles que el borde sobresale a cada lado de la línea (con el grosor de
+   * la línea, también si cambia por zoom o por estado).
+   *
+   * @default 1.5
+   */
+  width?: number
+}
+
+/** Flechas a lo largo de una línea. */
+export interface LineArrowsStyle {
+  /** Color de las flechas. @default El de la línea */
+  color?: ColorValue
+  /** Tamaño de cada flecha, en píxeles. @default 12 */
+  size?: NumberValue
+  /** Píxeles de pantalla entre una flecha y la siguiente. @default 100 */
+  spacing?: number
+  /** Si apuntan al revés: del último vértice al primero. @default false */
+  reverse?: boolean
+}
+
+/**
+ * Una parada del degradado de una línea: posición a lo largo de ella, de `0`
+ * (el primer vértice) a `1` (el último), y su color CSS.
+ */
+export type LineGradientStop = [position: number, color: string]
 
 /** Cómo se pintan los polígonos. */
 export interface PolygonStyle {

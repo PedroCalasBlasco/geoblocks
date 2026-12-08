@@ -35,6 +35,7 @@ import { buildWmtsTileUrl } from './wmts'
 import { interpolateColorScale } from './cog'
 import { withLayerClipRegistry } from './clip'
 import { createMaplibreLayerClip } from './maplibreClip'
+import { hasLineGradient } from './style/line'
 import { resolveLayerStyle } from './style/resolve'
 import { applyMaplibrePaint, toMaplibreLayers, type MaplibreStyleLayers } from './style/maplibre'
 import { registerMarkerIcons } from './style/maplibreMarkers'
@@ -161,6 +162,8 @@ function addVectorStyleLayers(
       opacity: layer.opacity ?? 1,
       locale: hooks.locale?.(),
       isDimming,
+      // Solo las fuentes GeoJSON (sin sub-capa) guardan la longitud de las líneas.
+      hasLineMetrics: sourceLayer === undefined,
     })
     registerMarkerIcons(map, built.icons)
     return built
@@ -234,9 +237,12 @@ async function addGeoJsonSource(
   data: GeoJSON.GeoJSON | string,
 ): Promise<void> {
   // Los grupos se calculan en la fuente: sus opciones no cambian al repintar.
-  const cluster = resolveLayerStyle(layer.style, keepColor, hooks.resolveIcon).cluster
+  const style = resolveLayerStyle(layer.style, keepColor, hooks.resolveIcon)
+  const cluster = style.cluster
   if (!cluster) {
-    map.addSource(layer.id, { type: 'geojson', data, generateId: true })
+    // El degradado de las líneas necesita la longitud de cada una (`line-progress`).
+    const lineMetrics = hasLineGradient(style)
+    map.addSource(layer.id, { type: 'geojson', data, generateId: true, lineMetrics })
     return
   }
   // Solo se agrupan los puntos: con una URL, hay que descargarla para quitar el resto.

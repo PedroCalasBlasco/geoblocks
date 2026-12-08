@@ -35,6 +35,7 @@ import { withLayerClipRegistry } from './clip'
 import { createLeafletLayerClip } from './leafletClip'
 import { createLeafletLabels, type LeafletLabels } from './leafletLabels'
 import { createLeafletHeatmap, type LeafletHeatmap } from './leafletHeatmap'
+import { createLeafletLineDecorations, type LeafletLineDecorations } from './leafletLines'
 import {
   clusterIcon,
   createLeafletClusterer,
@@ -568,6 +569,8 @@ function createStyledGeoJsonLayer(
   if (!clusterer) geoJsonLayer.addData(data as unknown as GeoJSON.GeoJsonObject)
   if (clusterer) geoJsonLayer.on('click', handleClusterClick)
   const heat = createHeatmap()
+  // Con grupos solo se pintan los puntos: no hay líneas que decorar.
+  const lineDecorations = clusterOptions ? null : createLineDecorations()
   let isLayerVisible = false
 
   function stateOfFeature(feature: GeoJsonFeature): FeatureState {
@@ -619,6 +622,9 @@ function createStyledGeoJsonLayer(
       const style = styleOf(feature, state)
       sublayer.setStyle?.(style)
       setGlow(sublayer.getElement?.(), style.glow ?? '')
+      lineDecorations?.update(feature)
+      // Antes de que `createFeatureStates` suba el trazado: su borde, justo debajo.
+      if (state === 'selected' || state === 'hover') lineDecorations?.bringToFront(feature)
       return
     }
     // Los marcadores llevan el brillo dibujado en su icono.
@@ -635,6 +641,19 @@ function createStyledGeoJsonLayer(
     if (resolved.usesZoom) applyAll()
     // Al cruzar el `maxZoom` del mapa de calor, se pasa de él a los elementos o al revés.
     if (heat) setVisible(isLayerVisible)
+  }
+  /** Borde, flechas y degradado de las líneas, o `null` si ninguna los tiene. */
+  function createLineDecorations(): LeafletLineDecorations | null {
+    const decorations = createLeafletLineDecorations(Leaflet, map, {
+      layerId: layer.id,
+      owner: geoJsonLayer,
+      features: data.features,
+      decoration: (feature, zoom) => styler.lineDecoration(feature, zoom, stateOfFeature(feature)),
+      setGlow,
+    })
+    if (!decorations.isEmpty) return decorations
+    decorations.remove()
+    return null
   }
   function createHeatmap(): LeafletHeatmap | null {
     const initial = resolved.heatmap
@@ -655,6 +674,8 @@ function createStyledGeoJsonLayer(
     isLayerVisible = visible
     const showsHeatmap = isHeatmapZoom()
     const showsFeatures = visible && !showsHeatmap
+    // Antes que los trazados, para que el borde y el degradado queden debajo.
+    lineDecorations?.setVisible(showsFeatures)
     setLayerAttached(map, geoJsonLayer, showsFeatures)
     labels?.setVisible(showsFeatures)
     heat?.setVisible(visible && showsHeatmap)
@@ -683,6 +704,7 @@ function createStyledGeoJsonLayer(
     dispose: () => {
       map.off('zoomend', handleZoom)
       clusterer?.remove()
+      lineDecorations?.remove()
       labels?.remove()
       heat?.remove()
     },

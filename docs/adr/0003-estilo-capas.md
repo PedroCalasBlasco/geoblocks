@@ -85,6 +85,16 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 - **Paridad**: `maplibreHeatmap.spec.ts` evalúa radio, peso, intensidad, opacidad y color de la capa de MapLibre y los compara con lo que usa Leaflet.
 - **Leyenda**: una rampa de densidad. Sus colores pueden ser tokens que solo resuelve el navegador, así que entre paradas se mezclan con `color-mix(in srgb, …)`.
 
+### Líneas (PR 8)
+
+`casing`, `arrows` y `gradient` decoran las líneas. `style/line.ts` resuelve los valores por defecto y lanza un error si el borde es negativo, si la separación de las flechas no es positiva, si su color depende del zoom (va en la imagen, como en los marcadores), si el degradado se combina con `dash` (MapLibre no pinta los dos) o si sus posiciones no van de 0 a 1 en orden estrictamente creciente (lo exige `interpolate`).
+
+- **Borde**: en MapLibre, una capa `line` entre el brillo y la línea, con `line-width` igual al de la línea más el crecimiento del estado más dos veces el borde, y la misma opacidad. Recibe clics. En Leaflet, otro trazado en un grupo que la capa añade al mapa antes que sus trazados, en el mismo `overlayPane`: así queda debajo sin crear otro renderer (ver `setLayerAttached`). El del elemento señalado o seleccionado sube con él.
+- **Flechas**: en MapLibre, una capa `symbol` con `symbol-placement: line`, encima de todas las líneas de la capa y debajo de las etiquetas. La imagen se pide por un id con el color (`gb-line-arrow|<color>`) y se dibuja la primera vez con el mismo resolutor que los marcadores. En Leaflet, `placeAlongLine` (`utils/lineArrow.ts`) reparte las flechas en píxeles del zoom actual (la primera a media separación) y se pintan como marcadores en un pane propio (`<id>-arrows`, z-index 450), solo cerca de la vista. Se recolocan al terminar cada movimiento.
+- **Degradado**: en MapLibre, `line-gradient` con `line-progress`, que necesita `lineMetrics: true` en la fuente GeoJSON (se pone solo si alguna línea tiene degradado). Leaflet no tiene degradados a lo largo de un trazado: `splitByProgress` (`utils/lineProgress.ts`) parte cada línea en 32 trozos de la misma longitud proyectada y cada uno se pinta con el color de su centro (`lineGradientColorAt`, la misma interpolación RGB que MapLibre). El trazado de la línea queda transparente encima para recibir los clics, y el brillo pasa a los trozos.
+- **Paridad**: `maplibreLines.spec.ts` evalúa con el evaluador de MapLibre el grosor, la opacidad y el color del borde; la imagen, el tamaño y la opacidad de las flechas, y el color del degradado a lo largo de la línea, y los compara con `LeafletStyler.lineDecoration`.
+- **Recorte**: el grupo del borde y el degradado se registra con su capa (`lineDecorationGroupOf`) y se recorta elemento a elemento como ella; el pane de las flechas, entero.
+
 ## Diferencias entre motores
 
 | Qué | Leaflet | MapLibre |
@@ -111,6 +121,10 @@ El lenguaje se queda en lo que los dos motores pueden pintar igual. Para que el 
 | Mapa de calor | Canvas propio con la misma fórmula; se recalcula al terminar cada movimiento y se oculta durante la animación del zoom | Capa `heatmap` nativa, continua |
 | Densidad del mapa de calor en el mismo zoom | La de su escala | MapLibre enseña el mapa un nivel más cerca, así que los puntos están más separados y la densidad es menor |
 | Mapa de calor en MVT | No hay: se pintan los puntos | Sí |
+| Borde de las líneas | Encima de las líneas de las capas anteriores; el de la línea seleccionada sube con ella | Debajo de todas las líneas del mismo grupo de reglas |
+| Flechas de las líneas | Marcadores recolocados al terminar cada movimiento; la primera a media separación del principio | Colocación de `symbol-placement: line`, continua y por teselas |
+| Degradado de las líneas | 32 trozos con el color de su centro; con opacidad, se nota dónde se solapan sus extremos redondos | `line-gradient` continuo |
+| Borde, flechas y degradado en MVT | No hay | Borde y flechas sí; el degradado no (las teselas no guardan `line-progress`) |
 
 ## Consecuencias
 

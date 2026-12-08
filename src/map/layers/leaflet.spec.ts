@@ -11,6 +11,8 @@ import type {
 import type { LayerStyle } from '@/map/types/style'
 import { defined } from '@/core/utils/defined'
 import { leafletLayerRegistry, onlySourceLayer, withOpacity } from './leaflet'
+import { createLeafletLayerClip } from './leafletClip'
+import { lineDecorationGroupOf } from './leafletLines'
 
 const tileLayer = vi.hoisted(() => {
   const create = () => ({ addTo: () => undefined, remove: () => undefined })
@@ -534,6 +536,111 @@ describe('vector layers with LayerStyle', () => {
       const before = group.getLayers().length
       map.setZoom(15, { animate: false })
       expect(group.getLayers()).toHaveLength(before)
+    })
+  })
+
+  describe('line decorations', () => {
+    const LINE: LayerStyle = { line: { color: '#2563eb', width: 4, casing: { color: '#111111' } } }
+
+    function decorationPaths(rendered: { event: { instance?: unknown } }) {
+      const group = lineDecorationGroupOf(rendered.event.instance)
+      return (group?.getLayers() ?? []) as L.Polyline[]
+    }
+
+    it('draws the casing under the line, wider by its width on each side', async () => {
+      const { rendered, sublayerOf } = await render({ style: LINE })
+      const [casing] = decorationPaths(rendered)
+      expect(casing?.options).toMatchObject({ color: '#111111', weight: 7, interactive: false })
+      const casingPath = casing?.getElement()
+      const linePath = sublayerOf(RIVER).getElement()
+      expect(casingPath?.parentNode).toBe(linePath?.parentNode)
+      expect(casingPath && linePath && casingPath.compareDocumentPosition(linePath)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      )
+    })
+
+    it('grows the casing with the selected line', async () => {
+      const { rendered } = await render({ style: LINE })
+      rendered.setSelected?.(RIVER)
+      expect(decorationPaths(rendered)[0]?.options.weight).toBe(9)
+      rendered.setSelected?.(null)
+      expect(decorationPaths(rendered)[0]?.options.weight).toBe(7)
+    })
+
+    it('paints the gradient in pieces under a transparent line', async () => {
+      const style: LayerStyle = {
+        line: {
+          width: 5,
+          gradient: [
+            [0, '#000000'],
+            [1, '#ffffff'],
+          ],
+        },
+      }
+      const { rendered, sublayerOf } = await render({ style })
+      const pieces = decorationPaths(rendered)
+      expect(pieces).toHaveLength(32)
+      expect(pieces[0]?.options).toMatchObject({ color: 'rgb(4, 4, 4)', weight: 5 })
+      expect(pieces.at(-1)?.options.color).toBe('rgb(251, 251, 251)')
+      expect(sublayerOf(RIVER).options.opacity).toBe(0)
+    })
+
+    describe('arrows', () => {
+      beforeEach(() => {
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800)
+        vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
+      })
+      afterEach(() => {
+        vi.restoreAllMocks()
+      })
+
+      function arrowsOf(map: L.Map) {
+        return [...(map.getPane('estaciones-arrows')?.querySelectorAll('svg') ?? [])]
+      }
+
+      it('places arrows along the line in their own pane, and more when zooming in', async () => {
+        const style: LayerStyle = { line: { color: '#2563eb', arrows: { spacing: 10 } } }
+        const { map } = await render({ style })
+        const atStart = arrowsOf(map).length
+        expect(atStart).toBeGreaterThan(2)
+        expect(arrowsOf(map)[0]?.innerHTML).toContain('fill="#2563eb"')
+        map.setZoom(8, { animate: false })
+        expect(arrowsOf(map).length).toBeGreaterThan(atStart * 3)
+      })
+
+      it('turns the arrows around with reverse', async () => {
+        const turn = async (reverse: boolean) => {
+          const { map } = await render({ style: { line: { arrows: { spacing: 20, reverse } } } })
+          return /rotate\((-?[\d.]+)deg\)/.exec(arrowsOf(map)[0]?.outerHTML ?? '')?.[1]
+        }
+        const forward = Number(await turn(false))
+        expect(Number(await turn(true))).toBeCloseTo(forward + 180)
+      })
+
+      it('hides the arrows with the layer and removes them with it', async () => {
+        const { map, rendered } = await render({ style: { line: { arrows: { spacing: 10 } } } })
+        rendered.setVisible(false)
+        expect(arrowsOf(map)).toHaveLength(0)
+        rendered.setVisible(true)
+        expect(arrowsOf(map).length).toBeGreaterThan(0)
+        rendered.remove()
+        expect(arrowsOf(map)).toHaveLength(0)
+        expect(lineDecorationGroupOf(rendered.event.instance)).toBeUndefined()
+      })
+    })
+
+    it('clips the casing with its layer', async () => {
+      const { map, rendered } = await render({ style: LINE })
+      const clip = createLeafletLayerClip(map, 'estaciones', rendered.event.instance)
+      clip?.({ x: 0, y: 0, width: 10, height: 10 })
+      expect(decorationPaths(rendered)[0]?.getElement()?.getAttribute('clip-path')).toMatch(
+        /^url\(#gb-layer-clip-/,
+      )
+    })
+
+    it('adds no decorations to plain lines', async () => {
+      const { rendered } = await render({ style: { line: { width: 3 } } })
+      expect(lineDecorationGroupOf(rendered.event.instance)).toBeUndefined()
     })
   })
 

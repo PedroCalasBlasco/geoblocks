@@ -252,6 +252,28 @@ describe('maplibreLayerRegistry · style', () => {
     expect(paintOf(fake.map, 'rios-line')['line-color']).toBe('light:var(--gb-data-cat-2)')
   })
 
+  it('keeps the length of the lines in the source only when a line has a gradient', async () => {
+    const plain = fakeMap({ styleParsed: true, tilesLoading: false })
+    await maplibreLayerRegistry.geojson.render(plain.map as unknown as MapLibreMap, LAYER, {})
+    expect(plain.map.addSource.mock.calls[0]?.[1]).toMatchObject({ lineMetrics: false })
+    const fake = fakeMap({ styleParsed: true, tilesLoading: false })
+    const layer: LayerConfig = {
+      ...LAYER,
+      style: {
+        rules: [{ label: 'A', filter: ['has', 'a'], style: { line: { gradient: [[0, '#000']] } } }],
+      },
+    }
+    await maplibreLayerRegistry.geojson.render(fake.map as unknown as MapLibreMap, layer, {})
+    expect(fake.map.addSource.mock.calls[0]?.[1]).toMatchObject({ lineMetrics: true })
+    expect(paintOf(fake.map, 'rios-rule-0-line')['line-gradient']).toEqual([
+      'interpolate',
+      ['linear'],
+      ['line-progress'],
+      0,
+      '#000',
+    ])
+  })
+
   it('repaints with the colors resolved again on restyle', async () => {
     const fake = fakeMap({ styleParsed: true, tilesLoading: false })
     let theme = 'light'

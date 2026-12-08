@@ -10,6 +10,7 @@ import type { ResolvedLayerStyle, ResolvedSymbolizer } from './resolve'
 import { clusterLayers, NOT_CLUSTER } from './maplibreCluster'
 import { heatmapLayer } from './maplibreHeatmap'
 import { labelLayers } from './maplibreLabels'
+import { arrowLayer, casingLayer, lineGradient } from './maplibreLines'
 import { markerLayers } from './maplibreMarkerLayers'
 import { glowColor, plus, stateValue, times, type StateContext } from './maplibreStates'
 import { toMaplibreValue, type PaintValue } from './maplibreValues'
@@ -58,6 +59,14 @@ export interface MaplibreStyleTarget {
    * @default false
    */
   isDimming?: boolean
+  /**
+   * Si la fuente guarda la longitud de cada línea (`lineMetrics` en una
+   * fuente GeoJSON), que necesita el degradado de las líneas. Sin ella
+   * (teselas MVT), las líneas con degradado se pintan con su color.
+   *
+   * @default false
+   */
+  hasLineMetrics?: boolean
 }
 
 /** Las capas de estilo de una capa: todas, y las que reciben clics (no los brillos). */
@@ -116,6 +125,17 @@ export function toMaplibreLayers(
       context,
     }),
   )
+  // Las flechas, encima de todas las líneas de la capa.
+  const arrows = groups.flatMap((group) =>
+    optional(
+      arrowLayer(`${group.prefix}-arrows`, group.symbolizer.line, {
+        base: sourceOf(target),
+        filter: withGeometry(IS_LINE, group.filter),
+        opacity: target.opacity,
+        context,
+      }) ?? undefined,
+    ),
+  )
   // Las etiquetas, encima de todas las geometrías de la capa.
   const labels = groups.flatMap((group) =>
     group.symbolizer.label
@@ -139,7 +159,7 @@ export function toMaplibreLayers(
       })
     : { layers: [], clusterIds: [] }
   const result: MaplibreStyleLayers = {
-    layers: [...built.flatMap((group) => group.layers), ...labels, ...clusters.layers],
+    layers: [...built.flatMap((group) => group.layers), ...arrows, ...labels, ...clusters.layers],
     interactiveIds: built.flatMap((group) => group.interactiveIds),
     icons: Object.assign({}, ...built.map((group) => group.icons)) as Record<string, string>,
     clusterIds: clusters.clusterIds,
@@ -221,6 +241,7 @@ function buildGroup(
     outlineGlow: `${prefix}-outline-glow`,
     outline: `${prefix}-outline`,
     lineGlow: `${prefix}-line-glow`,
+    casing: `${prefix}-casing`,
     line: `${prefix}-line`,
     circleGlow: `${prefix}-circle-glow`,
     circle: `${prefix}-circle`,
@@ -273,6 +294,14 @@ function buildGroup(
       },
     } as unknown as LayerSpecification,
     glowLayer(ids.lineGlow, IS_LINE, line.color, line.width),
+    ...optional(
+      casingLayer(ids.casing, line, {
+        base,
+        filter: withGeometry(IS_LINE, filter),
+        opacity: layerOpacity,
+        context,
+      }) ?? undefined,
+    ),
     {
       ...base,
       id: ids.line,
@@ -284,6 +313,10 @@ function buildGroup(
         'line-width': grown(line.width),
         'line-opacity': opacity(line.opacity),
         ...(line.dash ? { 'line-dasharray': line.dash } : {}),
+        // Sustituye a `line-color`, también al color de los estados (el brillo sí se ve).
+        ...(line.gradient && target.hasLineMetrics
+          ? { 'line-gradient': lineGradient(line.gradient) }
+          : {}),
       },
     } as unknown as LayerSpecification,
   ]
@@ -374,7 +407,13 @@ function buildGroup(
 
   return {
     layers,
-    interactiveIds: [ids.fill, ids.outline, ids.line, ...points.interactiveIds],
+    interactiveIds: [
+      ids.fill,
+      ids.outline,
+      ...(line.casing ? [ids.casing] : []),
+      ids.line,
+      ...points.interactiveIds,
+    ],
     icons: points.icons,
   }
 }

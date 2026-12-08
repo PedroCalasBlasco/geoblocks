@@ -555,6 +555,10 @@ function fixedSymbol(symbolizer: ResolvedSymbolizer, geometry: LegendGeometry): 
       color: fixedColor(line.color),
       size: fixedNumber(line.width, LAYER_STYLE_DEFAULTS.lineWidth),
       opacity: fixedNumber(line.opacity, LAYER_STYLE_DEFAULTS.opacity),
+      ...(line.casing
+        ? { strokeColor: fixedColor(line.casing.color), strokeWidth: line.casing.width }
+        : {}),
+      ...(line.gradient ? { gradient: line.gradient } : {}),
     }
   }
   const { polygon } = symbolizer

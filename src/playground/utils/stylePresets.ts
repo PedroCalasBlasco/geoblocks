@@ -15,6 +15,7 @@ import { TESTBED_DATA, type TestbedDataset } from './styleTestbedData'
 export type StylePresetGroup =
   | 'basics'
   | 'data'
+  | 'lines'
   | 'markers'
   | 'labels'
   | 'states'
@@ -28,6 +29,7 @@ export type StylePresetGroup =
 export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   basics: 'Básicos',
   data: 'Según los datos',
+  lines: 'Líneas',
   markers: 'Marcadores e iconos',
   labels: 'Etiquetas',
   states: 'Estados',
@@ -739,6 +741,90 @@ export const STYLE_PRESETS: StylePreset[] = [
         },
         color: 'var(--gb-data-seq-600)',
         count: false,
+      },
+    },
+  },
+  {
+    id: 'lines-casing',
+    group: 'lines',
+    name: 'Borde',
+    description:
+      'Con `casing`, cada río lleva debajo otra línea más ancha del color de la superficie: se lee sobre cualquier fondo, también donde se cruza con otro. El borde crece con la línea al señalarla o seleccionarla.',
+    dataset: 'rivers',
+    style: {
+      line: {
+        color: 'var(--gb-data-cat-1)',
+        width: {
+          property: 'order',
+          steps: [
+            [2, 3],
+            [4, 6],
+          ],
+          default: 2,
+          legend: { title: 'Orden de Strahler' },
+        },
+        casing: { color: 'var(--gb-color-surface)', width: 2 },
+      },
+    },
+  },
+  {
+    id: 'lines-arrows',
+    group: 'lines',
+    name: 'Sentido de la corriente',
+    description:
+      'Con `arrows`, flechas cada 70 px en el sentido en que está dibujada cada línea (del primer vértice al último), más grandes cuanto más caudal. Al acercar el mapa siguen a la misma distancia en pantalla.',
+    dataset: 'rivers',
+    style: {
+      line: {
+        color: 'var(--gb-data-seq-500)',
+        width: 2,
+        arrows: {
+          spacing: 70,
+          size: {
+            property: 'flow',
+            interpolate: [
+              [0, 10],
+              [200, 18],
+            ],
+          },
+        },
+      },
+    },
+  },
+  {
+    id: 'lines-gradient',
+    group: 'lines',
+    name: 'Degradado a lo largo',
+    description:
+      'Con `gradient`, el color cambia a lo largo de cada línea, del principio (`0`) al final (`1`). En MapLibre lo pinta `line-gradient`; en Leaflet, trozos de cada color. En capas MVT no se puede: la línea usa su `color`.',
+    dataset: 'rivers',
+    style: {
+      line: {
+        width: 5,
+        gradient: [
+          [0, 'var(--gb-data-seq-200)'],
+          [1, 'var(--gb-data-seq-700)'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'lines-combined',
+    group: 'lines',
+    name: 'Borde, degradado y flechas',
+    description:
+      'Las tres piezas juntas: el degradado divergente del tema, un borde del color del texto debajo y flechas del color de la superficie encima, que marcan el sentido sin tapar el color. Cambia de tema: todo se invierte.',
+    dataset: 'rivers',
+    style: {
+      line: {
+        width: 6,
+        gradient: [
+          [0, 'var(--gb-data-div-cool-3)'],
+          [0.5, 'var(--gb-data-div-mid)'],
+          [1, 'var(--gb-data-div-warm-3)'],
+        ],
+        casing: { color: 'var(--gb-color-text)', width: 1.5 },
+        arrows: { color: 'var(--gb-color-surface)', size: 10, spacing: 50 },
       },
     },
   },

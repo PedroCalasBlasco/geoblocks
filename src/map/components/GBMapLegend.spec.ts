@@ -121,6 +121,23 @@ describe('GBMapLegend', () => {
       expect(wrapper.findAll('.gb-legend-items__symbol path')[1]?.attributes('d')).toBe(icon)
     })
 
+    it('draws the casing and the gradient of a line in its swatch', async () => {
+      const style = {
+        line: {
+          casing: { color: 'black', width: 1 },
+          gradient: [
+            [0, 'white'],
+            [1, 'red'],
+          ] as [number, string][],
+        },
+      }
+      // Un estilo solo con `line` se lee como una capa de líneas.
+      const wrapper = await mountLegend({ layers: [geojsonLayer({ style })] })
+      const swatch = wrapper.find('.gb-legend-items__swatch--line').attributes('style')
+      expect(swatch).toContain('box-shadow: 0 0 0 1px black')
+      expect(swatch).toContain('linear-gradient(to right, white 0%, red 100%)')
+    })
+
     it('draws an interpolated color as a gradient with its labels', async () => {
       const style = {
         polygon: {

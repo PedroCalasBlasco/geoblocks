@@ -1,6 +1,6 @@
 import type * as L from 'leaflet'
 import type { GeoJsonFeature } from '@/map/types/layers'
-import type { LabelPosition, LayerStyle, StyleValue } from '@/map/types/style'
+import type { LabelPosition, LayerStyle, LineGradientStop, StyleValue } from '@/map/types/style'
 import { formatLabelText } from '@/map/utils/labelText'
 import type { MarkerSymbol } from '@/map/utils/markerSymbol'
 import {
@@ -77,6 +77,31 @@ export interface LeafletLabelStyle {
   opacity: number
 }
 
+/** Las flechas de una línea en Leaflet, con todo evaluado. */
+export interface LeafletLineArrows {
+  color: string
+  /** Lado de cada flecha, en píxeles. */
+  size: number
+  /** Píxeles de pantalla entre flechas. */
+  spacing: number
+  /** Si apuntan del último vértice al primero. */
+  reverse: boolean
+  /** Opacidad, con la de la capa y la del estado. */
+  opacity: number
+}
+
+/**
+ * Lo que una línea pinta además de su trazado: el borde (otro trazado
+ * debajo), las flechas y el degradado (trozos de colores debajo de un
+ * trazado transparente, que es el que recibe los clics).
+ */
+export interface LeafletLineDecoration {
+  casing: LeafletFeatureStyle | null
+  arrows: LeafletLineArrows | null
+  /** Paradas del degradado y el estilo de sus trozos (sin color), o `null` sin él. */
+  gradient: { stops: LineGradientStop[]; style: LeafletFeatureStyle } | null
+}
+
 /** Estilo de los elementos de una capa, según sus propiedades y el zoom. */
 export interface LeafletStyler {
   /**
@@ -94,6 +119,15 @@ export interface LeafletStyler {
    * si el zoom no llega a su `minZoom`.
    */
   label(feature: GeoJsonFeature, zoom: number, state?: FeatureState): LeafletLabelStyle | null
+  /**
+   * Borde, flechas y degradado de una línea, o `null` si no es una línea o
+   * no tiene ninguno.
+   */
+  lineDecoration(
+    feature: GeoJsonFeature,
+    zoom: number,
+    state?: FeatureState,
+  ): LeafletLineDecoration | null
   /** Estilo de un elemento de tesela MVT (`leaflet.vectorgrid`), con la geometría de su sub-capa. */
   vectorTileStyle(
     properties: FeatureProperties,
@@ -163,7 +197,10 @@ export function createLeafletStyler(
           return circleStyle(symbolizer.point, evaluate, opacity, active(state))
         case 'LineString':
         case 'MultiLineString':
-          return lineStyle(symbolizer.line, evaluate, opacity, active(state))
+          return hiddenForGradient(
+            symbolizer.line,
+            lineStyle(symbolizer.line, evaluate, opacity, active(state)),
+          )
         default:
           return polygonStyle(symbolizer.polygon, evaluate, opacity, active(state))
       }
@@ -184,6 +221,14 @@ export function createLeafletStyler(
       if (!label || zoom < label.minZoom) return null
       const fade = state === 'dimmed' ? (style.states.dimmed?.opacity ?? 1) : 1
       return labelStyle(label, evaluatorFor(properties, zoom), properties, locale, fade)
+    },
+    lineDecoration(feature, zoom, state = 'normal') {
+      const type = feature.geometry?.type
+      if (type !== 'LineString' && type !== 'MultiLineString') return null
+      const properties = feature.properties ?? {}
+      const line = symbolizerFor(properties).line
+      if (!line.casing && !line.arrows && !line.gradient) return null
+      return lineDecoration(line, evaluatorFor(properties, zoom), opacity, active(state))
     },
     vectorTileStyle(properties, zoom, geometry) {
       const symbolizer = symbolizerFor(properties)
@@ -366,5 +411,47 @@ function polygonStyle(
     dashArray: dashArray(polygon.strokeDash, strokeWidth),
     lineJoin: 'round',
     glow: glowColor(state, state?.color ?? strokeColor),
+  }
+}
+
+/**
+ * Con degradado, el trazado de la línea queda transparente (pero recibe los
+ * clics) y sin brillo: los trozos del degradado se ven debajo y llevan el brillo.
+ */
+function hiddenForGradient(
+  line: ResolvedLineStyle,
+  style: LeafletFeatureStyle,
+): LeafletFeatureStyle {
+  return line.gradient ? { ...style, opacity: 0, glow: '' } : style
+}
+
+function lineDecoration(
+  line: ResolvedLineStyle,
+  evaluate: Evaluator,
+  opacity: number,
+  state: ResolvedFeatureState | null,
+): LeafletLineDecoration {
+  const own = lineStyle(line, evaluate, opacity, state)
+  const { casing, arrows, gradient } = line
+  return {
+    casing: casing
+      ? {
+          ...own,
+          color: evaluate(casing.color),
+          weight: (own.weight ?? 0) + 2 * casing.width,
+          dashArray: undefined,
+          glow: '',
+        }
+      : null,
+    arrows: arrows
+      ? {
+          color: evaluate(arrows.color),
+          size: evaluate(arrows.size),
+          spacing: arrows.spacing,
+          reverse: arrows.reverse,
+          opacity: own.opacity ?? 1,
+        }
+      : null,
+    gradient: gradient ? { stops: gradient, style: own } : null,
   }
 }

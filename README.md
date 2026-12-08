@@ -308,6 +308,24 @@ style: {
 - Con muchos puntos juntos, usa pesos pequeños o un radio menor: si no, todo llega a la densidad máxima.
 - No se combina con `cluster`. MapLibre usa su capa `heatmap`; Leaflet lo dibuja en un canvas, sin dependencias. Las capas MVT solo tienen mapa de calor en MapLibre.
 
+**Líneas**: además de `color`, `width`, `opacity`, `dash`, `cap` y `join`, una línea admite borde, flechas y degradado.
+
+```ts
+style: {
+  line: {
+    width: 5,
+    casing: { color: 'var(--gb-color-surface)', width: 1.5 },
+    arrows: { color: '#ffffff', size: 10, spacing: 60 },
+    gradient: [[0, 'var(--gb-data-div-cool-3)'], [1, 'var(--gb-data-div-warm-3)']],
+  },
+}
+```
+
+- `casing`: otra línea debajo que sobresale `width` px a cada lado (1,5 por defecto), del color `color` (el de superficie). Crece y se atenúa con la línea en cada estado, y va siempre continua. `casing: true` usa los valores por defecto.
+- `arrows`: flechas en el sentido en que está dibujada la línea (del primer vértice al último), cada `spacing` px de pantalla (100). `size` (12 px) admite valores calculados; `color` (el de la línea) puede depender de los datos, pero no del zoom. `reverse: true` les da la vuelta.
+- `gradient`: pares `[posición, color]` a lo largo de la línea, de 0 a 1 en orden creciente. Sustituye a `color` (también al color de los estados) y no admite `dash`. Las capas MVT no guardan la longitud de cada línea: ahí se pinta con `color`.
+- MapLibre usa una capa `line` para el borde, una `symbol` para las flechas y `line-gradient`. Leaflet pinta el borde y el degradado (en trozos) como trazados debajo de la línea, y las flechas como marcadores que vuelve a colocar al terminar cada movimiento. Las capas MVT en Leaflet no tienen borde ni flechas.
+
 
 `evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
@@ -320,6 +338,7 @@ style: {
 - **Una fila por regla** (su `label`) y una «Otros» para los elementos que no cumplen ninguna.
 - **Un grupo por cada valor que dependa de los datos**: las categorías de un `match`, las clases de un `steps` («Menos de 10 mm», «10 mm – 50 mm»...), una rampa para un color `interpolate` y tres tamaños con valores redondos para un radio o un grosor `interpolate`.
 - **Marcadores**: se dibujan con su forma, su icono y sus colores. Los iconos por categoría tienen su grupo; si el color y el icono dependen de la misma propiedad, van juntos en cada fila.
+- **Líneas**: la muestra lleva su borde y su degradado; las flechas no salen.
 - **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
 - **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
 - **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.

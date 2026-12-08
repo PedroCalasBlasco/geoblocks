@@ -5,6 +5,8 @@ import type {
   LabelPosition,
   LabelStyle,
   LayerStyle,
+  LineGradientStop,
+  LineStyle,
   MarkerAnchor,
   NumberValue,
   PointStyle,
@@ -18,6 +20,13 @@ import { keepIconPath, PIN_HEIGHT, type MarkerSymbolShape } from '@/map/utils/ma
 import { mapStyleValue, usesZoom } from '@/map/utils/styleExpressions'
 import { resolveCluster, type ResolvedCluster } from './cluster'
 import { resolveHeatmap, type ResolvedHeatmap } from './heatmap'
+import {
+  resolveLineArrows,
+  resolveLineCasing,
+  resolveLineGradient,
+  type ResolvedLineArrows,
+  type ResolvedLineCasing,
+} from './line'
 
 /**
  * Resolución común de un `LayerStyle`, antes de traducirlo a un motor: rellena
@@ -152,6 +161,12 @@ export interface ResolvedLineStyle {
   dash: number[] | null
   cap: 'butt' | 'round' | 'square'
   join: 'miter' | 'round' | 'bevel'
+  /** Borde, o `null` sin él. */
+  casing: ResolvedLineCasing | null
+  /** Flechas, o `null` sin ellas. */
+  arrows: ResolvedLineArrows | null
+  /** Paradas del degradado con sus colores resueltos, o `null` sin él. */
+  gradient: LineGradientStop[] | null
 }
 
 /** Polígonos, con todo resuelto. */
@@ -241,7 +256,8 @@ export type IconPathResolver = (icon: string) => string
  * @returns El estilo resuelto, igual para los dos motores.
  * @throws Si un marcador o un icono tiene colores o borde que dependen del zoom, o
  *   si los grupos tienen un valor que depende del zoom o un agregado con un nombre reservado,
- *   o si el mapa de calor no es válido (ver `resolveHeatmap`).
+ *   o si el mapa de calor no es válido (ver `resolveHeatmap`), o el borde, las flechas o el
+ *   degradado de una línea (ver `style/line.ts`).
  */
 export function resolveLayerStyle(
   style: LayerStyle | undefined,
@@ -355,14 +371,7 @@ function resolveSymbolizer(style: SymbolStyle, resolvers: StyleResolvers): Resol
   return {
     point,
     label: style.label ? resolveLabel(style.label, point, resolvers) : null,
-    line: {
-      color: color(line.color ?? common, resolvers),
-      width: number(line.width ?? LAYER_STYLE_DEFAULTS.lineWidth),
-      opacity: number(line.opacity ?? LAYER_STYLE_DEFAULTS.opacity),
-      dash: line.dash?.length ? line.dash : null,
-      cap: line.cap ?? LAYER_STYLE_DEFAULTS.lineCap,
-      join: line.join ?? LAYER_STYLE_DEFAULTS.lineJoin,
-    },
+    line: resolveLine(line, common, resolvers),
     polygon: {
       fill: color(fill, resolvers),
       fillOpacity: number(polygon.fillOpacity ?? LAYER_STYLE_DEFAULTS.fillOpacity),
@@ -371,6 +380,29 @@ function resolveSymbolizer(style: SymbolStyle, resolvers: StyleResolvers): Resol
       strokeOpacity: number(polygon.stroke?.opacity ?? LAYER_STYLE_DEFAULTS.opacity),
       strokeDash: polygon.stroke?.dash?.length ? polygon.stroke.dash : null,
     },
+  }
+}
+
+function resolveLine(
+  line: LineStyle,
+  common: ColorValue,
+  resolvers: StyleResolvers,
+): ResolvedLineStyle {
+  const lineColor = color(line.color ?? common, resolvers)
+  const dash = line.dash?.length ? line.dash : null
+  function mapColor(value: ColorValue): ColorValue {
+    return color(value, resolvers)
+  }
+  return {
+    color: lineColor,
+    width: number(line.width ?? LAYER_STYLE_DEFAULTS.lineWidth),
+    opacity: number(line.opacity ?? LAYER_STYLE_DEFAULTS.opacity),
+    dash,
+    cap: line.cap ?? LAYER_STYLE_DEFAULTS.lineCap,
+    join: line.join ?? LAYER_STYLE_DEFAULTS.lineJoin,
+    casing: resolveLineCasing(line.casing, mapColor),
+    arrows: resolveLineArrows(line.arrows, lineColor, mapColor),
+    gradient: resolveLineGradient(line.gradient, dash, resolvers.color),
   }
 }
 
@@ -486,7 +518,13 @@ function symbolizerUsesZoom(symbolizer: ResolvedSymbolizer): boolean {
   const label = symbolizer.label
   const values: unknown[] = [
     ...Object.values(symbolizer.point),
-    ...Object.values(symbolizer.line),
+    // Del borde y las flechas, solo sus valores: no son valores del estilo.
+    symbolizer.line.color,
+    symbolizer.line.width,
+    symbolizer.line.opacity,
+    symbolizer.line.casing?.color,
+    symbolizer.line.arrows?.color,
+    symbolizer.line.arrows?.size,
     ...Object.values(symbolizer.polygon),
     ...(label ? [label.size, label.color, label.haloColor, label.haloWidth] : []),
   ]
