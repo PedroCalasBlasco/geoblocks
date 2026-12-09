@@ -440,6 +440,27 @@ style: {
 - `height`: banda de la altura de ola (`'speed'`). `period`: periodo en segundos o banda (10). `spacing`: px de separación por segundo de periodo (6). `speed`: multiplica el ritmo (1).
 - `shallow`: metros de la franja somera donde giran (el `width` de `mask.coast`, o 2000). `foam`: espuma al romper (`true`).
 
+**Flechas, barbas y líneas de corriente**: la versión quieta de un campo. Se pintan una vez por vista (sirven para exportar e imprimir) y una capa pinta una sola cosa: para partículas con flechas debajo, usa dos capas con los mismos datos.
+
+```ts
+{ id: 'viento', type: 'vectorfield', options: { data: viento }, style: { barbs: { spacing: 42, units: 'm/s' } } }
+{ id: 'corrientes', type: 'vectorfield', options: { data: corrientes }, style: { arrows: { spacing: 30 } } }
+
+// Flujo subterráneo: el campo sale del gradiente del nivel piezométrico
+{
+  id: 'acuifero',
+  type: 'vectorfield',
+  options: { data: { bbox, width, height, values: { head } }, gradient: { band: 'head', scale: 1000 } },
+  style: { streamlines: { spacing: 22 } },
+}
+```
+
+- `arrows`: `spacing` (30 px), `color`, `width` (1,5) y `length` (`'speed'`, del 35 % al 95 % de la separación sin pintar las muy flojas, o un largo fijo en px). Van ancladas al mapa: al arrastrarlo no se mueven sobre el terreno.
+- `barbs`: barbas de viento de la OMM en nudos (media barba 5, barba 10, banderín 50, círculo en calma). `spacing` (42 px), `color`, `width` (1,3) y `units` de los datos (`'m/s'`, `'kt'` o `'km/h'`). En el hemisferio sur, las barbas al otro lado del asta.
+- `streamlines`: líneas repartidas a la misma distancia (`spacing`, 22 px), con `color`, `width` (1,5; crece con la velocidad) y `arrows` (puntas de flecha, `true`).
+- El color de los tres, por defecto el del texto del tema, puede ser fijo o depender de `'speed'` o de una banda.
+- `gradient: { band, toward?, scale? }` en `options`: el campo es el gradiente de una banda escalar, hacia lo bajo (`'lower'`, por defecto) o lo alto; el módulo es la pendiente por metro por `scale`. No se combina con `direction`.
+
 **Fotogramas (radar, satélite)**: una capa `'frames'` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente al cambiarlo. Es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado al índice.
 
 ```vue
@@ -483,7 +504,7 @@ const radar = computed<LayerConfig>(() => ({
 - **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
 - **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
 - **COG**: una rampa, o una fila por clase si `colorScale` tiene `breaks`, con los colores ajustados por `raster` como en el mapa.
-- **Campos de vectores**: las partículas (o las crestas de oleaje) como una línea, con su color: una rampa o unas clases si dependen de la velocidad o de una banda; si no, una fila con el nombre de la capa.
+- **Campos de vectores**: las partículas (o las crestas, flechas, barbas o líneas de corriente) como una línea, con su color: una rampa o unas clases si dependen de la velocidad o de una banda; si no, una fila con el nombre de la capa.
 - **Fotogramas**: la leyenda del WMS (`GetLegendGraphic`) si los fotogramas son de un WMS; con teselas o imágenes, ninguna.
 - **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.

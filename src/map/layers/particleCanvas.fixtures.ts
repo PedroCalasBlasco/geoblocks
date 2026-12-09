@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 /**
- * Contexto 2D falso para los tests de las partículas y las crestas (jsdom no
+ * Contexto 2D falso para los tests de las partículas, las crestas y los símbolos (jsdom no
  * tiene canvas): apunta lo que se le pide, y en `strokes` el color de cada trazo.
  */
 export function fakeContext() {
@@ -18,6 +18,10 @@ export function fakeContext() {
     moveTo: vi.fn(),
     lineTo: vi.fn(),
     stroke: vi.fn(),
+    fill: vi.fn(),
+    closePath: vi.fn(),
+    arc: vi.fn(),
+    lineJoin: 'miter',
     imageSmoothingEnabled: false,
     createImageData: vi.fn((width: number, height: number) => ({
       width,

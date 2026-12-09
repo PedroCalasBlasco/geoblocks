@@ -384,6 +384,14 @@ describe('vectorFieldProperties', () => {
     ])
   })
 
+  it('reads a field that comes from the gradient of a band', () => {
+    const data = { bbox: BBOX, width: 2, height: 2, values: { head: [10, 0, 10, 0] } }
+    const [speed, head] = vectorFieldProperties({ data, gradient: { band: 'head' } })
+    expect(speed?.name).toBe('speed')
+    expect(speed?.values.every((value) => value > 0)).toBe(true)
+    expect(head?.name).toBe('head')
+  })
+
   it('adds every band, only over the cells that pass the threshold', () => {
     const data = {
       bbox: BBOX,

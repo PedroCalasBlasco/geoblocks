@@ -831,7 +831,8 @@ export interface LayerStyle extends SymbolStyle {
    * Oleaje de las capas `'vectorfield'`: crestas que avanzan con la dirección
    * del campo y, cerca de la costa (`mask.coast`), frenan, giran hasta
    * ponerse paralelas a ella y rompen con espuma. En vez de las partículas:
-   * una capa pinta partículas o crestas, no las dos.
+   * una capa `'vectorfield'` pinta una sola cosa (partículas, crestas,
+   * flechas, barbas o líneas de corriente).
    *
    * @default Sin crestas (partículas)
    * @example
@@ -840,6 +841,43 @@ export interface LayerStyle extends SymbolStyle {
    * ```
    */
   crests?: CrestsStyle
+  /**
+   * Flechas quietas de una capa `'vectorfield'`, en una rejilla anclada al
+   * mapa: hacia dónde va el campo y, con su largo y su color, con qué fuerza.
+   * En vez de las partículas (una capa pinta una sola cosa).
+   *
+   * @default Sin flechas (partículas)
+   * @example
+   * ```ts
+   * arrows: { spacing: 30, color: { property: 'speed', interpolate: [[0, '#93c5fd'], [1, '#1e3a8a']] } }
+   * ```
+   */
+  arrows?: ArrowsStyle
+  /**
+   * Barbas de viento de una capa `'vectorfield'`, en una rejilla anclada al
+   * mapa: el asta apunta hacia de dónde viene el viento y las barbas dicen su
+   * fuerza en nudos (media barba 5, barba 10, banderín 50). En vez de las
+   * partículas (una capa pinta una sola cosa).
+   *
+   * @default Sin barbas (partículas)
+   * @example
+   * ```ts
+   * barbs: { spacing: 42, units: 'm/s' }
+   * ```
+   */
+  barbs?: BarbsStyle
+  /**
+   * Líneas de corriente de una capa `'vectorfield'`: líneas que siguen el
+   * campo, repartidas a la misma distancia unas de otras, con puntas de
+   * flecha. En vez de las partículas (una capa pinta una sola cosa).
+   *
+   * @default Sin líneas de corriente (partículas)
+   * @example
+   * ```ts
+   * streamlines: { spacing: 22, arrows: true }
+   * ```
+   */
+  streamlines?: StreamlinesStyle
   /**
    * Fundido y precarga de una capa `'frames'` (radar, satélite). Las demás
    * capas lo ignoran.
@@ -943,6 +981,79 @@ export interface CrestsStyle {
   foam?: boolean
   /** Grosor de las líneas de cresta (`'lines'` y `'both'`), en píxeles. @default 1.5 */
   width?: number
+}
+
+/**
+ * Flechas quietas de un campo de vectores. Se pintan una vez por vista, en
+ * los centros de una rejilla anclada al mapa (no se mueven al arrastrarlo).
+ */
+export interface ArrowsStyle {
+  /** Píxeles entre dos flechas. @default 30 */
+  spacing?: number
+  /**
+   * Color de las flechas. Puede depender de `'speed'` o de una banda del
+   * campo, no del zoom.
+   *
+   * @default 'var(--gb-color-text, #0f172a)'
+   */
+  color?: ColorValue
+  /** Grosor del trazo, en píxeles. @default 1.5 */
+  width?: number
+  /**
+   * Largo de cada flecha: `'speed'` lo hace crecer con la velocidad (del 35 %
+   * al 95 % de `spacing`, sin pintar las de menos del 8 % del máximo), y un
+   * número lo fija en píxeles.
+   *
+   * @default 'speed'
+   */
+  length?: 'speed' | number
+}
+
+/** Unidades de la velocidad de los datos, para pasarla a nudos en las barbas. */
+export type BarbsUnits = 'm/s' | 'kt' | 'km/h'
+
+/**
+ * Barbas de viento de un campo de vectores (convención de la OMM). Se pintan
+ * una vez por vista, en los centros de una rejilla anclada al mapa. En el
+ * hemisferio norte las barbas van del lado de las bajas presiones (a la
+ * derecha del asta, mirando hacia de dónde viene el viento) y en el sur, al
+ * otro lado. Por debajo de 2,5 nudos se pinta un círculo de calma.
+ */
+export interface BarbsStyle {
+  /** Píxeles entre dos barbas. @default 42 */
+  spacing?: number
+  /**
+   * Color de las barbas. Puede depender de `'speed'` o de una banda del
+   * campo, no del zoom.
+   *
+   * @default 'var(--gb-color-text, #0f172a)'
+   */
+  color?: ColorValue
+  /** Grosor del trazo, en píxeles. @default 1.3 */
+  width?: number
+  /** Unidades de la velocidad de los datos. @default 'm/s' */
+  units?: BarbsUnits
+}
+
+/**
+ * Líneas de corriente de un campo de vectores: siguen el campo y se reparten
+ * a la misma distancia unas de otras (Jobard y Lefer). Se calculan una vez por
+ * vista. El grosor crece algo con la velocidad.
+ */
+export interface StreamlinesStyle {
+  /** Píxeles entre dos líneas. @default 22 */
+  spacing?: number
+  /**
+   * Color de las líneas. Puede depender de `'speed'` o de una banda del
+   * campo, no del zoom: cambia a lo largo de cada línea.
+   *
+   * @default 'var(--gb-color-text, #0f172a)'
+   */
+  color?: ColorValue
+  /** Grosor del trazo a la velocidad media, en píxeles. @default 1.5 */
+  width?: number
+  /** Si llevan puntas de flecha cada 90 px, en el sentido del campo. @default true */
+  arrows?: boolean
 }
 
 /** Cómo pasa una capa `'frames'` de un fotograma al siguiente. */
