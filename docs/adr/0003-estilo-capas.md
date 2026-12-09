@@ -201,6 +201,17 @@ Cuarto PR de la fase 9, tras un prototipo con dos aspectos que se aprobaron los 
 - **Colores fijos**: el blanco de las nubes y el ocre de la calima no salen de los tokens, porque las nubes y el polvo tienen el mismo color en los dos temas; la sombra es oscura en los dos. `color` no depende de los datos: la densidad ya va en la opacidad.
 - **Leyenda**: un relleno del color y la opacidad del velo, con un borde para que el blanco se vea.
 
+### Lluvia y nieve (PR 16)
+
+Quinto PR de la fase 9, tras un prototipo con tres variantes que entraron las tres: `LayerStyle.precipitation` pinta gotas o copos que caen donde una banda dice que llueve. Sigue siendo una cosa por capa.
+
+- **Dos aspectos y una cota**: `look: 'rain'` (trazos inclinados, rápidos y de vida corta) o `'snow'` (copos que caen despacio, se mecen y duran más). Con `snow: { band, below }` el aspecto lo decide cada punto: nieva donde esa banda (la temperatura a 2 m, la cota de nieve) baja del umbral y llueve en el resto. Es lo que pide un parte con nieve en la montaña y lluvia en el valle sin partir el campo en dos capas.
+- **La intensidad decide cuántas, no cuánto se mueven**: al cambiar la vista o el estilo se lee, en celdas de 8 px, la fuerza (la banda escalada a `range`, 0 fuera de la máscara o sin dato), si nieva y el arrastre del viento. Las gotas nacen en celdas elegidas con una búsqueda binaria sobre el peso acumulado, que crece con la raíz de la fuerza y tiene un suelo, para que una llovizna se vea. Con más fuerza las gotas son también más largas y más opacas, y los copos más grandes. El total sale del peso por píxel y `density`, con un tope de 8000.
+- **Viento**: el arrastre es la velocidad del campo escalada a su máximo; la lluvia se inclina mucho (×1,6) y la nieve poco (×0,45), y la nieve se mece con un seno por copo. La caída es de 70 px/s la lluvia y 16 px/s la nieve, por `speed` y por el control `animation` de la capa.
+- **Pintor** (`layers/precipitationCanvas.ts`): cada gota tiene edad y vida; renace en otra celda al acabarla o al salir de la vista. Se pintan agrupadas por aspecto y opacidad (8 pasos), con un trazo por grupo: la lluvia como líneas, y la nieve como círculos blancos con un borde oscuro fino, que los hace visibles sobre un mapa claro. Quieto, se pinta una vez la misma lluvia parada.
+- **Colores**: la lluvia sale de la paleta secuencial (`--gb-data-seq-600`, el azul del agua) y la nieve es blanca en los dos temas, como las nubes. Un `color` vale para los dos aspectos.
+- **Leyenda**: una línea para la lluvia y un punto con borde para la nieve; con cota de nieve, las dos, con «Lluvia» y «Nieve» en el idioma activo.
+
 ### Fotogramas (PR 12)
 
 Otra capa nueva, `'frames'`, enseña una secuencia de fotogramas ráster (radar, satélite) de la que se ve uno, con un fundido al pasar al siguiente. Como en el PR 11, `options` lleva los datos y el aspecto va en el estilo:
@@ -256,7 +267,7 @@ Otra capa nueva, `'frames'`, enseña una secuencia de fotogramas ráster (radar,
 | Oleaje de las líneas | Cada onda es la línea desplazada en píxeles al terminar el zoom (durante la animación del zoom se escala con el resto); pensado para pocas líneas | `line-offset` nativo, continuo |
 | Flujo, pulso y oleaje en MVT | No hay | Sí |
 | Remuestreo `'nearest'` | `image-rendering: pixelated` en el pane: solo se nota al ampliar una tesela (zoom fraccionario) | `raster-resampling`, también por encima del zoom máximo de la fuente |
-| Partículas, crestas, velos y símbolos de un campo de vectores | Canvas en el pane de la capa, recolocado al terminar cada movimiento y oculto durante la animación del zoom | Fuente `canvas` con una capa `raster`: se estira con el mapa durante el movimiento y se recoloca al terminar |
+| Partículas, crestas, velos, precipitación y símbolos de un campo de vectores | Canvas en el pane de la capa, recolocado al terminar cada movimiento y oculto durante la animación del zoom | Fuente `canvas` con una capa `raster`: se estira con el mapa durante el movimiento y se recoloca al terminar |
 | Escala de las partículas con el mapa girado o inclinado | Leaflet no gira ni inclina el mapa | El canvas cubre el rectángulo que envuelve la vista, con un tope de tamaño: con mucha inclinación, las partículas lejanas se ven más grandes y separadas |
 | Fundido entre fotogramas | Transición CSS de la opacidad del elemento de cada hueco | Transición nativa de `raster-opacity` |
 | Atribución de una capa de fotogramas | En el primer hueco | En la primera fuente |
