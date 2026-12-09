@@ -487,6 +487,18 @@ style: {
 - `color` (por defecto, el azul de `--gb-data-seq-600` para la lluvia y blanco para la nieve), `density` (1) y `speed` (1). Quieto (movimiento reducido, `animations="off"`, pausa, exportación) se pinta la precipitación parada.
 - La leyenda es una línea para la lluvia y un punto para la nieve; con cota de nieve, las dos («Lluvia» y «Nieve»).
 
+**Campos que cambian en el tiempo**: en vez de `data`, `options.times` trae los instantes de una pasada de modelo (`{ time, data }`, con la misma rejilla y las mismas bandas) y `options.current` el que se ve. Como la capa `'frames'`, es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado a `current`, y cambiarlo no recarga la capa. El campo pasa del instante anterior al nuevo en `style.time.transition` ms (1500), interpolando `u`, `v` y las bandas celda a celda, y cualquier efecto (partículas, nubes, lluvia, símbolos...) lo sigue sin volver a empezar.
+
+```vue
+<GBMap :center="center" :zoom="6" :layers="[{ id: 'viento', type: 'vectorfield', options: { times: pasada, current: instante }, style: { time: { transition: 1800 } } }]">
+  <GBMapTimeControls v-model:current-time-index="instante" v-model:is-playing="reproduciendo" :timeline="pasada.map((p) => new Date(p.time))" :step-ms="2000" />
+</GBMap>
+```
+
+- Con la transición parecida al paso de los controles (`step-ms`), el campo parece avanzar sin saltos; con `transition: 0`, el instante nuevo entra de golpe, y también con movimiento reducido, `animations="off"`, en pausa o al exportar.
+- Los colores por velocidad o por banda se reparten con el rango de todos los instantes, así que no cambian de significado al avanzar.
+- La interpolación es lineal: si entre dos instantes algo se desplaza más que su propio tamaño (una borrasca pequeña en 6 horas), a medio camino se ven dos medio apagadas. Con instantes más seguidos no pasa.
+
 **Fotogramas (radar, satélite)**: una capa `'frames'` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente al cambiarlo. Es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado al índice.
 
 ```vue

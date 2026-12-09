@@ -212,6 +212,18 @@ Quinto PR de la fase 9, tras un prototipo con tres variantes que entraron las tr
 - **Colores**: la lluvia sale de la paleta secuencial (`--gb-data-seq-600`, el azul del agua) y la nieve es blanca en los dos temas, como las nubes. Un `color` vale para los dos aspectos.
 - **Leyenda**: una línea para la lluvia y un punto con borde para la nieve; con cota de nieve, las dos, con «Lluvia» y «Nieve» en el idioma activo.
 
+### Campos que cambian en el tiempo (PR 18)
+
+Sexto PR de la fase 9. De un prototipo con tres variantes (salto, transición entre instantes e instante con decimales) se eligió la transición: funciona con `GBMapTimeControls` tal como está, que da índices enteros, y da el movimiento suave sin que el proyecto tenga que llevar un reloj propio.
+
+- **API como la capa `'frames'`**: `options.times` (`{ time, data }` por instante) y `options.current`, en vez de `data`; una capa lleva uno de los dos. Es controlada: la reproducción la lleva `GBMapTimeControls` y `RenderedLayer.update` cambia de instante (y de opacidad) sin recargar. Cualquier otro cambio, también en los datos (que se comparan por identidad, porque pueden ser rejillas enormes) o en el estilo, la recarga. La duración va en `style.time.transition` (1500 ms; 0, salta): es cómo se ve el paso, no qué datos hay, igual que `frames.fade`.
+- **Un campo vivo** (`utils/fieldTimeline.ts`): se leen todos los instantes, se comprueba que tienen la misma rejilla y las mismas bandas, y se pinta una copia cuyos `u`, `v` y bandas se reescriben en el sitio con la mezcla lineal de dos instantes. Los pintores siguen con el mismo objeto. Si el instante cambia a media transición, la siguiente parte de lo que se ve en ese momento. Una celda sin dato al principio toma el valor final; una sin dato al final se queda sin dato desde el principio.
+- **Rangos de todos los instantes**: la velocidad máxima y el `[mín, máx]` de cada banda salen de todos, para que el color de las partículas o la opacidad de las nubes no cambien de significado al avanzar, ni la leyenda.
+- **`FieldPainter.fieldChanged`**: los pintores rehacen lo que sale del campo sin volver a empezar el efecto (`restyle` vuelve a sembrar las partículas, y se vería un tirón en cada instante). Las partículas no rehacen nada, porque leen el campo en cada paso; las nubes, la lluvia y las crestas vuelven a leer sus celdas, y los símbolos se repintan. La lluvia, además, quita las gotas que han quedado donde ya no llueve (quieto no renacerían nunca) y completa el número con gotas donde llueve ahora. A media transición se avisa como mucho cada 0,1 s: rehacer las celdas en cada fotograma no hace falta y cuesta.
+- **El reloj mueve la transición** (`layers/vectorFieldTime.ts`): un pintor envuelve al del efecto y avanza la línea de tiempo en cada fotograma. Sin reloj, con movimiento reducido, en pausa o al exportar, el instante salta y se repinta la versión quieta; una transición a medias acaba en el acto.
+- **Una capa de un solo instante es igual**: `data` se lee como una línea de tiempo de un instante, así que los dos motores tienen un solo camino.
+- **Límite conocido**: la interpolación es lineal, no sigue el movimiento. Si algo se desplaza entre dos instantes más que su tamaño, a medio camino se ven dos copias medio apagadas. Seguirlo pediría flujo óptico entre instantes, que no compensa: los modelos dan instantes lo bastante seguidos.
+
 ### Fotogramas (PR 12)
 
 Otra capa nueva, `'frames'`, enseña una secuencia de fotogramas ráster (radar, satélite) de la que se ve uno, con un fundido al pasar al siguiente. Como en el PR 11, `options` lleva los datos y el aspecto va en el estilo:
