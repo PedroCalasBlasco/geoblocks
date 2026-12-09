@@ -462,6 +462,18 @@ style: {
 - El color de los tres, por defecto el del texto del tema, puede ser fijo o depender de `'speed'` o de una banda.
 - `gradient: { band, toward?, scale? }` en `options`: el campo es el gradiente de una banda escalar, hacia lo bajo (`'lower'`, por defecto) o lo alto; el módulo es la pendiente por metro por `scale`. No se combina con `direction`.
 
+**Nubes, calima y ceniza**: `style.clouds` pinta un velo cuya densidad sale de una banda (cobertura nubosa, concentración de polvo) y cuya textura avanza con el viento de cada punto. La banda es una foto; lo que se mueve es la textura de dentro.
+
+```ts
+{ id: 'nubes', type: 'vectorfield', options: { data: nubosidad }, style: { clouds: { band: 'cover', range: [0, 100] } } }
+{ id: 'calima', type: 'vectorfield', options: { data: polvo }, style: { clouds: { look: 'haze', band: 'dust' } } }
+```
+
+- `look`: `'clouds'` (nubes blancas con grumos y bordes, que tapan más cielo cuanta más densidad, con sombra) o `'haze'` (velo ocre sin bordes, estirado en el sentido del viento; con otro `color`, ceniza o humo).
+- `band` y `range`: la banda de la densidad y sus valores de densidad 0 y 1 (por defecto, el mínimo y el máximo de los datos). Sin banda, el velo cubre todo el campo.
+- `color` (fijo, igual en los dos temas), `opacity` (0,9 / 0,85), `scale` (tamaño de los grumos en px, 38 / 34), `speed` (1) y `shadow` (solo con `'clouds'`). Quieto (movimiento reducido, `animations="off"`, pausa, exportación) se pinta la misma textura parada.
+- La leyenda es un relleno del color y la opacidad del velo.
+
 **Fotogramas (radar, satélite)**: una capa `'frames'` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente al cambiarlo. Es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado al índice.
 
 ```vue
