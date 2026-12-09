@@ -55,6 +55,20 @@ describe('resolveVectorFieldEffect', () => {
     })
   })
 
+  it.each([
+    ['arrows', { arrows: { spacing: 20 } }],
+    ['barbs', { barbs: { units: 'kt' } }],
+    ['streamlines', { streamlines: { arrows: false } }],
+  ] as const)('paints %s when the style has them', (kind, style) => {
+    expect(resolveVectorFieldEffect(style, identity).kind).toBe(kind)
+  })
+
+  it('names every effect the style brings when it has more than one', () => {
+    expect(() => resolveVectorFieldEffect({ arrows: {}, streamlines: {} }, identity)).toThrow(
+      'arrows, streamlines',
+    )
+  })
+
   it('refuses particles and crests in the same layer, suggesting two layers', () => {
     expect(() => resolveVectorFieldEffect({ crests: {}, particles: {} }, identity)).toThrow(
       'usa dos capas',
@@ -68,6 +82,12 @@ describe('assertEffectBands', () => {
     expect(() => assertEffectBands(crests, FIELD)).toThrow("'swh'")
     const fine = resolveVectorFieldEffect({ crests: { height: 'hs' } }, identity)
     expect(() => assertEffectBands(fine, FIELD)).not.toThrow()
+  })
+
+  it('checks the band of the color of a static symbol', () => {
+    const color = { property: 'tp', steps: [[1, '#000']] as [number, string][], default: '#fff' }
+    const barbs = resolveVectorFieldEffect({ barbs: { color } }, identity)
+    expect(() => assertEffectBands(barbs, FIELD)).toThrow("'tp'")
   })
 
   it('checks the band of the particle color', () => {
@@ -127,6 +147,17 @@ describe('createEffectPainter', () => {
     painter.frame({ time: 0.1, isStill: false })
     expect(context.drawImage).not.toHaveBeenCalled()
     expect(context.stroke).toHaveBeenCalled()
+  })
+
+  it('switches to a static symbol, painted once', () => {
+    const { painter, context, setEffect } = setup(PARTICLES)
+    painter.setView(VIEW)
+    setEffect(resolveVectorFieldEffect({ barbs: { spacing: 20 } }, identity))
+    painter.restyle()
+    context.stroke.mockClear()
+    expect(painter.frame({ time: 0, isStill: false })).toBe(true)
+    expect(context.stroke).toHaveBeenCalled()
+    expect(painter.frame({ time: 0.1, isStill: false })).toBe(false)
   })
 
   it('keeps the painter when the kind does not change', () => {

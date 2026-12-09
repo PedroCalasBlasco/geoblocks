@@ -3,6 +3,7 @@ import type { LayerConfig } from '@/map/types/layers'
 import type { LegendItem } from '@/map/types/legend'
 import type { ParticlesStyle } from '@/map/types/style'
 import { CRESTS_DEFAULTS } from '@/map/layers/style/crests'
+import { BARBS_DEFAULTS } from '@/map/layers/style/fieldSymbols'
 import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
 import { getLegendAdapter } from './index'
 import { legendFromStyle } from './fromStyle'
@@ -61,5 +62,15 @@ describe('vectorFieldLegendAdapter', () => {
         { label: 'Oleaje', geometries: ['line'] },
       ),
     )
+  })
+
+  it.each([
+    ['arrows', { arrows: { color: '#123456', width: 2 } }, '#123456'],
+    ['barbs', { barbs: {} }, BARBS_DEFAULTS.color],
+    ['streamlines', { streamlines: { color: '#abcdef' } }, '#abcdef'],
+  ] as const)('explains the %s with their color', async (_, style, color) => {
+    const layer = { ...windLayer(), style } as LayerConfig
+    const items = (await vectorFieldLegendAdapter.generateLegend(layer)) as LegendItem[]
+    expect(items[0]).toMatchObject({ symbol: { type: 'line', color } })
   })
 })

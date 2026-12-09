@@ -5,39 +5,59 @@ import type { VectorField } from '@/map/utils/vectorField'
 import { createCrestCanvas } from './crestCanvas'
 import type { FieldPainter } from './fieldPainter'
 import { createParticleCanvas } from './particleCanvas'
+import { createSymbolCanvas } from './symbolCanvas'
 import { assertCrestBands, resolveCrests, type ResolvedCrests } from './style/crests'
+import {
+  assertSymbolBand,
+  resolveArrows,
+  resolveBarbs,
+  resolveStreamlines,
+  type FieldSymbols,
+} from './style/fieldSymbols'
 import { assertParticleBand, resolveParticles, type ResolvedParticles } from './style/particles'
 import type { ResolvedLayerAnimation } from './style/resolve'
 
 /**
- * El efecto de una capa `'vectorfield'`: partículas (por defecto) o crestas
- * de oleaje (`style.crests`). Una capa pinta uno de los dos; elegirlo,
- * comprobar sus bandas y crear su pintor es igual en los dos motores.
+ * El efecto de una capa `'vectorfield'`: partículas (por defecto), crestas
+ * de oleaje (`style.crests`) o un símbolo quieto (`arrows`, `barbs` o
+ * `streamlines`). Una capa pinta uno solo; elegirlo, comprobar sus bandas y
+ * crear su pintor es igual en los dos motores.
  */
 
 /** El efecto de la capa, ya resuelto. */
 export type VectorFieldEffect =
-  { kind: 'particles'; particles: ResolvedParticles } | { kind: 'crests'; crests: ResolvedCrests }
+  | { kind: 'particles'; particles: ResolvedParticles }
+  | { kind: 'crests'; crests: ResolvedCrests }
+  | FieldSymbols
+
+/** Las propiedades del estilo que eligen el efecto, en el orden en que se nombran en los errores. */
+const EFFECT_KEYS = ['particles', 'crests', 'arrows', 'barbs', 'streamlines'] as const
 
 /**
  * Resuelve el efecto de una capa a partir de su estilo.
  *
  * @param style - `LayerConfig.style`.
  * @param resolveColor - Cómo convertir los colores CSS para el tema.
- * @returns Las crestas si hay `style.crests`; si no, las partículas.
- * @throws Si el estilo trae las dos cosas, o si alguna no es válida.
+ * @returns El efecto que trae el estilo; sin ninguno, las partículas.
+ * @throws Si el estilo trae más de uno, o si el suyo no es válido.
  */
 export function resolveVectorFieldEffect(
   style: LayerStyle | undefined,
   resolveColor: (color: string) => string,
 ): VectorFieldEffect {
-  if (style?.crests && style.particles) {
+  const present = EFFECT_KEYS.filter((key) => style?.[key] !== undefined)
+  if (present.length > 1) {
     throw new Error(
-      'Una capa vectorfield pinta partículas (`particles`) o crestas (`crests`), no las dos: ' +
-        'para verlas juntas, usa dos capas con los mismos datos.',
+      `Una capa vectorfield pinta una sola cosa, y esta trae ${present.join(', ')}: para ` +
+        'verlas juntas, usa dos capas con los mismos datos.',
     )
   }
   if (style?.crests) return { kind: 'crests', crests: resolveCrests(style.crests, resolveColor) }
+  if (style?.arrows) return { kind: 'arrows', arrows: resolveArrows(style.arrows, resolveColor) }
+  if (style?.barbs) return { kind: 'barbs', barbs: resolveBarbs(style.barbs, resolveColor) }
+  if (style?.streamlines) {
+    return { kind: 'streamlines', streamlines: resolveStreamlines(style.streamlines, resolveColor) }
+  }
   return { kind: 'particles', particles: resolveParticles(style?.particles, resolveColor) }
 }
 
@@ -50,7 +70,8 @@ export function resolveVectorFieldEffect(
  */
 export function assertEffectBands(effect: VectorFieldEffect, field: VectorField): void {
   if (effect.kind === 'crests') assertCrestBands(effect.crests, field)
-  else assertParticleBand(effect.particles, field)
+  else if (effect.kind === 'particles') assertParticleBand(effect.particles, field)
+  else assertSymbolBand(effect, field)
 }
 
 /** Opciones de {@link createEffectPainter}. */
@@ -63,9 +84,9 @@ export interface EffectPainterOptions {
 }
 
 /**
- * Crea el pintor del efecto de una capa. Si el estilo pasa de partículas a
- * crestas (o al revés), el siguiente `restyle` cambia de pintor y lo coloca
- * en la vista que tenía.
+ * Crea el pintor del efecto de una capa. Si el estilo cambia de efecto
+ * (p. ej. de partículas a crestas), el siguiente `restyle` cambia de pintor y
+ * lo coloca en la vista que tenía.
  *
  * @param options - El canvas, el campo, el efecto y el control de animación.
  * @returns Un pintor que delega en el del efecto de cada momento.
@@ -80,7 +101,10 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
     if (next === 'crests') {
       return createCrestCanvas({ canvas, field, animation, crests: () => crestsOf() })
     }
-    return createParticleCanvas({ canvas, field, animation, particles: () => particlesOf() })
+    if (next === 'particles') {
+      return createParticleCanvas({ canvas, field, animation, particles: () => particlesOf() })
+    }
+    return createSymbolCanvas({ canvas, field, symbols: () => symbolsOf() })
   }
 
   function crestsOf(): ResolvedCrests {
@@ -93,6 +117,14 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
     const effect = options.effect()
     if (effect.kind !== 'particles') throw new Error('El efecto de la capa ya no son partículas.')
     return effect.particles
+  }
+
+  function symbolsOf(): FieldSymbols {
+    const effect = options.effect()
+    if (effect.kind === 'crests' || effect.kind === 'particles') {
+      throw new Error('El efecto de la capa ya no es un símbolo quieto.')
+    }
+    return effect
   }
 
   function setView(next: ParticleView): void {
