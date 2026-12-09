@@ -329,6 +329,7 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
       'raster',
       'states',
       'symbols',
+      'time',
     ])
   })
 

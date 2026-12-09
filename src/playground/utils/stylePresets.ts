@@ -28,6 +28,7 @@ export type StylePresetGroup =
   | 'symbols'
   | 'clouds'
   | 'precipitation'
+  | 'time'
   | 'frames'
   | 'animations'
   | 'rules'
@@ -51,6 +52,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   symbols: 'Flechas, barbas y líneas de corriente',
   clouds: 'Nubes y calima',
   precipitation: 'Lluvia y nieve',
+  time: 'Campos en el tiempo',
   frames: 'Fotogramas',
   animations: 'Animaciones',
   rules: 'Reglas y filtros',
@@ -1495,6 +1497,48 @@ export const STYLE_PRESETS: StylePreset[] = [
     dataset: 'rainStorm',
     style: {
       precipitation: { band: 'rate', range: [0.5, 40], snow: { band: 't2m', below: 1 } },
+    },
+  },
+  {
+    id: 'time-particles',
+    group: 'time',
+    name: 'Pasada de modelo: el viento',
+    description:
+      '`options.times` trae 9 instantes de un modelo, uno cada 3 horas, y `options.current` el que se ve; `GBMapTimeControls` (abajo) lo mueve. Al cambiar de instante, el campo pasa al nuevo en `time.transition` ms y las partículas siguen vivas: con la transición parecida al paso de los controles (2 s), la borrasca parece avanzar. Los colores salen de la velocidad de todos los instantes, así que no cambian de significado. Con movimiento reducido o en pausa, salta.',
+    dataset: 'frontRun',
+    style: {
+      particles: {
+        color: {
+          property: 'speed',
+          interpolate: [
+            [4, '#60a5fa'],
+            [12, '#34d399'],
+            [20, '#f59e0b'],
+          ],
+        },
+      },
+      time: { transition: 1800 },
+    },
+  },
+  {
+    id: 'time-clouds',
+    group: 'time',
+    name: 'Pasada de modelo: el frente nuboso',
+    description:
+      "Los mismos instantes con `style.clouds`: la nubosidad (`band: 'cover'`) de cada instante se interpola celda a celda, así que el frente entra desde el Atlántico y cruza la Península. Con `transition: 0` cambia de golpe.",
+    dataset: 'frontRun',
+    style: { clouds: { band: 'cover', range: [0, 100] }, time: { transition: 1800 } },
+  },
+  {
+    id: 'time-rain',
+    group: 'time',
+    name: 'Pasada de modelo: la lluvia del frente',
+    description:
+      "Y con `style.precipitation` (`band: 'rate'`): llueve en el eje del frente, que avanza con cada instante. Las gotas que ya caen siguen; las nuevas nacen donde llueve en el instante de ahora.",
+    dataset: 'frontRun',
+    style: {
+      precipitation: { band: 'rate', range: [0.5, 24] },
+      time: { transition: 1800 },
     },
   },
   {

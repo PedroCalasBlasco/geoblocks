@@ -105,7 +105,9 @@ export function summarizeProperties(
  * @returns El resumen de `speed` y de cada banda; nada si la rejilla no tiene datos.
  */
 export function vectorFieldProperties(options: VectorFieldOptions): StylePropertySummary[] {
-  const field = parseVectorField(options.data as VectorFieldGrid, vectorFieldSettings(options))
+  // Un campo en el tiempo se resume con el instante que se ve.
+  const data = options.data ?? options.times?.[options.current ?? 0]?.data
+  const field = parseVectorField(data as VectorFieldGrid, vectorFieldSettings(options))
   const speeds = [...field.u].map((u, index) => Math.hypot(u, field.v[index] ?? NaN))
   const withData = speeds.flatMap((speed, index) => (Number.isNaN(speed) ? [] : [index]))
   if (withData.length === 0) return []
