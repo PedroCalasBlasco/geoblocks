@@ -18,7 +18,12 @@ import { buildCrestGrid, crestTravelTimes } from '@/map/utils/waveCrests'
 import { coastDistanceField, metersToViewPixels } from '@/map/utils/fieldMask'
 import { checkCurrentFrame, parseFrames } from '@/map/layers/frames'
 import { isMaskAllowed, prepareFieldMask, rasterizeFieldMask } from '@/map/utils/fieldMask'
-import { parseVectorField, sampleVectorField, toMercator } from '@/map/utils/vectorField'
+import {
+  parseVectorField,
+  sampleVectorField,
+  toMercator,
+  vectorFieldSettings,
+} from '@/map/utils/vectorField'
 import type { VectorFieldGrid, VectorFieldOptions } from '@/map/types/layers'
 import {
   STYLE_PRESETS,
@@ -42,6 +47,7 @@ import {
   TESTBED_CURRENTS,
   TESTBED_FIELDS,
   TESTBED_FLOOD,
+  TESTBED_AQUIFER,
   TESTBED_STORM,
   TESTBED_SURF,
   TESTBED_WIND,
@@ -58,6 +64,7 @@ const VECTOR_PRESETS = STYLE_PRESETS.filter(
 const RASTER_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'raster')
 const PARTICLE_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'particles')
 const CREST_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'crests')
+const SYMBOL_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'symbols')
 const FRAME_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'storm')
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
@@ -140,10 +147,7 @@ function fieldOptionsOf(preset: StylePreset): VectorFieldOptions {
 
 /** El campo de unas opciones, como lo lee la capa (sin la máscara geométrica). */
 function fieldOf(options: VectorFieldOptions) {
-  return parseVectorField(options.data as VectorFieldGrid, {
-    direction: options.direction,
-    threshold: options.mask?.threshold,
-  })
+  return parseVectorField(options.data as VectorFieldGrid, vectorFieldSettings(options))
 }
 
 /** Una vista de 600 × 600 px del mar sintético, con su máscara rasterizada. */
@@ -249,6 +253,51 @@ describe('crest presets', () => {
     // Las olas llegan a toda la franja de costa que se ve.
     expect(withData.length).toBeGreaterThan(1000)
     expect(reached.length).toBe(withData.length)
+  })
+})
+
+describe('static symbol presets', () => {
+  it('has one for each symbol', () => {
+    const kinds = SYMBOL_PRESETS.map(
+      (preset) => resolveVectorFieldEffect(preset.style, resolveColor).kind,
+    )
+    expect(new Set(kinds)).toEqual(new Set(['arrows', 'barbs', 'streamlines']))
+  })
+
+  it.each(SYMBOL_PRESETS)('$id colors by a band its field has', (preset) => {
+    const effect = resolveVectorFieldEffect(preset.style, resolveColor)
+    expect(() => assertEffectBands(effect, fieldOf(fieldOptionsOf(preset)))).not.toThrow()
+  })
+
+  it.each(SYMBOL_PRESETS)('$id builds a legend with a label on every row', async (preset) => {
+    const items = await vectorFieldLegendAdapter.generateLegend({
+      id: 'testbed',
+      name: preset.name,
+      type: 'vectorfield',
+      visible: true,
+      options: fieldOptionsOf(preset),
+      style: preset.style,
+    })
+    expect(Array.isArray(items) && items.every((item) => item.label.length > 0)).toBe(true)
+  })
+
+  it('makes the groundwater flow down to the Ebro from both banks', () => {
+    const aquifer = fieldOf(TESTBED_AQUIFER)
+    // Al norte del río el agua baja hacia el sur, y al sur, hacia el norte.
+    const [, north] = sampleVectorField(aquifer, -0.92, 41.72) ?? [NaN, NaN]
+    const [, south] = sampleVectorField(aquifer, -0.92, 41.6) ?? [NaN, NaN]
+    expect(north).toBeLessThan(0)
+    expect(south).toBeGreaterThan(0)
+  })
+
+  it('draws the groundwater into the cone of a pumping well', () => {
+    const aquifer = fieldOf(TESTBED_AQUIFER)
+    // Al este del pozo de (−0,99, 41,62) el agua va hacia el oeste, contra la corriente general.
+    const [u] = sampleVectorField(aquifer, -0.975, 41.62) ?? [NaN]
+    expect(u).toBeLessThan(0)
+    // En m/km: pendientes de unos pocos metros por kilómetro.
+    expect(aquifer.maxSpeed).toBeGreaterThan(2)
+    expect(aquifer.maxSpeed).toBeLessThan(200)
   })
 })
 

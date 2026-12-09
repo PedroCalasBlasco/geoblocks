@@ -8,6 +8,7 @@ import type {
 } from '@/map/types/layers'
 import { createWindField } from './windField'
 import { LAND, createCoastWavesField, createCurrentsField } from './coastFields'
+import { createAquiferField } from './aquiferField'
 import { createFloodField } from './floodField'
 import { createRadarFrames, createRadarLegend } from './radarFrames'
 
@@ -279,10 +280,10 @@ export type TestbedDataset = VectorDataset | ImageDataset
 
 /** Los conjuntos que no son datos vectoriales, sino una capa de imagen. */
 export type ImageDataset =
-  'raster' | 'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood' | 'storm'
+  'raster' | 'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood' | 'aquifer' | 'storm'
 
 /** Los conjuntos que son un campo de vectores. */
-export type FieldDataset = 'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood'
+export type FieldDataset = 'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood' | 'aquifer'
 
 /**
  * Teselas de la capa `raster`: OpenTopoMap, con colores variados (relieve,
@@ -324,6 +325,16 @@ export const TESTBED_SURF: VectorFieldOptions = {
   mask: { coast: LAND, width: 15000 },
 }
 
+/**
+ * Flujo subterráneo de la capa `aquifer`: el gradiente del nivel piezométrico,
+ * hacia lo bajo y en metros por kilómetro.
+ */
+export const TESTBED_AQUIFER: VectorFieldOptions = {
+  data: createAquiferField(),
+  gradient: { band: 'head', scale: 1000 },
+  attribution: 'Piezometría sintética',
+}
+
 /** Inundación de la capa `flood`: solo donde el calado pasa de 5 cm. */
 export const TESTBED_FLOOD: VectorFieldOptions = {
   data: createFloodField(),
@@ -338,6 +349,7 @@ export const TESTBED_FIELDS: Record<FieldDataset, VectorFieldOptions> = {
   coastWaves: TESTBED_COAST_WAVES,
   surf: TESTBED_SURF,
   flood: TESTBED_FLOOD,
+  aquifer: TESTBED_AQUIFER,
 }
 
 /** Encuadre de los conjuntos que no están en torno a Zaragoza (centro `[lat, lng]` y zoom). */
@@ -349,6 +361,7 @@ export const TESTBED_DATASET_VIEWS: Partial<
   // El delta del Ebro: la costa gira y las crestas rodean la punta.
   surf: { center: [40.68, 0.82], zoom: 10 },
   flood: { center: [41.65, -0.92], zoom: 12 },
+  aquifer: { center: [41.66, -0.92], zoom: 11 },
 }
 
 /** Fotogramas de la capa `storm`: el radar sintético de `radarFrames.ts`, a media tormenta. */
@@ -395,6 +408,11 @@ export const TESTBED_IMAGE_LAYERS = {
     options: TESTBED_FLOOD,
     code: "{ data: flood, mask: { threshold: { band: 'depth', min: 0.05 } } }",
   },
+  aquifer: {
+    type: 'vectorfield',
+    options: TESTBED_AQUIFER,
+    code: "{ data: piezometria, gradient: { band: 'head', scale: 1000 } }",
+  },
   storm: {
     type: 'frames',
     options: TESTBED_STORM,
@@ -438,5 +456,6 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   coastWaves: 'Oleaje: dirección en grados, franja de costa',
   surf: 'Oleaje en el delta del Ebro (crestas)',
   flood: 'Inundación (calado y velocidad)',
+  aquifer: 'Acuífero (gradiente de la piezometría)',
   storm: 'Radar (fotogramas)',
 }

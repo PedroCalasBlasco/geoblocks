@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { resolveParticles } from '@/map/layers/style/particles'
 import { resolveCrests } from '@/map/layers/style/crests'
+import { resolveVectorFieldEffect } from '@/map/layers/vectorFieldEffect'
 import { resolveLineFlow, resolveLineWaves } from '@/map/layers/style/line'
 import { resolvePointPulse } from '@/map/layers/style/pulse'
 import { resolveAnimation } from '@/map/layers/style/resolve'
@@ -12,6 +13,7 @@ import {
   FRAMES_CONTROL_SECTIONS,
   CREST_CONTROL_SECTIONS,
   PARTICLE_CONTROL_SECTIONS,
+  SYMBOL_CONTROL_SECTIONS,
   LABEL_CONTROL_SECTIONS,
   STATE_CONTROL_SECTIONS,
   isSectionOn,
@@ -322,6 +324,7 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
       'polygons',
       'raster',
       'states',
+      'symbols',
     ])
   })
 
@@ -470,6 +473,22 @@ describe('vector field and frames controls', () => {
     for (const field of crestFields.filter((f) => f.kind === 'range')) {
       const style = setStyleValue({}, field.path, field[end])
       expect(() => resolveCrests(style.crests ?? {}, (c) => c)).not.toThrow()
+    }
+  })
+
+  it.each(['min', 'max'] as const)('keeps every symbol slider %s valid for the library', (end) => {
+    for (const section of SYMBOL_CONTROL_SECTIONS) {
+      for (const field of section.fields.filter((f) => f.kind === 'range')) {
+        const style = setStyleValue({}, field.path, field[end])
+        expect(() => resolveVectorFieldEffect(style, (c) => c)).not.toThrow()
+      }
+    }
+  })
+
+  it('shows each symbol section only for the symbol the layer paints', () => {
+    for (const section of SYMBOL_CONTROL_SECTIONS) {
+      expect(section.requires).toEqual([section.id])
+      expect(section.fields.every((field) => field.path[0] === section.id)).toBe(true)
     }
   })
 

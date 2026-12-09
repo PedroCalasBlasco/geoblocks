@@ -6,6 +6,11 @@ import { CLUSTER_DEFAULTS } from '@/map/layers/style/cluster'
 import { HEATMAP_DEFAULTS } from '@/map/layers/style/heatmap'
 import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
 import { CRESTS_DEFAULTS } from '@/map/layers/style/crests'
+import {
+  ARROWS_DEFAULTS,
+  BARBS_DEFAULTS,
+  STREAMLINES_DEFAULTS,
+} from '@/map/layers/style/fieldSymbols'
 import { POINT_PULSE_DEFAULTS } from '@/map/layers/style/pulse'
 import { FRAMES_DEFAULTS } from '@/map/layers/style/frames'
 import { DEFAULT_FEATURE_STATES, LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
@@ -1291,6 +1296,124 @@ export const CREST_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+const BARBS_UNIT_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'm/s', value: 'm/s' },
+  { label: 'Nudos', value: 'kt' },
+  { label: 'km/h', value: 'km/h' },
+]
+
+/** Un número fijo de un símbolo quieto, con su valor por defecto de la librería. */
+function symbolSetting(
+  path: readonly [string, string],
+  label: string,
+  range: { min: number; max: number; step: number },
+  fallback: number,
+): StyleControlField {
+  return { path, label, kind: 'range', ...range, modes: [...STATIC_ONLY], fallback }
+}
+
+/** El color de un símbolo quieto: fijo o según la velocidad o una banda. */
+function symbolColor(piece: string, fallback: string): StyleControlField {
+  return {
+    path: [piece, 'color'],
+    label: 'Color (fijo o según una banda)',
+    kind: 'color',
+    modes: [...PARTICLE_COLOR_MODES],
+    fallback,
+  }
+}
+
+/**
+ * Controles de los presets de símbolos quietos: cada grupo sale solo si la
+ * capa pinta ese símbolo (una capa pinta uno solo).
+ */
+export const SYMBOL_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'arrows',
+    title: 'Flechas',
+    requires: ['arrows'],
+    fields: [
+      symbolColor('arrows', ARROWS_DEFAULTS.color),
+      symbolSetting(
+        ['arrows', 'spacing'],
+        'Separación (px)',
+        { min: 12, max: 80, step: 1 },
+        ARROWS_DEFAULTS.spacing,
+      ),
+      symbolSetting(
+        ['arrows', 'width'],
+        'Grosor (px)',
+        { min: 0.5, max: 5, step: 0.1 },
+        ARROWS_DEFAULTS.width,
+      ),
+      {
+        path: ['arrows', 'length'],
+        label: 'Largo fijo (px)',
+        kind: 'range',
+        min: 4,
+        max: 60,
+        step: 1,
+        modes: [...STATIC_ONLY],
+        unsetText: 'según la velocidad',
+      },
+    ],
+  },
+  {
+    id: 'barbs',
+    title: 'Barbas',
+    requires: ['barbs'],
+    fields: [
+      symbolColor('barbs', BARBS_DEFAULTS.color),
+      symbolSetting(
+        ['barbs', 'spacing'],
+        'Separación (px)',
+        { min: 20, max: 90, step: 1 },
+        BARBS_DEFAULTS.spacing,
+      ),
+      symbolSetting(
+        ['barbs', 'width'],
+        'Grosor (px)',
+        { min: 0.5, max: 4, step: 0.1 },
+        BARBS_DEFAULTS.width,
+      ),
+      {
+        path: ['barbs', 'units'],
+        label: 'Unidades de los datos',
+        kind: 'choice',
+        options: BARBS_UNIT_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: BARBS_DEFAULTS.units,
+      },
+    ],
+  },
+  {
+    id: 'streamlines',
+    title: 'Líneas de corriente',
+    requires: ['streamlines'],
+    fields: [
+      symbolColor('streamlines', STREAMLINES_DEFAULTS.color),
+      symbolSetting(
+        ['streamlines', 'spacing'],
+        'Separación (px)',
+        { min: 10, max: 60, step: 1 },
+        STREAMLINES_DEFAULTS.spacing,
+      ),
+      symbolSetting(
+        ['streamlines', 'width'],
+        'Grosor (px)',
+        { min: 0.5, max: 5, step: 0.1 },
+        STREAMLINES_DEFAULTS.width,
+      ),
+      {
+        path: ['streamlines', 'arrows'],
+        label: 'Puntas de flecha',
+        kind: 'boolean',
+        defaultChecked: true,
+      },
+    ],
+  },
+]
+
 /** Controles de los presets de fotogramas: el paso entre ellos y los ajustes de la imagen. */
 export const FRAMES_CONTROL_SECTIONS: StyleControlSection[] = [
   {
@@ -1512,6 +1635,7 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   raster: RASTER_CONTROL_SECTIONS,
   particles: PARTICLE_CONTROL_SECTIONS,
   crests: CREST_CONTROL_SECTIONS,
+  symbols: SYMBOL_CONTROL_SECTIONS,
   frames: FRAMES_CONTROL_SECTIONS,
   animations: ANIMATION_CONTROL_SECTIONS,
 }

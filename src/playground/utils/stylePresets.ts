@@ -25,6 +25,7 @@ export type StylePresetGroup =
   | 'raster'
   | 'particles'
   | 'crests'
+  | 'symbols'
   | 'frames'
   | 'animations'
   | 'rules'
@@ -45,6 +46,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   raster: 'Ráster',
   particles: 'Campos de vectores',
   crests: 'Oleaje',
+  symbols: 'Flechas, barbas y líneas de corriente',
   frames: 'Fotogramas',
   animations: 'Animaciones',
   rules: 'Reglas y filtros',
@@ -1362,6 +1364,67 @@ export const STYLE_PRESETS: StylePreset[] = [
         color: 'var(--gb-color-text)',
       },
     },
+  },
+  {
+    id: 'barbs-wind',
+    group: 'symbols',
+    name: 'Barbas de viento del cierzo',
+    description:
+      "`style.barbs` pinta la versión quieta del viento, como en un mapa del tiempo: el asta apunta hacia de dónde viene y cada barba son 10 nudos (media, 5; banderín, 50). `units: 'm/s'` dice en qué vienen los datos. Van ancladas al mapa: al arrastrarlo no se mueven sobre el terreno. Se pintan una vez por vista, así que sirven para exportar e imprimir.",
+    dataset: 'wind',
+    style: { barbs: { spacing: 44, units: 'm/s' } },
+  },
+  {
+    id: 'arrows-currents',
+    group: 'symbols',
+    name: 'Flechas de las corrientes',
+    description:
+      "`style.arrows` con el largo según la velocidad (`length: 'speed'`, por defecto) y el color por la misma rampa: las corrientes rápidas saltan a la vista y las muy flojas no se pintan. La máscara del campo (`outside: land`) las deja en el mar.",
+    dataset: 'currents',
+    style: {
+      arrows: {
+        spacing: 28,
+        width: 1.6,
+        color: {
+          property: 'speed',
+          interpolate: [
+            [0.05, 'var(--gb-data-seq-300)'],
+            [0.3, 'var(--gb-data-seq-500)'],
+            [0.6, 'var(--gb-data-seq-700)'],
+          ],
+        },
+      },
+    },
+  },
+  {
+    id: 'streamlines-aquifer',
+    group: 'symbols',
+    name: 'Flujo subterráneo desde la piezometría',
+    description:
+      "Sin `u` ni `v`: `options.gradient: { band: 'head', scale: 1000 }` saca el campo del gradiente del nivel piezométrico, hacia lo bajo y en metros por kilómetro. `style.streamlines` lo dibuja con líneas repartidas a la misma distancia: bajan desde las dos márgenes hacia el Ebro y se cuelan en los conos de los dos pozos. El color va por la pendiente.",
+    dataset: 'aquifer',
+    style: {
+      streamlines: {
+        spacing: 20,
+        color: {
+          property: 'speed',
+          interpolate: [
+            [1, 'var(--gb-data-seq-300)'],
+            [4, 'var(--gb-data-seq-500)'],
+            [10, 'var(--gb-data-seq-700)'],
+          ],
+        },
+      },
+    },
+  },
+  {
+    id: 'streamlines-wind',
+    group: 'symbols',
+    name: 'Líneas de corriente del viento',
+    description:
+      '`style.streamlines` con un color fijo: las líneas siguen el cierzo por el valle y rodean el remolino del sur. Más juntas con `spacing` menor; `arrows: false` quita las puntas.',
+    dataset: 'wind',
+    style: { streamlines: { spacing: 26, width: 1.3, color: 'var(--gb-color-text)' } },
   },
   {
     id: 'particles-flood',

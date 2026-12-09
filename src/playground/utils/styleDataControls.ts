@@ -1,6 +1,6 @@
 import type { VectorFieldGrid, VectorFieldOptions } from '@/map/types/layers'
 import { PARTICLE_SPEED_PROPERTY } from '@/map/layers/style/particles'
-import { parseVectorField } from '@/map/utils/vectorField'
+import { parseVectorField, vectorFieldSettings } from '@/map/utils/vectorField'
 import type { StyleControlField, StylePropertySummary, StyleValueMode } from '../types'
 import {
   categoricalToken,
@@ -99,16 +99,13 @@ export function summarizeProperties(
 /**
  * Las propiedades de las que puede depender el color de las partículas de un
  * campo de vectores: la velocidad (`speed`) y cada banda de la rejilla, con
- * los valores de las celdas con dato (tras la dirección y el umbral).
+ * los valores de las celdas con dato (tras la dirección, el gradiente y el umbral).
  *
  * @param options - Las opciones de la capa, con la rejilla ya resuelta en `data`.
  * @returns El resumen de `speed` y de cada banda; nada si la rejilla no tiene datos.
  */
 export function vectorFieldProperties(options: VectorFieldOptions): StylePropertySummary[] {
-  const field = parseVectorField(options.data as VectorFieldGrid, {
-    direction: options.direction,
-    threshold: options.mask?.threshold,
-  })
+  const field = parseVectorField(options.data as VectorFieldGrid, vectorFieldSettings(options))
   const speeds = [...field.u].map((u, index) => Math.hypot(u, field.v[index] ?? NaN))
   const withData = speeds.flatMap((speed, index) => (Number.isNaN(speed) ? [] : [index]))
   if (withData.length === 0) return []
