@@ -307,38 +307,86 @@ function fillSpan(
 /** Las celdas a menos de `width` metros de alguna línea de la costa. */
 function coastBand(lines: MercatorLine[], width: number, grid: RasterGrid): Uint8Array {
   const band = new Uint8Array(grid.columns * grid.rows)
-  // Una línea algo fuera de la vista aún puede meter su franja dentro: se mira con una vista de margen.
-  const margin = grid.view.x1 - grid.view.x0
-  for (const line of lines) {
-    for (const offset of worldOffsets(
-      grid.view,
-      lineMinX(line) - margin,
-      lineMaxX(line) + margin,
-    )) {
-      markLine(band, line, width, grid, offset)
-    }
-  }
+  const pixelsPerUnit = grid.view.width / (grid.view.x1 - grid.view.x0)
+  eachCoastCell(
+    lines,
+    grid,
+    (mercatorY) => metersToPixels(width, mercatorY, pixelsPerUnit),
+    (index) => (band[index] = 1),
+  )
   return band
 }
 
-function markLine(
-  band: Uint8Array,
+/**
+ * La distancia en píxeles de cada celda de la vista a la costa más cercana,
+ * hasta `limit` píxeles: más allá, `Infinity`. Las crestas del oleaje la usan
+ * para frenar, girar y romper al acercarse.
+ *
+ * @param mask - La máscara preparada; sin costa (o sin máscara), `null`.
+ * @param view - Lo que cubre la vista.
+ * @param cell - Píxeles del lado de cada celda.
+ * @param limit - Distancia máxima que interesa, en píxeles.
+ * @returns Una distancia por celda (fila a fila desde arriba), o `null` sin costa.
+ */
+export function coastDistanceField(
+  mask: PreparedFieldMask | null,
+  view: MaskView,
+  cell: number,
+  limit: number,
+): Float32Array | null {
+  if (!mask?.coast) return null
+  const columns = Math.max(1, Math.ceil(view.width / cell))
+  const rows = Math.max(1, Math.ceil(view.height / cell))
+  const distances = new Float32Array(columns * rows).fill(Number.POSITIVE_INFINITY)
+  eachCoastCell(
+    mask.coast.lines,
+    { view, cell, columns, rows },
+    () => limit,
+    (index, distance) => {
+      if (distance < (distances[index] ?? Number.POSITIVE_INFINITY)) distances[index] = distance
+    },
+  )
+  return distances
+}
+
+/**
+ * Recorre las celdas a menos de un radio de cada tramo de costa, con su
+ * distancia al tramo. El radio depende de la latitud del tramo (para pasar
+ * metros a píxeles).
+ */
+function eachCoastCell(
+  lines: MercatorLine[],
+  grid: RasterGrid,
+  radiusOf: (mercatorY: number) => number,
+  visit: (index: number, distance: number) => void,
+): void {
+  // Una línea algo fuera de la vista aún puede llegar dentro: se mira con una vista de margen.
+  const margin = grid.view.x1 - grid.view.x0
+  for (const line of lines) {
+    const minX = lineMinX(line) - margin
+    const maxX = lineMaxX(line) + margin
+    for (const offset of worldOffsets(grid.view, minX, maxX)) {
+      visitLine(line, grid, offset, radiusOf, visit)
+    }
+  }
+}
+
+function visitLine(
   line: MercatorLine,
-  width: number,
   grid: RasterGrid,
   offset: number,
+  radiusOf: (mercatorY: number) => number,
+  visit: (index: number, distance: number) => void,
 ): void {
-  const pixelsPerUnit = grid.view.width / (grid.view.x1 - grid.view.x0)
   let [ax, ay] = toPixel(grid, line[0] ?? 0, line[1] ?? 0, offset)
   let mercatorY = line[1] ?? 0
   const points = line.length / 2
   for (let index = 1; index < points; index++) {
     const nextY = line[index * 2 + 1] ?? 0
     const [bx, by] = toPixel(grid, line[index * 2] ?? 0, nextY, offset)
-    // Vértices a menos de una celda del anterior no cambian la franja: se saltan, salvo el último.
+    // Vértices a menos de una celda del anterior no cambian nada: se saltan, salvo el último.
     if (Math.hypot(bx - ax, by - ay) < grid.cell && index < points - 1) continue
-    const radius = metersToPixels(width, (mercatorY + nextY) / 2, pixelsPerUnit)
-    markCapsule(band, grid, [ax, ay, bx, by], radius)
+    visitCapsule(grid, [ax, ay, bx, by], radiusOf((mercatorY + nextY) / 2), visit)
     ax = bx
     ay = by
     mercatorY = nextY
@@ -351,12 +399,24 @@ function metersToPixels(meters: number, mercatorY: number, pixelsPerUnit: number
   return (meters / (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180))) * pixelsPerUnit
 }
 
-/** Marca las celdas cuyo centro está a menos de `radius` píxeles del segmento. */
-function markCapsule(
-  band: Uint8Array,
+/**
+ * Metros a píxeles en el centro de una vista.
+ *
+ * @param meters - La distancia.
+ * @param view - La vista.
+ * @returns Los píxeles que mide en la latitud del centro de la vista.
+ */
+export function metersToViewPixels(meters: number, view: MaskView): number {
+  const pixelsPerUnit = view.width / (view.x1 - view.x0)
+  return metersToPixels(meters, (view.y0 + view.y1) / 2, pixelsPerUnit)
+}
+
+/** Las celdas cuyo centro está a menos de `radius` píxeles del segmento, con su distancia. */
+function visitCapsule(
   grid: RasterGrid,
   [ax, ay, bx, by]: [number, number, number, number],
   radius: number,
+  visit: (index: number, distance: number) => void,
 ): void {
   const firstColumn = Math.max(0, Math.floor((Math.min(ax, bx) - radius) / grid.cell))
   const lastColumn = Math.min(grid.columns - 1, Math.floor((Math.max(ax, bx) + radius) / grid.cell))
@@ -372,7 +432,7 @@ function markCapsule(
       const t = lengthSquared === 0 ? 0 : ((x - ax) * dx + (y - ay) * dy) / lengthSquared
       const along = Math.max(0, Math.min(1, t))
       const distance = Math.hypot(x - (ax + along * dx), y - (ay + along * dy))
-      if (distance <= radius) band[row * grid.columns + column] = 1
+      if (distance <= radius) visit(row * grid.columns + column, distance)
     }
   }
 }

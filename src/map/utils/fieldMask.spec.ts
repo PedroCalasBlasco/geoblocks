@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { VectorFieldMask, VectorFieldMaskGeometry } from '@/map/types/layers'
 import {
   DEFAULT_COAST_WIDTH,
+  coastDistanceField,
   isMaskAllowed,
+  metersToViewPixels,
   prepareFieldMask,
   rasterizeFieldMask,
   type MaskView,
@@ -199,5 +201,48 @@ describe('isMaskAllowed', () => {
     const mask = rasterize({ outside: SQUARE })
     expect(isMaskAllowed(mask, -1, 10)).toBe(false)
     expect(isMaskAllowed(mask, 10, 1000)).toBe(false)
+  })
+})
+
+describe('coastDistanceField', () => {
+  const coast = {
+    type: 'LineString',
+    coordinates: [
+      [5, -5],
+      [5, 5],
+    ],
+  }
+
+  it('has no distances without a coast', () => {
+    expect(coastDistanceField(null, EQUATOR, 1, 10)).toBeNull()
+    expect(coastDistanceField(prepareFieldMask({ inside: SQUARE }), EQUATOR, 1, 10)).toBeNull()
+  })
+
+  it('gives the distance in pixels from each cell to the coast, up to a limit', () => {
+    const distances = coastDistanceField(prepareFieldMask({ coast }), EQUATOR, 1, 10)
+    if (!distances) throw new Error('sin distancias')
+    const row = 50 * EQUATOR.width
+    // La línea cae en el píxel 50: el centro de la celda 50 está a 0,5 px.
+    expect(distances[row + 50]).toBeCloseTo(0.5, 1)
+    expect(distances[row + 55]).toBeCloseTo(5.5, 1)
+    expect(distances[row + 44]).toBeCloseTo(5.5, 1)
+    expect(distances[row + 70]).toBe(Number.POSITIVE_INFINITY)
+  })
+
+  it('counts in cells of the given size', () => {
+    const distances = coastDistanceField(prepareFieldMask({ coast }), EQUATOR, 4, 20)
+    expect(distances).toHaveLength(25 * Math.ceil(EQUATOR.height / 4))
+    // La celda 13 (píxeles 52 a 56) tiene el centro a 4 px de la costa.
+    expect(distances?.[12 * 25 + 13]).toBeCloseTo(4, 1)
+  })
+})
+
+describe('metersToViewPixels', () => {
+  it('converts meters to pixels at the latitude of the center of the view', () => {
+    expect(metersToViewPixels(3 * METERS_PER_PIXEL, EQUATOR)).toBeCloseTo(3, 2)
+    // El centro Mercator de 55° a 65° cae algo al norte de 60°: algo más de 6.
+    const north = metersToViewPixels(3 * METERS_PER_PIXEL, viewAt(60))
+    expect(north).toBeGreaterThan(6)
+    expect(north).toBeLessThan(6.2)
   })
 })
