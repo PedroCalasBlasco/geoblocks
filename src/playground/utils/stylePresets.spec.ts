@@ -51,6 +51,7 @@ import {
   TESTBED_AQUIFER,
   TESTBED_CLOUD_FRONT,
   TESTBED_DUST,
+  TESTBED_RAIN_STORM,
   TESTBED_STORM,
   TESTBED_SURF,
   TESTBED_WIND,
@@ -69,6 +70,7 @@ const PARTICLE_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'part
 const CREST_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'crests')
 const SYMBOL_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'symbols')
 const CLOUD_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'clouds')
+const PRECIPITATION_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'precipitation')
 const FRAME_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'storm')
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
@@ -360,6 +362,64 @@ describe('cloud presets', () => {
     expect(north).toBeLessThan(south / 2)
     // Lejos del eje no hay polvo (Lisboa).
     expect(sampleFieldBand(dust, 'dust', -7.9, 38.7)).toBeLessThan(20)
+  })
+})
+
+describe('precipitation presets', () => {
+  it('has rain, snow and both with a snow line', () => {
+    const kinds = PRECIPITATION_PRESETS.map((preset) => {
+      const effect = resolveVectorFieldEffect(preset.style, resolveColor)
+      if (effect.kind !== 'precipitation') return effect.kind
+      return effect.precipitation.snow ? 'snow line' : effect.precipitation.look
+    })
+    expect(kinds.sort()).toEqual(['rain', 'snow', 'snow line'])
+  })
+
+  it.each(PRECIPITATION_PRESETS)('$id takes its bands from its field', (preset) => {
+    const effect = resolveVectorFieldEffect(preset.style, resolveColor)
+    expect(() => assertEffectBands(effect, fieldOf(fieldOptionsOf(preset)))).not.toThrow()
+  })
+
+  it.each(PRECIPITATION_PRESETS)(
+    '$id builds a legend with a label on every row',
+    async (preset) => {
+      const items = await vectorFieldLegendAdapter.generateLegend({
+        id: 'testbed',
+        name: preset.name,
+        type: 'vectorfield',
+        visible: true,
+        options: fieldOptionsOf(preset),
+        style: preset.style,
+      })
+      expect(Array.isArray(items) && items.length > 0).toBe(true)
+      expect(Array.isArray(items) && items.every((item) => item.label.length > 0)).toBe(true)
+    },
+  )
+
+  it('rains along the line of storms, hardest in its cores, and not away from it', () => {
+    const storm = fieldOf(TESTBED_RAIN_STORM)
+    // El núcleo de los Monegros, la banda entre núcleos y lejos de la línea (Soria).
+    expect(sampleFieldBand(storm, 'rate', -0.4, 41.75)).toBeGreaterThan(40)
+    const band = sampleFieldBand(storm, 'rate', -2.6, 39.8) ?? NaN
+    expect(band).toBeGreaterThan(5)
+    expect(band).toBeLessThan(25)
+    expect(sampleFieldBand(storm, 'rate', -2.5, 42.8)).toBeLessThan(0.5)
+  })
+
+  it('freezes on the Pyrenees and stays mild in the Ebro valley', () => {
+    const storm = fieldOf(TESTBED_RAIN_STORM)
+    expect(sampleFieldBand(storm, 't2m', 0.9, 42.7)).toBeLessThan(0)
+    expect(sampleFieldBand(storm, 't2m', -0.9, 41.6)).toBeGreaterThan(5)
+    // El núcleo del Pirineo cae como nieve y el de los Monegros, como lluvia.
+    expect(sampleFieldBand(storm, 't2m', 0.9, 42.6)).toBeLessThan(1)
+    expect(sampleFieldBand(storm, 't2m', -0.4, 41.75)).toBeGreaterThan(1)
+  })
+
+  it('blows the storm from the southwest', () => {
+    const storm = fieldOf(TESTBED_RAIN_STORM)
+    const [u, v] = sampleVectorField(storm, -0.4, 41.75) ?? [NaN, NaN]
+    expect(u).toBeGreaterThan(0)
+    expect(v).toBeGreaterThan(0)
   })
 })
 

@@ -9,7 +9,7 @@ import type {
 import { createWindField } from './windField'
 import { LAND, createCoastWavesField, createCurrentsField } from './coastFields'
 import { createAquiferField } from './aquiferField'
-import { createCloudFrontField, createDustField } from './atmosphereFields'
+import { createCloudFrontField, createDustField, createRainStormField } from './atmosphereFields'
 import { createFloodField } from './floodField'
 import { createRadarFrames, createRadarLegend } from './radarFrames'
 
@@ -284,7 +284,15 @@ export type ImageDataset = 'raster' | FieldDataset | 'storm'
 
 /** Los conjuntos que son un campo de vectores. */
 export type FieldDataset =
-  'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood' | 'aquifer' | 'cloudFront' | 'dust'
+  | 'wind'
+  | 'currents'
+  | 'coastWaves'
+  | 'surf'
+  | 'flood'
+  | 'aquifer'
+  | 'cloudFront'
+  | 'dust'
+  | 'rainStorm'
 
 /**
  * Teselas de la capa `raster`: OpenTopoMap, con colores variados (relieve,
@@ -348,6 +356,15 @@ export const TESTBED_DUST: VectorFieldOptions = {
   attribution: 'Calima sintética',
 }
 
+/**
+ * Línea de tormentas de la capa `rainStorm`: viento, intensidad de
+ * precipitación (`rate`, mm/h) y temperatura a 2 m (`t2m`, °C).
+ */
+export const TESTBED_RAIN_STORM: VectorFieldOptions = {
+  data: createRainStormField(),
+  attribution: 'Precipitación sintética',
+}
+
 /** Inundación de la capa `flood`: solo donde el calado pasa de 5 cm. */
 export const TESTBED_FLOOD: VectorFieldOptions = {
   data: createFloodField(),
@@ -365,6 +382,7 @@ export const TESTBED_FIELDS: Record<FieldDataset, VectorFieldOptions> = {
   aquifer: TESTBED_AQUIFER,
   cloudFront: TESTBED_CLOUD_FRONT,
   dust: TESTBED_DUST,
+  rainStorm: TESTBED_RAIN_STORM,
 }
 
 /** Encuadre de los conjuntos que no están en torno a Zaragoza (centro `[lat, lng]` y zoom). */
@@ -379,6 +397,7 @@ export const TESTBED_DATASET_VIEWS: Partial<
   aquifer: { center: [41.66, -0.92], zoom: 11 },
   cloudFront: { center: [40.2, -3.5], zoom: 6 },
   dust: { center: [38.4, -1.2], zoom: 6 },
+  rainStorm: { center: [41.95, 0.3], zoom: 7 },
 }
 
 /** Fotogramas de la capa `storm`: el radar sintético de `radarFrames.ts`, a media tormenta. */
@@ -436,6 +455,7 @@ export const TESTBED_IMAGE_LAYERS = {
     code: '{ data: nubosidad }',
   },
   dust: { type: 'vectorfield', options: TESTBED_DUST, code: '{ data: calima }' },
+  rainStorm: { type: 'vectorfield', options: TESTBED_RAIN_STORM, code: '{ data: tormenta }' },
   storm: {
     type: 'frames',
     options: TESTBED_STORM,
@@ -482,5 +502,6 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   aquifer: 'Acuífero (gradiente de la piezometría)',
   cloudFront: 'Frente nuboso (cobertura y viento)',
   dust: 'Calima (polvo y viento)',
+  rainStorm: 'Tormenta (precipitación, temperatura y viento)',
   storm: 'Radar (fotogramas)',
 }

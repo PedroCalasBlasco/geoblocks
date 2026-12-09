@@ -7,6 +7,7 @@ import { HEATMAP_DEFAULTS } from '@/map/layers/style/heatmap'
 import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
 import { CLOUDS_DEFAULTS, CLOUDS_LOOK_DEFAULTS } from '@/map/layers/style/clouds'
 import { CRESTS_DEFAULTS } from '@/map/layers/style/crests'
+import { PRECIPITATION_COLORS, PRECIPITATION_DEFAULTS } from '@/map/layers/style/precipitation'
 import {
   ARROWS_DEFAULTS,
   BARBS_DEFAULTS,
@@ -1374,6 +1375,68 @@ export const CLOUD_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+const PRECIPITATION_LOOK_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Lluvia', value: 'rain' },
+  { label: 'Nieve', value: 'snow' },
+]
+
+/** Controles de los presets de lluvia y nieve (`style.precipitation`). */
+export const PRECIPITATION_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'precipitation',
+    title: 'Precipitación',
+    fields: [
+      {
+        path: ['precipitation', 'look'],
+        label: 'Aspecto (sin cota de nieve)',
+        kind: 'choice',
+        options: PRECIPITATION_LOOK_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: PRECIPITATION_DEFAULTS.look,
+      },
+      {
+        path: ['precipitation', 'color'],
+        label: 'Color',
+        kind: 'color',
+        modes: [...STATIC_ONLY],
+        fallback: PRECIPITATION_COLORS.rain,
+      },
+      {
+        path: ['precipitation', 'density'],
+        label: 'Densidad',
+        kind: 'range',
+        min: 0.2,
+        max: 3,
+        step: 0.1,
+        modes: [...STATIC_ONLY],
+        fallback: PRECIPITATION_DEFAULTS.density,
+      },
+      {
+        path: ['precipitation', 'speed'],
+        label: 'Velocidad',
+        kind: 'range',
+        min: 0,
+        max: 3,
+        step: 0.1,
+        modes: [...STATIC_ONLY],
+        fallback: PRECIPITATION_DEFAULTS.speed,
+      },
+      {
+        // Solo con cota de nieve: sin `snow.band` el estilo no sería válido.
+        path: ['precipitation', 'snow', 'below'],
+        label: 'Nieva por debajo de (°C)',
+        kind: 'range',
+        min: -5,
+        max: 6,
+        step: 0.5,
+        modes: [...STATIC_ONLY],
+        unsetText: 'sin cota de nieve',
+        showWhen: { path: ['precipitation', 'snow', 'band'], values: ['t2m'] },
+      },
+    ],
+  },
+]
+
 const BARBS_UNIT_OPTIONS: StyleControlOption<string>[] = [
   { label: 'm/s', value: 'm/s' },
   { label: 'Nudos', value: 'kt' },
@@ -1733,6 +1796,7 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   crests: CREST_CONTROL_SECTIONS,
   symbols: SYMBOL_CONTROL_SECTIONS,
   clouds: CLOUD_CONTROL_SECTIONS,
+  precipitation: PRECIPITATION_CONTROL_SECTIONS,
   frames: FRAMES_CONTROL_SECTIONS,
   animations: ANIMATION_CONTROL_SECTIONS,
 }
