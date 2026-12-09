@@ -20,6 +20,7 @@ import { checkCurrentFrame, parseFrames } from '@/map/layers/frames'
 import { isMaskAllowed, prepareFieldMask, rasterizeFieldMask } from '@/map/utils/fieldMask'
 import {
   parseVectorField,
+  sampleFieldBand,
   sampleVectorField,
   toMercator,
   vectorFieldSettings,
@@ -48,6 +49,8 @@ import {
   TESTBED_FIELDS,
   TESTBED_FLOOD,
   TESTBED_AQUIFER,
+  TESTBED_CLOUD_FRONT,
+  TESTBED_DUST,
   TESTBED_STORM,
   TESTBED_SURF,
   TESTBED_WIND,
@@ -65,6 +68,7 @@ const RASTER_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'rast
 const PARTICLE_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'particles')
 const CREST_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'crests')
 const SYMBOL_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'symbols')
+const CLOUD_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'clouds')
 const FRAME_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'storm')
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
@@ -298,6 +302,64 @@ describe('static symbol presets', () => {
     // En m/km: pendientes de unos pocos metros por kilómetro.
     expect(aquifer.maxSpeed).toBeGreaterThan(2)
     expect(aquifer.maxSpeed).toBeLessThan(200)
+  })
+})
+
+describe('cloud presets', () => {
+  it('has one for each look', () => {
+    const looks = CLOUD_PRESETS.map((preset) => {
+      const effect = resolveVectorFieldEffect(preset.style, resolveColor)
+      return effect.kind === 'clouds' ? effect.clouds.look : effect.kind
+    })
+    expect(new Set(looks)).toEqual(new Set(['clouds', 'haze']))
+  })
+
+  it.each(CLOUD_PRESETS)('$id takes its density from a band its field has', (preset) => {
+    const effect = resolveVectorFieldEffect(preset.style, resolveColor)
+    expect(() => assertEffectBands(effect, fieldOf(fieldOptionsOf(preset)))).not.toThrow()
+  })
+
+  it.each(CLOUD_PRESETS)('$id builds a legend with a label on every row', async (preset) => {
+    const items = await vectorFieldLegendAdapter.generateLegend({
+      id: 'testbed',
+      name: preset.name,
+      type: 'vectorfield',
+      visible: true,
+      options: fieldOptionsOf(preset),
+      style: preset.style,
+    })
+    expect(Array.isArray(items) && items.length > 0).toBe(true)
+    expect(Array.isArray(items) && items.every((item) => item.label.length > 0)).toBe(true)
+  })
+
+  it('covers the sky along the front, scatters clouds behind it and clears ahead', () => {
+    const front = fieldOf(TESTBED_CLOUD_FRONT)
+    // Sobre el eje del frente (Zamora), al oeste (Atlántico) y al este (Valencia).
+    expect(sampleFieldBand(front, 'cover', -5.6, 40.6)).toBeGreaterThan(90)
+    const behind = sampleFieldBand(front, 'cover', -9.5, 40.6) ?? NaN
+    expect(behind).toBeGreaterThan(10)
+    expect(behind).toBeLessThan(60)
+    expect(sampleFieldBand(front, 'cover', -0.4, 39.4)).toBeLessThan(10)
+  })
+
+  it('blows the front from the west, turning around the low', () => {
+    const front = fieldOf(TESTBED_CLOUD_FRONT)
+    const [u] = sampleVectorField(front, -3.7, 40.4) ?? [NaN]
+    expect(u).toBeGreaterThan(0)
+    expect(front.maxSpeed).toBeGreaterThan(10)
+    expect(front.maxSpeed).toBeLessThan(40)
+  })
+
+  it('brings the dust from the south, thicker in the south than in the north', () => {
+    const dust = fieldOf(TESTBED_DUST)
+    const [, v] = sampleVectorField(dust, -1, 38) ?? [NaN, NaN]
+    expect(v).toBeGreaterThan(0)
+    const south = sampleFieldBand(dust, 'dust', -2.2, 35.8) ?? NaN
+    const north = sampleFieldBand(dust, 'dust', 1.6, 42.4) ?? NaN
+    expect(south).toBeGreaterThan(250)
+    expect(north).toBeLessThan(south / 2)
+    // Lejos del eje no hay polvo (Lisboa).
+    expect(sampleFieldBand(dust, 'dust', -7.9, 38.7)).toBeLessThan(20)
   })
 })
 

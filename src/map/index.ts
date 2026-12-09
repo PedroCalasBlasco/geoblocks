@@ -293,6 +293,8 @@ export type {
   BarbsUnits,
   StreamlinesStyle,
   StreamlinesFlowStyle,
+  CloudsStyle,
+  CloudsLook,
   FramesStyle,
   PointPulseStyle,
   LayerAnimation,

@@ -69,6 +69,26 @@ describe('resolveVectorFieldEffect', () => {
     )
   })
 
+  it('paints a veil when the style has clouds', () => {
+    expect(resolveVectorFieldEffect({ clouds: { look: 'haze' } }, identity)).toMatchObject({
+      kind: 'clouds',
+      clouds: { look: 'haze', band: null },
+    })
+  })
+
+  it('refuses clouds together with another effect', () => {
+    expect(() => resolveVectorFieldEffect({ clouds: {}, particles: {} }, identity)).toThrow(
+      'particles, clouds',
+    )
+  })
+
+  it('checks the band of the clouds', () => {
+    const clouds = resolveVectorFieldEffect({ clouds: { band: 'cover' } }, identity)
+    expect(() => assertEffectBands(clouds, FIELD)).toThrow("'cover'")
+    const fine = resolveVectorFieldEffect({ clouds: { band: 'hs' } }, identity)
+    expect(() => assertEffectBands(fine, FIELD)).not.toThrow()
+  })
+
   it('refuses particles and crests in the same layer, suggesting two layers', () => {
     expect(() => resolveVectorFieldEffect({ crests: {}, particles: {} }, identity)).toThrow(
       'usa dos capas',
@@ -158,6 +178,16 @@ describe('createEffectPainter', () => {
     expect(painter.frame({ time: 0, isStill: false })).toBe(true)
     expect(context.stroke).toHaveBeenCalled()
     expect(painter.frame({ time: 0.1, isStill: false })).toBe(false)
+  })
+
+  it('switches to the cloud painter, which paints on every frame', () => {
+    const { painter, context, setEffect } = setup(PARTICLES)
+    painter.setView(VIEW)
+    setEffect(resolveVectorFieldEffect({ clouds: { look: 'haze' } }, identity))
+    painter.restyle()
+    expect(painter.frame({ time: 0, isStill: false })).toBe(true)
+    expect(painter.frame({ time: 0.1, isStill: false })).toBe(true)
+    expect(context.drawImage).toHaveBeenCalledTimes(2)
   })
 
   it('keeps the painter when the kind does not change', () => {

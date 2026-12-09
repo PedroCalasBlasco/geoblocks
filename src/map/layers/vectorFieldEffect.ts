@@ -2,10 +2,12 @@ import type { LayerStyle } from '@/map/types/style'
 import type { AnimationFrame } from '@/map/utils/animationClock'
 import type { ParticleView } from '@/map/utils/particles'
 import type { VectorField } from '@/map/utils/vectorField'
+import { createCloudCanvas } from './cloudCanvas'
 import { createCrestCanvas } from './crestCanvas'
 import type { FieldPainter } from './fieldPainter'
 import { createParticleCanvas } from './particleCanvas'
 import { createSymbolCanvas } from './symbolCanvas'
+import { assertCloudsBand, resolveClouds, type ResolvedClouds } from './style/clouds'
 import { assertCrestBands, resolveCrests, type ResolvedCrests } from './style/crests'
 import {
   assertSymbolBand,
@@ -19,8 +21,8 @@ import type { ResolvedLayerAnimation } from './style/resolve'
 
 /**
  * El efecto de una capa `'vectorfield'`: partículas (por defecto), crestas
- * de oleaje (`style.crests`) o un símbolo quieto (`arrows`, `barbs` o
- * `streamlines`). Una capa pinta uno solo; elegirlo, comprobar sus bandas y
+ * de oleaje (`style.crests`), un velo (`style.clouds`) o un símbolo
+ * (`arrows`, `barbs` o `streamlines`). Una capa pinta uno solo; elegirlo, comprobar sus bandas y
  * crear su pintor es igual en los dos motores.
  */
 
@@ -28,10 +30,11 @@ import type { ResolvedLayerAnimation } from './style/resolve'
 export type VectorFieldEffect =
   | { kind: 'particles'; particles: ResolvedParticles }
   | { kind: 'crests'; crests: ResolvedCrests }
+  | { kind: 'clouds'; clouds: ResolvedClouds }
   | FieldSymbols
 
 /** Las propiedades del estilo que eligen el efecto, en el orden en que se nombran en los errores. */
-const EFFECT_KEYS = ['particles', 'crests', 'arrows', 'barbs', 'streamlines'] as const
+const EFFECT_KEYS = ['particles', 'crests', 'clouds', 'arrows', 'barbs', 'streamlines'] as const
 
 /**
  * Resuelve el efecto de una capa a partir de su estilo.
@@ -53,6 +56,7 @@ export function resolveVectorFieldEffect(
     )
   }
   if (style?.crests) return { kind: 'crests', crests: resolveCrests(style.crests, resolveColor) }
+  if (style?.clouds) return { kind: 'clouds', clouds: resolveClouds(style.clouds, resolveColor) }
   if (style?.arrows) return { kind: 'arrows', arrows: resolveArrows(style.arrows, resolveColor) }
   if (style?.barbs) return { kind: 'barbs', barbs: resolveBarbs(style.barbs, resolveColor) }
   if (style?.streamlines) {
@@ -70,6 +74,7 @@ export function resolveVectorFieldEffect(
  */
 export function assertEffectBands(effect: VectorFieldEffect, field: VectorField): void {
   if (effect.kind === 'crests') assertCrestBands(effect.crests, field)
+  else if (effect.kind === 'clouds') assertCloudsBand(effect.clouds, field)
   else if (effect.kind === 'particles') assertParticleBand(effect.particles, field)
   else assertSymbolBand(effect, field)
 }
@@ -101,6 +106,9 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
     if (next === 'crests') {
       return createCrestCanvas({ canvas, field, animation, crests: () => crestsOf() })
     }
+    if (next === 'clouds') {
+      return createCloudCanvas({ canvas, field, animation, clouds: () => cloudsOf() })
+    }
     if (next === 'particles') {
       return createParticleCanvas({ canvas, field, animation, particles: () => particlesOf() })
     }
@@ -113,6 +121,12 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
     return effect.crests
   }
 
+  function cloudsOf(): ResolvedClouds {
+    const effect = options.effect()
+    if (effect.kind !== 'clouds') throw new Error('El efecto de la capa ya no es un velo.')
+    return effect.clouds
+  }
+
   function particlesOf(): ResolvedParticles {
     const effect = options.effect()
     if (effect.kind !== 'particles') throw new Error('El efecto de la capa ya no son partículas.')
@@ -121,7 +135,7 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
 
   function symbolsOf(): FieldSymbols {
     const effect = options.effect()
-    if (effect.kind === 'crests' || effect.kind === 'particles') {
+    if (effect.kind === 'crests' || effect.kind === 'particles' || effect.kind === 'clouds') {
       throw new Error('El efecto de la capa ya no es un símbolo quieto.')
     }
     return effect

@@ -9,6 +9,7 @@ import type {
 import { createWindField } from './windField'
 import { LAND, createCoastWavesField, createCurrentsField } from './coastFields'
 import { createAquiferField } from './aquiferField'
+import { createCloudFrontField, createDustField } from './atmosphereFields'
 import { createFloodField } from './floodField'
 import { createRadarFrames, createRadarLegend } from './radarFrames'
 
@@ -279,11 +280,11 @@ export type VectorDataset = 'stations' | 'rivers' | 'basins' | 'mixed' | 'stress
 export type TestbedDataset = VectorDataset | ImageDataset
 
 /** Los conjuntos que no son datos vectoriales, sino una capa de imagen. */
-export type ImageDataset =
-  'raster' | 'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood' | 'aquifer' | 'storm'
+export type ImageDataset = 'raster' | FieldDataset | 'storm'
 
 /** Los conjuntos que son un campo de vectores. */
-export type FieldDataset = 'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood' | 'aquifer'
+export type FieldDataset =
+  'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood' | 'aquifer' | 'cloudFront' | 'dust'
 
 /**
  * Teselas de la capa `raster`: OpenTopoMap, con colores variados (relieve,
@@ -335,6 +336,18 @@ export const TESTBED_AQUIFER: VectorFieldOptions = {
   attribution: 'Piezometría sintética',
 }
 
+/** Frente nuboso de la capa `cloudFront`: viento y cobertura nubosa (`cover`, %). */
+export const TESTBED_CLOUD_FRONT: VectorFieldOptions = {
+  data: createCloudFrontField(),
+  attribution: 'Nubosidad sintética',
+}
+
+/** Calima de la capa `dust`: viento del sur y concentración de polvo (`dust`, µg/m³). */
+export const TESTBED_DUST: VectorFieldOptions = {
+  data: createDustField(),
+  attribution: 'Calima sintética',
+}
+
 /** Inundación de la capa `flood`: solo donde el calado pasa de 5 cm. */
 export const TESTBED_FLOOD: VectorFieldOptions = {
   data: createFloodField(),
@@ -350,6 +363,8 @@ export const TESTBED_FIELDS: Record<FieldDataset, VectorFieldOptions> = {
   surf: TESTBED_SURF,
   flood: TESTBED_FLOOD,
   aquifer: TESTBED_AQUIFER,
+  cloudFront: TESTBED_CLOUD_FRONT,
+  dust: TESTBED_DUST,
 }
 
 /** Encuadre de los conjuntos que no están en torno a Zaragoza (centro `[lat, lng]` y zoom). */
@@ -362,6 +377,8 @@ export const TESTBED_DATASET_VIEWS: Partial<
   surf: { center: [40.68, 0.82], zoom: 10 },
   flood: { center: [41.65, -0.92], zoom: 12 },
   aquifer: { center: [41.66, -0.92], zoom: 11 },
+  cloudFront: { center: [40.2, -3.5], zoom: 6 },
+  dust: { center: [38.4, -1.2], zoom: 6 },
 }
 
 /** Fotogramas de la capa `storm`: el radar sintético de `radarFrames.ts`, a media tormenta. */
@@ -413,6 +430,12 @@ export const TESTBED_IMAGE_LAYERS = {
     options: TESTBED_AQUIFER,
     code: "{ data: piezometria, gradient: { band: 'head', scale: 1000 } }",
   },
+  cloudFront: {
+    type: 'vectorfield',
+    options: TESTBED_CLOUD_FRONT,
+    code: '{ data: nubosidad }',
+  },
+  dust: { type: 'vectorfield', options: TESTBED_DUST, code: '{ data: calima }' },
   storm: {
     type: 'frames',
     options: TESTBED_STORM,
@@ -457,5 +480,7 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   surf: 'Oleaje en el delta del Ebro (crestas)',
   flood: 'Inundación (calado y velocidad)',
   aquifer: 'Acuífero (gradiente de la piezometría)',
+  cloudFront: 'Frente nuboso (cobertura y viento)',
+  dust: 'Calima (polvo y viento)',
   storm: 'Radar (fotogramas)',
 }

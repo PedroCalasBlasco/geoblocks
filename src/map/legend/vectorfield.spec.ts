@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LayerConfig } from '@/map/types/layers'
 import type { LegendItem } from '@/map/types/legend'
 import type { ParticlesStyle } from '@/map/types/style'
+import { CLOUDS_LOOK_DEFAULTS } from '@/map/layers/style/clouds'
 import { CRESTS_DEFAULTS } from '@/map/layers/style/crests'
 import { BARBS_DEFAULTS } from '@/map/layers/style/fieldSymbols'
 import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
@@ -51,6 +52,28 @@ describe('vectorFieldLegendAdapter', () => {
       legendFromStyle({ line: { color, width: 2 } }, { label: 'Viento', geometries: ['line'] }),
     )
     expect((items as LegendItem[]).length).toBe(3)
+  })
+
+  it('explains a veil as a fill of its color and opacity, with a border', async () => {
+    const layer = { ...windLayer(), name: 'Calima', style: { clouds: { look: 'haze' } } }
+    const items = (await vectorFieldLegendAdapter.generateLegend(
+      layer as LayerConfig,
+    )) as LegendItem[]
+    const polygon = {
+      fill: CLOUDS_LOOK_DEFAULTS.haze.color,
+      fillOpacity: CLOUDS_LOOK_DEFAULTS.haze.opacity,
+      stroke: { color: 'var(--gb-color-text-muted, #64748b)', width: 1 },
+    }
+    expect(items).toEqual(
+      legendFromStyle({ polygon }, { label: 'Calima', geometries: ['polygon'] }),
+    )
+  })
+
+  it('uses the color and opacity the clouds give', async () => {
+    const style = { clouds: { color: '#888888', opacity: 0.5 } }
+    const layer = { ...windLayer(), name: 'Ceniza', style } as LayerConfig
+    const items = (await vectorFieldLegendAdapter.generateLegend(layer)) as LegendItem[]
+    expect(JSON.stringify(items)).toContain('#888888')
   })
 
   it('explains the crests of the waves with their color and width', async () => {

@@ -5,6 +5,7 @@ import { POLYGON_EXTRUSION_DEFAULTS } from '@/map/layers/style/polygon'
 import { CLUSTER_DEFAULTS } from '@/map/layers/style/cluster'
 import { HEATMAP_DEFAULTS } from '@/map/layers/style/heatmap'
 import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
+import { CLOUDS_DEFAULTS, CLOUDS_LOOK_DEFAULTS } from '@/map/layers/style/clouds'
 import { CRESTS_DEFAULTS } from '@/map/layers/style/crests'
 import {
   ARROWS_DEFAULTS,
@@ -1297,6 +1298,82 @@ export const CREST_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+const CLOUDS_LOOK_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Nubes', value: 'clouds' },
+  { label: 'Calima o ceniza', value: 'haze' },
+]
+
+/** Los ajustes de un velo que, sin valor, dependen del aspecto. */
+const BY_LOOK = 'el del aspecto'
+
+/** Controles de los presets de nubes y calima (`style.clouds`). */
+export const CLOUD_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'clouds',
+    title: 'Velo',
+    fields: [
+      {
+        path: ['clouds', 'look'],
+        label: 'Aspecto',
+        kind: 'choice',
+        options: CLOUDS_LOOK_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: CLOUDS_DEFAULTS.look,
+      },
+      {
+        path: ['clouds', 'color'],
+        label: 'Color',
+        kind: 'color',
+        modes: [...STATIC_ONLY],
+        fallback: CLOUDS_LOOK_DEFAULTS.clouds.color,
+      },
+      {
+        path: ['clouds', 'opacity'],
+        label: 'Opacidad máxima',
+        kind: 'range',
+        min: 0.1,
+        max: 1,
+        step: 0.05,
+        modes: [...STATIC_ONLY],
+        unsetText: BY_LOOK,
+      },
+      {
+        path: ['clouds', 'scale'],
+        label: 'Tamaño de los grumos (px)',
+        kind: 'range',
+        min: 8,
+        max: 120,
+        step: 2,
+        modes: [...STATIC_ONLY],
+        unsetText: BY_LOOK,
+      },
+      {
+        path: ['clouds', 'shadow'],
+        label: 'Sombra debajo',
+        kind: 'boolean',
+        defaultChecked: CLOUDS_LOOK_DEFAULTS.clouds.shadow,
+        showWhen: { path: ['clouds', 'look'], values: ['clouds'], fallback: 'clouds' },
+      },
+    ],
+  },
+  {
+    id: 'clouds-motion',
+    title: 'Movimiento',
+    fields: [
+      {
+        path: ['clouds', 'speed'],
+        label: 'Velocidad',
+        kind: 'range',
+        min: 0,
+        max: 4,
+        step: 0.1,
+        modes: [...STATIC_ONLY],
+        fallback: CLOUDS_DEFAULTS.speed,
+      },
+    ],
+  },
+]
+
 const BARBS_UNIT_OPTIONS: StyleControlOption<string>[] = [
   { label: 'm/s', value: 'm/s' },
   { label: 'Nudos', value: 'kt' },
@@ -1655,6 +1732,7 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   particles: PARTICLE_CONTROL_SECTIONS,
   crests: CREST_CONTROL_SECTIONS,
   symbols: SYMBOL_CONTROL_SECTIONS,
+  clouds: CLOUD_CONTROL_SECTIONS,
   frames: FRAMES_CONTROL_SECTIONS,
   animations: ANIMATION_CONTROL_SECTIONS,
 }

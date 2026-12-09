@@ -190,6 +190,17 @@ Tercer PR de la fase 9: la versión quieta de un campo, que sirve para exportar,
 - **Pintado**: las líneas al 25 % de opacidad y, encima, las ráfagas 1,6 veces más gruesas, con la estela en 8 escalones de opacidad. Los trozos se agrupan por color, grosor y opacidad: unas decenas de trazos por fotograma, no uno por trozo.
 - **Versión quieta**: con movimiento reducido, `animations="off"`, el control de la capa en pausa o al exportar, se pinta como sin `flow` (con las puntas de flecha si `arrows`) una sola vez. La velocidad es `flow.speed` por la del control `animation` de la capa.
 
+### Nubes, calima y ceniza (PR 15)
+
+Cuarto PR de la fase 9, tras un prototipo con dos aspectos que se aprobaron los dos: `LayerStyle.clouds` pinta un velo cuya densidad sale de una banda y cuya textura avanza con el viento. Sigue siendo una cosa por capa.
+
+- **La banda es una foto**: la cobertura o la concentración no cambian (para eso, el PR 18 de campos en el tiempo). Lo que se mueve es una textura de ruido de valor con octavas (`utils/cloudTexture.ts`), recortada por la densidad: con `'clouds'`, un umbral que baja cuanta más densidad (al 100 %, casi todo tapado; con poca, jirones); con `'haze'`, la densidad manda y la textura solo la hace variar.
+- **Mapa de flujo**: dos capas de la textura avanzan con el viento de cada celda durante un ciclo de 2,5 s, desfasadas medio ciclo, y se mezclan con un peso triangular, de modo que cada una vuelve a empezar cuando no se ve. Así la textura sigue los giros del campo sin estirarse sin fin, cosa que pasaría desplazándola con el tiempo total. Avanza 25 px/s donde el campo llega a su máximo, por `speed` y por el control `animation` de la capa.
+- **Anclada al mundo**: el ruido se muestrea en píxeles de Mercator del zoom, no de la pantalla, así que al desplazar el mapa no «nada». La calima se estira (×3) en la dirección del viento medio de la vista y no en la de cada celda: con la local, la textura se abría en abanico donde el viento gira.
+- **Pintor** (`layers/cloudCanvas.ts`): al cambiar la vista o el estilo lee, en celdas de 4 px, la densidad (0 fuera de la máscara o sin dato) y el avance por segundo. En cada fotograma escribe la opacidad de cada celda en un canvas pequeño, un píxel por celda, que se dibuja estirado y suavizado como la textura de las crestas; la sombra es otra imagen oscura desplazada 3 × 4 px debajo. Quieto, se pinta una vez un instante fijo.
+- **Colores fijos**: el blanco de las nubes y el ocre de la calima no salen de los tokens, porque las nubes y el polvo tienen el mismo color en los dos temas; la sombra es oscura en los dos. `color` no depende de los datos: la densidad ya va en la opacidad.
+- **Leyenda**: un relleno del color y la opacidad del velo, con un borde para que el blanco se vea.
+
 ### Fotogramas (PR 12)
 
 Otra capa nueva, `'frames'`, enseña una secuencia de fotogramas ráster (radar, satélite) de la que se ve uno, con un fundido al pasar al siguiente. Como en el PR 11, `options` lleva los datos y el aspecto va en el estilo:
@@ -245,7 +256,7 @@ Otra capa nueva, `'frames'`, enseña una secuencia de fotogramas ráster (radar,
 | Oleaje de las líneas | Cada onda es la línea desplazada en píxeles al terminar el zoom (durante la animación del zoom se escala con el resto); pensado para pocas líneas | `line-offset` nativo, continuo |
 | Flujo, pulso y oleaje en MVT | No hay | Sí |
 | Remuestreo `'nearest'` | `image-rendering: pixelated` en el pane: solo se nota al ampliar una tesela (zoom fraccionario) | `raster-resampling`, también por encima del zoom máximo de la fuente |
-| Partículas, crestas y símbolos quietos de un campo de vectores | Canvas en el pane de la capa, recolocado al terminar cada movimiento y oculto durante la animación del zoom | Fuente `canvas` con una capa `raster`: se estira con el mapa durante el movimiento y se recoloca al terminar |
+| Partículas, crestas, velos y símbolos de un campo de vectores | Canvas en el pane de la capa, recolocado al terminar cada movimiento y oculto durante la animación del zoom | Fuente `canvas` con una capa `raster`: se estira con el mapa durante el movimiento y se recoloca al terminar |
 | Escala de las partículas con el mapa girado o inclinado | Leaflet no gira ni inclina el mapa | El canvas cubre el rectángulo que envuelve la vista, con un tope de tamaño: con mucha inclinación, las partículas lejanas se ven más grandes y separadas |
 | Fundido entre fotogramas | Transición CSS de la opacidad del elemento de cada hueco | Transición nativa de `raster-opacity` |
 | Atribución de una capa de fotogramas | En el primer hueco | En la primera fuente |

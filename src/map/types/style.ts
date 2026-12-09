@@ -831,7 +831,7 @@ export interface LayerStyle extends SymbolStyle {
    * Oleaje de las capas `'vectorfield'`: crestas que avanzan con la dirección
    * del campo y, cerca de la costa (`mask.coast`), frenan, giran hasta
    * ponerse paralelas a ella y rompen con espuma. En vez de las partículas:
-   * una capa `'vectorfield'` pinta una sola cosa (partículas, crestas,
+   * una capa `'vectorfield'` pinta una sola cosa (partículas, crestas, velos,
    * flechas, barbas o líneas de corriente).
    *
    * @default Sin crestas (partículas)
@@ -878,6 +878,20 @@ export interface LayerStyle extends SymbolStyle {
    * ```
    */
   streamlines?: StreamlinesStyle
+  /**
+   * Nubes, calima o ceniza de una capa `'vectorfield'`: un velo cuya densidad
+   * sale de una banda (cobertura nubosa, concentración de polvo) y cuya
+   * textura avanza con el viento de cada punto. En vez de las partículas
+   * (una capa pinta una sola cosa).
+   *
+   * @default Sin velos (partículas)
+   * @example
+   * ```ts
+   * clouds: { band: 'cover', range: [0, 100] }
+   * clouds: { look: 'haze', band: 'dust' }
+   * ```
+   */
+  clouds?: CloudsStyle
   /**
    * Fundido y precarga de una capa `'frames'` (radar, satélite). Las demás
    * capas lo ignoran.
@@ -1075,6 +1089,59 @@ export interface StreamlinesStyle {
    * ```
    */
   flow?: StreamlinesFlowStyle | boolean
+}
+
+/**
+ * Aspecto de un velo: `'clouds'`, nubes blancas con grumos y bordes, que
+ * tapan más cielo cuanta más densidad, con una sombra debajo; `'haze'`, un
+ * velo tintado sin bordes y estirado en el sentido del viento (calima,
+ * ceniza, humo disperso).
+ */
+export type CloudsLook = 'clouds' | 'haze'
+
+/**
+ * Un velo que avanza con el campo (`LayerStyle.clouds`). La banda es una
+ * foto (no cambia); lo que se mueve es la textura de dentro, con el viento
+ * de cada punto. Con movimiento reducido, `animations: 'off'`, en pausa o al
+ * exportar, se pinta la misma textura parada.
+ */
+export interface CloudsStyle {
+  /** Aspecto del velo. @default 'clouds' */
+  look?: CloudsLook
+  /**
+   * Banda de la densidad (cobertura nubosa, concentración...). Sin banda, el
+   * velo cubre todo el campo por igual.
+   *
+   * @default Densidad uniforme
+   */
+  band?: string
+  /**
+   * Valores de la banda que corresponden a densidad 0 y 1; fuera, se
+   * recortan. Para una cobertura en %, `[0, 100]`.
+   *
+   * @default El mínimo y el máximo de la banda en los datos
+   */
+  range?: [number, number]
+  /**
+   * Color del velo, fijo: no depende de los datos (la densidad ya va en la
+   * opacidad). Igual en los dos temas, como las nubes y el polvo reales.
+   *
+   * @default '#ffffff' con `look: 'clouds'`; '#b8782e' (ocre) con `'haze'`
+   */
+  color?: string
+  /** Opacidad donde la densidad es máxima, de 0 a 1. @default 0.9 con `'clouds'`; 0.85 con `'haze'` */
+  opacity?: number
+  /**
+   * Tamaño de los grumos de la textura, en píxeles (con `'haze'`, su anchura:
+   * a lo largo del viento miden el triple).
+   *
+   * @default 38 con `'clouds'`; 34 con `'haze'`
+   */
+  scale?: number
+  /** Multiplica lo deprisa que avanza la textura; `0` la deja quieta. @default 1 */
+  speed?: number
+  /** Sombra oscura desplazada debajo del velo, para que se lea sobre un mapa claro. @default true con `'clouds'`; false con `'haze'` */
+  shadow?: boolean
 }
 
 /** Movimiento de las líneas de corriente (`StreamlinesStyle.flow`). */
