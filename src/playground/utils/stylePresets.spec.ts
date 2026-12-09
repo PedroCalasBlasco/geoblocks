@@ -13,6 +13,9 @@ import {
   resolveParticles,
 } from '@/map/layers/style/particles'
 import { resolveFramesStyle } from '@/map/layers/style/frames'
+import { assertEffectBands, resolveVectorFieldEffect } from '@/map/layers/vectorFieldEffect'
+import { buildCrestGrid, crestTravelTimes } from '@/map/utils/waveCrests'
+import { coastDistanceField, metersToViewPixels } from '@/map/utils/fieldMask'
 import { checkCurrentFrame, parseFrames } from '@/map/layers/frames'
 import { isMaskAllowed, prepareFieldMask, rasterizeFieldMask } from '@/map/utils/fieldMask'
 import { parseVectorField, sampleVectorField, toMercator } from '@/map/utils/vectorField'
@@ -40,6 +43,7 @@ import {
   TESTBED_FIELDS,
   TESTBED_FLOOD,
   TESTBED_STORM,
+  TESTBED_SURF,
   TESTBED_WIND,
   isFieldDataset,
   isRasterDataset,
@@ -53,6 +57,7 @@ const VECTOR_PRESETS = STYLE_PRESETS.filter(
 )
 const RASTER_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'raster')
 const PARTICLE_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'particles')
+const CREST_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'crests')
 const FRAME_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'storm')
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
@@ -186,6 +191,64 @@ describe('particle presets', () => {
       style: preset.style,
     })
     expect(Array.isArray(items) && items.every((item) => item.label.length > 0)).toBe(true)
+  })
+})
+
+describe('crest presets', () => {
+  it('has one for each way of painting the crests', () => {
+    const modes = CREST_PRESETS.map((preset) => preset.style.crests?.mode ?? 'both')
+    expect(modes.sort()).toEqual(['both', 'lines', 'texture'])
+  })
+
+  it.each(CREST_PRESETS)('$id asks for bands its field has', (preset) => {
+    const effect = resolveVectorFieldEffect(preset.style, resolveColor)
+    expect(effect.kind).toBe('crests')
+    expect(() => assertEffectBands(effect, fieldOf(fieldOptionsOf(preset)))).not.toThrow()
+  })
+
+  it.each(CREST_PRESETS)('$id builds a legend with a label on every row', async (preset) => {
+    const items = await vectorFieldLegendAdapter.generateLegend({
+      id: 'testbed',
+      name: preset.name,
+      type: 'vectorfield',
+      visible: true,
+      options: fieldOptionsOf(preset),
+      style: preset.style,
+    })
+    expect(Array.isArray(items) && items.every((item) => item.label.length > 0)).toBe(true)
+  })
+
+  it('brings the waves to the whole coastal band in the view of the Ebro delta', () => {
+    // 600 × 600 px en torno al delta, como el encuadre de `surf` (zoom 10).
+    const northWest = toMercator(0.4, 40.95)
+    const southEast = toMercator(1.25, 40.4)
+    const view = { x0: northWest.x, y0: northWest.y, x1: southEast.x, y1: southEast.y }
+    const size = { width: 600, height: 600 }
+    const mask = prepareFieldMask(TESTBED_SURF.mask)
+    const field = { ...fieldOf(TESTBED_SURF), mask }
+    const shallow = metersToViewPixels(15000, { ...view, ...size })
+    const grid = buildCrestGrid(
+      field,
+      { ...view, ...size },
+      {
+        cell: 3,
+        mask: rasterizeFieldMask(mask, { ...view, ...size }),
+        coastDistance: coastDistanceField(mask, { ...view, ...size }, 3, shallow + 3),
+        height: 'hs',
+        period: 'tp',
+        colorBy: 'speed',
+      },
+    )
+    const travel = crestTravelTimes(grid, shallow)
+    // Junto a la costa el temporal sintético tiene unos 7 s de periodo.
+    expect(grid.period).toBeGreaterThanOrEqual(7)
+    const reached = Array.from(travel ?? []).filter(
+      (time, index) => grid.hasData[index] === 1 && Number.isFinite(time),
+    )
+    const withData = Array.from(grid.hasData).filter((value) => value === 1)
+    // Las olas llegan a toda la franja de costa que se ve.
+    expect(withData.length).toBeGreaterThan(1000)
+    expect(reached.length).toBe(withData.length)
   })
 })
 

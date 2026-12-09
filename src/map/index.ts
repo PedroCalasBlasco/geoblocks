@@ -285,6 +285,8 @@ export type {
   LineFlowStyle,
   LineWavesStyle,
   ParticlesStyle,
+  CrestsStyle,
+  CrestsMode,
   FramesStyle,
   PointPulseStyle,
   LayerAnimation,

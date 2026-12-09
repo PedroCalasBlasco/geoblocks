@@ -828,6 +828,19 @@ export interface LayerStyle extends SymbolStyle {
    */
   particles?: ParticlesStyle
   /**
+   * Oleaje de las capas `'vectorfield'`: crestas que avanzan con la dirección
+   * del campo y, cerca de la costa (`mask.coast`), frenan, giran hasta
+   * ponerse paralelas a ella y rompen con espuma. En vez de las partículas:
+   * una capa pinta partículas o crestas, no las dos.
+   *
+   * @default Sin crestas (partículas)
+   * @example
+   * ```ts
+   * crests: { height: 'hs', period: 'tp', mode: 'both' }
+   * ```
+   */
+  crests?: CrestsStyle
+  /**
    * Fundido y precarga de una capa `'frames'` (radar, satélite). Las demás
    * capas lo ignoran.
    *
@@ -874,6 +887,62 @@ export interface ParticlesStyle {
   trail?: number
   /** Multiplicador de la velocidad con que avanzan las partículas. @default 1 */
   speed?: number
+}
+
+/**
+ * Cómo se pintan las crestas del oleaje: `'texture'` tiñe el agua con el
+ * perfil de cada ola (frente empinado hacia la costa, espalda larga) y la
+ * espuma; `'lines'` dibuja solo la línea de cada cresta; `'both'`, las dos.
+ */
+export type CrestsMode = 'texture' | 'lines' | 'both'
+
+/**
+ * El oleaje como crestas que llegan a la costa. No es un modelo de oleaje:
+ * es una aproximación visual. Mar adentro las crestas son rectas, con la
+ * dirección media del campo en la vista; en la franja somera (los
+ * `shallow` metros junto a la costa de `mask.coast`) frenan con la raíz de la
+ * distancia a la costa, como con la profundidad, así que giran, se juntan y
+ * crecen, y en la orilla rompen con espuma.
+ */
+export interface CrestsStyle {
+  /** Qué se pinta. @default 'both' */
+  mode?: CrestsMode
+  /**
+   * Color de las crestas y de la espuma. Puede depender de `'speed'` o de una
+   * banda del campo (p. ej. `'hs'`), no del zoom.
+   *
+   * @default '#ffffff'
+   */
+  color?: ColorValue
+  /**
+   * Banda con la altura significativa, en metros: de ella salen la fuerza de
+   * cada cresta y lo ancha que es la rompiente.
+   *
+   * @default 'speed' (el módulo del campo)
+   */
+  height?: string
+  /**
+   * Periodo del oleaje, en segundos, o la banda que lo trae (se usa su media
+   * en la vista). Marca la separación y el ritmo de las crestas.
+   *
+   * @default 10
+   */
+  period?: number | string
+  /** Píxeles entre dos crestas mar adentro por cada segundo de periodo. @default 6 */
+  spacing?: number
+  /** Multiplicador del ritmo con que avanzan. @default 1 */
+  speed?: number
+  /**
+   * Anchura de la franja somera junto a la costa, en metros: donde las
+   * crestas frenan y giran.
+   *
+   * @default El ancho de `mask.coast` (2000 si no se da)
+   */
+  shallow?: number
+  /** Si rompen en la orilla dejando espuma. @default true */
+  foam?: boolean
+  /** Grosor de las líneas de cresta (`'lines'` y `'both'`), en píxeles. @default 1.5 */
+  width?: number
 }
 
 /** Cómo pasa una capa `'frames'` de un fotograma al siguiente. */

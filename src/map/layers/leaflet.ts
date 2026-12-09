@@ -52,8 +52,12 @@ import {
   loadSupercluster,
 } from './leafletCluster'
 import { resolveAnimation, resolveLayerStyle, type ResolvedLayerStyle } from './style/resolve'
-import { assertParticleBand, resolveParticles } from './style/particles'
-import { createLeafletParticles } from './leafletVectorField'
+import { createLeafletVectorField } from './leafletVectorField'
+import {
+  assertEffectBands,
+  createEffectPainter,
+  resolveVectorFieldEffect,
+} from './vectorFieldEffect'
 import { loadVectorField } from './vectorFieldData'
 import { resolveFramesStyle } from './style/frames'
 import { checkCurrentFrame, createFramesUpdate, parseFrames } from './frames'
@@ -1270,7 +1274,7 @@ async function renderMVT(
 }
 
 /**
- * Capa `'vectorfield'`: partículas que siguen un campo de vectores, en un
+ * Capa `'vectorfield'`: partículas que siguen un campo de vectores o crestas de oleaje, en un
  * canvas dentro del pane propio de la capa (ver `leafletVectorField.ts`). El
  * estilo se comprueba antes de descargar los datos, y la banda de la que
  * depende el color, al tenerlos.
@@ -1284,17 +1288,17 @@ async function renderVectorField(
   const capabilities = detectTilesCapabilities(layer)
   try {
     const resolveColor = hooks.resolveColor ?? keepColor
-    let particles = resolveParticles(layer.style?.particles, resolveColor)
+    let effect = resolveVectorFieldEffect(layer.style, resolveColor)
     const animation = resolveAnimation(layer.style?.animation)
     const field = await loadVectorField(options)
-    assertParticleBand(particles, field)
+    assertEffectBands(effect, field)
     ensurePane(map, layer.id)
     const pane = map.getPane(layer.id)
     if (!pane) throw new Error(`No se pudo crear el pane de la capa ${layer.id}.`)
-    const handle = createLeafletParticles(map, {
+    const handle = createLeafletVectorField(map, {
       pane,
-      field,
-      particles: () => particles,
+      createPainter: (canvas) =>
+        createEffectPainter({ canvas, field, effect: () => effect, animation: () => animation }),
       animation: () => animation,
       clock: hooks.clock,
       opacity: layer.opacity ?? 1,
@@ -1309,9 +1313,9 @@ async function renderVectorField(
       },
       setVisible: (visible) => setPaneVisible(map, layer.id, visible),
       restyle: () => {
-        const next = resolveParticles(layer.style?.particles, resolveColor)
-        assertParticleBand(next, field)
-        particles = next
+        const next = resolveVectorFieldEffect(layer.style, resolveColor)
+        assertEffectBands(next, field)
+        effect = next
         handle.restyle()
       },
     }

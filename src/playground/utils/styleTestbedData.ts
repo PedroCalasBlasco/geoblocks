@@ -278,10 +278,11 @@ export type VectorDataset = 'stations' | 'rivers' | 'basins' | 'mixed' | 'stress
 export type TestbedDataset = VectorDataset | ImageDataset
 
 /** Los conjuntos que no son datos vectoriales, sino una capa de imagen. */
-export type ImageDataset = 'raster' | 'wind' | 'currents' | 'coastWaves' | 'flood' | 'storm'
+export type ImageDataset =
+  'raster' | 'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood' | 'storm'
 
 /** Los conjuntos que son un campo de vectores. */
-export type FieldDataset = 'wind' | 'currents' | 'coastWaves' | 'flood'
+export type FieldDataset = 'wind' | 'currents' | 'coastWaves' | 'surf' | 'flood'
 
 /**
  * Teselas de la capa `raster`: OpenTopoMap, con colores variados (relieve,
@@ -314,6 +315,15 @@ export const TESTBED_COAST_WAVES: VectorFieldOptions = {
   attribution: 'Oleaje sintético',
 }
 
+/**
+ * El mismo oleaje para las crestas (capa `surf`): una franja de 15 km, la
+ * zona somera en que las olas giran hacia la costa y rompen.
+ */
+export const TESTBED_SURF: VectorFieldOptions = {
+  ...TESTBED_COAST_WAVES,
+  mask: { coast: LAND, width: 15000 },
+}
+
 /** Inundación de la capa `flood`: solo donde el calado pasa de 5 cm. */
 export const TESTBED_FLOOD: VectorFieldOptions = {
   data: createFloodField(),
@@ -326,6 +336,7 @@ export const TESTBED_FIELDS: Record<FieldDataset, VectorFieldOptions> = {
   wind: TESTBED_WIND,
   currents: TESTBED_CURRENTS,
   coastWaves: TESTBED_COAST_WAVES,
+  surf: TESTBED_SURF,
   flood: TESTBED_FLOOD,
 }
 
@@ -335,6 +346,8 @@ export const TESTBED_DATASET_VIEWS: Partial<
 > = {
   currents: { center: [40.5, 1.0], zoom: 8 },
   coastWaves: { center: [40.6, 0.75], zoom: 9 },
+  // El delta del Ebro: la costa gira y las crestas rodean la punta.
+  surf: { center: [40.68, 0.82], zoom: 10 },
   flood: { center: [41.65, -0.92], zoom: 12 },
 }
 
@@ -366,6 +379,15 @@ export const TESTBED_IMAGE_LAYERS = {
     data: waves,
     direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
     mask: { coast: land, width: 8000 },
+  }`,
+  },
+  surf: {
+    type: 'vectorfield',
+    options: TESTBED_SURF,
+    code: `{
+    data: waves,
+    direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
+    mask: { coast: land, width: 15000 },
   }`,
   },
   flood: {
@@ -414,6 +436,7 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   wind: 'Viento (campo de vectores)',
   currents: 'Corrientes, solo en el mar',
   coastWaves: 'Oleaje: dirección en grados, franja de costa',
+  surf: 'Oleaje en el delta del Ebro (crestas)',
   flood: 'Inundación (calado y velocidad)',
   storm: 'Radar (fotogramas)',
 }

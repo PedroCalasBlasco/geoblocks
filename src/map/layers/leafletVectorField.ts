@@ -1,12 +1,11 @@
 import type * as L from 'leaflet'
 import type { AnimationClock } from '@/map/utils/animationClock'
-import { toMercator, type VectorField } from '@/map/utils/vectorField'
-import { createParticleCanvas } from './particleCanvas'
-import type { ResolvedParticles } from './style/particles'
+import { toMercator } from '@/map/utils/vectorField'
+import type { FieldPainter } from './fieldPainter'
 import type { ResolvedLayerAnimation } from './style/resolve'
 
 /**
- * Las partículas de una capa `'vectorfield'` en Leaflet: un canvas del tamaño
+ * El canvas de una capa `'vectorfield'` (partículas o crestas) en Leaflet: un canvas del tamaño
  * del mapa dentro del pane de la capa. Al arrastrar se mueve con el pane, así
  * que las partículas siguen en su sitio; al acabar cada movimiento se vuelve a
  * colocar en la esquina de la vista y se siembra de nuevo. Mientras dura la
@@ -23,14 +22,12 @@ const VIEW_EVENTS = 'moveend resize viewreset'
 /** Clase con que Leaflet oculta un elemento durante la animación del zoom. */
 const ZOOM_HIDE_CLASS = 'leaflet-zoom-hide'
 
-/** Opciones de {@link createLeafletParticles}. */
-export interface LeafletParticlesOptions {
+/** Opciones de {@link createLeafletVectorField}. */
+export interface LeafletVectorFieldOptions {
   /** El pane de la capa, donde va el canvas. */
   pane: HTMLElement
-  /** El campo que siguen las partículas. */
-  field: VectorField
-  /** Las partículas resueltas de ahora. */
-  particles: () => ResolvedParticles
+  /** Crea el pintor del efecto (partículas o crestas) sobre el canvas de la capa. */
+  createPainter: (canvas: HTMLCanvasElement) => FieldPainter
   /** El control de animación de la capa. */
   animation: () => ResolvedLayerAnimation
   /** El reloj del mapa; sin él, las partículas se quedan en su versión quieta. */
@@ -40,7 +37,7 @@ export interface LeafletParticlesOptions {
 }
 
 /** Las partículas de una capa ya creadas. */
-export interface LeafletParticlesHandle {
+export interface LeafletVectorFieldHandle {
   /** El canvas donde se pintan (el `instance` del evento de carga). */
   canvas: HTMLCanvasElement
   /** Vuelve a leer las partículas (tema) y repinta. */
@@ -56,22 +53,17 @@ export interface LeafletParticlesHandle {
  * @param options - El pane, el campo, el estilo, el reloj y la opacidad.
  * @returns El canvas y cómo repintarlo y quitarlo.
  */
-export function createLeafletParticles(
+export function createLeafletVectorField(
   map: L.Map,
-  options: LeafletParticlesOptions,
-): LeafletParticlesHandle {
+  options: LeafletVectorFieldOptions,
+): LeafletVectorFieldHandle {
   const canvas = document.createElement('canvas')
   canvas.className = `gb-vectorfield ${ZOOM_HIDE_CLASS}`
   canvas.style.position = 'absolute'
   canvas.style.pointerEvents = 'none'
   canvas.style.opacity = String(options.opacity)
   options.pane.appendChild(canvas)
-  const painter = createParticleCanvas({
-    canvas,
-    field: options.field,
-    particles: options.particles,
-    animation: options.animation,
-  })
+  const painter = options.createPainter(canvas)
 
   /** Si nadie va a pedir otro fotograma: hay que pintar la versión quieta a mano. */
   function isStill(): boolean {

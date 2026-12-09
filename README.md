@@ -421,6 +421,25 @@ style: {
 - Va con el reloj de las animaciones: `animation` vale igual y, quieto, pinta unas estelas cortas que enseñan hacia dónde va el campo. La leyenda sale del color de las partículas, como la de una línea.
 - Leaflet pinta un canvas en el pane de la capa y lo recoloca al terminar cada movimiento. MapLibre usa una fuente `canvas` con una capa `raster`, que se estira con el mapa mientras se mueve.
 
+**Crestas de oleaje**: `style.crests` cambia las partículas por olas que llegan a la costa. Mar adentro van rectas; en la franja somera junto a `mask.coast` frenan, giran hacia la orilla, se juntan y rompen en espuma. Una capa pinta partículas o crestas: para ver las dos, usa dos capas con los mismos datos.
+
+```ts
+{
+  id: 'oleaje',
+  type: 'vectorfield',
+  options: {
+    data: { bbox, width, height, values: { dir, hs, tp } },
+    direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
+    mask: { coast: tierra, width: 15000 },
+  },
+  style: { crests: { height: 'hs', period: 'tp' } },
+}
+```
+
+- `mode`: `'both'` (textura y líneas, por defecto), `'texture'` o `'lines'`. `color`: fijo o por banda (blanco). `width`: grosor de las líneas en px (1,5).
+- `height`: banda de la altura de ola (`'speed'`). `period`: periodo en segundos o banda (10). `spacing`: px de separación por segundo de periodo (6). `speed`: multiplica el ritmo (1).
+- `shallow`: metros de la franja somera donde giran (el `width` de `mask.coast`, o 2000). `foam`: espuma al romper (`true`).
+
 **Fotogramas (radar, satélite)**: una capa `'frames'` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente al cambiarlo. Es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado al índice.
 
 ```vue
@@ -464,7 +483,7 @@ const radar = computed<LayerConfig>(() => ({
 - **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
 - **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
 - **COG**: una rampa, o una fila por clase si `colorScale` tiene `breaks`, con los colores ajustados por `raster` como en el mapa.
-- **Campos de vectores**: las partículas como una línea, con su color: una rampa o unas clases si dependen de la velocidad o de una banda; si no, una fila con el nombre de la capa.
+- **Campos de vectores**: las partículas (o las crestas de oleaje) como una línea, con su color: una rampa o unas clases si dependen de la velocidad o de una banda; si no, una fila con el nombre de la capa.
 - **Fotogramas**: la leyenda del WMS (`GetLegendGraphic`) si los fotogramas son de un WMS; con teselas o imágenes, ninguna.
 - **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.

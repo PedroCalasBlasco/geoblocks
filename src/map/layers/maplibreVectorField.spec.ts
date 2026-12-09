@@ -5,7 +5,8 @@ import { manualClock } from '@/map/utils/animationClock.fixtures'
 import { parseVectorField, toMercator } from '@/map/utils/vectorField'
 import { maplibreLayerRegistry } from './maplibre'
 import { stubCanvasContext } from './particleCanvas.fixtures'
-import { createMaplibreParticles, maplibreParticleView } from './maplibreVectorField'
+import { createMaplibreVectorField, maplibreParticleView } from './maplibreVectorField'
+import { createParticleCanvas } from './particleCanvas'
 import { PARTICLES_DEFAULTS } from './style/particles'
 
 const GRID: VectorFieldGrid = {
@@ -105,15 +106,21 @@ describe('maplibreParticleView', () => {
   })
 })
 
-describe('createMaplibreParticles', () => {
+describe('createMaplibreVectorField', () => {
   function create(options: { clock?: ReturnType<typeof manualClock>; isPaused?: boolean } = {}) {
     const fake = fakeMap()
-    const handle = createMaplibreParticles(fake.map, {
+    const animation = () => ({ speed: 1, isPaused: options.isPaused ?? false })
+    const handle = createMaplibreVectorField(fake.map, {
       sourceId: 'wind',
       layerId: 'wind-raster',
-      field: parseVectorField(GRID),
-      particles: () => ({ ...PARTICLES_DEFAULTS, color: '#123456', colorBy: 'speed' }),
-      animation: () => ({ speed: 1, isPaused: options.isPaused ?? false }),
+      createPainter: (canvas) =>
+        createParticleCanvas({
+          canvas,
+          field: parseVectorField(GRID),
+          particles: () => ({ ...PARTICLES_DEFAULTS, color: '#123456', colorBy: 'speed' }),
+          animation,
+        }),
+      animation,
       clock: options.clock?.clock,
       opacity: 0.7,
       attribution: 'NOAA GFS',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LayerConfig } from '@/map/types/layers'
 import type { LegendItem } from '@/map/types/legend'
 import type { ParticlesStyle } from '@/map/types/style'
+import { CRESTS_DEFAULTS } from '@/map/layers/style/crests'
 import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
 import { getLegendAdapter } from './index'
 import { legendFromStyle } from './fromStyle'
@@ -49,5 +50,16 @@ describe('vectorFieldLegendAdapter', () => {
       legendFromStyle({ line: { color, width: 2 } }, { label: 'Viento', geometries: ['line'] }),
     )
     expect((items as LegendItem[]).length).toBe(3)
+  })
+
+  it('explains the crests of the waves with their color and width', async () => {
+    const layer = { ...windLayer(), name: 'Oleaje', style: { crests: { width: 3 } } } as LayerConfig
+    const items = (await vectorFieldLegendAdapter.generateLegend(layer)) as LegendItem[]
+    expect(items).toEqual(
+      legendFromStyle(
+        { line: { color: CRESTS_DEFAULTS.color, width: 3 } },
+        { label: 'Oleaje', geometries: ['line'] },
+      ),
+    )
   })
 })

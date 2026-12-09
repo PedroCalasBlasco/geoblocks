@@ -9,7 +9,7 @@ import type { GeoJsonGeometry, VectorFieldGrid } from '@/map/types/layers'
 
 /**
  * Costa de norte a sur (Malgrat → cabo de San Antonio), con el delta del Ebro.
- * Unos 2–3 km de precisión. Empieza y acaba fuera de las rejillas: los bordes
+ * Unos 2–3 km de precisión; el delta, a menos de 1 km, para las crestas. Empieza y acaba fuera de las rejillas: los bordes
  * del polígono de tierra también cuentan como costa en `mask.coast`.
  */
 const COAST: [number, number][] = [
@@ -24,17 +24,42 @@ const COAST: [number, number][] = [
   [1.06, 41.06],
   [0.8, 40.88],
   [0.71, 40.81],
-  [0.72, 40.78],
-  [0.76, 40.79],
-  [0.8, 40.76],
-  [0.88, 40.72],
-  [0.85, 40.65],
-  [0.75, 40.58],
-  [0.66, 40.56],
-  [0.62, 40.6],
-  [0.59, 40.62],
-  [0.52, 40.55],
-  [0.47, 40.47],
+  // La bahía del Fangar y su flecha.
+  [0.708, 40.786],
+  [0.72, 40.766],
+  [0.75, 40.759],
+  [0.772, 40.766],
+  [0.765, 40.783],
+  [0.726, 40.789],
+  [0.774, 40.792],
+  // El delta hasta el cabo de Tortosa, el Trabucador y la Banya.
+  [0.784, 40.768],
+  [0.818, 40.753],
+  [0.853, 40.735],
+  [0.873, 40.72],
+  [0.866, 40.7],
+  [0.856, 40.687],
+  [0.839, 40.674],
+  [0.815, 40.663],
+  [0.784, 40.652],
+  [0.75, 40.642],
+  [0.709, 40.601],
+  [0.681, 40.569],
+  [0.62, 40.557],
+  [0.592, 40.575],
+  [0.62, 40.585],
+  [0.668, 40.59],
+  [0.7, 40.598],
+  // Por dentro de la bahía dels Alfacs hasta La Ràpita.
+  [0.725, 40.63],
+  [0.716, 40.638],
+  [0.654, 40.631],
+  [0.613, 40.624],
+  [0.586, 40.618],
+  [0.572, 40.606],
+  [0.545, 40.58],
+  [0.517, 40.544],
+  [0.476, 40.477],
   [0.42, 40.42],
   [0.41, 40.36],
   [0.28, 40.25],

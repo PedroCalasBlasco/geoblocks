@@ -12,6 +12,7 @@ import { rasterizeFieldMask, type ViewMask } from '@/map/utils/fieldMask'
 import type { VectorField } from '@/map/utils/vectorField'
 import { particleColorScale, type ResolvedParticles } from './style/particles'
 import type { ResolvedLayerAnimation } from './style/resolve'
+import { devicePixelRatio, type FieldPainter } from './fieldPainter'
 
 /**
  * Pinta las partículas de una capa `'vectorfield'` en un canvas, igual en los
@@ -47,19 +48,8 @@ export interface ParticleCanvasOptions {
   random?: () => number
 }
 
-/** El pintor de las partículas de una capa. */
-export interface ParticleCanvas {
-  /** Cambia lo que cubre el canvas: lo redimensiona, lo borra y vuelve a sembrar las partículas. */
-  setView: (view: ParticleView) => void
-  /**
-   * Pinta un fotograma del reloj.
-   *
-   * @returns Si ha pintado algo nuevo (MapLibre solo sube el canvas entonces).
-   */
-  frame: (frame: AnimationFrame) => boolean
-  /** Vuelve a leer las partículas (tema, estilo) y repinta en el siguiente fotograma. */
-  restyle: () => void
-}
+/** El pintor de las partículas de una capa: `setView` vuelve a sembrarlas. */
+export type ParticleCanvas = FieldPainter
 
 /**
  * Crea el pintor de las partículas de un campo en un canvas.
@@ -78,13 +68,9 @@ export function createParticleCanvas(options: ParticleCanvasOptions): ParticleCa
   /** Si lo que hay pintado es la versión quieta de la vista y el estilo de ahora. */
   let isStillDrawn = false
 
-  function pixelRatio(): number {
-    return options.pixelRatio ?? (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1)
-  }
-
   function setView(next: ParticleView): void {
     view = next
-    const ratio = pixelRatio()
+    const ratio = devicePixelRatio(options.pixelRatio)
     canvas.width = Math.max(1, Math.round(next.width * ratio))
     canvas.height = Math.max(1, Math.round(next.height * ratio))
     context?.setTransform(ratio, 0, 0, ratio, 0, 0)
