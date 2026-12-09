@@ -169,6 +169,18 @@ Segundo PR de la fase 9. Las partículas enseñan hacia dónde va el oleaje, per
 - **Por qué no partículas con otra forma**: el prototipo con partículas a lo largo de la costa no se leía como oleaje. Las crestas necesitan un frente continuo que se curva, y eso pide un tiempo de llegada por celda, no trayectorias sueltas.
 - **Para un PR 14b**: oleaje sintético que nace de la costa sin rejilla y dos sistemas de oleaje (mar de viento y mar de fondo) a la vez.
 
+### Flechas, barbas y líneas de corriente (PR 17)
+
+Tercer PR de la fase 9: la versión quieta de un campo, que sirve para exportar, imprimir y leer valores. Tres simbolizadores nuevos en `LayerStyle` (`arrows`, `barbs` y `streamlines`) y un campo calculado como gradiente de una banda escalar (`options.gradient`).
+
+- **Una cosa por capa**: como con las crestas, una capa `'vectorfield'` pinta partículas, crestas, flechas, barbas o líneas de corriente. Si el estilo trae más de una, el error las nombra y sugiere dos capas con los mismos datos. Combinarlas en una capa pediría un segundo canvas en cada motor, porque las estelas de las partículas borran lo que hay debajo; dos capas lo consiguen sin código nuevo.
+- **Pintor** (`layers/symbolCanvas.ts`): otro `FieldPainter` en el mismo canvas. Pinta al cambiar la vista o el estilo y devuelve `false` en los demás fotogramas, así que no gasta nada por fotograma (y MapLibre no sube el canvas). Lo tapado por la máscara no se pinta. El color, fijo o por banda, usa la misma escala por tramos que las partículas.
+- **Rejilla anclada** (`utils/fieldSymbols.ts`): flechas y barbas van en los centros de una rejilla de `spacing` píxeles anclada a los píxeles de Mercator del zoom, no a la esquina de la vista: al arrastrar no «nadan» sobre el terreno.
+- **Flechas**: con `length: 'speed'` (por defecto) el largo va del 35 % al 95 % de la separación según la velocidad respecto a la máxima del campo, y las de menos del 8 % no se pintan; con un número, todas miden eso.
+- **Barbas** (convención de la OMM): el asta apunta hacia de dónde viene el viento; la velocidad se pasa a nudos desde `units` (`'m/s'` por defecto) y se redondea a 5. Banderín de 50, barba de 10 y media barba de 5 (que, sola, no va en la punta), y un círculo por debajo de 2,5 nudos. Las barbas van a la derecha del asta mirando hacia su punta (del lado de las bajas) en el hemisferio norte, y al otro lado en el sur, según la latitud de cada una.
+- **Líneas de corriente** (`utils/streamlines.ts`, Jobard y Lefer): pasos de Runge-Kutta 2 de 1,5 px hacia atrás y hacia delante desde cada semilla. Una línea se para al salir de la vista, al quedarse sin campo o a menos de `spacing / 2` de otra línea o de sí misma (sin contar sus últimos pasos), y las semillas se toman a `spacing` a los lados de las ya trazadas y, cuando se acaban, de una rejilla. Los puntos van en cubos de `spacing` para buscar vecinos deprisa. Se trazan en cada vista, así que cambian algo al moverse. Color y grosor (de 0,75 a 1,5 veces `width`) cambian a lo largo de la línea según la velocidad, con un trazo por color y tramo de grosor, y una punta cada 90 px.
+- **Gradiente** (`options.gradient: { band, toward?, scale? }`, `utils/vectorFieldBands.ts`): `u` y `v` salen al leer la rejilla con diferencias centradas (de un lado en los bordes y junto a los huecos), con los pasos en metros (el de longitud por cos φ de su fila). Apuntan a lo bajo (`toward: 'lower'`, el agua que baja) o a lo alto; el módulo es la pendiente por metro, por `scale` (1000: por kilómetro). No se combina con `direction`. Va en `options` porque dice qué datos hay, como `direction`.
+
 ### Fotogramas (PR 12)
 
 Otra capa nueva, `'frames'`, enseña una secuencia de fotogramas ráster (radar, satélite) de la que se ve uno, con un fundido al pasar al siguiente. Como en el PR 11, `options` lleva los datos y el aspecto va en el estilo:
@@ -224,7 +236,7 @@ Otra capa nueva, `'frames'`, enseña una secuencia de fotogramas ráster (radar,
 | Oleaje de las líneas | Cada onda es la línea desplazada en píxeles al terminar el zoom (durante la animación del zoom se escala con el resto); pensado para pocas líneas | `line-offset` nativo, continuo |
 | Flujo, pulso y oleaje en MVT | No hay | Sí |
 | Remuestreo `'nearest'` | `image-rendering: pixelated` en el pane: solo se nota al ampliar una tesela (zoom fraccionario) | `raster-resampling`, también por encima del zoom máximo de la fuente |
-| Partículas o crestas de un campo de vectores | Canvas en el pane de la capa, recolocado al terminar cada movimiento y oculto durante la animación del zoom | Fuente `canvas` con una capa `raster`: se estira con el mapa durante el movimiento y se recoloca al terminar |
+| Partículas, crestas y símbolos quietos de un campo de vectores | Canvas en el pane de la capa, recolocado al terminar cada movimiento y oculto durante la animación del zoom | Fuente `canvas` con una capa `raster`: se estira con el mapa durante el movimiento y se recoloca al terminar |
 | Escala de las partículas con el mapa girado o inclinado | Leaflet no gira ni inclina el mapa | El canvas cubre el rectángulo que envuelve la vista, con un tope de tamaño: con mucha inclinación, las partículas lejanas se ven más grandes y separadas |
 | Fundido entre fotogramas | Transición CSS de la opacidad del elemento de cada hueco | Transición nativa de `raster-opacity` |
 | Atribución de una capa de fotogramas | En el primer hueco | En la primera fuente |
