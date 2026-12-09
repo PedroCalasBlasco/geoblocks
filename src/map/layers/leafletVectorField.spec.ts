@@ -5,7 +5,8 @@ import { manualClock } from '@/map/utils/animationClock.fixtures'
 import { parseVectorField } from '@/map/utils/vectorField'
 import { leafletLayerRegistry } from './leaflet'
 import { stubCanvasContext } from './particleCanvas.fixtures'
-import { createLeafletParticles } from './leafletVectorField'
+import { createLeafletVectorField } from './leafletVectorField'
+import { createParticleCanvas } from './particleCanvas'
 import { PARTICLES_DEFAULTS } from './style/particles'
 
 const GRID: VectorFieldGrid = {
@@ -64,18 +65,24 @@ function create(options: { isPaused?: boolean; clock?: ReturnType<typeof manualC
   const fake = fakeMap()
   const pane = document.createElement('div')
   const particles = { ...PARTICLES_DEFAULTS, color: '#123456', colorBy: 'speed' }
-  const handle = createLeafletParticles(fake.map, {
+  const animation = () => ({ speed: 1, isPaused: options.isPaused ?? false })
+  const handle = createLeafletVectorField(fake.map, {
     pane,
-    field: parseVectorField(GRID),
-    particles: () => particles,
-    animation: () => ({ speed: 1, isPaused: options.isPaused ?? false }),
+    createPainter: (canvas) =>
+      createParticleCanvas({
+        canvas,
+        field: parseVectorField(GRID),
+        particles: () => particles,
+        animation,
+      }),
+    animation,
     clock: options.clock?.clock,
     opacity: 0.5,
   })
   return { ...fake, pane, handle, particles }
 }
 
-describe('createLeafletParticles', () => {
+describe('createLeafletVectorField', () => {
   it('puts a canvas the size of the map at the corner of the view, hidden while zooming', () => {
     const { pane, handle } = create({ clock: manualClock() })
     expect(handle.canvas.parentElement).toBe(pane)

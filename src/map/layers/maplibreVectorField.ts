@@ -1,13 +1,12 @@
 import type { CanvasSource, MapLibreMap } from 'maplibre-gl'
 import type { AnimationClock } from '@/map/utils/animationClock'
 import type { ParticleView } from '@/map/utils/particles'
-import { fromMercator, toMercator, type VectorField } from '@/map/utils/vectorField'
-import { createParticleCanvas } from './particleCanvas'
-import type { ResolvedParticles } from './style/particles'
+import { fromMercator, toMercator } from '@/map/utils/vectorField'
+import type { FieldPainter } from './fieldPainter'
 import type { ResolvedLayerAnimation } from './style/resolve'
 
 /**
- * Las partículas de una capa `'vectorfield'` en MapLibre: el canvas común es
+ * El canvas de una capa `'vectorfield'` (partículas o crestas) en MapLibre: el canvas común es
  * una fuente `canvas` que pinta una capa `raster`. Así va en su sitio entre
  * las demás capas, la recorta `maplibreClip` y sale en las exportaciones sin
  * nada propio. El canvas cubre el rectángulo de Mercator de la vista (el que
@@ -30,16 +29,14 @@ const WORLD_SIZE = 512
  */
 const MAX_CANVAS_SCALE = 2
 
-/** Opciones de {@link createMaplibreParticles}. */
-export interface MaplibreParticlesOptions {
+/** Opciones de {@link createMaplibreVectorField}. */
+export interface MaplibreVectorFieldOptions {
   /** Id de la fuente `canvas` y prefijo de su capa. */
   sourceId: string
   /** Id de la capa `raster` que la pinta. */
   layerId: string
-  /** El campo que siguen las partículas. */
-  field: VectorField
-  /** Las partículas resueltas de ahora. */
-  particles: () => ResolvedParticles
+  /** Crea el pintor del efecto (partículas o crestas) sobre el canvas de la capa. */
+  createPainter: (canvas: HTMLCanvasElement) => FieldPainter
   /** El control de animación de la capa. */
   animation: () => ResolvedLayerAnimation
   /** El reloj del mapa; sin él, las partículas se quedan en su versión quieta. */
@@ -51,7 +48,7 @@ export interface MaplibreParticlesOptions {
 }
 
 /** Las partículas de una capa ya creadas. */
-export interface MaplibreParticlesHandle {
+export interface MaplibreVectorFieldHandle {
   /** Vuelve a leer las partículas (tema) y repinta. */
   restyle: () => void
   /** Quita la capa y la fuente, deja de moverlas y suelta los listeners del mapa. */
@@ -108,17 +105,12 @@ export function maplibreParticleView(map: MapLibreMap): MaplibreParticleView {
  * @param options - Ids, campo, estilo, reloj y opacidad.
  * @returns Cómo repintarlas y quitarlas.
  */
-export function createMaplibreParticles(
+export function createMaplibreVectorField(
   map: MapLibreMap,
-  options: MaplibreParticlesOptions,
-): MaplibreParticlesHandle {
+  options: MaplibreVectorFieldOptions,
+): MaplibreVectorFieldHandle {
   const canvas = document.createElement('canvas')
-  const painter = createParticleCanvas({
-    canvas,
-    field: options.field,
-    particles: options.particles,
-    animation: options.animation,
-  })
+  const painter = options.createPainter(canvas)
   const initial = maplibreParticleView(map)
   painter.setView(initial.view)
   map.addSource(options.sourceId, {
