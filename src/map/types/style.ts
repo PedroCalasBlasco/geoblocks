@@ -1052,8 +1052,41 @@ export interface StreamlinesStyle {
   color?: ColorValue
   /** Grosor del trazo a la velocidad media, en píxeles. @default 1.5 */
   width?: number
-  /** Si llevan puntas de flecha cada 90 px, en el sentido del campo. @default true */
+  /**
+   * Si llevan puntas de flecha cada 90 px, en el sentido del campo. Con
+   * `flow`, solo en la versión quieta: en movimiento, el sentido lo dan las
+   * ráfagas.
+   *
+   * @default true
+   */
   arrows?: boolean
+  /**
+   * Movimiento: la línea queda tenue y por ella viajan ráfagas brillantes
+   * con estela, más deprisa donde el campo es más fuerte. `true` usa el
+   * movimiento por defecto. Lo mueve el reloj del mapa (`GBMap`, prop
+   * `animations`); con movimiento reducido, `animations: 'off'`, en pausa o
+   * al exportar, las líneas se pintan quietas, como sin `flow`.
+   *
+   * @default Quietas
+   * @example
+   * ```ts
+   * streamlines: { spacing: 26, flow: true }
+   * streamlines: { flow: { speed: 0.5 } }   // ráfagas más lentas
+   * ```
+   */
+  flow?: StreamlinesFlowStyle | boolean
+}
+
+/** Movimiento de las líneas de corriente (`StreamlinesStyle.flow`). */
+export interface StreamlinesFlowStyle {
+  /**
+   * Velocidad de las ráfagas, que se multiplica por la del control
+   * `animation` de la capa. A 1, una ráfaga recorre 60 px por segundo donde
+   * el campo llega a su máximo.
+   *
+   * @default 1
+   */
+  speed?: number
 }
 
 /** Cómo pasa una capa `'frames'` de un fotograma al siguiente. */

@@ -104,7 +104,7 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
     if (next === 'particles') {
       return createParticleCanvas({ canvas, field, animation, particles: () => particlesOf() })
     }
-    return createSymbolCanvas({ canvas, field, symbols: () => symbolsOf() })
+    return createSymbolCanvas({ canvas, field, animation, symbols: () => symbolsOf() })
   }
 
   function crestsOf(): ResolvedCrests {
