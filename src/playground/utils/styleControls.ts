@@ -10,6 +10,7 @@ import {
   ARROWS_DEFAULTS,
   BARBS_DEFAULTS,
   STREAMLINES_DEFAULTS,
+  STREAMLINES_FLOW_DEFAULTS,
 } from '@/map/layers/style/fieldSymbols'
 import { POINT_PULSE_DEFAULTS } from '@/map/layers/style/pulse'
 import { FRAMES_DEFAULTS } from '@/map/layers/style/frames'
@@ -1406,9 +1407,27 @@ export const SYMBOL_CONTROL_SECTIONS: StyleControlSection[] = [
       ),
       {
         path: ['streamlines', 'arrows'],
-        label: 'Puntas de flecha',
+        label: 'Puntas de flecha (quietas)',
         kind: 'boolean',
         defaultChecked: true,
+      },
+    ],
+  },
+  {
+    id: 'streamlines-flow',
+    title: 'Movimiento de las líneas',
+    requires: ['streamlines'],
+    toggle: { path: ['streamlines', 'flow'], label: 'En movimiento', value: true },
+    fields: [
+      {
+        path: ['streamlines', 'flow', 'speed'],
+        label: 'Velocidad de las ráfagas',
+        kind: 'range',
+        min: 0.1,
+        max: 3,
+        step: 0.1,
+        modes: [...STATIC_ONLY],
+        fallback: STREAMLINES_FLOW_DEFAULTS.speed,
       },
     ],
   },
