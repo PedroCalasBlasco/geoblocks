@@ -413,7 +413,7 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   raster: 'Teselas ráster (OpenTopoMap)',
   wind: 'Viento (campo de vectores)',
   currents: 'Corrientes, solo en el mar',
-  coastWaves: 'Oleaje en la franja de costa',
+  coastWaves: 'Oleaje: dirección en grados, franja de costa',
   flood: 'Inundación (calado y velocidad)',
   storm: 'Radar (fotogramas)',
 }

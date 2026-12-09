@@ -1286,9 +1286,9 @@ export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'particles-coast-waves',
     group: 'particles',
-    name: 'Oleaje en la franja de costa',
+    name: 'Dirección por grados en la franja de costa',
     description:
-      "Sin `u` ni `v`: `direction: { band: 'dir', convention: 'from', magnitude: 'hs' }` saca la dirección de una banda de grados (de dónde viene el oleaje, como en los avisos) y el módulo de la altura significativa. `mask: { coast: land, width: 8000 }` lo deja en los 8 km junto a la costa, solo del lado del mar porque la costa es el polígono de tierra. El color sale de la banda `hs`.",
+      "Sin `u` ni `v`: `direction: { band: 'dir', convention: 'from', magnitude: 'hs' }` saca la dirección de una banda de grados (de dónde viene, como en los avisos de oleaje) y el módulo de la altura significativa. `mask: { coast: land, width: 8000 }` lo deja en los 8 km junto a la costa, solo del lado del mar porque la costa es el polígono de tierra. El color sale de la banda `hs`. Las partículas enseñan hacia dónde va el campo; las olas que llegan y rompen son `style.crests`.",
     dataset: 'coastWaves',
     style: {
       particles: {
