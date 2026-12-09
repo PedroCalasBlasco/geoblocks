@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ColorValue } from '@/map/types/style'
-import { parseVectorField, toMercator } from '@/map/utils/vectorField'
+import { prepareFieldMask } from '@/map/utils/fieldMask'
+import { parseVectorField, toMercator, type VectorField } from '@/map/utils/vectorField'
 import type { ParticleView } from '@/map/utils/particles'
 import { createParticleCanvas, MAX_PARTICLES } from './particleCanvas'
 import { fakeContext } from './particleCanvas.fixtures'
@@ -29,14 +30,20 @@ function viewOf(width: number, height: number): ParticleView {
 function setup(
   particles: Partial<ResolvedParticles> = {},
   animation: Partial<ResolvedLayerAnimation> = {},
+  field: VectorField = FIELD,
 ) {
   const context = fakeContext()
   const canvas = fakeCanvas(context)
-  let current: ResolvedParticles = { ...PARTICLES_DEFAULTS, color: '#123456', ...particles }
+  let current: ResolvedParticles = {
+    ...PARTICLES_DEFAULTS,
+    color: '#123456',
+    colorBy: 'speed',
+    ...particles,
+  }
   let random = 0.37
   const painter = createParticleCanvas({
     canvas,
-    field: FIELD,
+    field,
     particles: () => current,
     animation: () => ({ speed: 1, isPaused: false, ...animation }),
     pixelRatio: 2,
@@ -143,11 +150,55 @@ describe('createParticleCanvas', () => {
     expect(context.moveTo.mock.calls.length).toBeLessThanOrEqual(MAX_PARTICLES)
   })
 
+  it('paints no particle where the mask of the field leaves nothing in view', () => {
+    const farAway = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [20, 0],
+          [21, 0],
+          [21, 1],
+          [20, 0],
+        ],
+      ],
+    }
+    const masked = { ...FIELD, mask: prepareFieldMask({ inside: farAway }) }
+    const { painter, context } = setup({}, {}, masked)
+    painter.setView(viewOf(400, 300))
+    painter.frame({ time: 0, isStill: false })
+    painter.frame({ time: 0.05, isStill: false })
+    expect(context.moveTo).not.toHaveBeenCalled()
+  })
+
+  it('spreads the colors over the range of the band the color depends on', () => {
+    const field = parseVectorField({
+      bbox: [-10, 36, 0, 44],
+      width: 2,
+      height: 2,
+      u: [4, 4, 4, 4],
+      v: [0, 0, 0, 0],
+      values: { hs: [1, 5, 1, 5] },
+    })
+    const ramp: ColorValue = {
+      property: 'hs',
+      interpolate: [
+        [1, '#000000'],
+        [5, '#ffffff'],
+      ],
+    }
+    const { painter, context } = setup({ color: ramp, colorBy: 'hs' }, {}, field)
+    painter.setView(viewOf(400, 300))
+    painter.frame({ time: 0, isStill: false })
+    painter.frame({ time: 0.05, isStill: false })
+    // Con u constante, un color por velocidad sería uno solo: varios colores salen de la banda.
+    expect(context.strokes.length).toBeGreaterThan(1)
+  })
+
   it('does nothing without a 2D context', () => {
     const painter = createParticleCanvas({
       canvas: fakeCanvas(null),
       field: FIELD,
-      particles: () => ({ ...PARTICLES_DEFAULTS }),
+      particles: () => ({ ...PARTICLES_DEFAULTS, colorBy: 'speed' }),
       animation: () => ({ speed: 1, isPaused: false }),
     })
     painter.setView(viewOf(10, 10))

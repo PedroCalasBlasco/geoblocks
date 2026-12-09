@@ -112,7 +112,7 @@ describe('createMaplibreParticles', () => {
       sourceId: 'wind',
       layerId: 'wind-raster',
       field: parseVectorField(GRID),
-      particles: () => ({ ...PARTICLES_DEFAULTS, color: '#123456' }),
+      particles: () => ({ ...PARTICLES_DEFAULTS, color: '#123456', colorBy: 'speed' }),
       animation: () => ({ speed: 1, isPaused: options.isPaused ?? false }),
       clock: options.clock?.clock,
       opacity: 0.7,

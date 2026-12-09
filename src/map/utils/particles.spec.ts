@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { ViewMask } from './fieldMask'
 import {
   createParticleSystem,
   PARTICLE_MAX_LIFE,
@@ -59,6 +60,66 @@ function seeded(seed = 1): () => number {
 
 const VIEW = viewOf(-9, 37, -1, 43)
 
+/** Una máscara de la vista que solo deja la mitad izquierda (x < 200). */
+function leftHalf(view: ParticleView): ViewMask {
+  const cell = 10
+  const columns = view.width / cell
+  const rows = view.height / cell
+  const allowed = new Uint8Array(columns * rows)
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns / 2; column++) allowed[row * columns + column] = 1
+  }
+  return { columns, rows, cell, allowed }
+}
+
+describe('createParticleSystem with a mask and bands', () => {
+  it('only moves particles where the mask allows', () => {
+    const system = createParticleSystem(NORTH, VIEW, {
+      count: 200,
+      random: seeded(),
+      mask: leftHalf(VIEW),
+    })
+    const segments = Array.from({ length: 10 }, () => system.step(0.05, 1)).flat()
+    expect(segments.length).toBeGreaterThan(0)
+    expect(segments.every((segment) => segment.x0 < 200)).toBe(true)
+  })
+
+  it('stops a particle that crosses into the masked part', () => {
+    // Hacia el este, a 400 px por segundo: en medio segundo, todas cruzan la mitad.
+    const system = createParticleSystem(EAST, VIEW, {
+      count: 100,
+      random: seeded(),
+      mask: leftHalf(VIEW),
+    })
+    for (let index = 0; index < 50; index++) {
+      for (const segment of system.step(0.1, 50)) expect(segment.x0).toBeLessThan(200)
+    }
+  })
+
+  it('carries the value of the band the color depends on', () => {
+    const field = parseVectorField({
+      bbox: [-10, 36, 0, 44],
+      width: 2,
+      height: 2,
+      // Velocidad 10, fuera del rango de la banda: así se ve de cuál sale el valor.
+      u: [10, 10, 10, 10],
+      v: [0, 0, 0, 0],
+      values: { hs: [1, 3, 1, 3] },
+    })
+    const system = createParticleSystem(field, VIEW, {
+      count: 40,
+      random: seeded(),
+      colorBy: 'hs',
+    })
+    const segments = system.step(0.05, 1)
+    expect(segments.length).toBeGreaterThan(0)
+    for (const segment of segments) {
+      expect(segment.value).toBeGreaterThan(1)
+      expect(segment.value).toBeLessThan(3)
+    }
+  })
+})
+
 describe('createParticleSystem', () => {
   it('creates the requested particles', () => {
     expect(createParticleSystem(EAST, VIEW, { count: 25, random: seeded() }).count).toBe(25)
@@ -71,7 +132,7 @@ describe('createParticleSystem', () => {
     for (const segment of segments) {
       expect(segment.x1 - segment.x0).toBeCloseTo(2 * PARTICLE_PIXELS_PER_UNIT * 0.05)
       expect(segment.y1).toBeCloseTo(segment.y0)
-      expect(segment.speed).toBeCloseTo(2)
+      expect(segment.value).toBeCloseTo(2)
     }
   })
 

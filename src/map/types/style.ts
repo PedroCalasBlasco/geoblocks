@@ -855,7 +855,8 @@ export interface LayerStyle extends SymbolStyle {
 export interface ParticlesStyle {
   /**
    * Color de cada partícula. Puede depender de su velocidad con la propiedad
-   * `'speed'` (en las unidades de los datos, normalmente m/s), no del zoom.
+   * `'speed'` (en las unidades de los datos, normalmente m/s) o de cualquier
+   * banda del campo (`VectorFieldGrid.values`, p. ej. `'hs'`), no del zoom.
    *
    * @default 'var(--gb-color-text, #0f172a)'
    */

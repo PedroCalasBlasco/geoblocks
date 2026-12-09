@@ -63,7 +63,7 @@ afterEach(() => {
 function create(options: { isPaused?: boolean; clock?: ReturnType<typeof manualClock> } = {}) {
   const fake = fakeMap()
   const pane = document.createElement('div')
-  const particles = { ...PARTICLES_DEFAULTS, color: '#123456' }
+  const particles = { ...PARTICLES_DEFAULTS, color: '#123456', colorBy: 'speed' }
   const handle = createLeafletParticles(fake.map, {
     pane,
     field: parseVectorField(GRID),

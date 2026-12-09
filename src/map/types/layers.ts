@@ -360,13 +360,17 @@ export interface MVTOptions {
 }
 
 /**
- * Rejilla regular de un campo de vectores (viento, corrientes): la componente
- * hacia el este (`u`) y hacia el norte (`v`) de cada celda, en las unidades
- * de los datos (normalmente m/s).
+ * Rejilla regular de un campo de vectores (viento, corrientes, oleaje): la
+ * componente hacia el este (`u`) y hacia el norte (`v`) de cada celda, en las
+ * unidades de los datos (normalmente m/s), y otros valores con nombre
+ * (`values`). Sin `u` ni `v`, la dirección sale de una banda de `values`
+ * (`VectorFieldOptions.direction`).
  *
  * @example
  * ```ts
  * { bbox: [-10, 35, 5, 44], width: 3, height: 2, u: [1, 2, 3, 4, 5, 6], v: [0, 0, 1, 1, 2, 2] }
+ * // Oleaje: dirección de procedencia (grados) y altura significativa (m)
+ * { bbox, width, height, values: { dir: [270, 280, ...], hs: [1.2, 1.4, ...] } }
  * ```
  */
 export interface VectorFieldGrid {
@@ -376,10 +380,25 @@ export interface VectorFieldGrid {
   width: number
   /** Filas, de norte a sur. */
   height: number
-  /** Componente hacia el este de cada celda, fila a fila desde el norte. `null` o `NaN`: sin dato. */
-  u: (number | null)[]
+  /**
+   * Componente hacia el este de cada celda, fila a fila desde el norte. `null`
+   * o `NaN`: sin dato. Obligatoria salvo con `VectorFieldOptions.direction`.
+   */
+  u?: (number | null)[]
   /** Componente hacia el norte de cada celda, en el mismo orden que `u`. */
-  v: (number | null)[]
+  v?: (number | null)[]
+  /**
+   * Otros valores de cada celda, por nombre (bandas), en el mismo orden que
+   * `u`: altura de ola, periodo, calado, cobertura nubosa... De ellos pueden
+   * depender el color de las partículas, la dirección y la máscara. `speed`
+   * está reservado: es la velocidad que se calcula de `u` y `v`.
+   *
+   * @example
+   * ```ts
+   * values: { hs: [1.2, 1.5, null, 2.1], tp: [8, 9, null, 10] }
+   * ```
+   */
+  values?: Record<string, (number | null)[]>
 }
 
 /**
@@ -418,6 +437,82 @@ export interface VectorFieldImage {
   u: [number, number]
   /** Valores de `v` que corresponden a 0 y a 255. */
   v: [number, number]
+  /**
+   * Una banda más en el canal azul: su nombre y los valores que corresponden
+   * a 0 y a 255.
+   *
+   * @example
+   * ```ts
+   * blue: { band: 'hs', range: [0, 8] }
+   * ```
+   */
+  blue?: { band: string; range: [number, number] }
+}
+
+/**
+ * La dirección de un campo dada por una banda de grados, en vez de por `u` y
+ * `v`: lo habitual en oleaje y en viento.
+ */
+export interface VectorFieldDirection {
+  /** Banda (`VectorFieldGrid.values`) con los grados, desde el norte y en el sentido de las agujas del reloj. */
+  band: string
+  /**
+   * Si los grados dicen de dónde viene (`'from'`: viento y oleaje, la
+   * convención meteorológica) o hacia dónde va (`'to'`: corrientes, la
+   * convención oceanográfica). Confundirlas gira el campo 180°.
+   */
+  convention: 'from' | 'to'
+  /**
+   * Banda con el módulo (la velocidad, la altura de ola...). Sin ella, todos
+   * los vectores miden 1.
+   *
+   * @default Módulo 1
+   */
+  magnitude?: string
+}
+
+/**
+ * GeoJSON de una máscara: una geometría, un feature o una colección, en
+ * EPSG:4326.
+ */
+export type VectorFieldMaskGeometry = GeoJsonGeometry | GeoJsonFeature | GeoJsonFeatureCollection
+
+/** Umbral de una banda: el campo solo vale en las celdas cuyo valor está entre `min` y `max`. */
+export interface VectorFieldThreshold {
+  /** Banda (`VectorFieldGrid.values`) que se compara. */
+  band: string
+  /** Valor mínimo (incluido). @default Sin mínimo */
+  min?: number
+  /** Valor máximo (incluido). @default Sin máximo */
+  max?: number
+}
+
+/**
+ * Dónde vale el campo, además de donde tiene dato. Las condiciones que se
+ * den se cumplen todas a la vez. Las partículas ni nacen ni entran en lo que
+ * queda fuera.
+ *
+ * @example
+ * ```ts
+ * mask: { outside: tierra }                          // corrientes solo en el mar
+ * mask: { coast: costa, width: 3000 }                // los 3 km junto a la costa
+ * mask: { threshold: { band: 'depth', min: 0.05 } }  // solo donde hay agua
+ * ```
+ */
+export interface VectorFieldMask {
+  /** Solo dentro de estos polígonos (p. ej. el cauce de un río). */
+  inside?: VectorFieldMaskGeometry
+  /** Solo fuera de estos polígonos (p. ej. la tierra, para dejar el mar). */
+  outside?: VectorFieldMaskGeometry
+  /**
+   * Solo a menos de `width` metros de esta costa. Con líneas, la franja va a
+   * los dos lados; con polígonos de tierra, solo por fuera (del lado del mar).
+   */
+  coast?: VectorFieldMaskGeometry
+  /** Ancho de la franja de `coast`, en metros. @default 2000 */
+  width?: number
+  /** Solo en las celdas con el valor de una banda dentro de un rango (p. ej. calado > 5 cm). */
+  threshold?: VectorFieldThreshold
 }
 
 /**
@@ -433,6 +528,23 @@ export interface VectorFieldOptions {
    */
   data: string | VectorFieldGrid | VectorFieldRecord[] | VectorFieldImage
   attribution?: string
+  /**
+   * La dirección sale de una banda de grados en vez de `u` y `v`.
+   *
+   * @default De `u` y `v`
+   * @example
+   * ```ts
+   * direction: { band: 'dir', convention: 'from', magnitude: 'hs' }
+   * ```
+   */
+  direction?: VectorFieldDirection
+  /**
+   * Dónde vale el campo: dentro o fuera de unos polígonos, en una franja de
+   * costa o según el valor de una banda.
+   *
+   * @default En todo lo que tiene dato
+   */
+  mask?: VectorFieldMask
 }
 
 /** Un fotograma de teselas XYZ (`{z}/{x}/{y}`), p. ej. el radar de un instante. */

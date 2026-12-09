@@ -1,5 +1,7 @@
 import type { ColorValue, ParticlesStyle } from '@/map/types/style'
 import { evaluateStyleValue, mapStyleValue } from '@/map/utils/styleExpressions'
+import { hasFieldBand, type VectorField } from '@/map/utils/vectorField'
+import { SPEED_BAND } from '@/map/utils/vectorFieldBands'
 
 /**
  * Resolución de `LayerStyle.particles` (capa `'vectorfield'`): valores por
@@ -16,8 +18,8 @@ export const PARTICLES_DEFAULTS = {
   speed: 1,
 } as const
 
-/** Única propiedad de la que puede depender el color de una partícula. */
-export const PARTICLE_SPEED_PROPERTY = 'speed'
+/** La velocidad de la partícula: la propiedad de la que depende el color si no es una banda. */
+export const PARTICLE_SPEED_PROPERTY = SPEED_BAND
 /**
  * Tramos de velocidad en que se reparte la escala de colores: cada fotograma
  * pinta un trazo por tramo, en vez de uno por partícula, y con 16 la rampa
@@ -27,8 +29,10 @@ export const PARTICLE_COLOR_BUCKETS = 16
 
 /** Las partículas de una capa, con todo resuelto. */
 export interface ResolvedParticles {
-  /** Color, con los colores ya resueltos para el tema; puede depender de `'speed'`. */
+  /** Color, con los colores ya resueltos para el tema; puede depender de `'speed'` o de una banda. */
   color: ColorValue
+  /** La propiedad de la que depende el color (`'speed'` si es fijo). */
+  colorBy: string
   width: number
   density: number
   trail: number
@@ -37,10 +41,10 @@ export interface ResolvedParticles {
 
 /** Los colores de las partículas por tramos de velocidad. */
 export interface ParticleColorScale {
-  /** Color de cada tramo, de la velocidad 0 a la máxima. */
+  /** Color de cada tramo, del valor mínimo al máximo. */
   colors: string[]
-  /** El tramo de una velocidad. */
-  bucketOf: (speed: number) => number
+  /** El tramo de un valor; `-1` si no es un número (no se pinta). */
+  bucketOf: (value: number) => number
 }
 
 /**
@@ -50,7 +54,7 @@ export interface ParticleColorScale {
  * @param resolveColor - Cómo convertir los colores CSS (también `var(--gb-*)`) para el tema.
  * @returns Las partículas con sus valores por defecto.
  * @throws Si el grosor, la densidad o la velocidad no son válidos, si la estela
- *   no está entre 0 y 1 (sin llegar) o si el color depende de algo que no sea `'speed'`.
+ *   no está entre 0 y 1 (sin llegar) o si el color depende del zoom.
  */
 export function resolveParticles(
   particles: ParticlesStyle | undefined,
@@ -79,36 +83,60 @@ export function resolveParticles(
   }
   const color = own.color ?? PARTICLES_DEFAULTS.color
   const input = typeof color !== 'object' ? null : 'property' in color ? color.property : 'zoom'
-  if (input !== null && input !== PARTICLE_SPEED_PROPERTY) {
+  if (input === 'zoom') {
     throw new Error(
-      `El color de las partículas solo puede depender de '${PARTICLE_SPEED_PROPERTY}', ` +
-        `no de '${input}'.`,
+      `El color de las partículas puede depender de '${PARTICLE_SPEED_PROPERTY}' o de una ` +
+        'banda del campo, no del zoom.',
     )
   }
-  return { color: mapStyleValue(color, resolveColor), width, density, trail, speed }
+  const colorBy = input ?? PARTICLE_SPEED_PROPERTY
+  return { color: mapStyleValue(color, resolveColor), colorBy, width, density, trail, speed }
 }
 
 /**
- * Reparte el color de las partículas en tramos de velocidad, de 0 a la
- * velocidad máxima del campo. Un color fijo da un solo tramo.
+ * Comprueba que el campo tiene la banda de la que depende el color. Se llama
+ * al tener los datos: hasta entonces no se sabe qué bandas trae.
  *
- * @param color - El color resuelto (`ResolvedParticles.color`).
- * @param maxSpeed - La velocidad máxima del campo.
- * @returns El color de cada tramo y cómo saber el tramo de una velocidad.
+ * @param particles - Las partículas resueltas.
+ * @param field - El campo ya leído.
+ * @throws Si el color depende de una banda que el campo no tiene.
  */
-export function particleColorScale(color: ColorValue, maxSpeed: number): ParticleColorScale {
-  if (typeof color !== 'object' || !(maxSpeed > 0)) {
-    const only = evaluateStyleValue(color, { [PARTICLE_SPEED_PROPERTY]: 0 }, 0)
-    return { colors: [only], bucketOf: () => 0 }
+export function assertParticleBand(particles: ResolvedParticles, field: VectorField): void {
+  if (hasFieldBand(field, particles.colorBy)) return
+  const known = [PARTICLE_SPEED_PROPERTY, ...Object.keys(field.bands)].join(', ')
+  throw new Error(
+    `El color de las partículas depende de '${particles.colorBy}', que no es una banda del ` +
+      `campo (hay: ${known}).`,
+  )
+}
+
+/**
+ * Reparte el color de las partículas en tramos del valor del que depende
+ * (la velocidad o una banda), de su mínimo a su máximo en el campo. Un color
+ * fijo, o un rango sin anchura, da un solo tramo.
+ *
+ * @param particles - El color resuelto y la propiedad de la que depende.
+ * @param range - `[mín, máx]` de esa propiedad en el campo (`VectorField.ranges`).
+ * @returns El color de cada tramo y cómo saber el tramo de un valor.
+ */
+export function particleColorScale(
+  { color, colorBy }: Pick<ResolvedParticles, 'color' | 'colorBy'>,
+  [min, max]: [number, number],
+): ParticleColorScale {
+  if (typeof color !== 'object' || !(max > min)) {
+    const only = evaluateStyleValue(color, { [colorBy]: min }, 0)
+    return { colors: [only], bucketOf: (value) => (Number.isNaN(value) ? -1 : 0) }
   }
-  const step = maxSpeed / PARTICLE_COLOR_BUCKETS
+  const step = (max - min) / PARTICLE_COLOR_BUCKETS
   // Cada tramo toma el color de su centro.
   const colors = Array.from({ length: PARTICLE_COLOR_BUCKETS }, (_, index) =>
-    evaluateStyleValue(color, { [PARTICLE_SPEED_PROPERTY]: (index + 0.5) * step }, 0),
+    evaluateStyleValue(color, { [colorBy]: min + (index + 0.5) * step }, 0),
   )
   return {
     colors,
-    bucketOf: (speed) =>
-      Math.min(PARTICLE_COLOR_BUCKETS - 1, Math.max(0, Math.floor(speed / step))),
+    bucketOf: (value) =>
+      Number.isNaN(value)
+        ? -1
+        : Math.min(PARTICLE_COLOR_BUCKETS - 1, Math.max(0, Math.floor((value - min) / step))),
   }
 }

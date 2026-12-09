@@ -42,7 +42,7 @@ import { withLayerClipRegistry } from './clip'
 import { createMaplibreLayerClip } from './maplibreClip'
 import { hasLineGradient } from './style/line'
 import { resolveAnimation, resolveLayerStyle, type ResolvedLayerAnimation } from './style/resolve'
-import { resolveParticles } from './style/particles'
+import { assertParticleBand, resolveParticles } from './style/particles'
 import { createMaplibreParticles } from './maplibreVectorField'
 import { loadVectorField } from './vectorFieldData'
 import { resolveFramesStyle } from './style/frames'
@@ -841,7 +841,8 @@ async function renderMVT(
 /**
  * Capa `'vectorfield'`: partículas que siguen un campo de vectores, en una
  * fuente `canvas` con su capa `raster` (ver `maplibreVectorField.ts`). El
- * estilo se comprueba antes de descargar los datos.
+ * estilo se comprueba antes de descargar los datos, y la banda de la que
+ * depende el color, al tenerlos.
  */
 async function renderVectorField(
   map: MapLibreMap,
@@ -854,7 +855,8 @@ async function renderVectorField(
     const resolveColor = hooks.resolveColor ?? keepColor
     let particles = resolveParticles(layer.style?.particles, resolveColor)
     const animation = resolveAnimation(layer.style?.animation)
-    const field = await loadVectorField(options.data)
+    const field = await loadVectorField(options)
+    assertParticleBand(particles, field)
     await waitForStyleLoaded(map)
     const sourceId = layer.id
     const rasterLayerId = `${sourceId}-raster`
@@ -879,7 +881,9 @@ async function renderVectorField(
       remove: () => handle.remove(),
       setVisible: (visible) => setLayersVisible(map, [rasterLayerId], visible),
       restyle: () => {
-        particles = resolveParticles(layer.style?.particles, resolveColor)
+        const next = resolveParticles(layer.style?.particles, resolveColor)
+        assertParticleBand(next, field)
+        particles = next
         handle.restyle()
       },
     }
