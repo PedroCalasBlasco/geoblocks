@@ -7,6 +7,8 @@ import type {
   VectorFieldOptions,
 } from '@/map/types/layers'
 import { createWindField } from './windField'
+import { LAND, createCoastWavesField, createCurrentsField } from './coastFields'
+import { createFloodField } from './floodField'
 import { createRadarFrames, createRadarLegend } from './radarFrames'
 
 /**
@@ -269,13 +271,17 @@ export type VectorDataset = 'stations' | 'rivers' | 'basins' | 'mixed' | 'stress
 
 /**
  * Datos de un preset: un conjunto vectorial, `raster` (teselas de imagen, para
- * `LayerStyle.raster`), `wind` (un campo de vectores, para `LayerStyle.particles`)
- * o `storm` (fotogramas de radar, para `LayerStyle.frames`).
+ * `LayerStyle.raster`), un campo de vectores (`wind`, `currents`, `coastWaves`
+ * o `flood`, para `LayerStyle.particles`) o `storm` (fotogramas de radar, para
+ * `LayerStyle.frames`).
  */
 export type TestbedDataset = VectorDataset | ImageDataset
 
 /** Los conjuntos que no son datos vectoriales, sino una capa de imagen. */
-export type ImageDataset = 'raster' | 'wind' | 'storm'
+export type ImageDataset = 'raster' | 'wind' | 'currents' | 'coastWaves' | 'flood' | 'storm'
+
+/** Los conjuntos que son un campo de vectores. */
+export type FieldDataset = 'wind' | 'currents' | 'coastWaves' | 'flood'
 
 /**
  * Teselas de la capa `raster`: OpenTopoMap, con colores variados (relieve,
@@ -288,12 +294,48 @@ export const TESTBED_RASTER_TILES: TilesOptions = {
 }
 
 /** Campo de vectores de la capa `wind`: el viento sintético de `windField.ts`. */
-/** La rejilla del viento sintético, aparte para resumir sus velocidades en los controles. */
-export const TESTBED_WIND_GRID = createWindField()
-
 export const TESTBED_WIND: VectorFieldOptions = {
-  data: TESTBED_WIND_GRID,
+  data: createWindField(),
   attribution: 'Viento sintético',
+}
+
+/** Corrientes de la capa `currents`, solo en el mar: la rejilla tiene valores también en tierra. */
+export const TESTBED_CURRENTS: VectorFieldOptions = {
+  data: createCurrentsField(),
+  mask: { outside: LAND },
+  attribution: 'Corrientes sintéticas',
+}
+
+/** Oleaje de la capa `coastWaves`: dirección por grados y altura, en los 8 km junto a la costa. */
+export const TESTBED_COAST_WAVES: VectorFieldOptions = {
+  data: createCoastWavesField(),
+  direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
+  mask: { coast: LAND, width: 8000 },
+  attribution: 'Oleaje sintético',
+}
+
+/** Inundación de la capa `flood`: solo donde el calado pasa de 5 cm. */
+export const TESTBED_FLOOD: VectorFieldOptions = {
+  data: createFloodField(),
+  mask: { threshold: { band: 'depth', min: 0.05 } },
+  attribution: 'Inundación sintética',
+}
+
+/** Las opciones de cada conjunto que es un campo de vectores. */
+export const TESTBED_FIELDS: Record<FieldDataset, VectorFieldOptions> = {
+  wind: TESTBED_WIND,
+  currents: TESTBED_CURRENTS,
+  coastWaves: TESTBED_COAST_WAVES,
+  flood: TESTBED_FLOOD,
+}
+
+/** Encuadre de los conjuntos que no están en torno a Zaragoza (centro `[lat, lng]` y zoom). */
+export const TESTBED_DATASET_VIEWS: Partial<
+  Record<TestbedDataset, { center: [number, number]; zoom: number }>
+> = {
+  currents: { center: [40.5, 1.0], zoom: 8 },
+  coastWaves: { center: [40.6, 0.75], zoom: 9 },
+  flood: { center: [41.65, -0.92], zoom: 12 },
 }
 
 /** Fotogramas de la capa `storm`: el radar sintético de `radarFrames.ts`, a media tormenta. */
@@ -312,6 +354,25 @@ export const TESTBED_IMAGE_LAYERS = {
     code: `{ url: '${TESTBED_RASTER_TILES.url}' }`,
   },
   wind: { type: 'vectorfield', options: TESTBED_WIND, code: '{ data: wind }' },
+  currents: {
+    type: 'vectorfield',
+    options: TESTBED_CURRENTS,
+    code: '{ data: currents, mask: { outside: land } }',
+  },
+  coastWaves: {
+    type: 'vectorfield',
+    options: TESTBED_COAST_WAVES,
+    code: `{
+    data: waves,
+    direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
+    mask: { coast: land, width: 8000 },
+  }`,
+  },
+  flood: {
+    type: 'vectorfield',
+    options: TESTBED_FLOOD,
+    code: "{ data: flood, mask: { threshold: { band: 'depth', min: 0.05 } } }",
+  },
   storm: {
     type: 'frames',
     options: TESTBED_STORM,
@@ -321,7 +382,12 @@ export const TESTBED_IMAGE_LAYERS = {
 
 /** Si el conjunto es una capa de imagen (teselas o campo de vectores), no unos datos vectoriales. */
 export function isRasterDataset(dataset: TestbedDataset): dataset is ImageDataset {
-  return dataset === 'raster' || dataset === 'wind' || dataset === 'storm'
+  return dataset === 'raster' || dataset === 'storm' || isFieldDataset(dataset)
+}
+
+/** Si el conjunto es un campo de vectores. */
+export function isFieldDataset(dataset: TestbedDataset): dataset is FieldDataset {
+  return dataset in TESTBED_FIELDS
 }
 
 const stations = STATIONS.map(stationFeature)
@@ -346,5 +412,8 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   stress: '10 000 puntos (rendimiento)',
   raster: 'Teselas ráster (OpenTopoMap)',
   wind: 'Viento (campo de vectores)',
+  currents: 'Corrientes, solo en el mar',
+  coastWaves: 'Oleaje en la franja de costa',
+  flood: 'Inundación (calado y velocidad)',
   storm: 'Radar (fotogramas)',
 }

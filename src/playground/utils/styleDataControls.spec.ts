@@ -10,7 +10,7 @@ import {
   initialDonut,
   matchAsDonut,
   nextAggregateName,
-  windSpeedProperties,
+  vectorFieldProperties,
   isMatchValue,
   modesFor,
   nextCategoryValue,
@@ -374,28 +374,49 @@ describe('donut as categories', () => {
   })
 })
 
-describe('windSpeedProperties', () => {
+describe('vectorFieldProperties', () => {
+  const BBOX: [number, number, number, number] = [0, 0, 1, 1]
+
   it('summarizes the speed of every cell with data', () => {
-    const grid = {
-      bbox: [0, 0, 1, 1] as [number, number, number, number],
-      width: 2,
-      height: 2,
-      u: [3, 0, null, Number.NaN],
-      v: [4, 2, 1, 1],
-    }
-    expect(windSpeedProperties(grid)).toEqual([
+    const data = { bbox: BBOX, width: 2, height: 2, u: [3, 0, null, NaN], v: [4, 2, 1, 1] }
+    expect(vectorFieldProperties({ data })).toEqual([
       { name: 'speed', isNumeric: true, categories: ['2', '5'], values: [2, 5] },
     ])
   })
 
-  it('gives nothing for a grid without data', () => {
-    const grid = {
-      bbox: [0, 0, 1, 1] as [number, number, number, number],
-      width: 1,
-      height: 1,
-      u: [null],
-      v: [null],
+  it('adds every band, only over the cells that pass the threshold', () => {
+    const data = {
+      bbox: BBOX,
+      width: 2,
+      height: 2,
+      u: [1, 1, 1, 1],
+      v: [0, 0, 0, 0],
+      values: { depth: [0, 0.5, 2, 2] },
     }
-    expect(windSpeedProperties(grid)).toEqual([])
+    const properties = vectorFieldProperties({
+      data,
+      mask: { threshold: { band: 'depth', min: 0.05 } },
+    })
+    expect(properties.map(({ name }) => name)).toEqual(['speed', 'depth'])
+    expect(properties[1]?.values).toEqual([0.5, 2, 2])
+  })
+
+  it('takes the speed from the magnitude band when the direction comes from degrees', () => {
+    const data = {
+      bbox: BBOX,
+      width: 2,
+      height: 2,
+      values: { dir: [0, 90, 180, 270], hs: [1, 2, 3, 4] },
+    }
+    const properties = vectorFieldProperties({
+      data,
+      direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
+    })
+    expect(properties[0]?.values).toEqual([1, 2, 3, 4])
+  })
+
+  it('gives nothing for a grid without data', () => {
+    const data = { bbox: BBOX, width: 2, height: 2, u: [null, null, null, null], v: [1, 1, 1, 1] }
+    expect(vectorFieldProperties({ data })).toEqual([])
   })
 })

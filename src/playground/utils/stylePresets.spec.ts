@@ -7,10 +7,16 @@ import { toMaplibreLayers } from '@/map/layers/style/maplibre'
 import { createLeafletStyler } from '@/map/layers/style/leaflet'
 import { featureGeometries, legendFromStyle } from '@/map/legend/fromStyle'
 import { vectorFieldLegendAdapter } from '@/map/legend/vectorfield'
-import { particleColorScale, resolveParticles } from '@/map/layers/style/particles'
+import {
+  assertParticleBand,
+  particleColorScale,
+  resolveParticles,
+} from '@/map/layers/style/particles'
 import { resolveFramesStyle } from '@/map/layers/style/frames'
 import { checkCurrentFrame, parseFrames } from '@/map/layers/frames'
-import { parseVectorField } from '@/map/utils/vectorField'
+import { isMaskAllowed, prepareFieldMask, rasterizeFieldMask } from '@/map/utils/fieldMask'
+import { parseVectorField, sampleVectorField, toMercator } from '@/map/utils/vectorField'
+import type { VectorFieldGrid, VectorFieldOptions } from '@/map/types/layers'
 import {
   STYLE_PRESETS,
   STYLE_PRESETS_BY_GROUP,
@@ -29,8 +35,13 @@ import {
   TESTBED_BOUNDS,
   TESTBED_DATA,
   TESTBED_RASTER_TILES,
+  TESTBED_COAST_WAVES,
+  TESTBED_CURRENTS,
+  TESTBED_FIELDS,
+  TESTBED_FLOOD,
   TESTBED_STORM,
   TESTBED_WIND,
+  isFieldDataset,
   isRasterDataset,
   type VectorDataset,
 } from './styleTestbedData'
@@ -41,7 +52,7 @@ const VECTOR_PRESETS = STYLE_PRESETS.filter(
   (preset): preset is VectorPreset => !isRasterDataset(preset.dataset),
 )
 const RASTER_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'raster')
-const PARTICLE_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'wind')
+const PARTICLE_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'particles')
 const FRAME_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'storm')
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
@@ -116,17 +127,52 @@ describe('raster presets', () => {
   })
 })
 
-describe('particle presets', () => {
-  const field = parseVectorField(TESTBED_WIND.data)
+/** Las opciones de la capa de un preset de partículas: su campo de vectores. */
+function fieldOptionsOf(preset: StylePreset): VectorFieldOptions {
+  if (!isFieldDataset(preset.dataset)) throw new Error(`${preset.id} no usa un campo de vectores`)
+  return TESTBED_FIELDS[preset.dataset]
+}
 
+/** El campo de unas opciones, como lo lee la capa (sin la máscara geométrica). */
+function fieldOf(options: VectorFieldOptions) {
+  return parseVectorField(options.data as VectorFieldGrid, {
+    direction: options.direction,
+    threshold: options.mask?.threshold,
+  })
+}
+
+/** Una vista de 600 × 600 px del mar sintético, con su máscara rasterizada. */
+function seaMask(options: VectorFieldOptions) {
+  const northWest = toMercator(-0.8, 41.6)
+  const southEast = toMercator(2.6, 38.9)
+  const view = { x0: northWest.x, y0: northWest.y, x1: southEast.x, y1: southEast.y }
+  const size = { width: 600, height: 600 }
+  const mask = rasterizeFieldMask(prepareFieldMask(options.mask), { ...view, ...size })
+  return (lng: number, lat: number) => {
+    const point = toMercator(lng, lat)
+    const x = ((point.x - view.x0) / (view.x1 - view.x0)) * size.width
+    const y = ((point.y - view.y0) / (view.y1 - view.y0)) * size.height
+    return isMaskAllowed(mask, x, y)
+  }
+}
+
+describe('particle presets', () => {
   it('has some, over a wind with calm and strong areas', () => {
     expect(PARTICLE_PRESETS.length).toBeGreaterThan(0)
-    expect(field.maxSpeed).toBeGreaterThan(10)
+    expect(fieldOf(TESTBED_WIND).maxSpeed).toBeGreaterThan(10)
+  })
+
+  it.each(PARTICLE_PRESETS)('$id colors by a band its field has', (preset) => {
+    const options = fieldOptionsOf(preset)
+    const particles = resolveParticles(preset.style.particles, resolveColor)
+    expect(() => assertParticleBand(particles, fieldOf(options))).not.toThrow()
+    expect(() => prepareFieldMask(options.mask)).not.toThrow()
   })
 
   it.each(PARTICLE_PRESETS)('$id resolves to colors the canvas can paint', (preset) => {
+    const field = fieldOf(fieldOptionsOf(preset))
     const particles = resolveParticles(preset.style.particles, resolveColor)
-    const { colors } = particleColorScale(particles.color, field.maxSpeed)
+    const { colors } = particleColorScale(particles, field.ranges[particles.colorBy] ?? [0, 0])
     expect(colors.every((color) => /^#|^rgb/.test(color))).toBe(true)
   })
 
@@ -136,10 +182,51 @@ describe('particle presets', () => {
       name: preset.name,
       type: 'vectorfield',
       visible: true,
-      options: TESTBED_WIND,
+      options: fieldOptionsOf(preset),
       style: preset.style,
     })
     expect(Array.isArray(items) && items.every((item) => item.label.length > 0)).toBe(true)
+  })
+})
+
+describe('synthetic sea and flood fields', () => {
+  it('keeps the currents at sea and off the land, which has data too', () => {
+    const isAllowed = seaMask(TESTBED_CURRENTS)
+    expect(isAllowed(1.5, 40.2)).toBe(true)
+    expect(isAllowed(-0.5, 40.5)).toBe(false)
+    expect(sampleVectorField(fieldOf(TESTBED_CURRENTS), -0.5, 40.5)).not.toBeNull()
+  })
+
+  it('has currents under 1 m/s, as at sea', () => {
+    const { maxSpeed } = fieldOf(TESTBED_CURRENTS)
+    expect(maxSpeed).toBeGreaterThan(0.3)
+    expect(maxSpeed).toBeLessThan(1)
+  })
+
+  it('keeps the waves in the coastal band, on the sea side only', () => {
+    const isAllowed = seaMask(TESTBED_COAST_WAVES)
+    // Frente a Peñíscola: a ~3 km dentro de la franja, a ~25 km fuera, y en tierra tampoco.
+    expect(isAllowed(0.44, 40.35)).toBe(true)
+    expect(isAllowed(0.7, 40.3)).toBe(false)
+    expect(isAllowed(0.3, 40.4)).toBe(false)
+  })
+
+  it('has no false coast where the land polygon closes inland', () => {
+    const isAllowed = seaMask(TESTBED_COAST_WAVES)
+    // Tierra adentro al sur de Valencia y al norte de Barcelona: bordes del polígono, no costa.
+    expect(isAllowed(-0.6, 39.1)).toBe(false)
+    expect(isAllowed(2.3, 41.55)).toBe(false)
+  })
+
+  it('brings the waves from the east, as in a levante storm', () => {
+    const [u] = sampleVectorField(fieldOf(TESTBED_COAST_WAVES), 1, 40) ?? [NaN]
+    expect(u).toBeLessThan(0)
+  })
+
+  it('leaves the dry cells of the flood without data', () => {
+    const flood = fieldOf(TESTBED_FLOOD)
+    expect(sampleVectorField(flood, -0.92, 41.6)).toBeNull()
+    expect(sampleVectorField(flood, -1.06, 41.65)).not.toBeNull()
   })
 })
 

@@ -1206,7 +1206,7 @@ export const PARTICLE_CONTROL_SECTIONS: StyleControlSection[] = [
       particleSetting('width', 'Grosor (px)', { min: 0.5, max: 6, step: 0.5 }),
       particleSetting('density', 'Densidad (por 100 × 100 px)', { min: 5, max: 150, step: 5 }),
       particleSetting('trail', 'Estela', { min: 0, max: 0.99, step: 0.01 }),
-      particleSetting('speed', 'Velocidad', { min: 0, max: 3, step: 0.1 }),
+      particleSetting('speed', 'Velocidad', { min: 0, max: 20, step: 0.1 }),
     ],
   },
 ]
