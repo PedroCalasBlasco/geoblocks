@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { LayerStyle } from '@/map/types/style'
 import {
+  ANIMATION_CONTROL_SECTIONS,
   LABEL_CONTROL_SECTIONS,
   LINE_CONTROL_SECTIONS,
   CLUSTER_CONTROL_SECTIONS,
@@ -591,6 +592,35 @@ describe('StyleControls', () => {
       const wrapper = mountControls({ raster: { saturation: -0.3 } }, RASTER_CONTROL_SECTIONS)
       await wrapper.find('#st-control-raster-resampling').setValue('nearest')
       expect(lastChange(wrapper)).toEqual({ raster: { saturation: -0.3, resampling: 'nearest' } })
+    })
+  })
+
+  describe('animation controls', () => {
+    function legendsOf(styleValue: LayerStyle): string[] {
+      return mountControls(styleValue, ANIMATION_CONTROL_SECTIONS)
+        .findAll('legend')
+        .map((legend) => legend.text())
+    }
+
+    it('shows only the effects of the geometry the layer paints', () => {
+      expect(legendsOf({ line: { width: 3 } })).toEqual(
+        expect.arrayContaining(['Línea', 'Control de la capa']),
+      )
+      expect(legendsOf({ line: { width: 3 } }).join()).not.toMatch(/Punto|Pulso/)
+      expect(legendsOf({ point: { radius: 6 } }).join()).not.toMatch(/Línea|Flujo|Oleaje/)
+    })
+
+    it('turns the flow on as true and edits its speed', async () => {
+      const wrapper = mountControls({ line: { width: 3 } }, ANIMATION_CONTROL_SECTIONS)
+      const toggle = wrapper.findAll('input[type="checkbox"]').find((input) => {
+        return input.element.parentElement?.textContent?.includes('Con flujo')
+      })
+      await toggle?.setValue(true)
+      expect(lastChange(wrapper)).toEqual({ line: { width: 3, flow: true } })
+
+      await wrapper.setProps({ styleValue: { line: { width: 3, flow: true } } })
+      await wrapper.find('#st-control-line-flow-speed').setValue('2')
+      expect(lastChange(wrapper)).toEqual({ line: { width: 3, flow: { speed: 2 } } })
     })
   })
 })
