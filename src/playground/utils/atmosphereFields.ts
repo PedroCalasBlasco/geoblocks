@@ -3,9 +3,11 @@ import type { VectorFieldGrid } from '@/map/types/layers'
 /**
  * Campos sintéticos de la atmósfera para los velos de las capas
  * `'vectorfield'` del playground (sin red): un frente nuboso que entra por el
- * noroeste de la Península y una entrada de calima desde el norte de África.
- * Cada rejilla trae el viento (`u` y `v` en m/s) y una banda: la cobertura
- * nubosa (`cover`, %) o la concentración de polvo (`dust`, µg/m³).
+ * noroeste de la Península, una entrada de calima desde el norte de África y
+ * una línea de tormentas que cruza Aragón hasta el Pirineo. Cada rejilla trae
+ * el viento (`u` y `v` en m/s) y sus bandas: la cobertura nubosa (`cover`, %),
+ * la concentración de polvo (`dust`, µg/m³) o la intensidad de precipitación
+ * (`rate`, mm/h) con la temperatura a 2 m (`t2m`, °C).
  */
 
 /** Paso de las rejillas, en grados. */
@@ -47,6 +49,32 @@ const DUST_NORTH_SHARE = 0.25
 /** Viento del sur-suroeste que trae el polvo (m/s): más fuerte en el eje. */
 const DUST_WIND = { base: 6, jet: 9 }
 
+/** Rejilla de la tormenta: del Sistema Ibérico al Pirineo. */
+const STORM_BBOX: VectorFieldGrid['bbox'] = [-3, 39.5, 3.5, 43.5]
+/** Eje de la línea de tormentas, de suroeste a noreste, y su anchura (grados). */
+const STORM_AXIS: [number, number][] = [
+  [-2.6, 39.8],
+  [-1.4, 40.9],
+  [-0.3, 41.8],
+  [0.8, 42.6],
+  [2.2, 43.3],
+]
+const STORM_HALF_WIDTH = 0.7
+/** Lluvia de la banda y de los núcleos convectivos que la salpican (mm/h). */
+const STORM_BAND_RATE = 12
+const STORM_CORES: { at: [number, number]; rate: number; radius: number }[] = [
+  { at: [-1.6, 40.7], rate: 30, radius: 0.35 },
+  { at: [-0.4, 41.75], rate: 45, radius: 0.4 },
+  { at: [0.9, 42.6], rate: 25, radius: 0.45 },
+]
+/** Viento del suroeste que empuja la línea (m/s), más fuerte dentro de ella. */
+const STORM_WIND = { base: 7, gust: 8 }
+/**
+ * Temperatura a 2 m: templada al sur y más fría hacia el norte, y el Pirineo
+ * (una cresta en torno a la latitud 42,7) mucho más frío, bajo cero arriba.
+ */
+const TEMPERATURE = { south: 13, lapse: 2.6, pyrenees: { lat: 42.7, width: 0.45, drop: 9 } }
+
 /**
  * Rejilla del frente nuboso.
  *
@@ -79,6 +107,43 @@ export function createDustField(): VectorFieldGrid {
       dust: DUST_PEAK * across * fade,
     }
   })
+}
+
+/**
+ * Rejilla de la línea de tormentas.
+ *
+ * @returns Viento y las bandas `rate` (mm/h) y `t2m` (°C).
+ */
+export function createRainStormField(): VectorFieldGrid {
+  return gridOf(STORM_BBOX, (lng, lat) => {
+    const { offset } = nearAxis(STORM_AXIS, lng, lat)
+    const across = Math.exp(-((offset / STORM_HALF_WIDTH) ** 2))
+    const speed = STORM_WIND.base + STORM_WIND.gust * across
+    // Del suroeste: hacia el noreste, como el eje de la línea.
+    const angle = Math.PI / 4
+    return {
+      u: speed * Math.cos(angle),
+      v: speed * Math.sin(angle),
+      rate: stormRate(lng, lat, across),
+      t2m: temperatureAt(lat),
+    }
+  })
+}
+
+/** La lluvia de la línea: la banda, más los núcleos (sin pasar de la banda por fuera). */
+function stormRate(lng: number, lat: number, across: number): number {
+  const cores = STORM_CORES.reduce((total, core) => {
+    const distance = Math.hypot(lng - core.at[0], lat - core.at[1])
+    return total + core.rate * Math.exp(-((distance / core.radius) ** 2))
+  }, 0)
+  return STORM_BAND_RATE * across + cores
+}
+
+/** La temperatura a 2 m según la latitud, con el frío del Pirineo. */
+function temperatureAt(lat: number): number {
+  const { south, lapse, pyrenees } = TEMPERATURE
+  const ridge = pyrenees.drop * Math.exp(-(((lat - pyrenees.lat) / pyrenees.width) ** 2))
+  return south - lapse * (lat - STORM_BBOX[1]) - ridge
 }
 
 /** El viento de la borrasca: el oeste de fondo y un giro antihorario que se apaga lejos del centro. */

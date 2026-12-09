@@ -4,6 +4,7 @@ import type { LegendItem } from '@/map/types/legend'
 import type { ParticlesStyle } from '@/map/types/style'
 import { CLOUDS_LOOK_DEFAULTS } from '@/map/layers/style/clouds'
 import { CRESTS_DEFAULTS } from '@/map/layers/style/crests'
+import { PRECIPITATION_COLORS } from '@/map/layers/style/precipitation'
 import { BARBS_DEFAULTS } from '@/map/layers/style/fieldSymbols'
 import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
 import { getLegendAdapter } from './index'
@@ -74,6 +75,39 @@ describe('vectorFieldLegendAdapter', () => {
     const layer = { ...windLayer(), name: 'Ceniza', style } as LayerConfig
     const items = (await vectorFieldLegendAdapter.generateLegend(layer)) as LegendItem[]
     expect(JSON.stringify(items)).toContain('#888888')
+  })
+
+  describe('precipitation', () => {
+    function precipitationLayer(name: string, precipitation: object): LayerConfig {
+      return { ...windLayer(), name, style: { precipitation } } as LayerConfig
+    }
+
+    it('explains rain as a line of its color with the name of the layer', async () => {
+      const layer = precipitationLayer('Lluvia', {})
+      const items = (await vectorFieldLegendAdapter.generateLegend(layer)) as LegendItem[]
+      expect(items).toHaveLength(1)
+      expect(items[0]).toMatchObject({
+        label: 'Lluvia',
+        symbol: { type: 'line', color: PRECIPITATION_COLORS.rain },
+      })
+    })
+
+    it('explains snow as a bordered point of its color', async () => {
+      const layer = precipitationLayer('Nevada', { look: 'snow', color: '#eeeeee' })
+      const items = (await vectorFieldLegendAdapter.generateLegend(layer)) as LegendItem[]
+      expect(items).toHaveLength(1)
+      expect(items[0]).toMatchObject({ label: 'Nevada', symbol: { type: 'circle' } })
+      expect(JSON.stringify(items)).toContain('#eeeeee')
+      expect(JSON.stringify(items)).toContain('var(--gb-color-text-muted, #64748b)')
+    })
+
+    it('explains both, labelled rain and snow, when there is a snow line', async () => {
+      const snow = { band: 't2m', below: 1 }
+      const layer = precipitationLayer('Frente', { band: 'rate', snow })
+      const items = (await vectorFieldLegendAdapter.generateLegend(layer)) as LegendItem[]
+      expect(items.map((item) => item.label)).toEqual(['Lluvia', 'Nieve'])
+      expect(items.map((item) => item.symbol?.type)).toEqual(['line', 'circle'])
+    })
   })
 
   it('explains the crests of the waves with their color and width', async () => {

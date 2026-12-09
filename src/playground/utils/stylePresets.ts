@@ -27,6 +27,7 @@ export type StylePresetGroup =
   | 'crests'
   | 'symbols'
   | 'clouds'
+  | 'precipitation'
   | 'frames'
   | 'animations'
   | 'rules'
@@ -49,6 +50,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   crests: 'Oleaje',
   symbols: 'Flechas, barbas y líneas de corriente',
   clouds: 'Nubes y calima',
+  precipitation: 'Lluvia y nieve',
   frames: 'Fotogramas',
   animations: 'Animaciones',
   rules: 'Reglas y filtros',
@@ -1464,6 +1466,35 @@ export const STYLE_PRESETS: StylePreset[] = [
         opacity: 0.8,
         scale: 50,
       },
+    },
+  },
+  {
+    id: 'precipitation-rain',
+    group: 'precipitation',
+    name: 'Línea de tormentas',
+    description:
+      "`style.precipitation` con la intensidad (`band: 'rate'`, de 0,5 a 40 mm/h): llueve solo en la línea, y en los núcleos caen más gotas, más largas y más marcadas. Las gotas caen inclinadas por el viento del suroeste. Fuera de la banda no hay nada que pintar.",
+    dataset: 'rainStorm',
+    style: { precipitation: { band: 'rate', range: [0.5, 40] } },
+  },
+  {
+    id: 'precipitation-snow',
+    group: 'precipitation',
+    name: 'Nevada',
+    description:
+      "`look: 'snow'`: copos blancos con un borde fino que caen despacio, se mecen y el viento arrastra. Los mismos datos que la tormenta, como si toda fuera nieve; con `density` hay más o menos copos.",
+    dataset: 'rainStorm',
+    style: { precipitation: { look: 'snow', band: 'rate', range: [0.5, 40] } },
+  },
+  {
+    id: 'precipitation-snow-line',
+    group: 'precipitation',
+    name: 'Lluvia y nieve según la cota',
+    description:
+      "`snow: { band: 't2m', below: 1 }`: nieva donde la temperatura a 2 m baja de 1 °C (el Pirineo) y llueve en el resto. La leyenda explica las dos. Sube `below` para que la nieve baje hacia el valle.",
+    dataset: 'rainStorm',
+    style: {
+      precipitation: { band: 'rate', range: [0.5, 40], snow: { band: 't2m', below: 1 } },
     },
   },
   {

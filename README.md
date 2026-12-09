@@ -474,6 +474,19 @@ style: {
 - `color` (fijo, igual en los dos temas), `opacity` (0,9 / 0,85), `scale` (tamaño de los grumos en px, 38 / 34), `speed` (1) y `shadow` (solo con `'clouds'`). Quieto (movimiento reducido, `animations="off"`, pausa, exportación) se pinta la misma textura parada.
 - La leyenda es un relleno del color y la opacidad del velo.
 
+**Lluvia y nieve**: `style.precipitation` pinta gotas o copos que caen donde una banda dice que llueve, inclinados por el viento de cada punto. Con una cota de nieve, cada punto decide si llueve o nieva.
+
+```ts
+{ id: 'lluvia', type: 'vectorfield', options: { data: precipitacion }, style: { precipitation: { band: 'rate', range: [0.5, 40] } } }
+{ id: 'parte', type: 'vectorfield', options: { data: precipitacion }, style: { precipitation: { band: 'rate', snow: { band: 't2m', below: 1 } } } }
+```
+
+- `look`: `'rain'` (trazos rápidos e inclinados) o `'snow'` (copos blancos con borde que caen despacio y se mecen).
+- `band` y `range`: la intensidad y sus valores sin precipitación y máxima (por defecto, 0 y el máximo de los datos). Más intensidad, más gotas, más largas y más marcadas. Sin banda, precipita en todo el campo.
+- `snow: { band, below }`: nieva donde esa banda (p. ej. la temperatura) baja de `below` y llueve en el resto; manda sobre `look`.
+- `color` (por defecto, el azul de `--gb-data-seq-600` para la lluvia y blanco para la nieve), `density` (1) y `speed` (1). Quieto (movimiento reducido, `animations="off"`, pausa, exportación) se pinta la precipitación parada.
+- La leyenda es una línea para la lluvia y un punto para la nieve; con cota de nieve, las dos («Lluvia» y «Nieve»).
+
 **Fotogramas (radar, satélite)**: una capa `'frames'` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente al cambiarlo. Es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado al índice.
 
 ```vue

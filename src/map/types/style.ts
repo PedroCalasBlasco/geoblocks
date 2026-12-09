@@ -831,7 +831,7 @@ export interface LayerStyle extends SymbolStyle {
    * Oleaje de las capas `'vectorfield'`: crestas que avanzan con la dirección
    * del campo y, cerca de la costa (`mask.coast`), frenan, giran hasta
    * ponerse paralelas a ella y rompen con espuma. En vez de las partículas:
-   * una capa `'vectorfield'` pinta una sola cosa (partículas, crestas, velos,
+   * una capa `'vectorfield'` pinta una sola cosa (partículas, crestas, velos, precipitación,
    * flechas, barbas o líneas de corriente).
    *
    * @default Sin crestas (partículas)
@@ -892,6 +892,20 @@ export interface LayerStyle extends SymbolStyle {
    * ```
    */
   clouds?: CloudsStyle
+  /**
+   * Lluvia o nieve de una capa `'vectorfield'`: gotas o copos que nacen
+   * donde hay precipitación (más cuanto más intensa) y caen arrastrados por
+   * el viento. En vez de las partículas (una capa pinta una sola cosa).
+   *
+   * @default Sin precipitación (partículas)
+   * @example
+   * ```ts
+   * precipitation: { band: 'rate', range: [0, 30] }
+   * precipitation: { look: 'snow', band: 'rate' }
+   * precipitation: { band: 'rate', snow: { band: 't2m', below: 1 } }   // con cota de nieve
+   * ```
+   */
+  precipitation?: PrecipitationStyle
   /**
    * Fundido y precarga de una capa `'frames'` (radar, satélite). Las demás
    * capas lo ignoran.
@@ -1142,6 +1156,64 @@ export interface CloudsStyle {
   speed?: number
   /** Sombra oscura desplazada debajo del velo, para que se lea sobre un mapa claro. @default true con `'clouds'`; false con `'haze'` */
   shadow?: boolean
+}
+
+/**
+ * Cómo cae la precipitación: `'rain'`, trazos finos que caen deprisa,
+ * inclinados por el viento; `'snow'`, copos que bajan despacio y se
+ * balancean.
+ */
+export type PrecipitationLook = 'rain' | 'snow'
+
+/** Dónde la precipitación es nieve (`PrecipitationStyle.snow`). */
+export interface PrecipitationSnowLine {
+  /** Banda que decide la fase, p. ej. la temperatura a 2 m. */
+  band: string
+  /** Por debajo de este valor de la banda cae nieve; por encima, lluvia. */
+  below: number
+}
+
+/**
+ * Lluvia o nieve que cae con el viento (`LayerStyle.precipitation`). Las
+ * gotas y los copos son pocos cientos o miles, repartidos al azar según la
+ * intensidad: no es un modelo, es una imagen de dónde y cuánto llueve. Con
+ * movimiento reducido, `animations: 'off'`, en pausa o al exportar se pinta
+ * un instante quieto.
+ */
+export interface PrecipitationStyle {
+  /** Cómo cae. Con `snow`, la fase la decide la banda y esto no se usa. @default 'rain' */
+  look?: PrecipitationLook
+  /**
+   * Banda de la intensidad (mm/h, dBZ...). Sin banda, cae igual en todo el
+   * campo.
+   *
+   * @default Intensidad uniforme
+   */
+  band?: string
+  /**
+   * Valores de la banda sin precipitación y con la máxima; por debajo del
+   * primero no cae nada, y por encima del segundo, como en el máximo.
+   *
+   * @default `[0, máximo de la banda]`
+   */
+  range?: [number, number]
+  /**
+   * Cota de nieve: donde la banda queda por debajo de `below` cae nieve, y
+   * lluvia en lo demás.
+   *
+   * @default Todo con el aspecto de `look`
+   */
+  snow?: PrecipitationSnowLine
+  /**
+   * Color de las gotas y de los copos (sin depender de los datos).
+   *
+   * @default 'var(--gb-data-seq-600, #184f95)' en la lluvia (azul que se lee en los dos temas); '#ffffff' en la nieve
+   */
+  color?: string
+  /** Multiplica cuántas gotas o copos hay. @default 1 */
+  density?: number
+  /** Multiplica lo deprisa que caen y avanzan; `0` las deja quietas. @default 1 */
+  speed?: number
 }
 
 /** Movimiento de las líneas de corriente (`StreamlinesStyle.flow`). */

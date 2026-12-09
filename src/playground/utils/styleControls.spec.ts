@@ -9,6 +9,7 @@ import { resolveFramesStyle } from '@/map/layers/style/frames'
 import type { LayerStyle } from '@/map/types/style'
 import {
   CLOUD_CONTROL_SECTIONS,
+  PRECIPITATION_CONTROL_SECTIONS,
   ANIMATION_CONTROL_SECTIONS,
   DASH_OPTIONS,
   FRAMES_CONTROL_SECTIONS,
@@ -324,6 +325,7 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
       'markers',
       'particles',
       'polygons',
+      'precipitation',
       'raster',
       'states',
       'symbols',
@@ -494,6 +496,27 @@ describe('vector field and frames controls', () => {
       expect(section.id.startsWith(piece ?? '-')).toBe(true)
       expect(section.fields.every((field) => field.path[0] === piece)).toBe(true)
     }
+  })
+
+  it('offers every precipitation look and slider values the library accepts', () => {
+    const fields = PRECIPITATION_CONTROL_SECTIONS.flatMap((section) => section.fields)
+    const look = fields.find((field) => field.path.join('.') === 'precipitation.look')
+    expect(look?.options?.map((option) => option.value).sort()).toEqual(['rain', 'snow'])
+    const snowLine = { band: 'rate', snow: { band: 't2m', below: 1 } }
+    for (const field of fields.filter((item) => item.kind === 'range')) {
+      for (const value of [field.min, field.max]) {
+        const style = setStyleValue({ precipitation: snowLine }, field.path, value)
+        expect(() => resolveVectorFieldEffect(style, (c) => c)).not.toThrow()
+      }
+    }
+  })
+
+  it('shows the snow line threshold only when the style has a snow line', () => {
+    const fields = PRECIPITATION_CONTROL_SECTIONS.flatMap((section) => section.fields)
+    const below = fields.find((field) => field.path.join('.') === 'precipitation.snow.below')
+    expect(below && isFieldVisible({ precipitation: {} }, below)).toBe(false)
+    const snowLine = { precipitation: { snow: { band: 't2m', below: 1 } } }
+    expect(below && isFieldVisible(snowLine, below)).toBe(true)
   })
 
   it('offers every cloud look and slider values the library accepts', () => {
