@@ -24,6 +24,7 @@ export type StylePresetGroup =
   | 'heatmap'
   | 'raster'
   | 'particles'
+  | 'crests'
   | 'frames'
   | 'animations'
   | 'rules'
@@ -43,6 +44,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   heatmap: 'Mapa de calor',
   raster: 'Ráster',
   particles: 'Campos de vectores',
+  crests: 'Oleaje',
   frames: 'Fotogramas',
   animations: 'Animaciones',
   rules: 'Reglas y filtros',
@@ -1256,6 +1258,133 @@ export const STYLE_PRESETS: StylePreset[] = [
         density: 60,
         trail: 0.96,
         speed: 0.6,
+      },
+    },
+  },
+  {
+    id: 'particles-currents',
+    group: 'particles',
+    name: 'Corrientes solo en el mar',
+    description:
+      'La rejilla de corrientes trae valores también en tierra; `mask: { outside: land }` (en `options`) deja las partículas en el mar: ni nacen ni entran en la tierra. Las corrientes van a menos de 1 m/s, así que `speed` las acelera para que se vean avanzar, y una estela larga dibuja la Corriente del Norte, el remolino frente al delta y la pluma del Ebro.',
+    dataset: 'currents',
+    style: {
+      particles: {
+        color: {
+          property: 'speed',
+          interpolate: [
+            [0, 'var(--gb-data-seq-200)'],
+            [0.3, 'var(--gb-data-seq-400)'],
+            [0.6, 'var(--gb-data-seq-700)'],
+          ],
+        },
+        width: 1.5,
+        density: 45,
+        trail: 0.96,
+        speed: 12,
+      },
+    },
+  },
+  {
+    id: 'particles-coast-waves',
+    group: 'particles',
+    name: 'Dirección por grados en la franja de costa',
+    description:
+      "Sin `u` ni `v`: `direction: { band: 'dir', convention: 'from', magnitude: 'hs' }` saca la dirección de una banda de grados (de dónde viene, como en los avisos de oleaje) y el módulo de la altura significativa. `mask: { coast: land, width: 8000 }` lo deja en los 8 km junto a la costa, solo del lado del mar porque la costa es el polígono de tierra. El color sale de la banda `hs`. Las partículas enseñan hacia dónde va el campo; las olas que llegan y rompen son `style.crests`.",
+    dataset: 'coastWaves',
+    style: {
+      particles: {
+        color: {
+          property: 'hs',
+          interpolate: [
+            [1, 'var(--gb-data-seq-300)'],
+            [2.5, 'var(--gb-data-seq-500)'],
+            [4, 'var(--gb-data-seq-700)'],
+          ],
+        },
+        width: 2,
+        density: 60,
+        trail: 0.9,
+        speed: 3,
+      },
+    },
+  },
+  {
+    id: 'crests-both',
+    group: 'crests',
+    name: 'Olas que llegan y rompen en la costa',
+    description:
+      "`style.crests` cambia las partículas por crestas de oleaje: mar adentro van rectas según la dirección media; en la franja somera (los 15 km de `mask.coast`) frenan, giran hasta llegar casi de frente a la orilla, se juntan y rompen en espuma. Fíjate en cómo rodean la punta del delta del Ebro. `height: 'hs'` da la fuerza y `period: 'tp'` la separación y el ritmo.",
+    dataset: 'surf',
+    style: {
+      crests: { height: 'hs', period: 'tp' },
+    },
+  },
+  {
+    id: 'crests-texture',
+    group: 'crests',
+    name: 'Crestas como textura, coloreadas por altura',
+    description:
+      "`mode: 'texture'` pinta solo la textura difuminada de las crestas y la espuma, sin líneas: más suave a poco zoom. El color sigue la banda `hs` (altura significativa), como un mapa de oleaje.",
+    dataset: 'surf',
+    style: {
+      crests: {
+        mode: 'texture',
+        height: 'hs',
+        period: 'tp',
+        color: {
+          property: 'hs',
+          interpolate: [
+            [1, 'var(--gb-data-seq-300)'],
+            [2.5, 'var(--gb-data-seq-500)'],
+            [4, 'var(--gb-data-seq-700)'],
+          ],
+        },
+      },
+    },
+  },
+  {
+    id: 'crests-lines',
+    group: 'crests',
+    name: 'Solo líneas de cresta, sin espuma',
+    description:
+      "`mode: 'lines'` y `foam: false`: las crestas como isolíneas finas, más gruesas y opacas al acercarse a la orilla. Es la versión más esquemática, buena sobre un mapa base cargado. `spacing` separa más las crestas y `speed` las hace ir más despacio.",
+    dataset: 'surf',
+    style: {
+      crests: {
+        mode: 'lines',
+        foam: false,
+        height: 'hs',
+        period: 'tp',
+        spacing: 8,
+        speed: 0.6,
+        width: 1.2,
+        color: 'var(--gb-color-text)',
+      },
+    },
+  },
+  {
+    id: 'particles-flood',
+    group: 'particles',
+    name: 'Velocidad del agua en una inundación',
+    description:
+      "Como la salida de un modelo hidráulico 2D: velocidad (`u`, `v`) y calado (banda `depth`) por celda. `mask: { threshold: { band: 'depth', min: 0.05 } }` deja solo las celdas con más de 5 cm de agua; fuera, el modelo da una deriva que no es agua. El color va por clases de velocidad, como los mapas de peligrosidad.",
+    dataset: 'flood',
+    style: {
+      particles: {
+        color: {
+          property: 'speed',
+          steps: [
+            [0.5, 'var(--gb-data-seq-400)'],
+            [1, 'var(--gb-data-seq-600)'],
+            [2, 'var(--gb-data-seq-700)'],
+          ],
+          default: 'var(--gb-data-seq-200)',
+        },
+        width: 1.5,
+        density: 50,
+        trail: 0.93,
+        speed: 6,
       },
     },
   },

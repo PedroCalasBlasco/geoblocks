@@ -42,8 +42,12 @@ import { withLayerClipRegistry } from './clip'
 import { createMaplibreLayerClip } from './maplibreClip'
 import { hasLineGradient } from './style/line'
 import { resolveAnimation, resolveLayerStyle, type ResolvedLayerAnimation } from './style/resolve'
-import { resolveParticles } from './style/particles'
-import { createMaplibreParticles } from './maplibreVectorField'
+import { createMaplibreVectorField } from './maplibreVectorField'
+import {
+  assertEffectBands,
+  createEffectPainter,
+  resolveVectorFieldEffect,
+} from './vectorFieldEffect'
 import { loadVectorField } from './vectorFieldData'
 import { resolveFramesStyle } from './style/frames'
 import { checkCurrentFrame, createFramesUpdate, parseFrames, type ResolvedFrame } from './frames'
@@ -839,9 +843,10 @@ async function renderMVT(
 }
 
 /**
- * Capa `'vectorfield'`: partículas que siguen un campo de vectores, en una
+ * Capa `'vectorfield'`: partículas que siguen un campo de vectores o crestas de oleaje, en una
  * fuente `canvas` con su capa `raster` (ver `maplibreVectorField.ts`). El
- * estilo se comprueba antes de descargar los datos.
+ * estilo se comprueba antes de descargar los datos, y la banda de la que
+ * depende el color, al tenerlos.
  */
 async function renderVectorField(
   map: MapLibreMap,
@@ -852,17 +857,18 @@ async function renderVectorField(
   const capabilities = detectTilesCapabilities(layer)
   try {
     const resolveColor = hooks.resolveColor ?? keepColor
-    let particles = resolveParticles(layer.style?.particles, resolveColor)
+    let effect = resolveVectorFieldEffect(layer.style, resolveColor)
     const animation = resolveAnimation(layer.style?.animation)
-    const field = await loadVectorField(options.data)
+    const field = await loadVectorField(options)
+    assertEffectBands(effect, field)
     await waitForStyleLoaded(map)
     const sourceId = layer.id
     const rasterLayerId = `${sourceId}-raster`
-    const handle = createMaplibreParticles(map, {
+    const handle = createMaplibreVectorField(map, {
       sourceId,
       layerId: rasterLayerId,
-      field,
-      particles: () => particles,
+      createPainter: (canvas) =>
+        createEffectPainter({ canvas, field, effect: () => effect, animation: () => animation }),
       animation: () => animation,
       clock: hooks.clock,
       opacity: layer.opacity ?? 1,
@@ -879,7 +885,9 @@ async function renderVectorField(
       remove: () => handle.remove(),
       setVisible: (visible) => setLayersVisible(map, [rasterLayerId], visible),
       restyle: () => {
-        particles = resolveParticles(layer.style?.particles, resolveColor)
+        const next = resolveVectorFieldEffect(layer.style, resolveColor)
+        assertEffectBands(next, field)
+        effect = next
         handle.restyle()
       },
     }

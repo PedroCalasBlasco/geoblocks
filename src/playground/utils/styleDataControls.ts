@@ -1,5 +1,6 @@
-import type { VectorFieldGrid } from '@/map/types/layers'
+import type { VectorFieldGrid, VectorFieldOptions } from '@/map/types/layers'
 import { PARTICLE_SPEED_PROPERTY } from '@/map/layers/style/particles'
+import { parseVectorField } from '@/map/utils/vectorField'
 import type { StyleControlField, StylePropertySummary, StyleValueMode } from '../types'
 import {
   categoricalToken,
@@ -96,20 +97,32 @@ export function summarizeProperties(
 }
 
 /**
- * La única propiedad de las partículas de un campo de vectores: la velocidad
- * de cada celda con dato, en las unidades de la rejilla.
+ * Las propiedades de las que puede depender el color de las partículas de un
+ * campo de vectores: la velocidad (`speed`) y cada banda de la rejilla, con
+ * los valores de las celdas con dato (tras la dirección y el umbral).
  *
- * @param grid - La rejilla del campo.
- * @returns El resumen de `speed`, o nada si la rejilla no tiene datos.
+ * @param options - Las opciones de la capa, con la rejilla ya resuelta en `data`.
+ * @returns El resumen de `speed` y de cada banda; nada si la rejilla no tiene datos.
  */
-export function windSpeedProperties(grid: VectorFieldGrid): StylePropertySummary[] {
-  const speeds = grid.u.flatMap((u, index) => {
-    const v = grid.v[index]
-    if (u === null || v === null || v === undefined) return []
-    const speed = Math.hypot(u, v)
-    return Number.isFinite(speed) ? [speed] : []
+export function vectorFieldProperties(options: VectorFieldOptions): StylePropertySummary[] {
+  const field = parseVectorField(options.data as VectorFieldGrid, {
+    direction: options.direction,
+    threshold: options.mask?.threshold,
   })
-  return speeds.length > 0 ? [summarize(PARTICLE_SPEED_PROPERTY, speeds)] : []
+  const speeds = [...field.u].map((u, index) => Math.hypot(u, field.v[index] ?? NaN))
+  const withData = speeds.flatMap((speed, index) => (Number.isNaN(speed) ? [] : [index]))
+  if (withData.length === 0) return []
+  const bands = Object.entries(field.bands).map(([name, values]) =>
+    summarize(
+      name,
+      withData.map((index) => values[index] ?? NaN).filter((value) => !Number.isNaN(value)),
+    ),
+  )
+  const speedSummary = summarize(
+    PARTICLE_SPEED_PROPERTY,
+    withData.map((index) => speeds[index] ?? 0),
+  )
+  return [speedSummary, ...bands]
 }
 
 function summarize(name: string, values: unknown[]): StylePropertySummary {

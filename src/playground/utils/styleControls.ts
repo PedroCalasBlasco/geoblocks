@@ -5,6 +5,7 @@ import { POLYGON_EXTRUSION_DEFAULTS } from '@/map/layers/style/polygon'
 import { CLUSTER_DEFAULTS } from '@/map/layers/style/cluster'
 import { HEATMAP_DEFAULTS } from '@/map/layers/style/heatmap'
 import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
+import { CRESTS_DEFAULTS } from '@/map/layers/style/crests'
 import { POINT_PULSE_DEFAULTS } from '@/map/layers/style/pulse'
 import { FRAMES_DEFAULTS } from '@/map/layers/style/frames'
 import { DEFAULT_FEATURE_STATES, LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
@@ -1206,7 +1207,86 @@ export const PARTICLE_CONTROL_SECTIONS: StyleControlSection[] = [
       particleSetting('width', 'Grosor (px)', { min: 0.5, max: 6, step: 0.5 }),
       particleSetting('density', 'Densidad (por 100 × 100 px)', { min: 5, max: 150, step: 5 }),
       particleSetting('trail', 'Estela', { min: 0, max: 0.99, step: 0.01 }),
-      particleSetting('speed', 'Velocidad', { min: 0, max: 3, step: 0.1 }),
+      particleSetting('speed', 'Velocidad', { min: 0, max: 20, step: 0.1 }),
+    ],
+  },
+]
+
+const CREST_MODE_OPTIONS: StyleControlOption<string>[] = [
+  { label: 'Textura y líneas', value: 'both' },
+  { label: 'Solo textura', value: 'texture' },
+  { label: 'Solo líneas', value: 'lines' },
+]
+
+/** Un número de las crestas, con su valor por defecto de la librería. */
+function crestSetting(
+  key: 'spacing' | 'speed' | 'width',
+  label: string,
+  range: { min: number; max: number; step: number },
+): StyleControlField {
+  return {
+    path: ['crests', key],
+    label,
+    kind: 'range',
+    ...range,
+    modes: [...STATIC_ONLY],
+    fallback: CRESTS_DEFAULTS[key],
+  }
+}
+
+/** Controles de los presets de oleaje: cómo se pintan las crestas y su ritmo. */
+export const CREST_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'crests',
+    title: 'Crestas',
+    fields: [
+      {
+        path: ['crests', 'mode'],
+        label: 'Qué se pinta',
+        kind: 'choice',
+        options: CREST_MODE_OPTIONS,
+        modes: [...STATIC_ONLY],
+        fallback: CRESTS_DEFAULTS.mode,
+      },
+      {
+        path: ['crests', 'color'],
+        label: 'Color (fijo o según una banda)',
+        kind: 'color',
+        modes: [...PARTICLE_COLOR_MODES],
+        fallback: CRESTS_DEFAULTS.color,
+      },
+      {
+        ...crestSetting('width', 'Grosor de las líneas (px)', { min: 0.5, max: 6, step: 0.1 }),
+        showWhen: { path: ['crests', 'mode'], values: ['both', 'lines'], fallback: 'both' },
+      },
+      {
+        path: ['crests', 'foam'],
+        label: 'Espuma al romper',
+        kind: 'boolean',
+        defaultChecked: true,
+      },
+    ],
+  },
+  {
+    id: 'crests-motion',
+    title: 'Ritmo',
+    fields: [
+      crestSetting('spacing', 'Separación (px por segundo de periodo)', {
+        min: 2,
+        max: 20,
+        step: 0.5,
+      }),
+      crestSetting('speed', 'Velocidad', { min: 0, max: 4, step: 0.1 }),
+      {
+        path: ['crests', 'shallow'],
+        label: 'Franja somera (m)',
+        kind: 'range',
+        min: 1000,
+        max: 30000,
+        step: 500,
+        modes: [...STATIC_ONLY],
+        unsetText: 'la de la máscara',
+      },
     ],
   },
 ]
@@ -1431,6 +1511,7 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   heatmap: HEATMAP_CONTROL_SECTIONS,
   raster: RASTER_CONTROL_SECTIONS,
   particles: PARTICLE_CONTROL_SECTIONS,
+  crests: CREST_CONTROL_SECTIONS,
   frames: FRAMES_CONTROL_SECTIONS,
   animations: ANIMATION_CONTROL_SECTIONS,
 }

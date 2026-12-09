@@ -399,12 +399,46 @@ style: {
     },
   },
 }
+
+// Oleaje junto a la costa: dirección en grados, color por altura
+{
+  id: 'oleaje',
+  type: 'vectorfield',
+  options: {
+    data: { bbox, width, height, values: { dir, hs } },
+    direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
+    mask: { coast: tierra, width: 8000 },
+  },
+  style: { particles: { color: { property: 'hs', interpolate: [[1, 'var(--gb-data-seq-300)'], [4, 'var(--gb-data-seq-700)']] } } },
+}
 ```
 
 - `data`: la URL de un JSON o los datos ya resueltos. Puede ser una rejilla `{ bbox, width, height, u, v }` (filas desde el norte; `null` sin dato), los dos registros de grib2json (u y v) o un PNG codificado `{ image, bbox, u: [min, max], v: [min, max] }`, con rojo = u, verde = v y transparente = sin dato.
-- `particles.color`: fijo o según la velocidad, con `property: 'speed'` en las unidades de los datos (el color del texto del tema). `width`: grosor en px (1,5). `density`: partículas por cada 100 × 100 px (30). `trail`: lo que queda de la estela en cada fotograma, de 0 a menos de 1 (0,9). `speed`: multiplica el avance (1).
+- `values`: más bandas por celda en la rejilla (`{ hs: [...], depth: [...] }`), o una en el canal azul del PNG (`blue: { band, range }`).
+- `direction: { band, convention: 'from' | 'to', magnitude? }`: la dirección sale de una banda de grados en vez de `u` y `v` («de dónde viene» para viento y oleaje, «hacia dónde va» para corrientes).
+- `mask`: dónde vale el campo. `inside` / `outside` (polígonos: solo el cauce, solo el mar), `coast` con `width` en metros (franja de costa; con polígonos de tierra, solo del lado del mar) y `threshold: { band, min?, max? }` (p. ej. calado > 5 cm). Las partículas ni nacen ni entran en lo tapado.
+- `particles.color`: fijo o según la velocidad (`property: 'speed'`, en las unidades de los datos) o una banda (`property: 'hs'`); por defecto, el color del texto del tema. `width`: grosor en px (1,5). `density`: partículas por cada 100 × 100 px (30). `trail`: lo que queda de la estela en cada fotograma, de 0 a menos de 1 (0,9). `speed`: multiplica el avance (1).
 - Va con el reloj de las animaciones: `animation` vale igual y, quieto, pinta unas estelas cortas que enseñan hacia dónde va el campo. La leyenda sale del color de las partículas, como la de una línea.
 - Leaflet pinta un canvas en el pane de la capa y lo recoloca al terminar cada movimiento. MapLibre usa una fuente `canvas` con una capa `raster`, que se estira con el mapa mientras se mueve.
+
+**Crestas de oleaje**: `style.crests` cambia las partículas por olas que llegan a la costa. Mar adentro van rectas; en la franja somera junto a `mask.coast` frenan, giran hacia la orilla, se juntan y rompen en espuma. Una capa pinta partículas o crestas: para ver las dos, usa dos capas con los mismos datos.
+
+```ts
+{
+  id: 'oleaje',
+  type: 'vectorfield',
+  options: {
+    data: { bbox, width, height, values: { dir, hs, tp } },
+    direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
+    mask: { coast: tierra, width: 15000 },
+  },
+  style: { crests: { height: 'hs', period: 'tp' } },
+}
+```
+
+- `mode`: `'both'` (textura y líneas, por defecto), `'texture'` o `'lines'`. `color`: fijo o por banda (blanco). `width`: grosor de las líneas en px (1,5).
+- `height`: banda de la altura de ola (`'speed'`). `period`: periodo en segundos o banda (10). `spacing`: px de separación por segundo de periodo (6). `speed`: multiplica el ritmo (1).
+- `shallow`: metros de la franja somera donde giran (el `width` de `mask.coast`, o 2000). `foam`: espuma al romper (`true`).
 
 **Fotogramas (radar, satélite)**: una capa `'frames'` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente al cambiarlo. Es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado al índice.
 
@@ -449,7 +483,7 @@ const radar = computed<LayerConfig>(() => ({
 - **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
 - **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
 - **COG**: una rampa, o una fila por clase si `colorScale` tiene `breaks`, con los colores ajustados por `raster` como en el mapa.
-- **Campos de vectores**: las partículas como una línea, con su color: una rampa o unas clases si dependen de la velocidad; si no, una fila con el nombre de la capa.
+- **Campos de vectores**: las partículas (o las crestas de oleaje) como una línea, con su color: una rampa o unas clases si dependen de la velocidad o de una banda; si no, una fila con el nombre de la capa.
 - **Fotogramas**: la leyenda del WMS (`GetLegendGraphic`) si los fotogramas son de un WMS; con teselas o imágenes, ninguna.
 - **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
 - **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.

@@ -121,14 +121,16 @@ import { defined } from '@/core/utils/defined'
 import { basemapExamples } from '../utils/basemapExamples'
 import { STYLE_CONTROL_SECTIONS_BY_GROUP } from '../utils/styleControls'
 import { getStylePreset } from '../utils/stylePresets'
-import { summarizeProperties, windSpeedProperties } from '../utils/styleDataControls'
+import { summarizeProperties, vectorFieldProperties } from '../utils/styleDataControls'
 import {
   TESTBED_CENTER,
   TESTBED_DATA,
   TESTBED_DATASET_LABELS,
+  TESTBED_DATASET_VIEWS,
+  TESTBED_FIELDS,
   TESTBED_IMAGE_LAYERS,
-  TESTBED_WIND_GRID,
   TESTBED_ZOOM,
+  isFieldDataset,
   isRasterDataset,
   type TestbedDataset,
 } from '../utils/styleTestbedData'
@@ -205,9 +207,9 @@ const controlSections = computed(
   () => STYLE_CONTROL_SECTIONS_BY_GROUP[activePreset.value.group] ?? [],
 )
 // Las propiedades de los datos que se ven, para los modos que dependen de ellas.
-// El viento solo tiene una: la velocidad, de la que dependen las partículas.
+// Un campo de vectores tiene la velocidad y sus bandas, de las que dependen las partículas.
 const dataProperties = computed(() => {
-  if (dataset.value === 'wind') return windSpeedProperties(TESTBED_WIND_GRID)
+  if (isFieldDataset(dataset.value)) return vectorFieldProperties(TESTBED_FIELDS[dataset.value])
   if (isRasterDataset(dataset.value)) return []
   return summarizeProperties(TESTBED_DATA[dataset.value].features)
 })
@@ -249,6 +251,16 @@ watch(activePreset, (preset) => history.replaceState(null, '', `#styles/${preset
 })
 // Otros datos u otro motor: la selección anterior ya no existe.
 watch([dataset, engineMode], () => (selected.value = null))
+// Los conjuntos que no están en torno a Zaragoza (el mar, la inundación) traen su encuadre.
+watch(
+  dataset,
+  (next) => {
+    const view = TESTBED_DATASET_VIEWS[next] ?? { center: TESTBED_CENTER, zoom: TESTBED_ZOOM }
+    center.value = [...view.center]
+    zoom.value = view.zoom
+  },
+  { immediate: true },
+)
 
 function selectPreset(id: string): void {
   activePreset.value = getStylePreset(id)

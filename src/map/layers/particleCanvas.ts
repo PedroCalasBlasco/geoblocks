@@ -5,11 +5,14 @@ import {
   stillParticleSegments,
   type ParticleSegment,
   type ParticleSystem,
+  type ParticleSystemOptions,
   type ParticleView,
 } from '@/map/utils/particles'
+import { rasterizeFieldMask, type ViewMask } from '@/map/utils/fieldMask'
 import type { VectorField } from '@/map/utils/vectorField'
 import { particleColorScale, type ResolvedParticles } from './style/particles'
 import type { ResolvedLayerAnimation } from './style/resolve'
+import { devicePixelRatio, type FieldPainter } from './fieldPainter'
 
 /**
  * Pinta las partículas de una capa `'vectorfield'` en un canvas, igual en los
@@ -21,6 +24,9 @@ import type { ResolvedLayerAnimation } from './style/resolve'
  * desvanece (`destination-in` con la opacidad `trail`) y se pinta encima el
  * tramo nuevo de cada partícula. En la versión quieta se pintan una vez unas
  * estelas cortas, que enseñan hacia dónde va el campo sin moverse.
+ *
+ * La máscara del campo (si la hay) se rasteriza una vez por vista, al
+ * recolocar el canvas, y no en cada fotograma.
  */
 
 /** Tope de partículas, para que una pantalla enorme no se atasque. */
@@ -42,19 +48,8 @@ export interface ParticleCanvasOptions {
   random?: () => number
 }
 
-/** El pintor de las partículas de una capa. */
-export interface ParticleCanvas {
-  /** Cambia lo que cubre el canvas: lo redimensiona, lo borra y vuelve a sembrar las partículas. */
-  setView: (view: ParticleView) => void
-  /**
-   * Pinta un fotograma del reloj.
-   *
-   * @returns Si ha pintado algo nuevo (MapLibre solo sube el canvas entonces).
-   */
-  frame: (frame: AnimationFrame) => boolean
-  /** Vuelve a leer las partículas (tema, estilo) y repinta en el siguiente fotograma. */
-  restyle: () => void
-}
+/** El pintor de las partículas de una capa: `setView` vuelve a sembrarlas. */
+export type ParticleCanvas = FieldPainter
 
 /**
  * Crea el pintor de las partículas de un campo en un canvas.
@@ -67,35 +62,42 @@ export function createParticleCanvas(options: ParticleCanvasOptions): ParticleCa
   const context = canvas.getContext('2d')
   let view: ParticleView | null = null
   let system: ParticleSystem | null = null
-  let scale = particleColorScale(options.particles().color, field.maxSpeed)
+  let mask: ViewMask | null = null
+  let scale = colorScale()
   let lastTime: number | null = null
   /** Si lo que hay pintado es la versión quieta de la vista y el estilo de ahora. */
   let isStillDrawn = false
 
-  function pixelRatio(): number {
-    return options.pixelRatio ?? (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1)
-  }
-
   function setView(next: ParticleView): void {
     view = next
-    const ratio = pixelRatio()
+    const ratio = devicePixelRatio(options.pixelRatio)
     canvas.width = Math.max(1, Math.round(next.width * ratio))
     canvas.height = Math.max(1, Math.round(next.height * ratio))
     context?.setTransform(ratio, 0, 0, ratio, 0, 0)
+    mask = rasterizeFieldMask(field.mask, next)
     reseed()
+  }
+
+  function colorScale(): ReturnType<typeof particleColorScale> {
+    const particles = options.particles()
+    return particleColorScale(particles, field.ranges[particles.colorBy] ?? [0, 0])
+  }
+
+  function systemOptions(count: number): ParticleSystemOptions {
+    return { count, random: options.random, mask, colorBy: options.particles().colorBy }
   }
 
   function reseed(): void {
     if (!view) return
     const count = particleCount(options.particles().density, view.width, view.height, MAX_PARTICLES)
-    system = createParticleSystem(field, view, { count, random: options.random })
+    system = createParticleSystem(field, view, systemOptions(count))
     lastTime = null
     isStillDrawn = false
     clear()
   }
 
   function restyle(): void {
-    scale = particleColorScale(options.particles().color, field.maxSpeed)
+    scale = colorScale()
     reseed()
   }
 
@@ -122,7 +124,7 @@ export function createParticleCanvas(options: ParticleCanvasOptions): ParticleCa
     const count = particleCount(particles.density, current.width, current.height, MAX_PARTICLES)
     clear()
     draw(
-      stillParticleSegments(field, current, { count, random: options.random }, particles.speed),
+      stillParticleSegments(field, current, systemOptions(count), particles.speed),
       particles.width,
     )
     isStillDrawn = true
@@ -147,7 +149,7 @@ export function createParticleCanvas(options: ParticleCanvasOptions): ParticleCa
   function draw(segments: ParticleSegment[], width: number): void {
     if (!context) return
     const buckets = scale.colors.map((): ParticleSegment[] => [])
-    for (const segment of segments) buckets[scale.bucketOf(segment.speed)]?.push(segment)
+    for (const segment of segments) buckets[scale.bucketOf(segment.value)]?.push(segment)
     context.lineWidth = width
     context.lineCap = 'round'
     buckets.forEach((bucket, index) => {

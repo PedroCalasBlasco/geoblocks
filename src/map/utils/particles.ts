@@ -1,10 +1,13 @@
-import { fromMercator, sampleVectorField, type VectorField } from './vectorField'
+import { isMaskAllowed, type ViewMask } from './fieldMask'
+import { fromMercator, sampleFieldBand, sampleVectorField, type VectorField } from './vectorField'
+import { SPEED_BAND } from './vectorFieldBands'
 
 /**
  * Partículas que siguen un campo de vectores (capa `'vectorfield'`), en
  * píxeles de un canvas que cubre un rectángulo de Mercator con el norte
  * arriba. Cada una nace en un sitio al azar con dato, avanza con la velocidad
- * del campo durante unos segundos y vuelve a nacer. Es independiente del
+ * del campo durante unos segundos y vuelve a nacer; lo que tapa la máscara
+ * cuenta como sin dato. Es independiente del
  * motor de mapas y del canvas: devuelve los tramos que hay que pintar.
  */
 
@@ -32,13 +35,14 @@ export interface ParticleView {
   height: number
 }
 
-/** Un tramo que ha recorrido una partícula, en píxeles del canvas, y su velocidad. */
+/** Un tramo que ha recorrido una partícula, en píxeles del canvas, y el valor del que depende su color. */
 export interface ParticleSegment {
   x0: number
   y0: number
   x1: number
   y1: number
-  speed: number
+  /** El valor de `colorBy` donde empieza el tramo (`NaN` si la banda no tiene dato ahí). */
+  value: number
 }
 
 /** Partículas que se mueven por un campo dentro de una vista. */
@@ -61,6 +65,18 @@ export interface ParticleSystemOptions {
   count: number
   /** Número al azar de 0 a 1 (`Math.random` por defecto; fijo en los tests). */
   random?: () => number
+  /** La máscara rasterizada para la vista: fuera de ella no hay partículas. */
+  mask?: ViewMask | null
+  /** Banda cuyo valor lleva cada tramo, para el color. @default 'speed' */
+  colorBy?: string
+}
+
+/** El campo en un píxel: la velocidad y dónde cae, para muestrear otras bandas. */
+interface FieldSample {
+  u: number
+  v: number
+  lng: number
+  lat: number
 }
 
 interface Particle {
@@ -84,6 +100,8 @@ export function createParticleSystem(
   options: ParticleSystemOptions,
 ): ParticleSystem {
   const random = options.random ?? Math.random
+  const mask = options.mask ?? null
+  const colorBy = options.colorBy ?? SPEED_BAND
   const particles: Particle[] = Array.from({ length: options.count }, () => {
     const particle = { x: 0, y: 0, age: 0, life: 0 }
     spawn(particle)
@@ -98,7 +116,7 @@ export function createParticleSystem(
     for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
       particle.x = random() * view.width
       particle.y = random() * view.height
-      if (velocityAt(field, view, particle.x, particle.y)) return
+      if (sampleAt(field, view, mask, particle.x, particle.y)) return
     }
     // Sin dato cerca: lo vuelve a intentar en el siguiente paso.
     particle.age = particle.life
@@ -110,21 +128,25 @@ export function createParticleSystem(
     const segments: ParticleSegment[] = []
     for (const particle of particles) {
       particle.age += elapsed
-      const velocity =
-        particle.age < particle.life && velocityAt(field, view, particle.x, particle.y)
-      if (!velocity) {
+      const sample =
+        particle.age < particle.life && sampleAt(field, view, mask, particle.x, particle.y)
+      if (!sample) {
         spawn(particle)
         continue
       }
-      const [u, v] = velocity
-      const x1 = particle.x + u * scale
-      const y1 = particle.y - v * scale
-      segments.push({ x0: particle.x, y0: particle.y, x1, y1, speed: Math.hypot(u, v) })
+      const x1 = particle.x + sample.u * scale
+      const y1 = particle.y - sample.v * scale
+      segments.push({ x0: particle.x, y0: particle.y, x1, y1, value: valueOf(sample) })
       particle.x = x1
       particle.y = y1
       if (x1 < 0 || y1 < 0 || x1 > view.width || y1 > view.height) particle.age = particle.life
     }
     return segments
+  }
+
+  function valueOf(sample: FieldSample): number {
+    if (colorBy === SPEED_BAND) return Math.hypot(sample.u, sample.v)
+    return sampleFieldBand(field, colorBy, sample.lng, sample.lat) ?? Number.NaN
   }
 
   return { count: particles.length, step }
@@ -168,16 +190,19 @@ export function particleCount(density: number, width: number, height: number, ma
   return Math.min(max, Math.max(0, Math.round((density * width * height) / 10_000)))
 }
 
-/** La velocidad del campo en un píxel del canvas, o `null` sin dato. */
-function velocityAt(
+/** El campo en un píxel del canvas, o `null` sin dato o tapado por la máscara. */
+function sampleAt(
   field: VectorField,
   view: ParticleView,
+  mask: ViewMask | null,
   x: number,
   y: number,
-): [number, number] | null {
+): FieldSample | null {
+  if (!isMaskAllowed(mask, x, y)) return null
   const [lng, lat] = fromMercator({
     x: view.x0 + (x / view.width) * (view.x1 - view.x0),
     y: view.y0 + (y / view.height) * (view.y1 - view.y0),
   })
-  return sampleVectorField(field, lng, lat)
+  const velocity = sampleVectorField(field, lng, lat)
+  return velocity ? { u: velocity[0], v: velocity[1], lng, lat } : null
 }
