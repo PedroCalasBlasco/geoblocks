@@ -544,7 +544,7 @@ export interface VectorFieldMask {
 /**
  * Opciones de una capa `'vectorfield'`: un campo de vectores (viento,
  * corrientes, oleaje...). Solo llevan los datos: el aspecto va en
- * `LayerConfig.style` (`particles`, `crests`, `arrows`, `barbs` o `streamlines`).
+ * `LayerConfig.style` (`particles`, `crests`, `clouds`, `arrows`, `barbs` o `streamlines`).
  */
 export interface VectorFieldOptions {
   /**
