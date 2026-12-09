@@ -3,6 +3,7 @@ import { prepareFieldMask } from '@/map/utils/fieldMask'
 import {
   decodeVectorFieldImage,
   parseVectorField,
+  vectorFieldSettings,
   type VectorField,
   type VectorFieldSettings,
 } from '@/map/utils/vectorField'
@@ -34,16 +35,12 @@ export type ImagePixelsReader = (url: string) => Promise<ImagePixels>
  *   dirección o la máscara piden algo que no está.
  */
 export async function loadVectorField(
-  options: Pick<VectorFieldOptions, 'data' | 'direction' | 'mask'>,
+  options: Pick<VectorFieldOptions, 'data' | 'direction' | 'gradient' | 'mask'>,
   readPixels: ImagePixelsReader = readImagePixels,
 ): Promise<VectorField> {
   // La geometría se comprueba antes de descargar: un error de la máscara sale sin esperar a la red.
   const mask = prepareFieldMask(options.mask)
-  const settings: VectorFieldSettings = {
-    direction: options.direction,
-    threshold: options.mask?.threshold,
-  }
-  const field = await readField(options.data, settings, readPixels)
+  const field = await readField(options.data, vectorFieldSettings(options), readPixels)
   return { ...field, mask }
 }
 

@@ -8,6 +8,7 @@ import {
   sampleFieldBand,
   sampleVectorField,
   toMercator,
+  vectorFieldSettings,
 } from './vectorField'
 
 /** 3 × 2 celdas sobre la península: u crece hacia el este y v hacia el sur. */
@@ -124,6 +125,38 @@ describe('bands, direction and threshold', () => {
 
   it('rejects a grid without u and v unless the direction comes from a band', () => {
     expect(() => parseVectorField(WAVES)).toThrow('`direction`')
+  })
+
+  it('builds u and v as the gradient of a band, towards its lower values', () => {
+    // El nivel baja hacia el este: el agua va hacia el este.
+    const head = parseVectorField(
+      { ...WAVES, values: { head: [30, 20, 10, 30, 20, 10] } },
+      { gradient: { band: 'head', scale: 1000 } },
+    )
+    const [u, v] = sampleVectorField(head, -5, 40) ?? [NaN, NaN]
+    expect(u).toBeGreaterThan(0)
+    expect(v).toBeCloseTo(0)
+    expect(head.maxSpeed).toBeGreaterThan(0)
+  })
+
+  it('takes the reading settings from the options of the layer', () => {
+    const direction = { band: 'dir', convention: 'from' } as const
+    expect(
+      vectorFieldSettings({
+        direction,
+        gradient: { band: 'h' },
+        mask: { threshold: { band: 'd', min: 1 } },
+      }),
+    ).toEqual({ direction, gradient: { band: 'h' }, threshold: { band: 'd', min: 1 } })
+  })
+
+  it('refuses a direction and a gradient at once', () => {
+    expect(() =>
+      parseVectorField(WAVES, {
+        direction: { band: 'dir', convention: 'from' },
+        gradient: { band: 'hs' },
+      }),
+    ).toThrow('no de las dos')
   })
 
   it('takes a grid with only values as a grid, not as an unknown format', () => {

@@ -1,7 +1,9 @@
 import type {
   VectorFieldDirection,
+  VectorFieldGradient,
   VectorFieldGrid,
   VectorFieldImage,
+  VectorFieldOptions,
   VectorFieldRecord,
   VectorFieldThreshold,
 } from '@/map/types/layers'
@@ -13,6 +15,7 @@ import {
   parseBands,
   toFloats,
   vectorsFromDirection,
+  vectorsFromGradient,
   type FieldBands,
 } from './vectorFieldBands'
 
@@ -26,6 +29,8 @@ import {
 export interface VectorFieldSettings {
   /** La dirección sale de una banda de grados (`VectorFieldOptions.direction`). */
   direction?: VectorFieldDirection
+  /** El campo es el gradiente de una banda (`VectorFieldOptions.gradient`). */
+  gradient?: VectorFieldGradient
   /** Las celdas que no lo pasan quedan sin dato (`VectorFieldMask.threshold`). */
   threshold?: VectorFieldThreshold
 }
@@ -51,6 +56,23 @@ export interface VectorField {
   ranges: Record<string, [number, number]>
   /** La máscara geométrica ya en Mercator, o `null` (la pone quien carga la capa). */
   mask: PreparedFieldMask | null
+}
+
+/**
+ * Lo que cambia cómo se lee la rejilla, sacado de las opciones de la capa:
+ * la dirección por grados, el gradiente y el umbral de la máscara.
+ *
+ * @param options - Las opciones de la capa `'vectorfield'`.
+ * @returns Los ajustes para {@link parseVectorField} y {@link decodeVectorFieldImage}.
+ */
+export function vectorFieldSettings(
+  options: Pick<VectorFieldOptions, 'direction' | 'gradient' | 'mask'>,
+): VectorFieldSettings {
+  return {
+    direction: options.direction,
+    gradient: options.gradient,
+    threshold: options.mask?.threshold,
+  }
 }
 
 /** Un punto en Mercator normalizado: `x` e `y` de 0 a 1 en todo el mundo (y hacia el sur). */
@@ -232,9 +254,7 @@ function fromGrid(grid: VectorFieldGrid, settings: VectorFieldSettings): VectorF
     )
   }
   const bands = parseBands(grid.values, width * height)
-  const { u, v } = settings.direction
-    ? vectorsFromDirection(bands, settings.direction)
-    : componentsOf(grid, width * height)
+  const { u, v } = vectorsOf(grid, bands, settings)
   if (settings.threshold) applyThreshold(u, v, bands, settings.threshold)
   const step = (east - west) / (width - 1)
   const maxSpeed = maxSpeedOf(u, v)
@@ -255,11 +275,33 @@ function fromGrid(grid: VectorFieldGrid, settings: VectorFieldSettings): VectorF
   }
 }
 
+/** `u` y `v` de la rejilla, de una banda de grados o del gradiente de una banda. */
+function vectorsOf(
+  grid: VectorFieldGrid,
+  bands: FieldBands,
+  settings: VectorFieldSettings,
+): { u: Float32Array; v: Float32Array } {
+  if (settings.direction && settings.gradient) {
+    throw new Error(
+      'El campo de vectores sale de una banda de grados (`direction`) o del gradiente de una ' +
+        'banda (`gradient`), no de las dos.',
+    )
+  }
+  if (settings.direction) return vectorsFromDirection(bands, settings.direction)
+  if (settings.gradient) {
+    const [west, south, east, north] = grid.bbox
+    const extent = { west, south, east, north, width: grid.width, height: grid.height }
+    return vectorsFromGradient(bands, settings.gradient, extent)
+  }
+  return componentsOf(grid, grid.width * grid.height)
+}
+
 /** `u` y `v` de la rejilla, que son obligatorios si la dirección no sale de una banda. */
 function componentsOf(grid: VectorFieldGrid, size: number): { u: Float32Array; v: Float32Array } {
   if (!grid.u || !grid.v) {
     throw new Error(
-      'La rejilla del campo de vectores necesita u y v, o `direction` con una banda de grados.',
+      'La rejilla del campo de vectores necesita u y v, `direction` con una banda de grados o ' +
+        '`gradient` con una banda escalar.',
     )
   }
   if (grid.u.length !== size || grid.v.length !== size) {

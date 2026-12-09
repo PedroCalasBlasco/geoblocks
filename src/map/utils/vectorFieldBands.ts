@@ -1,8 +1,14 @@
-import type { VectorFieldDirection, VectorFieldThreshold } from '@/map/types/layers'
+import type {
+  VectorFieldDirection,
+  VectorFieldGradient,
+  VectorFieldThreshold,
+} from '@/map/types/layers'
+import { EARTH_RADIUS } from './geodesy'
 
 /**
  * Bandas de un campo de vectores (`VectorFieldGrid.values`): leerlas,
- * calcular `u` y `v` a partir de una banda de grados y dejar sin dato las
+ * calcular `u` y `v` a partir de una banda de grados o del gradiente de una
+ * banda escalar, y dejar sin dato las
  * celdas que no pasan un umbral. Todo trabaja sobre la rejilla, antes de
  * muestrear, y es independiente del motor de mapas.
  */
@@ -71,6 +77,84 @@ export function vectorsFromDirection(
     v[index] = sign * length * Math.cos(radians)
   }
   return { u, v }
+}
+
+/** Lo que cubre la rejilla: su bbox en grados y sus celdas. */
+export interface GridExtent {
+  west: number
+  south: number
+  east: number
+  north: number
+  width: number
+  height: number
+}
+
+/**
+ * Los componentes `u` y `v` de cada celda como gradiente de una banda
+ * escalar, con diferencias centradas (o de un lado en los bordes y junto a
+ * los huecos). Las distancias entre celdas van en metros, así que el módulo
+ * es la pendiente por metro de terreno, por `scale`.
+ *
+ * @param bands - Las bandas de la rejilla.
+ * @param gradient - La banda, hacia dónde apuntan y el factor.
+ * @param extent - El bbox y las celdas de la rejilla.
+ * @returns `u` (hacia el este) y `v` (hacia el norte); `NaN` donde la banda no tiene dato.
+ * @throws Si falta la banda o el factor no es un número mayor que 0.
+ */
+export function vectorsFromGradient(
+  bands: FieldBands,
+  gradient: VectorFieldGradient,
+  extent: GridExtent,
+): { u: Float32Array; v: Float32Array } {
+  const values = requireBand(bands, gradient.band, 'El gradiente (`gradient.band`)')
+  const scale = gradient.scale ?? 1
+  if (!(scale > 0) || !Number.isFinite(scale)) {
+    throw new Error('El factor del gradiente (`gradient.scale`) tiene que ser mayor que 0.')
+  }
+  // Hacia lo bajo es al revés que el gradiente. (Se compara con 'higher' por lo mismo que 'to').
+  const sign = (gradient.toward === 'higher' ? 1 : -1) * scale
+  const { width, height } = extent
+  const stepY = (((extent.north - extent.south) / (height - 1)) * Math.PI * EARTH_RADIUS) / 180
+  const stepLng = (((extent.east - extent.west) / (width - 1)) * Math.PI * EARTH_RADIUS) / 180
+  const u = new Float32Array(values.length).fill(Number.NaN)
+  const v = new Float32Array(values.length).fill(Number.NaN)
+  for (let row = 0; row < height; row++) {
+    const lat = extent.north - ((extent.north - extent.south) * row) / (height - 1)
+    const stepX = stepLng * Math.cos((lat * Math.PI) / 180)
+    for (let column = 0; column < width; column++) {
+      const index = row * width + column
+      if (Number.isNaN(values[index] ?? Number.NaN)) continue
+      const east = slope(values, index, column > 0 ? -1 : 0, column < width - 1 ? 1 : 0, 1)
+      // Las filas van de norte a sur: hacia el norte es la fila anterior.
+      const north = slope(values, index, row < height - 1 ? width : 0, row > 0 ? -width : 0, width)
+      u[index] = (sign * east) / stepX
+      v[index] = (sign * north) / stepY
+    }
+  }
+  return { u, v }
+}
+
+/**
+ * Diferencia entre los vecinos de una celda por paso de rejilla: centrada si
+ * tiene los dos, de un lado si solo uno, `NaN` si ninguno. `before` y `after`
+ * son los desplazamientos de índice (0 si no hay vecino), y `unit` el de un paso.
+ */
+function slope(
+  values: Float32Array,
+  index: number,
+  before: number,
+  after: number,
+  unit: number,
+): number {
+  const center = values[index] ?? Number.NaN
+  const low = before === 0 ? Number.NaN : (values[index + before] ?? Number.NaN)
+  const high = after === 0 ? Number.NaN : (values[index + after] ?? Number.NaN)
+  const lowSteps = Math.abs(before / unit)
+  const highSteps = Math.abs(after / unit)
+  if (!Number.isNaN(low) && !Number.isNaN(high)) return (high - low) / (lowSteps + highSteps)
+  if (!Number.isNaN(high)) return (high - center) / highSteps
+  if (!Number.isNaN(low)) return (center - low) / lowSteps
+  return Number.NaN
 }
 
 /**

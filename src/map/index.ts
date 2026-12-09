@@ -229,6 +229,7 @@ export type {
   VectorFieldRecord,
   VectorFieldImage,
   VectorFieldDirection,
+  VectorFieldGradient,
   VectorFieldMask,
   VectorFieldMaskGeometry,
   VectorFieldThreshold,

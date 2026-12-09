@@ -472,6 +472,32 @@ export interface VectorFieldDirection {
 }
 
 /**
+ * El campo como gradiente de una banda escalar, en vez de `u` y `v`: p. ej.
+ * el flujo subterráneo a partir del nivel piezométrico, que va de lo alto a
+ * lo bajo. El módulo es la pendiente por metro de terreno (m/m si la banda
+ * va en metros), multiplicada por `scale`.
+ *
+ * @example
+ * ```ts
+ * gradient: { band: 'head' }                  // el agua baja: hacia el nivel más bajo
+ * gradient: { band: 'head', scale: 1000 }     // pendiente en m/km
+ * ```
+ */
+export interface VectorFieldGradient {
+  /** Banda (`VectorFieldGrid.values`) de la que se calcula el gradiente. */
+  band: string
+  /**
+   * Hacia dónde apuntan los vectores: hacia los valores más bajos (`'lower'`,
+   * como el agua que baja) o hacia los más altos (`'higher'`).
+   *
+   * @default 'lower'
+   */
+  toward?: 'lower' | 'higher'
+  /** Factor del módulo, para leerlo en otras unidades (1000: por kilómetro). @default 1 */
+  scale?: number
+}
+
+/**
  * GeoJSON de una máscara: una geometría, un feature o una colección, en
  * EPSG:4326.
  */
@@ -517,8 +543,8 @@ export interface VectorFieldMask {
 
 /**
  * Opciones de una capa `'vectorfield'`: un campo de vectores (viento,
- * corrientes) que se pinta con partículas que lo siguen y dejan estela. Solo
- * llevan los datos: el aspecto va en `LayerConfig.style.particles`.
+ * corrientes, oleaje...). Solo llevan los datos: el aspecto va en
+ * `LayerConfig.style` (`particles`, `crests`, `arrows`, `barbs` o `streamlines`).
  */
 export interface VectorFieldOptions {
   /**
@@ -538,6 +564,17 @@ export interface VectorFieldOptions {
    * ```
    */
   direction?: VectorFieldDirection
+  /**
+   * El campo es el gradiente de una banda escalar (p. ej. el nivel
+   * piezométrico), en vez de `u` y `v`. No se combina con `direction`.
+   *
+   * @default De `u` y `v`
+   * @example
+   * ```ts
+   * gradient: { band: 'head' }
+   * ```
+   */
+  gradient?: VectorFieldGradient
   /**
    * Dónde vale el campo: dentro o fuera de unos polígonos, en una franja de
    * costa o según el valor de una banda.
