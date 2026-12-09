@@ -2,11 +2,12 @@ import { vi } from 'vitest'
 
 /**
  * Contexto 2D falso para los tests de las partículas, las crestas y los símbolos (jsdom no
- * tiene canvas): apunta lo que se le pide, y en `strokes` el color de cada trazo.
+ * tiene canvas): apunta lo que se le pide, y en `strokes` el color de cada trazo (y en `strokeAlphas` su opacidad).
  */
 export function fakeContext() {
   const context = {
     globalCompositeOperation: 'source-over',
+    globalAlpha: 1,
     fillStyle: '',
     strokeStyle: '',
     lineWidth: 1,
@@ -31,8 +32,13 @@ export function fakeContext() {
     putImageData: vi.fn(),
     drawImage: vi.fn(),
     strokes: [] as string[],
+    /** La opacidad de cada trazo, en el mismo orden que `strokes`. */
+    strokeAlphas: [] as number[],
   }
-  context.stroke.mockImplementation(() => context.strokes.push(context.strokeStyle))
+  context.stroke.mockImplementation(() => {
+    context.strokes.push(context.strokeStyle)
+    context.strokeAlphas.push(context.globalAlpha)
+  })
   return context
 }
 

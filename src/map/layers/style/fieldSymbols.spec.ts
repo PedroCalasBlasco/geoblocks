@@ -71,7 +71,23 @@ describe('resolveBarbs', () => {
 
 describe('resolveStreamlines', () => {
   it('fills the defaults, with arrow heads', () => {
-    expect(resolveStreamlines({}, identity)).toEqual({ ...STREAMLINES_DEFAULTS, colorBy: 'speed' })
+    expect(resolveStreamlines({}, identity)).toEqual({
+      ...STREAMLINES_DEFAULTS,
+      colorBy: 'speed',
+      flow: null,
+    })
+  })
+
+  it('moves with the default speed when flow is true, and keeps a given speed', () => {
+    expect(resolveStreamlines({ flow: true }, identity).flow).toEqual({ speed: 1 })
+    expect(resolveStreamlines({ flow: { speed: 0.5 } }, identity).flow).toEqual({ speed: 0.5 })
+    expect(resolveStreamlines({ flow: false }, identity).flow).toBeNull()
+  })
+
+  it('rejects a flow speed that is not positive', () => {
+    expect(() => resolveStreamlines({ flow: { speed: 0 } }, identity)).toThrow(
+      'streamlines.flow.speed',
+    )
   })
 
   it('keeps the lines without heads', () => {

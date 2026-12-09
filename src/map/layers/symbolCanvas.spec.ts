@@ -9,6 +9,7 @@ import {
   resolveStreamlines,
   type FieldSymbols,
 } from './style/fieldSymbols'
+import type { ResolvedLayerAnimation } from './style/resolve'
 import { createSymbolCanvas } from './symbolCanvas'
 
 function identity(color: string): string {
@@ -42,13 +43,18 @@ function viewOf(west: number, north: number, east: number, south: number): Parti
 }
 const VIEW = viewOf(-8, 8, 8, -8)
 
-function setup(first: FieldSymbols, field: VectorField = FIELD) {
+function setup(
+  first: FieldSymbols,
+  field: VectorField = FIELD,
+  animation?: () => ResolvedLayerAnimation,
+) {
   const context = fakeContext()
   let symbols = first
   const painter = createSymbolCanvas({
     canvas: fakeCanvas(context),
     field,
     symbols: () => symbols,
+    animation,
     pixelRatio: 1,
   })
   return { context, painter, setSymbols: (next: FieldSymbols) => (symbols = next) }
@@ -191,5 +197,94 @@ describe('createSymbolCanvas', () => {
     painter.restyle()
     painter.frame(STILL)
     expect(context.arc).toHaveBeenCalled()
+  })
+})
+
+/** Viento hacia el este en toda la vista, más fuerte al este: líneas largas y rectas. */
+const BREEZE = parseVectorField({
+  bbox: [-10, -10, 10, 10],
+  width: 2,
+  height: 2,
+  u: [5, 20, 5, 20],
+  v: [0, 0, 0, 0],
+})
+
+function flowing(speed = 1): FieldSymbols {
+  return {
+    kind: 'streamlines',
+    streamlines: resolveStreamlines({ spacing: 25, flow: { speed } }, identity),
+  }
+}
+
+/** Lo que pinta un fotograma: la opacidad y los trozos de cada trazo. */
+function record(context: ReturnType<typeof fakeContext>, paint: () => void): string {
+  context.strokeAlphas.length = 0
+  context.moveTo.mockClear()
+  const counts: number[] = []
+  let before = 0
+  context.stroke.mockImplementation(() => {
+    context.strokeAlphas.push(context.globalAlpha)
+    counts.push(context.moveTo.mock.calls.length - before)
+    before = context.moveTo.mock.calls.length
+  })
+  paint()
+  return JSON.stringify(context.strokeAlphas.map((alpha, index) => [alpha, counts[index]]))
+}
+
+describe('createSymbolCanvas · streamlines flow', () => {
+  it('repaints every frame: faint lines and gusts over them, without arrow heads', () => {
+    const { painter, context } = setup(flowing(), BREEZE)
+    painter.setView(VIEW)
+    expect(painter.frame({ time: 0, isStill: false })).toBe(true)
+    expect(painter.frame({ time: 0.05, isStill: false })).toBe(true)
+    expect(context.strokeAlphas).toContain(0.25)
+    expect(context.strokeAlphas.some((alpha) => alpha > 0.25 && alpha <= 1)).toBe(true)
+    expect(context.fill).not.toHaveBeenCalled()
+    expect(context.globalAlpha).toBe(1)
+  })
+
+  it('moves the gusts as the clock runs', () => {
+    const { painter, context } = setup(flowing(), BREEZE)
+    painter.setView(VIEW)
+    painter.frame({ time: 0, isStill: false })
+    const first = record(context, () => painter.frame({ time: 0.1, isStill: false }))
+    const second = record(context, () => painter.frame({ time: 0.2, isStill: false }))
+    expect(second).not.toBe(first)
+  })
+
+  it('multiplies its own speed by the speed of the layer animation', () => {
+    function frames(speed: number, layerSpeed: number): string {
+      const { painter, context } = setup(flowing(speed), BREEZE, () => ({
+        speed: layerSpeed,
+        isPaused: false,
+      }))
+      painter.setView(VIEW)
+      painter.frame({ time: 0, isStill: false })
+      return record(context, () => painter.frame({ time: 0.1, isStill: false }))
+    }
+    expect(frames(2, 1)).toBe(frames(1, 2))
+    expect(frames(1, 1)).not.toBe(frames(2, 1))
+  })
+
+  it.each([
+    ['still', { time: 0, isStill: true }, false],
+    ['paused', { time: 0, isStill: false }, true],
+  ])('paints the still lines once, with arrow heads, when %s', (_case, at, isPaused) => {
+    const { painter, context } = setup(flowing(), BREEZE, () => ({ speed: 1, isPaused }))
+    painter.setView(VIEW)
+    expect(painter.frame(at)).toBe(true)
+    expect(context.fill).toHaveBeenCalled()
+    expect(new Set(context.strokeAlphas)).toEqual(new Set([1]))
+    expect(painter.frame({ ...at, time: 1 })).toBe(false)
+  })
+
+  it('goes back to moving after being still', () => {
+    let isPaused = true
+    const { painter } = setup(flowing(), BREEZE, () => ({ speed: 1, isPaused }))
+    painter.setView(VIEW)
+    painter.frame({ time: 0, isStill: false })
+    isPaused = false
+    expect(painter.frame({ time: 0.1, isStill: false })).toBe(true)
+    expect(painter.frame({ time: 0.2, isStill: false })).toBe(true)
   })
 })

@@ -8,6 +8,12 @@ import {
   type BarbParts,
 } from '@/map/utils/fieldSymbols'
 import type { ParticleView } from '@/map/utils/particles'
+import {
+  FLOW_PIXELS_PER_SECOND,
+  gustAlpha,
+  lineOffset,
+  travelTimes,
+} from '@/map/utils/streamlineFlow'
 import { traceStreamlines, type StreamlinePoint } from '@/map/utils/streamlines'
 import {
   fromMercator,
@@ -17,6 +23,7 @@ import {
 } from '@/map/utils/vectorField'
 import { SPEED_BAND } from '@/map/utils/vectorFieldBands'
 import { devicePixelRatio, type FieldPainter } from './fieldPainter'
+import type { ResolvedLayerAnimation } from './style/resolve'
 import type {
   FieldSymbols,
   ResolvedArrows,
@@ -27,11 +34,12 @@ import { symbolColorOf } from './style/fieldSymbols'
 import { particleColorScale, type ParticleColorScale } from './style/particles'
 
 /**
- * Pinta los símbolos quietos de una capa `'vectorfield'` (flechas, barbas o
- * líneas de corriente) en su canvas, igual en los dos motores (el mismo
- * canvas que las partículas). Se pintan una vez al cambiar la vista o el
- * estilo, y no gastan nada en los demás fotogramas: sirven igual quietos, al
- * exportar y con movimiento reducido.
+ * Pinta los símbolos de una capa `'vectorfield'` (flechas, barbas o líneas
+ * de corriente) en su canvas, igual en los dos motores (el mismo canvas que
+ * las partículas). Se pintan una vez al cambiar la vista o el estilo, y no
+ * gastan nada en los demás fotogramas: sirven igual quietos, al exportar y
+ * con movimiento reducido. Solo las líneas con `flow` se repintan en cada
+ * fotograma, sobre las líneas ya trazadas para la vista.
  */
 
 /** Ángulo de las alas de la punta de una flecha, a cada lado del trazo (radianes). */
@@ -52,6 +60,14 @@ const STREAMLINE_WIDTH_MIN = 0.75
 const STREAMLINE_WIDTH_RANGE = 0.75
 /** Tramos de grosor en que se agrupan los trozos de las líneas de corriente (un trazo por tramo). */
 const WIDTH_BUCKETS = 4
+/** Opacidad de las líneas en movimiento, debajo de las ráfagas. */
+const FLOW_BASE_ALPHA = 0.25
+/** Grosor de una ráfaga, en múltiplos del de su línea. */
+const FLOW_GUST_WIDTH = 1.6
+/** Segundos como mucho entre dos fotogramas: tras una pausa larga, las ráfagas no saltan. */
+const FLOW_MAX_STEP = 0.1
+/** El control de animación cuando no se pasa ninguno. */
+const RUNNING: ResolvedLayerAnimation = { speed: 1, isPaused: false }
 
 /** Opciones de {@link createSymbolCanvas}. */
 export interface SymbolCanvasOptions {
@@ -61,6 +77,8 @@ export interface SymbolCanvasOptions {
   field: VectorField
   /** El símbolo resuelto de ahora (cambia con el tema y el estilo). */
   symbols: () => FieldSymbols
+  /** El control de animación de la capa (para `streamlines.flow`). @default En marcha, a velocidad 1 */
+  animation?: () => ResolvedLayerAnimation
   /** Píxeles del dispositivo por píxel CSS. @default window.devicePixelRatio */
   pixelRatio?: number
 }
@@ -72,6 +90,31 @@ interface FieldSample {
   v: number
   lng: number
   lat: number
+}
+
+/** Un trozo de una línea de corriente, con lo que hace falta para pintarlo en cada fotograma. */
+interface StreamlineSegment {
+  from: StreamlinePoint
+  to: StreamlinePoint
+  color: string
+  /** Tramo de grosor, de 0 a `WIDTH_BUCKETS - 1`. */
+  bucket: number
+  /** Tiempo de viaje en `to`, ya con el desfase de su línea. */
+  travel: number
+}
+
+/** Las líneas de corriente trazadas para una vista y un estilo. */
+interface StreamlineScene {
+  lines: StreamlinePoint[][]
+  segments: StreamlineSegment[]
+}
+
+/** Color, grosor y opacidad de un grupo de trozos que se pintan con un solo trazo. */
+interface StrokeGroup {
+  color: string
+  width: number
+  alpha: number
+  segments: StreamlineSegment[]
 }
 
 /**
@@ -86,6 +129,12 @@ export function createSymbolCanvas(options: SymbolCanvasOptions): FieldPainter {
   let view: ParticleView | null = null
   let mask: ViewMask | null = null
   let isDirty = false
+  /** Lo pintado ahora: quieto (no hace falta repintar) o en movimiento. */
+  let drawn: 'still' | 'moving' | null = null
+  let painter: SymbolPainter | null = null
+  let scene: StreamlineScene | null = null
+  let flowTime = 0
+  let lastTime: number | null = null
 
   function setView(next: ParticleView): void {
     view = next
@@ -101,17 +150,46 @@ export function createSymbolCanvas(options: SymbolCanvasOptions): FieldPainter {
     isDirty = true
   }
 
-  function frame(_frame: AnimationFrame): boolean {
-    if (!context || !view || !isDirty) return false
-    isDirty = false
-    context.clearRect(0, 0, view.width, view.height)
+  function frame({ time, isStill }: AnimationFrame): boolean {
+    if (!context || !view) return false
     const symbols = options.symbols()
+    if (isDirty) prepare(context, view, symbols)
+    const animation = options.animation?.() ?? RUNNING
+    const flow = symbols.kind === 'streamlines' ? symbols.streamlines.flow : null
+    if (!flow || isStill || animation.isPaused) return paintStill(symbols)
+    const elapsed = lastTime === null ? 0 : Math.min(FLOW_MAX_STEP, Math.max(0, time - lastTime))
+    lastTime = time
+    flowTime += elapsed * flow.speed * animation.speed
+    if (!painter || !scene || symbols.kind !== 'streamlines') return false
+    drawn = 'moving'
+    painter.context.clearRect(0, 0, painter.view.width, painter.view.height)
+    paintFlow(painter, scene, symbols.streamlines)
+    return true
+  }
+
+  /** Vuelve a preparar la escala de colores y, si son líneas, a trazarlas para la vista. */
+  function prepare(
+    ctx: CanvasRenderingContext2D,
+    current: ParticleView,
+    symbols: FieldSymbols,
+  ): void {
+    isDirty = false
+    drawn = null
     const { color, colorBy } = symbolColorOf(symbols)
     const scale = particleColorScale({ color, colorBy }, field.ranges[colorBy] ?? [0, 0])
-    const painter = { context, view, scale, colorBy }
+    painter = { context: ctx, view: current, scale, colorBy }
+    scene =
+      symbols.kind === 'streamlines' ? buildStreamlineScene(painter, symbols.streamlines) : null
+  }
+
+  function paintStill(symbols: FieldSymbols): boolean {
+    lastTime = null
+    if (!painter || drawn === 'still') return false
+    drawn = 'still'
+    painter.context.clearRect(0, 0, painter.view.width, painter.view.height)
     if (symbols.kind === 'arrows') paintArrows(painter, symbols.arrows)
     else if (symbols.kind === 'barbs') paintBarbs(painter, symbols.barbs)
-    else paintStreamlines(painter, symbols.streamlines)
+    else if (scene) paintStreamlines(painter, scene, symbols.streamlines)
     return true
   }
 
@@ -172,55 +250,87 @@ export function createSymbolCanvas(options: SymbolCanvasOptions): FieldPainter {
     }
   }
 
-  function paintStreamlines(painter: SymbolPainter, streamlines: ResolvedStreamlines): void {
-    const current = painter.view
+  function buildStreamlineScene(
+    current: SymbolPainter,
+    streamlines: ResolvedStreamlines,
+  ): StreamlineScene {
+    const { view: area } = current
     const lines = traceStreamlines(
       (x, y) => {
-        const sample = sampleAt(current, x, y)
+        const sample = sampleAt(area, x, y)
         const speed = sample ? Math.hypot(sample.u, sample.v) : 0
         // Sin velocidad no hay dirección: la línea se para ahí.
         if (!sample || !(speed > field.maxSpeed * 1e-3)) return null
         return [sample.u / speed, -sample.v / speed, speed]
       },
-      { width: current.width, height: current.height, spacing: streamlines.spacing },
+      { width: area.width, height: area.height, spacing: streamlines.spacing },
     )
-    strokeStreamlines(painter, lines, streamlines)
-    if (streamlines.arrows) paintStreamlineHeads(painter, lines, streamlines)
-  }
-
-  /** Un trazo por color y tramo de grosor: el color y el grosor cambian a lo largo de la línea. */
-  function strokeStreamlines(
-    painter: SymbolPainter,
-    lines: StreamlinePoint[][],
-    streamlines: ResolvedStreamlines,
-  ): void {
-    const groups = new Map<string, [StreamlinePoint, StreamlinePoint][]>()
-    for (const line of lines) {
+    const segments: StreamlineSegment[] = []
+    lines.forEach((line, lineIndex) => {
+      const travel = travelTimes(line, field.maxSpeed)
+      const offset = lineOffset(lineIndex)
       for (let index = 1; index < line.length; index++) {
         const from = line[index - 1]
         const to = line[index]
-        const color = to ? streamlineColor(painter, to) : null
+        const color = to ? streamlineColor(current, to) : null
         if (!from || !to || !color) continue
-        const key = `${color}|${widthBucket(to.value)}`
-        const group = groups.get(key)
-        if (group) group.push([from, to])
-        else groups.set(key, [[from, to]])
+        const bucket = widthBucket(to.value)
+        segments.push({ from, to, color, bucket, travel: (travel[index] ?? 0) - offset })
       }
-    }
-    const { context: ctx } = painter
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-    for (const [key, segments] of groups) {
-      const [color = '', bucket = '0'] = key.split('|')
-      ctx.strokeStyle = color
-      ctx.lineWidth = streamlines.width * widthFactor((Number(bucket) + 0.5) / WIDTH_BUCKETS)
-      ctx.beginPath()
-      for (const [from, to] of segments) {
-        ctx.moveTo(from.x, from.y)
-        ctx.lineTo(to.x, to.y)
+    })
+    return { lines, segments }
+  }
+
+  function paintStreamlines(
+    current: SymbolPainter,
+    lines: StreamlineScene,
+    streamlines: ResolvedStreamlines,
+  ): void {
+    strokeGroups(
+      current.context,
+      groupSegments(lines.segments, streamlines, () => 1),
+    )
+    if (streamlines.arrows) paintStreamlineHeads(current, lines.lines, streamlines)
+  }
+
+  /** Las líneas tenues y, encima, las ráfagas: más gruesas y con la estela en escalones de opacidad. */
+  function paintFlow(
+    current: SymbolPainter,
+    lines: StreamlineScene,
+    streamlines: ResolvedStreamlines,
+  ): void {
+    strokeGroups(
+      current.context,
+      groupSegments(lines.segments, streamlines, () => FLOW_BASE_ALPHA),
+    )
+    const head = flowTime * FLOW_PIXELS_PER_SECOND
+    const gusts = groupSegments(lines.segments, streamlines, (segment) =>
+      gustAlpha(segment.travel, head),
+    )
+    for (const group of gusts) group.width *= FLOW_GUST_WIDTH
+    strokeGroups(current.context, gusts)
+  }
+
+  /** Agrupa los trozos por color, grosor y opacidad (sin los de opacidad 0). */
+  function groupSegments(
+    segments: readonly StreamlineSegment[],
+    streamlines: ResolvedStreamlines,
+    alphaOf: (segment: StreamlineSegment) => number,
+  ): StrokeGroup[] {
+    const groups = new Map<string, StrokeGroup>()
+    for (const segment of segments) {
+      const alpha = alphaOf(segment)
+      if (!(alpha > 0)) continue
+      const key = `${segment.color}|${segment.bucket}|${alpha}`
+      const group = groups.get(key)
+      if (group) {
+        group.segments.push(segment)
+        continue
       }
-      ctx.stroke()
+      const width = streamlines.width * widthFactor((segment.bucket + 0.5) / WIDTH_BUCKETS)
+      groups.set(key, { color: segment.color, width, alpha, segments: [segment] })
     }
+    return [...groups.values()]
   }
 
   function paintStreamlineHeads(
@@ -270,6 +380,24 @@ interface SymbolPainter {
   view: ParticleView
   scale: ParticleColorScale
   colorBy: string
+}
+
+/** Un trazo por grupo: cada grupo lleva su color, su grosor y su opacidad. */
+function strokeGroups(ctx: CanvasRenderingContext2D, groups: readonly StrokeGroup[]): void {
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const group of groups) {
+    ctx.globalAlpha = group.alpha
+    ctx.strokeStyle = group.color
+    ctx.lineWidth = group.width
+    ctx.beginPath()
+    for (const { from, to } of group.segments) {
+      ctx.moveTo(from.x, from.y)
+      ctx.lineTo(to.x, to.y)
+    }
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
 }
 
 function widthFactor(ratio: number): number {

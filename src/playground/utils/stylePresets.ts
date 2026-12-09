@@ -1422,9 +1422,11 @@ export const STYLE_PRESETS: StylePreset[] = [
     group: 'symbols',
     name: 'Líneas de corriente del viento',
     description:
-      '`style.streamlines` con un color fijo: las líneas siguen el cierzo por el valle y rodean el remolino del sur. Más juntas con `spacing` menor; `arrows: false` quita las puntas.',
+      '`style.streamlines` con un color fijo y `flow: true`: las líneas siguen el cierzo por el valle y rodean el remolino del sur, y por ellas viajan ráfagas, más deprisa donde sopla más. Con movimiento reducido, en pausa o al exportar, se quedan quietas con sus puntas de flecha. Más juntas con `spacing` menor.',
     dataset: 'wind',
-    style: { streamlines: { spacing: 26, width: 1.3, color: 'var(--gb-color-text)' } },
+    style: {
+      streamlines: { spacing: 26, width: 1.3, color: 'var(--gb-color-text)', flow: true },
+    },
   },
   {
     id: 'particles-flood',

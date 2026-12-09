@@ -487,8 +487,24 @@ describe('vector field and frames controls', () => {
 
   it('shows each symbol section only for the symbol the layer paints', () => {
     for (const section of SYMBOL_CONTROL_SECTIONS) {
-      expect(section.requires).toEqual([section.id])
-      expect(section.fields.every((field) => field.path[0] === section.id)).toBe(true)
+      const [piece] = section.requires ?? []
+      expect(section.requires).toHaveLength(1)
+      expect(section.id.startsWith(piece ?? '-')).toBe(true)
+      expect(section.fields.every((field) => field.path[0] === piece)).toBe(true)
+    }
+  })
+
+  it('turns the streamline flow on with a speed the library accepts', () => {
+    const flow = SYMBOL_CONTROL_SECTIONS.find((section) => section.id === 'streamlines-flow')
+    expect(flow?.toggle).toEqual({
+      path: ['streamlines', 'flow'],
+      label: 'En movimiento',
+      value: true,
+    })
+    const speed = flow?.fields.find((field) => field.path.join('.') === 'streamlines.flow.speed')
+    for (const value of [speed?.min, speed?.max, speed?.fallback]) {
+      const style = { streamlines: { flow: { speed: value as number } } }
+      expect(() => resolveVectorFieldEffect(style, (c) => c)).not.toThrow()
     }
   })
 

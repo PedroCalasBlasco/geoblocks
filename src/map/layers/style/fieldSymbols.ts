@@ -42,6 +42,9 @@ export const STREAMLINES_DEFAULTS = {
   arrows: true,
 } as const
 
+/** Movimiento por defecto de las líneas de corriente (`streamlines.flow: true`). */
+export const STREAMLINES_FLOW_DEFAULTS = { speed: 1 } as const
+
 const BARBS_UNITS: readonly BarbsUnits[] = ['m/s', 'kt', 'km/h']
 
 /** El color de un símbolo y la propiedad de la que depende. */
@@ -71,6 +74,13 @@ export interface ResolvedStreamlines extends ResolvedSymbolColor {
   spacing: number
   width: number
   arrows: boolean
+  /** El movimiento, o `null` si las líneas son quietas. */
+  flow: ResolvedStreamlinesFlow | null
+}
+
+/** El movimiento de las líneas de corriente, con todo resuelto. */
+export interface ResolvedStreamlinesFlow {
+  speed: number
 }
 
 /** Un símbolo quieto de la capa, ya resuelto. */
@@ -131,7 +141,7 @@ export function resolveBarbs(
  * @param streamlines - `LayerStyle.streamlines`.
  * @param resolveColor - Cómo convertir los colores CSS para el tema.
  * @returns Las líneas con sus valores por defecto.
- * @throws Si la separación o el grosor no son válidos, o si el color depende del zoom.
+ * @throws Si la separación, el grosor o la velocidad no son válidos, o si el color depende del zoom.
  */
 export function resolveStreamlines(
   streamlines: StreamlinesStyle,
@@ -146,6 +156,15 @@ export function resolveStreamlines(
     spacing: spacingOf(streamlines.spacing ?? STREAMLINES_DEFAULTS.spacing, 'streamlines.spacing'),
     width: positive(streamlines.width ?? STREAMLINES_DEFAULTS.width, 'streamlines.width'),
     arrows: streamlines.arrows ?? STREAMLINES_DEFAULTS.arrows,
+    flow: resolveFlow(streamlines.flow),
+  }
+}
+
+function resolveFlow(flow: StreamlinesStyle['flow']): ResolvedStreamlinesFlow | null {
+  if (!flow) return null
+  const speed = flow === true ? undefined : flow.speed
+  return {
+    speed: positive(speed ?? STREAMLINES_FLOW_DEFAULTS.speed, 'streamlines.flow.speed'),
   }
 }
 
