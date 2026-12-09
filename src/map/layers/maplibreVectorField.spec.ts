@@ -53,6 +53,7 @@ function fakeMap({ zoom = 6, size = [800, 600] } = {}) {
     removeLayer: vi.fn((id: string) => layers.delete(id)),
     removeSource: vi.fn((id: string) => sources.delete(id)),
     setLayoutProperty: vi.fn(),
+    setPaintProperty: vi.fn(),
     on: vi.fn((event: string, handler: Handler) => handlers.set(event, handler)),
     off: vi.fn((event: string) => handlers.delete(event)),
     once: vi.fn((event: string, handler: Handler) => once.set(event, handler)),
@@ -180,6 +181,20 @@ describe('createMaplibreVectorField', () => {
     expect(source.play).toHaveBeenCalledTimes(2)
   })
 
+  it('changes the opacity of its raster layer', () => {
+    const { handle, raw } = create()
+    handle.setOpacity(0.25)
+    expect(raw.setPaintProperty).toHaveBeenCalledWith('wind-raster', 'raster-opacity', 0.25)
+  })
+
+  it('uploads again on the next render when it is refreshed', () => {
+    const { handle, source, render } = create()
+    render()
+    source.play.mockClear()
+    handle.refresh()
+    expect(source.play).toHaveBeenCalledTimes(1)
+  })
+
   it('removes the layer and the source and lets go of the map', () => {
     const clock = manualClock()
     const { handle, raw, listeners } = create({ clock })
@@ -190,6 +205,20 @@ describe('createMaplibreVectorField', () => {
     expect(listeners()).toBe(0)
   })
 })
+
+/** Dos instantes: flojo y fuerte, para verlos con el color por velocidad. */
+const WEAK: VectorFieldGrid = { ...GRID, u: [1, 1, 1, 1] }
+const STRONG: VectorFieldGrid = { ...GRID, u: [9, 9, 9, 9] }
+const TIMES = [
+  { time: '2026-12-10T00:00Z', data: WEAK },
+  { time: '2026-12-10T03:00Z', data: STRONG },
+]
+/** Oscuro por debajo de 5 m/s y claro por encima. */
+const BY_SPEED = {
+  particles: {
+    color: { property: 'speed', steps: [[5, '#eeeeee']], default: '#111111' },
+  },
+} as LayerConfig['style']
 
 describe('maplibreLayerRegistry · vectorfield', () => {
   const LAYER = {
@@ -220,6 +249,18 @@ describe('maplibreLayerRegistry · vectorfield', () => {
     theme = '#eeeeee'
     rendered.restyle?.()
     expect(canvases.last()!.strokes.at(-1)).toBe('#eeeeee')
+  })
+
+  it('changes the instant of a field in time without reloading', async () => {
+    const { map } = fakeMap()
+    const timed = { ...LAYER, options: { times: TIMES, current: 0 }, style: BY_SPEED }
+    const rendered = await maplibreLayerRegistry.vectorfield.render(map, timed, {})
+    expect(rendered.event.error).toBeUndefined()
+    expect(canvases.last()!.strokes.at(-1)).toBe('#111111')
+    const next = { ...timed, options: { times: TIMES, current: 1 } }
+    expect(rendered.update?.(next)).toBe(true)
+    expect(canvases.last()!.strokes.at(-1)).toBe('#eeeeee')
+    expect(rendered.update?.({ ...timed, options: { data: GRID } })).toBe(false)
   })
 
   it('fails with a clear error when the data is not a vector field', async () => {

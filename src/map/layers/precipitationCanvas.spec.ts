@@ -109,6 +109,65 @@ describe('createPrecipitationCanvas', () => {
     expect(dropEnds(context).some(([x]) => x < 60)).toBe(true)
   })
 
+  it('keeps the drops where they are when the field changes in place', () => {
+    const { painter, context } = setup({ band: 'rate' })
+    painter.setView(VIEW)
+    painter.frame({ time: 0, isStill: true })
+    const before = dropEnds(context)
+    context.lineTo.mockClear()
+    painter.fieldChanged()
+    expect(painter.frame({ time: 0, isStill: true })).toBe(true)
+    expect(dropEnds(context)).toEqual(before)
+  })
+
+  it('starts raining when the field changes in place where it did not rain', () => {
+    const dry = parseVectorField({
+      bbox: [-2, -1, 2, 1],
+      width: 4,
+      height: 2,
+      u: [10, 10, 10, 10, 10, 10, 10, 10],
+      v: [0, 0, 0, 0, 0, 0, 0, 0],
+      values: { rate: [0, 0, 0, 0, 0, 0, 0, 0] },
+    })
+    const { painter, context } = setup({ band: 'rate', range: [0, 30] }, {}, dry)
+    painter.setView(VIEW)
+    painter.frame({ time: 0, isStill: true })
+    expect(dropEnds(context)).toHaveLength(0)
+    dry.bands.rate?.fill(30)
+    painter.fieldChanged()
+    painter.frame({ time: 0, isStill: true })
+    expect(dropEnds(context).length).toBeGreaterThan(20)
+    // Y deja de llover cuando vuelve a no haber nada.
+    context.lineTo.mockClear()
+    dry.bands.rate?.fill(0)
+    painter.fieldChanged()
+    painter.frame({ time: 0, isStill: true })
+    expect(dropEnds(context)).toHaveLength(0)
+  })
+
+  it('moves the drops to where it rains now when the rain moves in place', () => {
+    const moving = parseVectorField({
+      bbox: [-2, -1, 2, 1],
+      width: 4,
+      height: 2,
+      u: [10, 10, 10, 10, 10, 10, 10, 10],
+      v: [0, 0, 0, 0, 0, 0, 0, 0],
+      values: { rate: [0, 0, 30, 30, 0, 0, 30, 30] },
+    })
+    const { painter, context } = setup({ band: 'rate', range: [0, 30] }, {}, moving)
+    painter.setView(VIEW)
+    painter.frame({ time: 0, isStill: true })
+    expect(dropEnds(context).every(([x]) => x > 70)).toBe(true)
+    // Ahora llueve en la mitad oeste: quieto, ninguna gota se queda en la este.
+    moving.bands.rate?.set([30, 30, 0, 0, 30, 30, 0, 0])
+    painter.fieldChanged()
+    context.lineTo.mockClear()
+    painter.frame({ time: 0, isStill: true })
+    const ends = dropEnds(context)
+    expect(ends.length).toBeGreaterThan(20)
+    expect(ends.every(([x]) => x < 215)).toBe(true)
+  })
+
   it('draws snow as white flakes with a dark border', () => {
     const { painter, context } = setup({ look: 'snow', band: 'rate' })
     painter.setView(VIEW)

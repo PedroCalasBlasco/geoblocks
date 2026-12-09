@@ -296,5 +296,11 @@ export function createCloudCanvas(options: CloudCanvasOptions): FieldPainter {
     return cloudAlpha(clouds.look, density, noise)
   }
 
-  return { setView, frame, restyle }
+  /** Vuelve a leer la densidad y el avance de cada celda; la textura sigue por donde iba. */
+  function fieldChanged(): void {
+    scene = view ? buildScene(view, options.clouds()) : null
+    isStillDrawn = false
+  }
+
+  return { setView, frame, restyle, fieldChanged }
 }

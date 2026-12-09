@@ -17,6 +17,13 @@ export interface FieldPainter {
   frame: (frame: AnimationFrame) => boolean
   /** Vuelve a leer el estilo (tema, cambios) y repinta en el siguiente fotograma. */
   restyle: () => void
+  /**
+   * Los valores del campo han cambiado en el sitio (un campo que cambia en el
+   * tiempo): rehace lo que dependa de ellos sin volver a empezar el efecto
+   * (las partículas y las gotas siguen donde estaban) y repinta en el
+   * siguiente fotograma.
+   */
+  fieldChanged: () => void
 }
 
 /**

@@ -223,6 +223,21 @@ describe('createEffectPainter', () => {
     expect(context.drawImage).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['particles', { particles: { density: 20 } }],
+    ['crests', { crests: { height: 'hs' } }],
+    ['clouds', { clouds: {} }],
+    ['precipitation', { precipitation: {} }],
+    ['arrows', { arrows: { spacing: 20 } }],
+  ])('repaints the still %s after the field changes', (_kind, style) => {
+    const { painter } = setup(resolveVectorFieldEffect(style, identity))
+    painter.setView(VIEW)
+    expect(painter.frame({ time: 0, isStill: true })).toBe(true)
+    expect(painter.frame({ time: 0, isStill: true })).toBe(false)
+    painter.fieldChanged()
+    expect(painter.frame({ time: 0, isStill: true })).toBe(true)
+  })
+
   it('keeps the painter when the kind does not change', () => {
     const { painter, context, setEffect } = setup(CRESTS)
     painter.setView(VIEW)

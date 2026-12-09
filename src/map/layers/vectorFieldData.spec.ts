@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VectorFieldGrid } from '@/map/types/layers'
 import { sampleVectorField } from '@/map/utils/vectorField'
-import { loadVectorField } from './vectorFieldData'
+import { loadFieldTimeline, loadVectorField } from './vectorFieldData'
 
 const GRID: VectorFieldGrid = {
   bbox: [-10, 36, 0, 44],
@@ -95,5 +95,65 @@ describe('loadVectorField', () => {
       }),
     ).rejects.toThrow('`mask.inside`')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('loadFieldTimeline', () => {
+  const LATER: VectorFieldGrid = { ...GRID, u: [5, 5, 5, 5] }
+  const TIMES = [
+    { time: '2026-12-10T00:00Z', data: GRID },
+    { time: '2026-12-10T03:00Z', data: LATER },
+  ]
+
+  it('reads a still field as a timeline of one instant', async () => {
+    const timeline = await loadFieldTimeline({ data: GRID })
+    expect(timeline.count).toBe(1)
+    expect(sampleVectorField(timeline.field, -5, 40)).toEqual([1, 2])
+  })
+
+  it('reads every instant and starts on current', async () => {
+    const timeline = await loadFieldTimeline({ times: TIMES, current: 1 })
+    expect(timeline.count).toBe(2)
+    expect(sampleVectorField(timeline.field, -5, 40)).toEqual([5, 2])
+    timeline.jump(0)
+    expect(sampleVectorField(timeline.field, -5, 40)).toEqual([1, 2])
+  })
+
+  it('starts on the first instant without current', async () => {
+    const timeline = await loadFieldTimeline({ times: TIMES })
+    expect(timeline.current()).toBe(0)
+  })
+
+  it('puts the mask on the field it paints', async () => {
+    const square = {
+      type: 'Polygon' as const,
+      coordinates: [
+        [
+          [-9, 37],
+          [-1, 37],
+          [-1, 43],
+          [-9, 37],
+        ],
+      ],
+    }
+    const timeline = await loadFieldTimeline({ times: TIMES, mask: { inside: square } })
+    expect(timeline.field.mask).not.toBeNull()
+  })
+
+  it('refuses data and times together, and neither', async () => {
+    await expect(loadFieldTimeline({ data: GRID, times: TIMES })).rejects.toThrow('no los dos')
+    await expect(loadFieldTimeline({})).rejects.toThrow('`data` o `times`')
+    await expect(loadFieldTimeline({ times: [] })).rejects.toThrow('al menos un instante')
+  })
+
+  it.each([2, -1, 0.5])('refuses a current of %s', async (current) => {
+    await expect(loadFieldTimeline({ times: TIMES, current })).rejects.toThrow('entre 0 y 1')
+  })
+
+  it('refuses instants with another grid, naming the instant', async () => {
+    const wider = { time: '2026-12-10T06:00Z', data: { ...GRID, bbox: [-20, 36, 0, 44] } }
+    await expect(
+      loadFieldTimeline({ times: [...TIMES, wider as (typeof TIMES)[number]] }),
+    ).rejects.toThrow('2026-12-10T06:00Z')
   })
 })

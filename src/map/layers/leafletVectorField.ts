@@ -42,6 +42,10 @@ export interface LeafletVectorFieldHandle {
   canvas: HTMLCanvasElement
   /** Vuelve a leer las partículas (tema) y repinta. */
   restyle: () => void
+  /** Repinta la versión quieta si nadie va a pedir otro fotograma (p. ej. tras cambiar de instante). */
+  refresh: () => void
+  /** Cambia la opacidad del canvas, de 0 a 1. */
+  setOpacity: (opacity: number) => void
   /** Quita el canvas, deja de moverlo y suelta los listeners del mapa. */
   remove: () => void
 }
@@ -104,6 +108,10 @@ export function createLeafletVectorField(
     restyle: () => {
       painter.restyle()
       paintStillIfNeeded()
+    },
+    refresh: paintStillIfNeeded,
+    setOpacity: (opacity) => {
+      canvas.style.opacity = String(opacity)
     },
     remove: () => {
       map.off(VIEW_EVENTS, handleViewChange)

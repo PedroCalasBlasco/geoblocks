@@ -215,8 +215,17 @@ export function createPrecipitationCanvas(options: PrecipitationCanvasOptions): 
 
   /** Reparte todas las gotas con edades al azar, para que no nazcan ni se apaguen a la vez. */
   function spawnAll(current: PrecipitationScene): Drop[] {
+    return spawnMany(current, countOf(current))
+  }
+
+  /** Cuántas gotas pide la escena: según lo que llueve en total y la densidad. */
+  function countOf(current: PrecipitationScene): number {
     const total = current.cumulative[current.cumulative.length - 1] ?? 0
-    const count = dropCount(total, options.precipitation().density)
+    return dropCount(total, options.precipitation().density)
+  }
+
+  /** `count` gotas nuevas, cada una ya a media vida para que no nazcan todas a la vez. */
+  function spawnMany(current: PrecipitationScene, count: number): Drop[] {
     const list: Drop[] = []
     for (let index = 0; index < count; index++) {
       const drop = spawn(current)
@@ -333,7 +342,37 @@ export function createPrecipitationCanvas(options: PrecipitationCanvasOptions): 
     }
   }
 
-  return { setView, frame, restyle }
+  /**
+   * Vuelve a leer la intensidad, la cota y el viento de cada celda. Siguen las
+   * gotas que caen donde aún precipita; las demás se van (quieto no
+   * renacerían nunca), y el número se ajusta a lo que llueve ahora: sobran
+   * las de más y las que faltan nacen donde precipita.
+   */
+  function fieldChanged(): void {
+    scene = view ? buildScene(view, options.precipitation()) : null
+    drops = scene ? resized(scene) : []
+    isStillDrawn = false
+  }
+
+  function resized(current: PrecipitationScene): Drop[] {
+    const kept = drops.filter((drop) => isRaining(current, drop))
+    const count = countOf(current)
+    if (kept.length >= count) return kept.slice(0, count)
+    return [...kept, ...spawnMany(current, count - kept.length)]
+  }
+
+  /** Si en la celda de la gota se puede nacer (precipita) con el campo de ahora. */
+  function isRaining(current: PrecipitationScene, drop: Drop): boolean {
+    const column = Math.floor(drop.x / PRECIPITATION_CELL)
+    const row = Math.floor(drop.y / PRECIPITATION_CELL)
+    if (column < 0 || column >= current.columns || row < 0) return false
+    const index = row * current.columns + column
+    if (index >= current.cumulative.length) return false
+    const before = index === 0 ? 0 : (current.cumulative[index - 1] ?? 0)
+    return (current.cumulative[index] ?? 0) > before
+  }
+
+  return { setView, frame, restyle, fieldChanged }
 }
 
 /** La primera celda cuya suma acumulada pasa de `target`. */

@@ -48,7 +48,9 @@ import {
   createEffectPainter,
   resolveVectorFieldEffect,
 } from './vectorFieldEffect'
-import { loadVectorField } from './vectorFieldData'
+import { loadFieldTimeline } from './vectorFieldData'
+import { createTimedPainter, createVectorFieldUpdate, type TimedPainter } from './vectorFieldTime'
+import { resolveFieldTime } from './style/fieldTime'
 import { resolveFramesStyle } from './style/frames'
 import { checkCurrentFrame, createFramesUpdate, parseFrames, type ResolvedFrame } from './frames'
 import { createMaplibreFrames } from './maplibreFrames'
@@ -846,7 +848,8 @@ async function renderMVT(
  * Capa `'vectorfield'`: partículas que siguen un campo de vectores o crestas de oleaje, en una
  * fuente `canvas` con su capa `raster` (ver `maplibreVectorField.ts`). El
  * estilo se comprueba antes de descargar los datos, y la banda de la que
- * depende el color, al tenerlos.
+ * depende el color, al tenerlos. Cambiar `options.current` (un campo en el
+ * tiempo) no la recarga: `update` lleva el campo al instante nuevo.
  */
 async function renderVectorField(
   map: MapLibreMap,
@@ -859,16 +862,31 @@ async function renderVectorField(
     const resolveColor = hooks.resolveColor ?? keepColor
     let effect = resolveVectorFieldEffect(layer.style, resolveColor)
     const animation = resolveAnimation(layer.style?.animation)
-    const field = await loadVectorField(options)
+    const time = resolveFieldTime(layer.style?.time)
+    const timeline = await loadFieldTimeline(options)
+    const field = timeline.field
     assertEffectBands(effect, field)
     await waitForStyleLoaded(map)
     const sourceId = layer.id
     const rasterLayerId = `${sourceId}-raster`
+    const timed: { current: TimedPainter | null } = { current: null }
     const handle = createMaplibreVectorField(map, {
       sourceId,
       layerId: rasterLayerId,
-      createPainter: (canvas) =>
-        createEffectPainter({ canvas, field, effect: () => effect, animation: () => animation }),
+      createPainter: (canvas) => {
+        timed.current = createTimedPainter({
+          painter: createEffectPainter({
+            canvas,
+            field,
+            effect: () => effect,
+            animation: () => animation,
+          }),
+          timeline,
+          transition: () => time.transition,
+          animation: () => animation,
+        })
+        return timed.current.painter
+      },
       animation: () => animation,
       clock: hooks.clock,
       opacity: layer.opacity ?? 1,
@@ -890,6 +908,12 @@ async function renderVectorField(
         effect = next
         handle.restyle()
       },
+      update: createVectorFieldUpdate(layer, {
+        setOpacity: handle.setOpacity,
+        setCurrent: (index, isAnimated) => timed.current?.setCurrent(index, isAnimated),
+        isStill: () => !hooks.clock || hooks.clock.isStill() || animation.isPaused,
+        refresh: handle.refresh,
+      }),
     }
   } catch (error) {
     return toErrorResult(layer, capabilities, error)

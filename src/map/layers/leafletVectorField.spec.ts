@@ -121,6 +121,17 @@ describe('createLeafletVectorField', () => {
     expect(context.strokes.length).toBeGreaterThan(0)
   })
 
+  it('changes its opacity and repaints the still version on demand', () => {
+    const { handle } = create()
+    handle.setOpacity(0.2)
+    expect(handle.canvas.style.opacity).toBe('0.2')
+    const context = canvases.last()!
+    context.strokes.length = 0
+    handle.refresh()
+    // Ya estaba pintada: refrescar no pinta nada si el campo no ha cambiado.
+    expect(context.strokes.length).toBe(0)
+  })
+
   it('stops moving and lets go of the map when removed', () => {
     const clock = manualClock()
     const { handle, listeners } = create({ clock })
@@ -130,6 +141,20 @@ describe('createLeafletVectorField', () => {
     expect(listeners()).toBe(0)
   })
 })
+
+/** Dos instantes: flojo y fuerte, para verlos con el color por velocidad. */
+const WEAK: VectorFieldGrid = { ...GRID, u: [1, 1, 1, 1] }
+const STRONG: VectorFieldGrid = { ...GRID, u: [9, 9, 9, 9] }
+const TIMES = [
+  { time: '2026-12-10T00:00Z', data: WEAK },
+  { time: '2026-12-10T03:00Z', data: STRONG },
+]
+/** Oscuro por debajo de 5 m/s y claro por encima. */
+const BY_SPEED = {
+  particles: {
+    color: { property: 'speed', steps: [[5, '#eeeeee']], default: '#111111' },
+  },
+} as LayerConfig['style']
 
 describe('leafletLayerRegistry · vectorfield', () => {
   function layer(extra: Partial<LayerConfig> = {}): LayerConfig {
@@ -169,6 +194,25 @@ describe('leafletLayerRegistry · vectorfield', () => {
     theme = '#eeeeee'
     rendered.restyle?.()
     expect(canvases.last()!.strokes.at(-1)).toBe('#eeeeee')
+  })
+
+  it('changes the instant of a field in time without reloading', async () => {
+    const { map } = fakeMap()
+    const timed = layer({ options: { times: TIMES, current: 0 }, style: BY_SPEED })
+    const rendered = await leafletLayerRegistry.vectorfield.render(map, timed, {})
+    expect(rendered.event.error).toBeUndefined()
+    expect(canvases.last()!.strokes.at(-1)).toBe('#111111')
+    // Sin reloj, el instante salta y se repinta la versión quieta.
+    const next = layer({ options: { times: TIMES, current: 1 }, style: BY_SPEED, opacity: 0.3 })
+    expect(rendered.update?.(next)).toBe(true)
+    expect(canvases.last()!.strokes.at(-1)).toBe('#eeeeee')
+    expect((rendered.event.instance as HTMLCanvasElement).style.opacity).toBe('0.3')
+  })
+
+  it('reloads when the data of the field change', async () => {
+    const timed = layer({ options: { times: TIMES, current: 0 } })
+    const rendered = await leafletLayerRegistry.vectorfield.render(fakeMap().map, timed, {})
+    expect(rendered.update?.(layer({ options: { data: GRID } }))).toBe(false)
   })
 
   it('fails with a clear error before loading anything when the style is wrong', async () => {

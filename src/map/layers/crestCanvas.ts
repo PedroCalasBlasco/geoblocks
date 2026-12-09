@@ -317,7 +317,13 @@ export function createCrestCanvas(options: CrestCanvasOptions): FieldPainter {
     context.clearRect(0, 0, view.width, view.height)
   }
 
-  return { setView, frame, restyle }
+  /** Rehace la rejilla de crestas con los valores nuevos, sin volver a empezar el reloj. */
+  function fieldChanged(): void {
+    scene = view ? buildScene(view) : null
+    isStillDrawn = false
+  }
+
+  return { setView, frame, restyle, fieldChanged }
 }
 
 function writePixel(
