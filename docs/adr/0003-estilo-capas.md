@@ -181,6 +181,15 @@ Tercer PR de la fase 9: la versión quieta de un campo, que sirve para exportar,
 - **Líneas de corriente** (`utils/streamlines.ts`, Jobard y Lefer): pasos de Runge-Kutta 2 de 1,5 px hacia atrás y hacia delante desde cada semilla. Una línea se para al salir de la vista, al quedarse sin campo o a menos de `spacing / 2` de otra línea o de sí misma (sin contar sus últimos pasos), y las semillas se toman a `spacing` a los lados de las ya trazadas y, cuando se acaban, de una rejilla. Los puntos van en cubos de `spacing` para buscar vecinos deprisa. Se trazan en cada vista, así que cambian algo al moverse. Color y grosor (de 0,75 a 1,5 veces `width`) cambian a lo largo de la línea según la velocidad, con un trazo por color y tramo de grosor, y una punta cada 90 px.
 - **Gradiente** (`options.gradient: { band, toward?, scale? }`, `utils/vectorFieldBands.ts`): `u` y `v` salen al leer la rejilla con diferencias centradas (de un lado en los bordes y junto a los huecos), con los pasos en metros (el de longitud por cos φ de su fila). Apuntan a lo bajo (`toward: 'lower'`, el agua que baja) o a lo alto; el módulo es la pendiente por metro, por `scale` (1000: por kilómetro). No se combina con `direction`. Va en `options` porque dice qué datos hay, como `direction`.
 
+### Líneas de corriente en movimiento (PR 17b)
+
+`streamlines.flow` (`true` o `{ speed }`) mueve las líneas sin dejar de ser una sola cosa por capa: son las mismas líneas, pintadas de otra forma. Se eligió entre dos prototipos (ráfagas con estela o trazos que avanzan, como `line.flow`); las ráfagas se leen mejor como viento y dejan ver la forma del campo.
+
+- **Las líneas se trazan una vez por vista**, como sin `flow`; en cada fotograma solo cambia cómo se pintan. El pintor guarda los trozos de cada línea con su color, su tramo de grosor y su tiempo de viaje.
+- **Tiempo de viaje** (`utils/streamlineFlow.ts`): se acumula a lo largo de la línea como distancia entre velocidad (respecto a la máxima, con un mínimo del 15 % para que en las calmas la ráfaga se frene sin pararse). La cabeza de la ráfaga avanza a ritmo fijo en ese tiempo, así que va más deprisa donde el campo es más fuerte. Cada línea lleva un desfase (la razón áurea), para que no latan a la vez.
+- **Pintado**: las líneas al 25 % de opacidad y, encima, las ráfagas 1,6 veces más gruesas, con la estela en 8 escalones de opacidad. Los trozos se agrupan por color, grosor y opacidad: unas decenas de trazos por fotograma, no uno por trozo.
+- **Versión quieta**: con movimiento reducido, `animations="off"`, el control de la capa en pausa o al exportar, se pinta como sin `flow` (con las puntas de flecha si `arrows`) una sola vez. La velocidad es `flow.speed` por la del control `animation` de la capa.
+
 ### Fotogramas (PR 12)
 
 Otra capa nueva, `'frames'`, enseña una secuencia de fotogramas ráster (radar, satélite) de la que se ve uno, con un fundido al pasar al siguiente. Como en el PR 11, `options` lleva los datos y el aspecto va en el estilo:
