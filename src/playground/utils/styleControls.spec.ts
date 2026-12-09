@@ -8,6 +8,7 @@ import { resolveAnimation } from '@/map/layers/style/resolve'
 import { resolveFramesStyle } from '@/map/layers/style/frames'
 import type { LayerStyle } from '@/map/types/style'
 import {
+  CLOUD_CONTROL_SECTIONS,
   ANIMATION_CONTROL_SECTIONS,
   DASH_OPTIONS,
   FRAMES_CONTROL_SECTIONS,
@@ -312,6 +313,7 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
     expect(Object.keys(STYLE_CONTROL_SECTIONS_BY_GROUP).sort()).toEqual([
       'animations',
       'basics',
+      'clouds',
       'clusters',
       'crests',
       'data',
@@ -491,6 +493,18 @@ describe('vector field and frames controls', () => {
       expect(section.requires).toHaveLength(1)
       expect(section.id.startsWith(piece ?? '-')).toBe(true)
       expect(section.fields.every((field) => field.path[0] === piece)).toBe(true)
+    }
+  })
+
+  it('offers every cloud look and slider values the library accepts', () => {
+    const fields = CLOUD_CONTROL_SECTIONS.flatMap((section) => section.fields)
+    const look = fields.find((field) => field.path.join('.') === 'clouds.look')
+    expect(look?.options?.map((option) => option.value).sort()).toEqual(['clouds', 'haze'])
+    for (const field of fields.filter((item) => item.kind === 'range')) {
+      for (const value of [field.min, field.max]) {
+        const style = { clouds: { [field.path[1] ?? '']: value } }
+        expect(() => resolveVectorFieldEffect(style, (c) => c)).not.toThrow()
+      }
     }
   })
 

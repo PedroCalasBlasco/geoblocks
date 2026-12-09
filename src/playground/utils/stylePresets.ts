@@ -26,6 +26,7 @@ export type StylePresetGroup =
   | 'particles'
   | 'crests'
   | 'symbols'
+  | 'clouds'
   | 'frames'
   | 'animations'
   | 'rules'
@@ -47,6 +48,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   particles: 'Campos de vectores',
   crests: 'Oleaje',
   symbols: 'Flechas, barbas y líneas de corriente',
+  clouds: 'Nubes y calima',
   frames: 'Fotogramas',
   animations: 'Animaciones',
   rules: 'Reglas y filtros',
@@ -1426,6 +1428,42 @@ export const STYLE_PRESETS: StylePreset[] = [
     dataset: 'wind',
     style: {
       streamlines: { spacing: 26, width: 1.3, color: 'var(--gb-color-text)', flow: true },
+    },
+  },
+  {
+    id: 'clouds-front',
+    group: 'clouds',
+    name: 'Frente nuboso',
+    description:
+      "`style.clouds` con la cobertura nubosa (`band: 'cover'`, `range: [0, 100]`): cubierto en la banda del frente, nubes sueltas por detrás y casi despejado por delante. La cobertura es una foto; lo que se mueve es la textura de dentro, con el viento de la borrasca de cada punto. La sombra ayuda a leerlas sobre un mapa claro.",
+    dataset: 'cloudFront',
+    style: { clouds: { band: 'cover', range: [0, 100] } },
+  },
+  {
+    id: 'clouds-haze',
+    group: 'clouds',
+    name: 'Calima desde el norte de África',
+    description:
+      "`look: 'haze'`: un velo ocre sin bordes, estirado en el sentido del viento del sur, con la opacidad según la concentración de polvo (`band: 'dust'`, de 20 a 300 µg/m³). La textura solo le da vida para que se vea avanzar.",
+    dataset: 'dust',
+    style: { clouds: { look: 'haze', band: 'dust', range: [20, 300] } },
+  },
+  {
+    id: 'clouds-ash',
+    group: 'clouds',
+    name: 'Ceniza volcánica',
+    description:
+      "El mismo velo con otro color: `look: 'haze'` y `color` gris para una nube de ceniza, más opaca y con grumos más anchos (`scale`). Los datos son los de la calima.",
+    dataset: 'dust',
+    style: {
+      clouds: {
+        look: 'haze',
+        band: 'dust',
+        range: [20, 300],
+        color: '#5b6170',
+        opacity: 0.8,
+        scale: 50,
+      },
     },
   },
   {
