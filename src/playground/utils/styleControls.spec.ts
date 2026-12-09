@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveParticles } from '@/map/layers/style/particles'
+import { resolveCrests } from '@/map/layers/style/crests'
 import { resolveLineFlow, resolveLineWaves } from '@/map/layers/style/line'
 import { resolvePointPulse } from '@/map/layers/style/pulse'
 import { resolveAnimation } from '@/map/layers/style/resolve'
@@ -9,6 +10,7 @@ import {
   ANIMATION_CONTROL_SECTIONS,
   DASH_OPTIONS,
   FRAMES_CONTROL_SECTIONS,
+  CREST_CONTROL_SECTIONS,
   PARTICLE_CONTROL_SECTIONS,
   LABEL_CONTROL_SECTIONS,
   STATE_CONTROL_SECTIONS,
@@ -309,6 +311,7 @@ describe('STYLE_CONTROL_SECTIONS_BY_GROUP', () => {
       'animations',
       'basics',
       'clusters',
+      'crests',
       'data',
       'frames',
       'heatmap',
@@ -461,6 +464,28 @@ describe('vector field and frames controls', () => {
       }
     },
   )
+
+  it.each(['min', 'max'] as const)('keeps every crest slider %s valid for the library', (end) => {
+    const crestFields = CREST_CONTROL_SECTIONS.flatMap((section) => section.fields)
+    for (const field of crestFields.filter((f) => f.kind === 'range')) {
+      const style = setStyleValue({}, field.path, field[end])
+      expect(() => resolveCrests(style.crests ?? {}, (c) => c)).not.toThrow()
+    }
+  })
+
+  it('offers every crest mode the library knows', () => {
+    const mode = CREST_CONTROL_SECTIONS.flatMap((section) => section.fields).find(
+      (field) => field.kind === 'choice',
+    )
+    for (const option of mode?.options ?? []) {
+      expect(() => resolveCrests({ mode: option.value as never }, (c) => c)).not.toThrow()
+    }
+    expect(mode?.options?.map((option) => option.value).sort()).toEqual([
+      'both',
+      'lines',
+      'texture',
+    ])
+  })
 
   it.each(['min', 'max'] as const)('keeps every frames slider %s valid for the library', (end) => {
     for (const field of frameFields.filter((f) => f.path[0] === 'frames')) {

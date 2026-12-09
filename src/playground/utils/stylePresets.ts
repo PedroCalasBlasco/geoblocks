@@ -24,6 +24,7 @@ export type StylePresetGroup =
   | 'heatmap'
   | 'raster'
   | 'particles'
+  | 'crests'
   | 'frames'
   | 'animations'
   | 'rules'
@@ -43,6 +44,7 @@ export const STYLE_PRESET_GROUPS: Record<StylePresetGroup, string> = {
   heatmap: 'Mapa de calor',
   raster: 'Ráster',
   particles: 'Campos de vectores',
+  crests: 'Oleaje',
   frames: 'Fotogramas',
   animations: 'Animaciones',
   rules: 'Reglas y filtros',
@@ -1304,6 +1306,60 @@ export const STYLE_PRESETS: StylePreset[] = [
         density: 60,
         trail: 0.9,
         speed: 3,
+      },
+    },
+  },
+  {
+    id: 'crests-both',
+    group: 'crests',
+    name: 'Olas que llegan y rompen en la costa',
+    description:
+      "`style.crests` cambia las partículas por crestas de oleaje: mar adentro van rectas según la dirección media; en la franja somera (los 15 km de `mask.coast`) frenan, giran hasta llegar casi de frente a la orilla, se juntan y rompen en espuma. Fíjate en cómo rodean la punta del delta del Ebro. `height: 'hs'` da la fuerza y `period: 'tp'` la separación y el ritmo.",
+    dataset: 'surf',
+    style: {
+      crests: { height: 'hs', period: 'tp' },
+    },
+  },
+  {
+    id: 'crests-texture',
+    group: 'crests',
+    name: 'Crestas como textura, coloreadas por altura',
+    description:
+      "`mode: 'texture'` pinta solo la textura difuminada de las crestas y la espuma, sin líneas: más suave a poco zoom. El color sigue la banda `hs` (altura significativa), como un mapa de oleaje.",
+    dataset: 'surf',
+    style: {
+      crests: {
+        mode: 'texture',
+        height: 'hs',
+        period: 'tp',
+        color: {
+          property: 'hs',
+          interpolate: [
+            [1, 'var(--gb-data-seq-300)'],
+            [2.5, 'var(--gb-data-seq-500)'],
+            [4, 'var(--gb-data-seq-700)'],
+          ],
+        },
+      },
+    },
+  },
+  {
+    id: 'crests-lines',
+    group: 'crests',
+    name: 'Solo líneas de cresta, sin espuma',
+    description:
+      "`mode: 'lines'` y `foam: false`: las crestas como isolíneas finas, más gruesas y opacas al acercarse a la orilla. Es la versión más esquemática, buena sobre un mapa base cargado. `spacing` separa más las crestas y `speed` las hace ir más despacio.",
+    dataset: 'surf',
+    style: {
+      crests: {
+        mode: 'lines',
+        foam: false,
+        height: 'hs',
+        period: 'tp',
+        spacing: 8,
+        speed: 0.6,
+        width: 1.2,
+        color: 'var(--gb-color-text)',
       },
     },
   },
