@@ -51,6 +51,10 @@ export interface MaplibreVectorFieldOptions {
 export interface MaplibreVectorFieldHandle {
   /** Vuelve a leer las partículas (tema) y repinta. */
   restyle: () => void
+  /** Repinta la versión quieta si nadie va a pedir otro fotograma (p. ej. tras cambiar de instante). */
+  refresh: () => void
+  /** Cambia la opacidad de la capa `raster`, de 0 a 1. */
+  setOpacity: (opacity: number) => void
   /** Quita la capa y la fuente, deja de moverlas y suelta los listeners del mapa. */
   remove: () => void
 }
@@ -185,6 +189,12 @@ export function createMaplibreVectorField(
     restyle: () => {
       painter.restyle()
       paintStillIfNeeded()
+    },
+    refresh: paintStillIfNeeded,
+    setOpacity: (opacity) => {
+      if (map.getLayer(options.layerId)) {
+        map.setPaintProperty(options.layerId, 'raster-opacity', opacity)
+      }
     },
     remove: () => {
       map.off('moveend', handleMoveEnd)

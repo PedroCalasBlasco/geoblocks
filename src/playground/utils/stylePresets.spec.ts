@@ -14,6 +14,8 @@ import {
 } from '@/map/layers/style/particles'
 import { resolveFramesStyle } from '@/map/layers/style/frames'
 import { assertEffectBands, resolveVectorFieldEffect } from '@/map/layers/vectorFieldEffect'
+import { loadFieldTimeline } from '@/map/layers/vectorFieldData'
+import { resolveFieldTime } from '@/map/layers/style/fieldTime'
 import { buildCrestGrid, crestTravelTimes } from '@/map/utils/waveCrests'
 import { coastDistanceField, metersToViewPixels } from '@/map/utils/fieldMask'
 import { checkCurrentFrame, parseFrames } from '@/map/layers/frames'
@@ -52,6 +54,7 @@ import {
   TESTBED_CLOUD_FRONT,
   TESTBED_DUST,
   TESTBED_RAIN_STORM,
+  TESTBED_FRONT_RUN,
   TESTBED_STORM,
   TESTBED_SURF,
   TESTBED_WIND,
@@ -71,6 +74,7 @@ const CREST_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'crests'
 const SYMBOL_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'symbols')
 const CLOUD_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'clouds')
 const PRECIPITATION_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'precipitation')
+const TIME_PRESETS = STYLE_PRESETS.filter((preset) => preset.group === 'time')
 const FRAME_PRESETS = STYLE_PRESETS.filter((preset) => preset.dataset === 'storm')
 
 /** En el navegador los `var(--gb-*)` los resuelve el mapa; aquí basta un color fijo válido. */
@@ -153,7 +157,8 @@ function fieldOptionsOf(preset: StylePreset): VectorFieldOptions {
 
 /** El campo de unas opciones, como lo lee la capa (sin la máscara geométrica). */
 function fieldOf(options: VectorFieldOptions) {
-  return parseVectorField(options.data as VectorFieldGrid, vectorFieldSettings(options))
+  const data = options.data ?? options.times?.[options.current ?? 0]?.data
+  return parseVectorField(data as VectorFieldGrid, vectorFieldSettings(options))
 }
 
 /** Una vista de 600 × 600 px del mar sintético, con su máscara rasterizada. */
@@ -420,6 +425,56 @@ describe('precipitation presets', () => {
     const [u, v] = sampleVectorField(storm, -0.4, 41.75) ?? [NaN, NaN]
     expect(u).toBeGreaterThan(0)
     expect(v).toBeGreaterThan(0)
+  })
+})
+
+describe('time presets', () => {
+  it('shows particles, clouds and rain moving through the same run', () => {
+    expect(TIME_PRESETS.map((preset) => preset.dataset)).toEqual([
+      'frontRun',
+      'frontRun',
+      'frontRun',
+    ])
+    const kinds = TIME_PRESETS.map(
+      (preset) => resolveVectorFieldEffect(preset.style, resolveColor).kind,
+    )
+    expect(kinds).toEqual(['particles', 'clouds', 'precipitation'])
+  })
+
+  it.each(TIME_PRESETS)('$id loads every instant and takes its bands from them', async (preset) => {
+    const timeline = await loadFieldTimeline(fieldOptionsOf(preset))
+    expect(timeline.count).toBe(9)
+    const effect = resolveVectorFieldEffect(preset.style, resolveColor)
+    expect(() => assertEffectBands(effect, timeline.field)).not.toThrow()
+    expect(() => resolveFieldTime(preset.style.time)).not.toThrow()
+  })
+
+  it('moves the front east every three hours', () => {
+    const times = TESTBED_FRONT_RUN.times ?? []
+    expect(times.map((instant) => instant.time.slice(11, 16))).toEqual([
+      '00:00',
+      '03:00',
+      '06:00',
+      '09:00',
+      '12:00',
+      '15:00',
+      '18:00',
+      '21:00',
+      '00:00',
+    ])
+    const coverAt = (index: number, lng: number) =>
+      sampleFieldBand(fieldOf({ data: times[index]?.data }), 'cover', lng, 40.6) ?? NaN
+    // A la latitud de Madrid, el eje del frente está en −10,1° al principio
+    // (frente a Portugal) y en 1,1° al final (Castellón): ha cruzado la Península.
+    expect(coverAt(0, -10.1)).toBeGreaterThan(90)
+    expect(coverAt(0, 1.1)).toBeLessThan(20)
+    expect(coverAt(8, 1.1)).toBeGreaterThan(90)
+  })
+
+  it('rains along the front of each instant', () => {
+    const times = TESTBED_FRONT_RUN.times ?? []
+    const last = fieldOf({ data: times[8]?.data })
+    expect(last.ranges.rate?.[1]).toBeGreaterThan(20)
   })
 })
 

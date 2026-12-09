@@ -8,6 +8,7 @@ import { PARTICLES_DEFAULTS } from '@/map/layers/style/particles'
 import { CLOUDS_DEFAULTS, CLOUDS_LOOK_DEFAULTS } from '@/map/layers/style/clouds'
 import { CRESTS_DEFAULTS } from '@/map/layers/style/crests'
 import { PRECIPITATION_COLORS, PRECIPITATION_DEFAULTS } from '@/map/layers/style/precipitation'
+import { FIELD_TIME_DEFAULTS } from '@/map/layers/style/fieldTime'
 import {
   ARROWS_DEFAULTS,
   BARBS_DEFAULTS,
@@ -1437,6 +1438,26 @@ export const PRECIPITATION_CONTROL_SECTIONS: StyleControlSection[] = [
   },
 ]
 
+/** Controles de los presets de campos en el tiempo (`style.time`). */
+export const TIME_CONTROL_SECTIONS: StyleControlSection[] = [
+  {
+    id: 'time',
+    title: 'Paso entre instantes',
+    fields: [
+      {
+        path: ['time', 'transition'],
+        label: 'Transición (ms; 0, de golpe)',
+        kind: 'range',
+        min: 0,
+        max: 4000,
+        step: 100,
+        modes: [...STATIC_ONLY],
+        fallback: FIELD_TIME_DEFAULTS.transition,
+      },
+    ],
+  },
+]
+
 const BARBS_UNIT_OPTIONS: StyleControlOption<string>[] = [
   { label: 'm/s', value: 'm/s' },
   { label: 'Nudos', value: 'kt' },
@@ -1797,6 +1818,7 @@ export const STYLE_CONTROL_SECTIONS_BY_GROUP: Partial<
   symbols: SYMBOL_CONTROL_SECTIONS,
   clouds: CLOUD_CONTROL_SECTIONS,
   precipitation: PRECIPITATION_CONTROL_SECTIONS,
+  time: TIME_CONTROL_SECTIONS,
   frames: FRAMES_CONTROL_SECTIONS,
   animations: ANIMATION_CONTROL_SECTIONS,
 }

@@ -164,5 +164,10 @@ export function createParticleCanvas(options: ParticleCanvasOptions): ParticleCa
     })
   }
 
-  return { setView, frame, restyle }
+  /** Las partículas leen el campo en cada paso: basta con repintar la versión quieta. */
+  function fieldChanged(): void {
+    isStillDrawn = false
+  }
+
+  return { setView, frame, restyle, fieldChanged }
 }

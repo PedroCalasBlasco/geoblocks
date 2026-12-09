@@ -9,7 +9,12 @@ import type {
 import { createWindField } from './windField'
 import { LAND, createCoastWavesField, createCurrentsField } from './coastFields'
 import { createAquiferField } from './aquiferField'
-import { createCloudFrontField, createDustField, createRainStormField } from './atmosphereFields'
+import {
+  createCloudFrontField,
+  createDustField,
+  createFrontRunTimes,
+  createRainStormField,
+} from './atmosphereFields'
 import { createFloodField } from './floodField'
 import { createRadarFrames, createRadarLegend } from './radarFrames'
 
@@ -293,6 +298,7 @@ export type FieldDataset =
   | 'cloudFront'
   | 'dust'
   | 'rainStorm'
+  | 'frontRun'
 
 /**
  * Teselas de la capa `raster`: OpenTopoMap, con colores variados (relieve,
@@ -365,6 +371,16 @@ export const TESTBED_RAIN_STORM: VectorFieldOptions = {
   attribution: 'Precipitación sintética',
 }
 
+/**
+ * Pasada de modelo de la capa `frontRun`: el frente nuboso en 9 instantes, uno
+ * cada 3 horas, con viento, nubosidad (`cover`, %) y lluvia (`rate`, mm/h).
+ */
+export const TESTBED_FRONT_RUN: VectorFieldOptions = {
+  times: createFrontRunTimes(),
+  current: 0,
+  attribution: 'Pasada de modelo sintética',
+}
+
 /** Inundación de la capa `flood`: solo donde el calado pasa de 5 cm. */
 export const TESTBED_FLOOD: VectorFieldOptions = {
   data: createFloodField(),
@@ -383,6 +399,7 @@ export const TESTBED_FIELDS: Record<FieldDataset, VectorFieldOptions> = {
   cloudFront: TESTBED_CLOUD_FRONT,
   dust: TESTBED_DUST,
   rainStorm: TESTBED_RAIN_STORM,
+  frontRun: TESTBED_FRONT_RUN,
 }
 
 /** Encuadre de los conjuntos que no están en torno a Zaragoza (centro `[lat, lng]` y zoom). */
@@ -398,6 +415,7 @@ export const TESTBED_DATASET_VIEWS: Partial<
   cloudFront: { center: [40.2, -3.5], zoom: 6 },
   dust: { center: [38.4, -1.2], zoom: 6 },
   rainStorm: { center: [41.95, 0.3], zoom: 7 },
+  frontRun: { center: [40.2, -3.5], zoom: 6 },
 }
 
 /** Fotogramas de la capa `storm`: el radar sintético de `radarFrames.ts`, a media tormenta. */
@@ -456,6 +474,11 @@ export const TESTBED_IMAGE_LAYERS = {
   },
   dust: { type: 'vectorfield', options: TESTBED_DUST, code: '{ data: calima }' },
   rainStorm: { type: 'vectorfield', options: TESTBED_RAIN_STORM, code: '{ data: tormenta }' },
+  frontRun: {
+    type: 'vectorfield',
+    options: TESTBED_FRONT_RUN,
+    code: '{ times: pasada, current: instante }',
+  },
   storm: {
     type: 'frames',
     options: TESTBED_STORM,
@@ -503,5 +526,6 @@ export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
   cloudFront: 'Frente nuboso (cobertura y viento)',
   dust: 'Calima (polvo y viento)',
   rainStorm: 'Tormenta (precipitación, temperatura y viento)',
+  frontRun: 'Pasada del frente (9 instantes cada 3 h)',
   storm: 'Radar (fotogramas)',
 }

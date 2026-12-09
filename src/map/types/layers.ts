@@ -542,17 +542,54 @@ export interface VectorFieldMask {
 }
 
 /**
+ * Los datos de un campo de vectores: un objeto {@link VectorFieldGrid}, los
+ * dos registros de grib2json, un PNG codificado o la URL de un JSON con
+ * cualquiera de los dos primeros.
+ */
+export type VectorFieldData = string | VectorFieldGrid | VectorFieldRecord[] | VectorFieldImage
+
+/**
+ * Un instante de un campo que cambia en el tiempo (p. ej. una pasada de un
+ * modelo cada 3 horas). Todos los instantes de una capa tienen la misma
+ * rejilla y las mismas bandas.
+ */
+export interface VectorFieldTime {
+  /** Instante (ISO 8601). */
+  time: string
+  /** Los datos de ese instante, en cualquiera de los formatos de `data`. */
+  data: VectorFieldData
+}
+
+/**
  * Opciones de una capa `'vectorfield'`: un campo de vectores (viento,
  * corrientes, oleaje...). Solo llevan los datos: el aspecto va en
  * `LayerConfig.style` (`particles`, `crests`, `clouds`, `precipitation`, `arrows`, `barbs` o `streamlines`).
+ *
+ * Un campo quieto va en `data`; uno que cambia en el tiempo, en `times`, con
+ * `current` diciendo qué instante se ve. Como la capa `'frames'`, es
+ * controlada: la reproducción la lleva `GBMapTimeControls`, enlazado a
+ * `current`, y cambiarlo no recarga la capa (el campo pasa al instante nuevo
+ * en `style.time.transition` ms).
+ *
+ * @example
+ * ```ts
+ * // Quieto
+ * { data: '/datos/viento.json' }
+ * // En el tiempo, enlazado con GBMapTimeControls
+ * { times: [{ time: '2026-12-10T00:00Z', data: h00 }, { time: '2026-12-10T03:00Z', data: h03 }], current: indice }
+ * ```
  */
 export interface VectorFieldOptions {
+  /** El campo, si no cambia en el tiempo. Una capa lleva `data` o `times`, no los dos. */
+  data?: VectorFieldData
+  /** Los instantes de un campo que cambia en el tiempo, en orden cronológico. */
+  times?: VectorFieldTime[]
   /**
-   * La rejilla: un objeto {@link VectorFieldGrid}, los dos registros de
-   * grib2json, un PNG codificado o la URL de un JSON con cualquiera de los dos
-   * primeros.
+   * Índice (dentro de `times`) del instante que se ve.
+   *
+   * @default 0
    */
-  data: string | VectorFieldGrid | VectorFieldRecord[] | VectorFieldImage
+  current?: number
   attribution?: string
   /**
    * La dirección sale de una banda de grados en vez de `u` y `v`.

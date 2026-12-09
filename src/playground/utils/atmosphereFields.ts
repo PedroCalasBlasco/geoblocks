@@ -1,4 +1,4 @@
-import type { VectorFieldGrid } from '@/map/types/layers'
+import type { VectorFieldGrid, VectorFieldTime } from '@/map/types/layers'
 
 /**
  * Campos sintéticos de la atmósfera para los velos de las capas
@@ -7,7 +7,9 @@ import type { VectorFieldGrid } from '@/map/types/layers'
  * una línea de tormentas que cruza Aragón hasta el Pirineo. Cada rejilla trae
  * el viento (`u` y `v` en m/s) y sus bandas: la cobertura nubosa (`cover`, %),
  * la concentración de polvo (`dust`, µg/m³) o la intensidad de precipitación
- * (`rate`, mm/h) con la temperatura a 2 m (`t2m`, °C).
+ * (`rate`, mm/h) con la temperatura a 2 m (`t2m`, °C). El frente también
+ * viene como una pasada de modelo de varios instantes, para los campos que
+ * cambian en el tiempo.
  */
 
 /** Paso de las rejillas, en grados. */
@@ -31,6 +33,15 @@ const FRONT_AXIS: [number, number][] = [
 ]
 const FRONT_HALF_WIDTH = 1.4
 const POST_FRONTAL_COVER = 55
+
+/** Instantes de la pasada del frente: uno cada 3 horas desde las 00 UTC del 10/12/2026. */
+const FRONT_RUN = { count: 9, hours: 3, start: Date.UTC(2026, 11, 10) }
+/** Cuánto avanzan hacia el este la borrasca y el frente en cada instante (grados). */
+const FRONT_STEP = 1.4
+/** Dónde empiezan, respecto al frente de `createCloudFrontField` (grados de longitud). */
+const FRONT_START = -4.5
+/** Lluvia en el eje del frente (mm/h) y su anchura (grados). */
+const FRONT_RAIN = { peak: 24, halfWidth: 0.55 }
 
 /** Rejilla de la calima: del Atlas al Sistema Ibérico. */
 const DUST_BBOX: VectorFieldGrid['bbox'] = [-8, 33.5, 5.5, 42.5]
@@ -84,6 +95,26 @@ export function createCloudFrontField(): VectorFieldGrid {
   return gridOf(FRONT_BBOX, (lng, lat) => {
     const [u, v] = lowWind(lng, lat)
     return { u, v, cover: frontCover(lng, lat) }
+  })
+}
+
+/**
+ * La pasada de modelo del frente: la borrasca y su frente avanzan hacia el
+ * este en cada instante, con la nubosidad y la lluvia pegadas al frente.
+ *
+ * @returns Los instantes, con el viento y las bandas `cover` (%) y `rate` (mm/h).
+ */
+export function createFrontRunTimes(): VectorFieldTime[] {
+  return Array.from({ length: FRONT_RUN.count }, (_, index) => {
+    const shift = FRONT_START + index * FRONT_STEP
+    const time = new Date(FRONT_RUN.start + index * FRONT_RUN.hours * 3_600_000).toISOString()
+    const data = gridOf(FRONT_BBOX, (lng, lat) => {
+      const [u, v] = lowWind(lng - shift, lat)
+      const { offset } = nearAxis(FRONT_AXIS, lng - shift, lat)
+      const rate = FRONT_RAIN.peak * Math.exp(-((offset / FRONT_RAIN.halfWidth) ** 2))
+      return { u, v, cover: frontCover(lng - shift, lat), rate }
+    })
+    return { time, data }
   })
 }
 

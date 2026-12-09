@@ -371,7 +371,7 @@ export function createSymbolCanvas(options: SymbolCanvasOptions): FieldPainter {
     return Math.min(WIDTH_BUCKETS - 1, Math.floor(ratioOf(speed) * WIDTH_BUCKETS))
   }
 
-  return { setView, frame, restyle }
+  return { setView, frame, restyle, fieldChanged: restyle }
 }
 
 /** Lo que necesita cada forma de pintar: el contexto, la vista y la escala de colores. */

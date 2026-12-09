@@ -918,6 +918,17 @@ export interface LayerStyle extends SymbolStyle {
    */
   frames?: FramesStyle
   /**
+   * Cómo pasa una capa `'vectorfield'` de un instante a otro cuando cambia
+   * `options.current` (campos que cambian en el tiempo).
+   *
+   * @default Transición de 1500 ms
+   * @example
+   * ```ts
+   * time: { transition: 2000 } // con GBMapTimeControls a step-ms 2000: sin saltos
+   * ```
+   */
+  time?: FieldTimeStyle
+  /**
    * Control de las animaciones de la capa (`line.flow`, `point.pulse`,
    * `line.waves` y las partículas).
    *
@@ -1226,6 +1237,24 @@ export interface StreamlinesFlowStyle {
    * @default 1
    */
   speed?: number
+}
+
+/**
+ * El paso de un instante a otro en un campo de vectores que cambia en el
+ * tiempo: el campo se interpola celda a celda (`u`, `v` y las bandas) del
+ * instante anterior al nuevo.
+ */
+export interface FieldTimeStyle {
+  /**
+   * Duración de la transición, en milisegundos; 0, el instante nuevo entra de
+   * golpe. Si es parecida al paso de `GBMapTimeControls` (`step-ms`), el
+   * campo parece avanzar sin saltos. Con movimiento reducido,
+   * `animations="off"` en GBMap, en pausa o al exportar, el cambio es
+   * inmediato.
+   *
+   * @default 1500
+   */
+  transition?: number
 }
 
 /** Cómo pasa una capa `'frames'` de un fotograma al siguiente. */

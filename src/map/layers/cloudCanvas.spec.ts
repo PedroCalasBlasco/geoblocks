@@ -225,4 +225,25 @@ describe('createCloudCanvas', () => {
     painter.frame({ time: 0.1, isStill: false })
     expect(context.drawImage).toHaveBeenCalledTimes(1)
   })
+
+  it('reads the density again when the field changes in place', () => {
+    const field = parseVectorField({
+      bbox: [-2, -1, 2, 1],
+      width: 4,
+      height: 2,
+      u: [10, 10, 10, 10, 10, 10, 10, 10],
+      v: [0, 0, 0, 0, 0, 0, 0, 0],
+      values: { cover: [0, 0, 100, 100, 0, 0, 100, 100] },
+    })
+    const { painter, image } = setup({ band: 'cover', range: [0, 100] }, {}, field)
+    painter.setView(VIEW)
+    painter.frame({ time: 0, isStill: true })
+    const before = image()
+    expect(before && meanAlpha(before, 0, before.width)).toBeGreaterThan(10)
+    field.bands.cover?.fill(0)
+    painter.fieldChanged()
+    expect(painter.frame({ time: 0, isStill: true })).toBe(true)
+    const after = image()
+    expect(after && meanAlpha(after, 0, after.width)).toBe(0)
+  })
 })

@@ -195,5 +195,5 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
     if (view) painter.setView(view)
   }
 
-  return { setView, frame, restyle }
+  return { setView, frame, restyle, fieldChanged: () => painter.fieldChanged() }
 }
