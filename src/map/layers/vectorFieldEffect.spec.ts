@@ -89,6 +89,28 @@ describe('resolveVectorFieldEffect', () => {
     expect(() => assertEffectBands(fine, FIELD)).not.toThrow()
   })
 
+  it('paints rain or snow when the style has precipitation', () => {
+    expect(
+      resolveVectorFieldEffect({ precipitation: { look: 'snow', band: 'hs' } }, identity),
+    ).toMatchObject({ kind: 'precipitation', precipitation: { look: 'snow', band: 'hs' } })
+  })
+
+  it('refuses precipitation together with another effect', () => {
+    expect(() => resolveVectorFieldEffect({ precipitation: {}, clouds: {} }, identity)).toThrow(
+      'clouds, precipitation',
+    )
+  })
+
+  it('checks the intensity and snow line bands of the precipitation', () => {
+    const rain = resolveVectorFieldEffect({ precipitation: { band: 'rate' } }, identity)
+    expect(() => assertEffectBands(rain, FIELD)).toThrow("'rate'")
+    const snowLine = { band: 'hs', snow: { band: 't2m', below: 1 } }
+    const snow = resolveVectorFieldEffect({ precipitation: snowLine }, identity)
+    expect(() => assertEffectBands(snow, FIELD)).toThrow("'t2m'")
+    const fine = resolveVectorFieldEffect({ precipitation: { band: 'hs' } }, identity)
+    expect(() => assertEffectBands(fine, FIELD)).not.toThrow()
+  })
+
   it('refuses particles and crests in the same layer, suggesting two layers', () => {
     expect(() => resolveVectorFieldEffect({ crests: {}, particles: {} }, identity)).toThrow(
       'usa dos capas',
@@ -188,6 +210,17 @@ describe('createEffectPainter', () => {
     expect(painter.frame({ time: 0, isStill: false })).toBe(true)
     expect(painter.frame({ time: 0.1, isStill: false })).toBe(true)
     expect(context.drawImage).toHaveBeenCalledTimes(2)
+  })
+
+  it('switches to the precipitation painter, which strokes rain on every frame', () => {
+    const { painter, context, setEffect } = setup(CRESTS)
+    painter.setView(VIEW)
+    setEffect(resolveVectorFieldEffect({ precipitation: {} }, identity))
+    painter.restyle()
+    expect(painter.frame({ time: 0, isStill: false })).toBe(true)
+    expect(painter.frame({ time: 0.1, isStill: false })).toBe(true)
+    expect(context.stroke).toHaveBeenCalled()
+    expect(context.drawImage).not.toHaveBeenCalled()
   })
 
   it('keeps the painter when the kind does not change', () => {

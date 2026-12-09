@@ -6,6 +6,7 @@ import { createCloudCanvas } from './cloudCanvas'
 import { createCrestCanvas } from './crestCanvas'
 import type { FieldPainter } from './fieldPainter'
 import { createParticleCanvas } from './particleCanvas'
+import { createPrecipitationCanvas } from './precipitationCanvas'
 import { createSymbolCanvas } from './symbolCanvas'
 import { assertCloudsBand, resolveClouds, type ResolvedClouds } from './style/clouds'
 import { assertCrestBands, resolveCrests, type ResolvedCrests } from './style/crests'
@@ -17,11 +18,17 @@ import {
   type FieldSymbols,
 } from './style/fieldSymbols'
 import { assertParticleBand, resolveParticles, type ResolvedParticles } from './style/particles'
+import {
+  assertPrecipitationBands,
+  resolvePrecipitation,
+  type ResolvedPrecipitation,
+} from './style/precipitation'
 import type { ResolvedLayerAnimation } from './style/resolve'
 
 /**
  * El efecto de una capa `'vectorfield'`: partículas (por defecto), crestas
- * de oleaje (`style.crests`), un velo (`style.clouds`) o un símbolo
+ * de oleaje (`style.crests`), un velo (`style.clouds`), lluvia o nieve
+ * (`style.precipitation`) o un símbolo
  * (`arrows`, `barbs` o `streamlines`). Una capa pinta uno solo; elegirlo, comprobar sus bandas y
  * crear su pintor es igual en los dos motores.
  */
@@ -31,10 +38,19 @@ export type VectorFieldEffect =
   | { kind: 'particles'; particles: ResolvedParticles }
   | { kind: 'crests'; crests: ResolvedCrests }
   | { kind: 'clouds'; clouds: ResolvedClouds }
+  | { kind: 'precipitation'; precipitation: ResolvedPrecipitation }
   | FieldSymbols
 
 /** Las propiedades del estilo que eligen el efecto, en el orden en que se nombran en los errores. */
-const EFFECT_KEYS = ['particles', 'crests', 'clouds', 'arrows', 'barbs', 'streamlines'] as const
+const EFFECT_KEYS = [
+  'particles',
+  'crests',
+  'clouds',
+  'precipitation',
+  'arrows',
+  'barbs',
+  'streamlines',
+] as const
 
 /**
  * Resuelve el efecto de una capa a partir de su estilo.
@@ -57,6 +73,10 @@ export function resolveVectorFieldEffect(
   }
   if (style?.crests) return { kind: 'crests', crests: resolveCrests(style.crests, resolveColor) }
   if (style?.clouds) return { kind: 'clouds', clouds: resolveClouds(style.clouds, resolveColor) }
+  if (style?.precipitation) {
+    const precipitation = resolvePrecipitation(style.precipitation, resolveColor)
+    return { kind: 'precipitation', precipitation }
+  }
   if (style?.arrows) return { kind: 'arrows', arrows: resolveArrows(style.arrows, resolveColor) }
   if (style?.barbs) return { kind: 'barbs', barbs: resolveBarbs(style.barbs, resolveColor) }
   if (style?.streamlines) {
@@ -75,6 +95,7 @@ export function resolveVectorFieldEffect(
 export function assertEffectBands(effect: VectorFieldEffect, field: VectorField): void {
   if (effect.kind === 'crests') assertCrestBands(effect.crests, field)
   else if (effect.kind === 'clouds') assertCloudsBand(effect.clouds, field)
+  else if (effect.kind === 'precipitation') assertPrecipitationBands(effect.precipitation, field)
   else if (effect.kind === 'particles') assertParticleBand(effect.particles, field)
   else assertSymbolBand(effect, field)
 }
@@ -109,6 +130,14 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
     if (next === 'clouds') {
       return createCloudCanvas({ canvas, field, animation, clouds: () => cloudsOf() })
     }
+    if (next === 'precipitation') {
+      return createPrecipitationCanvas({
+        canvas,
+        field,
+        animation,
+        precipitation: () => precipitationOf(),
+      })
+    }
     if (next === 'particles') {
       return createParticleCanvas({ canvas, field, animation, particles: () => particlesOf() })
     }
@@ -127,6 +156,14 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
     return effect.clouds
   }
 
+  function precipitationOf(): ResolvedPrecipitation {
+    const effect = options.effect()
+    if (effect.kind !== 'precipitation') {
+      throw new Error('El efecto de la capa ya no es precipitación.')
+    }
+    return effect.precipitation
+  }
+
   function particlesOf(): ResolvedParticles {
     const effect = options.effect()
     if (effect.kind !== 'particles') throw new Error('El efecto de la capa ya no son partículas.')
@@ -135,10 +172,10 @@ export function createEffectPainter(options: EffectPainterOptions): FieldPainter
 
   function symbolsOf(): FieldSymbols {
     const effect = options.effect()
-    if (effect.kind === 'crests' || effect.kind === 'particles' || effect.kind === 'clouds') {
-      throw new Error('El efecto de la capa ya no es un símbolo quieto.')
+    if (effect.kind === 'arrows' || effect.kind === 'barbs' || effect.kind === 'streamlines') {
+      return effect
     }
-    return effect
+    throw new Error('El efecto de la capa ya no es un símbolo quieto.')
   }
 
   function setView(next: ParticleView): void {
