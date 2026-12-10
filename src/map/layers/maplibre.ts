@@ -108,16 +108,23 @@ async function loadMaplibreCogProtocol(): Promise<MaplibreCogProtocolModule> {
   return resolveNamespace<MaplibreCogProtocolModule>(mod)
 }
 
+let cogProtocolRegistration: Promise<MaplibreCogProtocolModule> | undefined
+
 /**
  * Registra el protocolo `cog://` en MapLibre la primera vez que se necesita
  * (registrarlo de nuevo es una operación segura, pero no hace falta
  * repetirla). Exportada porque no solo la usa `renderCOG` aquí: `GBMap.vue`
  * también la necesita para su prop `terrain` cuando el DEM es un GeoTIFF en
- * vez de una plantilla de teselas terrain-RGB corriente.
+ * vez de una plantilla de teselas terrain-RGB corriente. No devuelve el módulo
+ * para que su tipo no llegue a los `.d.ts` publicados: es una dependencia
+ * opcional y un proyecto sin ella no podría resolverlo.
  */
-let cogProtocolRegistration: Promise<MaplibreCogProtocolModule> | undefined
+export async function ensureCogProtocol(): Promise<void> {
+  await loadRegisteredCogProtocol()
+}
 
-export async function ensureCogProtocol(): Promise<MaplibreCogProtocolModule> {
+/** El módulo del protocolo, ya registrado en MapLibre (una sola vez). */
+async function loadRegisteredCogProtocol(): Promise<MaplibreCogProtocolModule> {
   cogProtocolRegistration ??= registerCogProtocol()
   return cogProtocolRegistration
 }
@@ -785,7 +792,7 @@ async function renderCOG(
   try {
     // Se comprueba antes de cargar nada, como los ajustes.
     const colorOf = options.colorScale ? createColorScale(options.colorScale) : null
-    const cogProtocolModule = await ensureCogProtocol()
+    const cogProtocolModule = await loadRegisteredCogProtocol()
     await waitForStyleLoaded(map)
 
     if (colorOf) {
