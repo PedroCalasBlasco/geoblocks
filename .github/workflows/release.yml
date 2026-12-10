@@ -1,0 +1,49 @@
+name: Release
+
+# Al llegar cambios a `main`, changesets/action hace una de dos cosas:
+# - Si hay changesets pendientes, abre (o actualiza) el PR "Version Packages", que sube la
+#   versión y escribe el CHANGELOG.
+# - Si no los hay porque se acaba de fusionar ese PR, publica en npm, crea la etiqueta
+#   `v<versión>` y la release de GitHub.
+on:
+  push:
+    branches: [main]
+
+# Dos releases a la vez publicarían dos veces la misma versión.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # etiquetas, releases y la rama del PR de versión
+      pull-requests: write # el PR "Version Packages"
+      id-token: write # trusted publishing y procedencia (provenance) en npm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing necesita npm 11.5.1 o posterior; Node 22 trae npm 10.
+      - run: npm install -g npm@latest
+
+      - run: npm ci
+
+      - uses: changesets/action@v1
+        with:
+          version: npm run version-packages
+          publish: npm run release
+          title: 'chore: release'
+          commit: 'chore: release'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Solo para la primera publicación: el paquete tiene que existir en npm antes de
+          # configurar trusted publishing. Después se borra el secreto y npm usa OIDC.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true

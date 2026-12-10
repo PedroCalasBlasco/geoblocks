@@ -102,7 +102,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "perf:charts": "vite --config vite.config.playground.ts --open /perf.html?engine=echarts",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts",
+    "release": "npm run build && npm run check:entries && npm run check:types && changeset publish"
   },
   "peerDependencies": {
     "vue": "^3.4.0",
