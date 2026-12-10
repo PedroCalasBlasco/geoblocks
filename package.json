@@ -32,41 +32,36 @@
   },
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.map"
   ],
-  "main": "./dist/index.cjs",
+  "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "default": "./dist/index.js"
     },
     "./map": {
       "types": "./dist/map.d.ts",
-      "import": "./dist/map.js",
-      "require": "./dist/map.cjs"
+      "default": "./dist/map.js"
     },
     "./charts": {
       "types": "./dist/charts.d.ts",
-      "import": "./dist/charts.js",
-      "require": "./dist/charts.cjs"
+      "default": "./dist/charts.js"
     },
     "./layout": {
       "types": "./dist/layout.d.ts",
-      "import": "./dist/layout.js",
-      "require": "./dist/layout.cjs"
+      "default": "./dist/layout.js"
     },
     "./forms": {
       "types": "./dist/forms.d.ts",
-      "import": "./dist/forms.js",
-      "require": "./dist/forms.cjs"
+      "default": "./dist/forms.js"
     },
     "./detail": {
       "types": "./dist/detail.d.ts",
-      "import": "./dist/detail.js",
-      "require": "./dist/detail.cjs"
+      "default": "./dist/detail.js"
     },
     "./style.css": "./dist/style.css"
   },
@@ -96,6 +91,7 @@
     "dev": "vite --config vite.config.playground.ts",
     "build": "npm run type-check && node --max-old-space-size=4096 node_modules/vite/bin/vite.js build --config vite.config.ts",
     "check:entries": "node scripts/check-entries.mjs",
+    "check:types": "node scripts/check-types.mjs",
     "build:playground": "npm run type-check && vite build --config vite.config.playground.ts",
     "preview:playground": "vite preview --config vite.config.playground.ts --outDir dist-playground",
     "lint": "eslint . --max-warnings 0",

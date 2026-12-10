@@ -216,6 +216,7 @@ El código existente se está adaptando a estas normas por fases; cada una pasa 
 - Si un componente pasa de unas 200 líneas, propón dividirlo antes de seguir haciéndolo crecer.
 - `v-for` siempre con `:key` estable (un id, nunca el índice), y nunca `v-if` y `v-for` en el mismo elemento. Única excepción: listas posicionales fijas, donde la posición es la identidad (las celdas de una fila, los colores de la paleta, los trozos de un texto resaltado).
 - `computed` en vez de métodos para datos derivados, y nada de lógica compleja en el template.
+- Sobre otro componente, ref de función (`:ref="setCalendar"`) con `exposedOf` de `@/core/utils/componentRef`, nunca `ref="calendar"`: vue-tsc metería la instancia entera del hijo en el `.d.ts` publicado, que no compila sin `skipLibCheck`. ESLint lo prohíbe fuera del playground y `npm run check:types` comprueba los `.d.ts` del build.
 - Nada de `style="..."` estático. `:style` solo para valores calculados en ejecución (posiciones, colores de serie, `offset`) que no pueden ir en una clase.
 - SCSS: anidar como máximo 3 niveles; los valores, desde tokens (ver [Theming](#theming)).
 
@@ -275,7 +276,7 @@ Mientras sea 0.x, los cambios incompatibles se avisan igualmente en el changeset
 
 Una tarea no está terminada hasta que se cumple todo esto:
 
-- [ ] `npm run lint`, `npm run type-check`, `npm run test`, `npm run build`, `npm run check:entries` y `npm run build:playground` en verde.
+- [ ] `npm run lint`, `npm run type-check`, `npm run test`, `npm run build`, `npm run check:entries`, `npm run check:types` y `npm run build:playground` en verde.
 - [ ] Tests co-locados (`*.spec.ts`) del comportamiento nuevo o cambiado: lógica pura con valores y fronteras; componentes con render, props, eventos/`v-model` y estados (disabled, vacío, tema).
 - [ ] Tipos en `src/<dominio>/types/` con JSDoc en español, `@default` y `@example`.
 - [ ] Export público en `src/<dominio>/index.ts` (componente y tipos).

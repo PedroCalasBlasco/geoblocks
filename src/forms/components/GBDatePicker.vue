@@ -70,7 +70,7 @@
         @keydown="onKeydown"
       >
         <CalendarGrid
-          ref="calendar"
+          :ref="setCalendar"
           v-model:focused="focused"
           :selected="props.modelValue"
           :min="props.min"
@@ -104,7 +104,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch, type ComponentPublicInstance } from 'vue'
 import { endOfDay, setHours, setMinutes, startOfDay } from 'date-fns'
 import GBIcon from '@/core/components/GBIcon.vue'
 import { ICONS } from '@/core/icons/icons'
@@ -117,6 +117,7 @@ import GBButton from './GBButton.vue'
 import GBFormField from './GBFormField.vue'
 import CalendarGrid from './CalendarGrid.vue'
 import TimeFields from './TimeFields.vue'
+import { exposedOf } from '@/core/utils/componentRef'
 
 /**
  * Campo de fecha (y hora, con `with-time`): se escribe con el formato corto
@@ -159,7 +160,7 @@ const toggle = ref<HTMLButtonElement | null>(null)
 
 const { isOpen, placement, open, close, onKeydown } = usePopover(root, panel, () => toggle.value)
 
-const calendar = ref<InstanceType<typeof CalendarGrid> | null>(null)
+const calendar = shallowRef<{ focusActive(): void } | null>(null)
 
 /** Texto del campo: lo escrito mientras no se confirma; si no, la fecha del modelo. */
 const text = ref(display(props.modelValue))
@@ -252,6 +253,11 @@ function setToday(): void {
 function clear(): void {
   commit(null)
   document.getElementById(id.value)?.focus()
+}
+
+/** Ref de función sobre un componente hijo: ver `exposedOf`. */
+function setCalendar(instance: Element | ComponentPublicInstance | null): void {
+  calendar.value = exposedOf(instance)
 }
 </script>
 

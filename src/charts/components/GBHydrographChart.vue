@@ -1,6 +1,6 @@
 <template>
   <GBChart
-    ref="chart"
+    :ref="setChart"
     v-bind="chartProps"
     @point-click="emit('point-click', $event)"
     @x-click="emit('x-click', $event)"
@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch, type ComponentPublicInstance } from 'vue'
 import { ICONS } from '@/core/icons/icons'
 import { useLocale } from '@/core/composables/useLocale'
 import { buildHydrograph } from '@/charts/core/hydrograph'
@@ -36,6 +36,7 @@ import type {
   HydroVariable,
 } from '@/charts/types/HydrographProps'
 import GBChart from './GBChart.vue'
+import { exposedOf } from '@/core/utils/componentRef'
 
 /**
  * Hidrograma para visores hidrológicos: precipitación arriba (barras con
@@ -121,7 +122,7 @@ const bands = ref<HydroBand[]>(props.bands ?? DEFAULT_BANDS)
 /** Últimas bandas visibles, para volver a ellas al mostrar los percentiles. */
 let lastBands = bands.value.length ? bands.value : DEFAULT_BANDS
 const visible = ref<string[] | undefined>(props.visibleForecasts)
-const chart = ref<InstanceType<typeof GBChart> | null>(null)
+const chart = shallowRef<ChartExposed | null>(null)
 
 /** Los mismos métodos que `GBChart` (exportar imagen y datos, pantalla completa...). */
 const exposed: ChartExposed = {
@@ -311,5 +312,10 @@ function handleToolbarChange(event: ChartToolbarChangeEvent): void {
   } else {
     emit('toolbar-change', event)
   }
+}
+
+/** Ref de función sobre un componente hijo: ver `exposedOf`. */
+function setChart(instance: Element | ComponentPublicInstance | null): void {
+  chart.value = exposedOf(instance)
 }
 </script>

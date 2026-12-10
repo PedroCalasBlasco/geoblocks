@@ -30,7 +30,7 @@
       <div class="gb-address__search">
         <GBSearchInput
           :id="inputId"
-          ref="searchInput"
+          :ref="setSearchInput"
           class="gb-address__input"
           :model-value="query"
           :label="t('addressSearch.label')"
@@ -80,7 +80,15 @@ let instanceCount = 0
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
 import GBIconButton from '@/forms/components/GBIconButton.vue'
 import GBSearchInput from '@/forms/components/GBSearchInput.vue'
@@ -101,6 +109,7 @@ import { ICONS } from '@/core/icons/icons'
 import { placeKind, placeKindKey, resultTarget, splitPlaceLabel } from '@/map/utils/addressSearch'
 import { buildLocationGraphics } from '@/map/utils/geolocation'
 import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
+import { exposedOf } from '@/core/utils/componentRef'
 
 /**
  * Buscador de direcciones flotante: un botón abre un panel con la caja de
@@ -171,7 +180,7 @@ const rootEl = ref<HTMLElement | null>(null)
 useClickOutside(rootEl, () => setOpen(false))
 
 const toggleEl = ref<HTMLButtonElement | null>(null)
-const searchInput = ref<{ focus(): void; search(): void } | null>(null)
+const searchInput = shallowRef<{ focus(): void; search(): void } | null>(null)
 /** Sin `v-model:open`, el panel lleva su propio estado. */
 const isOpen = ref(props.open)
 const query = ref('')
@@ -343,6 +352,11 @@ function drawMarker(): void {
       { color: resolveAccentColor(rootEl.value, props.accentColor), showAccuracy: false },
     ),
   )
+}
+
+/** Ref de función sobre un componente hijo: ver `exposedOf`. */
+function setSearchInput(instance: Element | ComponentPublicInstance | null): void {
+  searchInput.value = exposedOf(instance)
 }
 </script>
 

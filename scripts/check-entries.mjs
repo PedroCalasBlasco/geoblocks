@@ -146,9 +146,9 @@ for (const [subpath, target] of Object.entries(pkg.exports)) {
     errors.push(`"${subpath}" no tiene regla en scripts/check-entries.mjs`)
     continue
   }
-  const entryFile = resolve(root, target.import)
+  const entryFile = resolve(root, target.default)
   if (!existsSync(entryFile)) {
-    errors.push(`"${subpath}": no existe ${target.import} (¿falta npm run build?)`)
+    errors.push(`"${subpath}": no existe ${target.default} (¿falta npm run build?)`)
     continue
   }
 

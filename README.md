@@ -1728,6 +1728,7 @@ formatNumber(12345.6) // "12.345,6"
 | `npm run dev`              | Playground interactivo en modo desarrollo (importa el código fuente).                                         |
 | `npm run build`            | Type-check + build de la librería (ESM + CJS + `.d.ts`, un entry por dominio) en `dist/`. Corre con 4 GB de memoria para Node: juntar los `.d.ts` de los seis entries no cabe en los ~2 GB por defecto. |
 | `npm run check:entries`    | Tras el build: comprueba que cada entry solo alcanza sus dominios y paquetes permitidos, e imprime su tamaño. |
+| `npm run check:types`      | Tras el build: comprueba que los `.d.ts` publicados compilan en un proyecto estricto sin `skipLibCheck`. |
 | `npm run build:playground` | Build estático del playground en `dist-playground/`.                                                          |
 | `npm run lint`             | ESLint sobre todo el proyecto.                                                                                |
 | `npm run lint:fix`         | ESLint con auto-fix.                                                                                          |
@@ -1830,7 +1831,7 @@ npm publish            # publica en GitHub Packages (usa publishConfig del packa
 
 ### CI
 
-Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `lint` → `type-check` → `test:coverage` → `build` → `check:entries` → `build:playground`. Puedes exigir que ese workflow pase antes de mergear desde Settings → Branches del repo.
+Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `lint` → `type-check` → `test:coverage` → `build` → `check:entries` → `check:types` → `build:playground`. Puedes exigir que ese workflow pase antes de mergear desde Settings → Branches del repo.
 
 ## Convenciones para nuevos widgets
 
