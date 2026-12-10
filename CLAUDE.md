@@ -138,7 +138,7 @@ Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-grafic
 
 ## Playground
 
-`npm run dev` (http://localhost:5173). **Todo componente, prop o evento nuevo debe verse en el playground, no basta con el código fuente:**
+`npm run dev` (http://localhost:5173); publicado en GitHub Pages desde `main` (`.github/workflows/pages.yml`). **Todo componente, prop o evento nuevo debe verse en el playground, no basta con el código fuente:**
 
 - **Registro único**: `src/playground/registry.ts` (`RegistryEntry`), con `id`, `name`, `category`, `description`, `propsSchema` (props editables, tipos en `propTypes.ts`) y `events` (`EventDoc`). Si hace falta, también `staticProps` (datos complejos de ejemplo) y `bindings` (listeners que sincronizan el estado y registran en el log de eventos).
 - **Compositor sobre mapa**: si el widget se puede colocar sobre el mapa, añade `composer: { label, omitProps?, staticProps? }` a su entrada. `utils/widgetRegistry.ts` se deriva de ahí: no lo edites a mano.

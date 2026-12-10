@@ -1759,7 +1759,7 @@ formatNumber(12345.6) // "12.345,6"
 | `npm run build`            | Type-check + build de la librería (ESM + `.d.ts`, un entry por dominio) en `dist/`. Corre con 4 GB de memoria para Node: juntar los `.d.ts` de los seis entries no cabe en los ~2 GB por defecto. |
 | `npm run check:entries`    | Tras el build: comprueba que cada entry solo alcanza sus dominios y paquetes permitidos, e imprime su tamaño. |
 | `npm run check:types`      | Tras el build: comprueba que los `.d.ts` publicados compilan en un proyecto estricto sin `skipLibCheck`. |
-| `npm run build:playground` | Build estático del playground en `dist-playground/`.                                                          |
+| `npm run build:playground` | Build estático del playground en `dist-playground/`, con rutas relativas (se puede servir desde cualquier subruta). |
 | `npm run lint`             | ESLint sobre todo el proyecto.                                                                                |
 | `npm run lint:fix`         | ESLint con auto-fix.                                                                                          |
 | `npm run format`           | Formatea con Prettier.                                                                                        |
@@ -1771,7 +1771,7 @@ formatNumber(12345.6) // "12.345,6"
 
 ## Playground
 
-`npm run dev` levanta una app en `http://localhost:5173` con cuatro vistas, conmutables desde la barra superior: la galería, el compositor, los tokens de diseño y el banco de estilos.
+Está publicado en **https://pedrocalasblasco.github.io/geoblocks/**: [`.github/workflows/pages.yml`](.github/workflows/pages.yml) lo despliega con cada cambio en `main`, así que enseña lo que hay publicado en npm. En local, `npm run dev` levanta una app en `http://localhost:5173` con cuatro vistas, conmutables desde la barra superior: la galería, el compositor, los tokens de diseño y el banco de estilos.
 
 **Galería de componentes** (modo por defecto): todos los componentes y tipos de capa, agrupados por dominio (Mapa, Controles de mapa, Capas, Gráficas, Tablas, Detalle, Layout, Formularios), cada uno con:
 
