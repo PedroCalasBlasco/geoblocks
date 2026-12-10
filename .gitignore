@@ -8,7 +8,5 @@ dist-playground
 !.vscode/extensions.json
 coverage
 
-# Documentos locales (no se versionan)
-docs/plan-normas-codigo.pdf
-docs/widgets-mapa.pdf
-docs/estilos-capas.pdf
+# Documentación interna (ADR, planes, PDF): solo en local, no se versiona
+docs/

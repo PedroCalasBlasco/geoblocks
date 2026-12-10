@@ -126,6 +126,15 @@ describe('GBDateRangePicker', () => {
       expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
     })
 
+    it('moves focus to the end day of the period when the calendar opens', async () => {
+      const wrapper = mountPicker({ modelValue: { start: d(2026, 10, 1), end: d(2026, 10, 5) } })
+      await open(wrapper)
+      await nextTick()
+      const focused = document.activeElement as HTMLElement
+      expect(focused.tagName).toBe('TD')
+      expect(focused.getAttribute('aria-label')).toMatch(/^lunes, 5 de octubre de 2026/)
+    })
+
     it('sin periodo, abre en el mes de `now` (no en el de hoy), sin pasar de max', async () => {
       const past = mountPicker({ now: d(2025, 3, 15) })
       await open(past)

@@ -214,7 +214,7 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
       step: s.drawPoints ? undefined : s.step || undefined,
       connectNulls: false,
       // Con más puntos que píxeles, dibuja una muestra LTTB (conserva picos y forma):
-      // con series de 100 000 puntos aligera cada redibujado (ver docs/rendimiento-graficas.md).
+      // con series de 100 000 puntos aligera cada redibujado.
       // En columnas no: la muestra se comería los laterales de las columnas.
       sampling: s.drawPoints ? undefined : 'lttb',
     }

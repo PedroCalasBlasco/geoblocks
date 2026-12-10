@@ -7,20 +7,18 @@ import dts from 'vite-plugin-dts'
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as {
   dependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
-  optionalPeerDependencies?: Record<string, string>
 }
 
 /**
  * Lo que nunca se empaqueta dentro de la librería: las `dependencies` (las
- * instala el proyecto consumidor junto al paquete), las `peerDependencies`
- * (solo `vue`) y las `optionalPeerDependencies` (motores de mapas y
- * gráficas: el proyecto instala solo los que use, ver ADR 0000). Se deriva
- * de package.json para que añadir un motor allí baste para excluirlo.
+ * instala el proyecto consumidor junto al paquete) y las `peerDependencies`
+ * (`vue` y los motores de mapas y gráficas, opcionales: el proyecto instala
+ * solo los que use). Se deriva de package.json para que añadir un motor allí
+ * baste para excluirlo.
  */
 const externalPackages = [
   ...Object.keys(pkg.dependencies ?? {}),
   ...Object.keys(pkg.peerDependencies ?? {}),
-  ...Object.keys(pkg.optionalPeerDependencies ?? {}),
 ]
 
 function isExternal(id: string): boolean {
@@ -28,7 +26,7 @@ function isExternal(id: string): boolean {
 }
 
 /**
- * Un entry por dominio (ver docs/adr/0000-estructura-paquete.md). Al añadir
+ * Un entry por dominio. Al añadir
  * uno, declara también su subpath en `exports` y `typesVersions` de package.json.
  */
 const entries = {
@@ -83,22 +81,22 @@ export default defineConfig({
           fileURLToPath(new URL(`./${path}`, import.meta.url)),
         ]),
       ),
-      fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'js' : 'cjs'}`,
+      // Solo ESM: los proyectos Vue 3 (Vite, Nuxt, Vitest) importan ESM, y los
+      // `.d.ts` son ESM, así que un build CJS tendría tipos incorrectos.
+      formats: ['es'],
+      fileName: (_format, entryName) => `${entryName}.js`,
     },
     rollupOptions: {
       external: isExternal,
-      // Un output por formato para que los chunks CJS terminen en `.cjs`: el
-      // paquete es `"type": "module"` y un `.js` se cargaría como ESM.
-      output: (['es', 'cjs'] as const).map((format) => ({
-        format,
-        exports: 'named' as const,
-        chunkFileNames: `chunks/[name]-[hash].${format === 'es' ? 'js' : 'cjs'}`,
+      output: {
+        chunkFileNames: 'chunks/[name]-[hash].js',
         // `core` lo comparten todos los entries: un chunk con nombre estable.
         manualChunks: (id: string) => (id.includes('/src/core/') ? 'core' : undefined),
-      })),
+      },
     },
-    // Un único dist/style.css con el CSS de todos los dominios (ADR 0000).
+    // Un único dist/style.css con el CSS de todos los dominios.
     cssCodeSplit: false,
+    // Se generan porque `check:entries` los lee, pero no se publican (`files` de package.json).
     sourcemap: true,
     emptyOutDir: true,
   },

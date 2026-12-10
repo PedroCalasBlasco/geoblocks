@@ -79,7 +79,7 @@
 
         <div class="gb-date-range-picker__custom">
           <CalendarGrid
-            ref="calendar"
+            :ref="setCalendar"
             v-model:focused="focused"
             :range-start="draftStart"
             :range-end="draftEnd"
@@ -117,7 +117,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, shallowRef, type ComponentPublicInstance } from 'vue'
 import { endOfDay, setHours, setMinutes, startOfDay } from 'date-fns'
 import GBIcon from '@/core/components/GBIcon.vue'
 import { ICONS } from '@/core/icons/icons'
@@ -136,6 +136,7 @@ import GBButton from './GBButton.vue'
 import GBFormField from './GBFormField.vue'
 import CalendarGrid from './CalendarGrid.vue'
 import TimeFields from './TimeFields.vue'
+import { exposedOf } from '@/core/utils/componentRef'
 
 /**
  * Selector de periodo: un botón que muestra el periodo elegido y abre un
@@ -184,7 +185,7 @@ const { isOpen, placement, open, close, onKeydown } = usePopover(root, panel, ()
   height: 440,
 })
 
-const calendar = ref<InstanceType<typeof CalendarGrid> | null>(null)
+const calendar = shallowRef<{ focusActive(): void } | null>(null)
 
 /** Último periodo predefinido aplicado, mientras el modelo siga siendo ese periodo. */
 const applied = ref<{ id: string; range: DateRange } | null>(null)
@@ -289,6 +290,11 @@ function applyPreset(preset: DateRangePreset): void {
 function clear(): void {
   emit('update:modelValue', null)
   trigger.value?.focus()
+}
+
+/** Ref de función sobre un componente hijo: ver `exposedOf`. */
+function setCalendar(instance: Element | ComponentPublicInstance | null): void {
+  calendar.value = exposedOf(instance)
 }
 </script>
 

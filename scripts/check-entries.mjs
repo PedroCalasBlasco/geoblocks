@@ -1,6 +1,5 @@
 /**
- * Guardarraíl de las fronteras entre dominios del build (ver
- * docs/adr/0000-estructura-paquete.md). Ejecutar tras `npm run build`.
+ * Guardarraíl de las fronteras entre dominios del build. Ejecutar tras `npm run build`.
  *
  * Para cada entry ESM de `exports` en package.json recorre su grafo de
  * imports en `dist/` (estáticos y `import()` dinámicos) y falla si:
@@ -9,8 +8,8 @@
  * - importa un paquete externo que no tiene permitido (p. ej. que el entry
  *   raíz llegue a `leaflet`, o que `/map` llegue a `echarts`).
  * Además imprime el tamaño (bruto y gzip) de lo que arrastra cada entry, y
- * comprueba que los motores opcionales están declarados en
- * `optionalPeerDependencies` y no en `peerDependencies`.
+ * comprueba que los motores están declarados como `peerDependencies`
+ * opcionales.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -110,32 +109,33 @@ function walk(entryFile) {
 const errors = []
 
 /*
- * Los motores opcionales van en `optionalPeerDependencies` (un campo propio
- * que npm ignora), no en `peerDependencies`: GitHub Packages no sirve
- * `peerDependenciesMeta`, así que npm los tomaría por obligatorios y los
- * instalaría todos en cada proyecto (ver ADR 0000). Cada paquete permitido a
- * un entry tiene que estar declarado ahí, para que `vite.config.ts` lo deje
- * fuera del bundle, y en `devDependencies`, para los tests y el playground.
+ * Los motores de mapas y gráficas son `peerDependencies` marcadas como
+ * opcionales en `peerDependenciesMeta`: npm no los instala, pero avisa si el
+ * proyecto instala una versión incompatible. Solo `vue` es obligatoria. Cada
+ * paquete permitido a un entry tiene que estar declarado ahí, para que
+ * `vite.config.ts` lo deje fuera del bundle, y en `devDependencies`, para los
+ * tests y el playground.
  */
-const optionalPeers = pkg.optionalPeerDependencies ?? {}
-for (const name of Object.keys(pkg.peerDependencies ?? {})) {
-  if (name !== 'vue') {
-    errors.push(
-      `"${name}" está en peerDependencies: los motores opcionales van en optionalPeerDependencies`,
-    )
+const REQUIRED_PEERS = new Set(['vue'])
+const peers = pkg.peerDependencies ?? {}
+const peersMeta = pkg.peerDependenciesMeta ?? {}
+for (const name of Object.keys(peers)) {
+  if (REQUIRED_PEERS.has(name)) continue
+  if (peersMeta[name]?.optional !== true) {
+    errors.push(`"${name}" está en peerDependencies sin "optional": true en peerDependenciesMeta`)
+  }
+  if (!(name in (pkg.devDependencies ?? {}))) {
+    errors.push(`"${name}" está en peerDependencies pero no en devDependencies`)
   }
 }
-if (pkg.peerDependenciesMeta) {
-  errors.push('package.json tiene peerDependenciesMeta: GitHub Packages no lo sirve')
+for (const name of Object.keys(peersMeta)) {
+  if (!(name in peers)) {
+    errors.push(`"${name}" está en peerDependenciesMeta pero no en peerDependencies`)
+  }
 }
 for (const name of new Set(Object.values(RULES).flatMap((rule) => rule.packages))) {
-  if (!(name in optionalPeers)) {
-    errors.push(`"${name}" está permitido a un entry pero no en optionalPeerDependencies`)
-  }
-}
-for (const name of Object.keys(optionalPeers)) {
-  if (!(name in (pkg.devDependencies ?? {}))) {
-    errors.push(`"${name}" está en optionalPeerDependencies pero no en devDependencies`)
+  if (!(name in peers)) {
+    errors.push(`"${name}" está permitido a un entry pero no en peerDependencies`)
   }
 }
 
@@ -146,9 +146,9 @@ for (const [subpath, target] of Object.entries(pkg.exports)) {
     errors.push(`"${subpath}" no tiene regla en scripts/check-entries.mjs`)
     continue
   }
-  const entryFile = resolve(root, target.import)
+  const entryFile = resolve(root, target.default)
   if (!existsSync(entryFile)) {
-    errors.push(`"${subpath}": no existe ${target.import} (¿falta npm run build?)`)
+    errors.push(`"${subpath}": no existe ${target.default} (¿falta npm run build?)`)
     continue
   }
 

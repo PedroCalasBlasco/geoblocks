@@ -8,7 +8,10 @@ import vue from '@vitejs/plugin-vue'
  * Importa los componentes directamente desde el código fuente (no desde `dist`),
  * para poder iterar sin reconstruir la librería.
  */
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Rutas relativas en el build: la demo se publica en GitHub Pages bajo `/geoblocks/`, y como el
+  // playground navega con `#`, así funciona en cualquier subruta sin configurarla.
+  base: command === 'build' ? './' : '/',
   root: fileURLToPath(new URL('.', import.meta.url)),
   plugins: [vue()],
   resolve: {
@@ -27,4 +30,4 @@ export default defineConfig({
     outDir: 'dist-playground',
     emptyOutDir: true,
   },
-})
+}))

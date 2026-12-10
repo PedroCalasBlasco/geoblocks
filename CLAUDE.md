@@ -1,15 +1,16 @@
 # CLAUDE.md
 
-**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), distribuida en GitHub Packages. Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. **Idiomas del repo**: nombres de código (variables, funciones, tipos, componentes) en **inglés**; JSDoc, comentarios, README y documentación en **español**; commits y nombres de test en **inglés**.
+**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), publicada en npm (solo ESM; el playground, en GitHub Pages). Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. **Idiomas del repo**: nombres de código (variables, funciones, tipos, componentes) en **inglés**; JSDoc, comentarios, README y documentación en **español**; commits y nombres de test en **inglés**.
 
 ## Arquitectura
 
 - **Componentes controlados**: reciben datos ya resueltos por props y emiten eventos (`update:*` para `v-model`, `*-changed`/`*-selected` para lo demás). Nunca leen ni escriben un store (ni Pinia ni Vuex) ni hacen peticiones por su cuenta, salvo funciones que aporte el proyecto por prop. Excepción: la geocodificación usa Nominatim público por defecto, y el proyecto elige otro servidor con `provideGeocoder` o la prop `geocoder` (`useGeocoder` resuelve prop → provisto → Nominatim).
 - **Sin framework de UI** (nada de Vuetify ni similares): `<button>` nativos estilizados, iconos como SVG inline, estilos `scoped` y autocontenidos.
-- **Dependencias pesadas (motores de mapas y gráficas) en `optionalPeerDependencies`**, un campo propio de package.json que npm ignora. No van en `peerDependencies` (ahí solo está `vue`) porque GitHub Packages no sirve `peerDependenciesMeta` y npm las instalaría todas en cada proyecto. Cada una va también en `devDependencies` y en la regla de su entry en `check-entries.mjs`, que comprueba todo esto. `vite.config.ts` deriva `external` de `dependencies` + `peerDependencies` + `optionalPeerDependencies`: nunca se empaquetan. Las de mapas se cargan con `import()` dinámico. La única dependencia directa es `date-fns`.
+- **Dependencias pesadas (motores de mapas y gráficas) en `peerDependencies` opcionales**: cada una con `optional: true` en `peerDependenciesMeta` (solo `vue` es obligatoria), para que npm no las instale pero avise de versiones incompatibles. Cada una va también en `devDependencies` y en la regla de su entry en `check-entries.mjs`, que comprueba todo esto. `vite.config.ts` deriva `external` de `dependencies` + `peerDependencies`: nunca se empaquetan. Las de mapas se cargan con `import()` dinámico. La única dependencia directa es `date-fns`.
 - **Agnóstica del motor**: solo `GBMap`, `src/map/layers/` y `src/map/adapters/` tocan Leaflet o MapLibre. El resto de widgets nunca importan una librería de mapas: hablan con el mapa por el `MapAdapter` que `GBMap` provee a su slot (`useMapAdapter()`), con `flyTo`, `setGraphics` (gráficos propios por `ownerId`), `setInteraction` (cursor, doble clic, `captureClicks`) y `onPointer`. Una capacidad nueva del adaptador se implementa en `MapEngine` para los dos motores (`adapters/leaflet.ts` y `adapters/maplibre.ts`), con lo común en `adapters/hub.ts`.
 - **Prefijos**: `GBMap*` para componentes que dependen del mapa (se colocan sobre él o necesitan su estado: `GBMap`, `GBMapLegend`...) y `GB*` para el resto (`GBLineChart`, `GBTable`, `GBAppHeader`...). Clases CSS `gb-*` y variables `--gb-*`. Decisiones de nombre, dominios y entry points en [ADR 0000](docs/adr/0000-estructura-paquete.md); el prefijo GB, en [ADR 0002](docs/adr/0002-prefijo-gb.md).
 - Alias `@/` = `src/`.
+- `docs/` (ADR, planes, PDF) es solo local: está en `.gitignore` y no se versiona. Sus enlaces de este archivo funcionan en local, pero el README, el código y los changesets no lo enlazan.
 
 ### Estructura
 
@@ -137,7 +138,7 @@ Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-grafic
 
 ## Playground
 
-`npm run dev` (http://localhost:5173). **Todo componente, prop o evento nuevo debe verse en el playground, no basta con el código fuente:**
+`npm run dev` (http://localhost:5173); publicado en GitHub Pages desde `main` (`.github/workflows/pages.yml`). **Todo componente, prop o evento nuevo debe verse en el playground, no basta con el código fuente:**
 
 - **Registro único**: `src/playground/registry.ts` (`RegistryEntry`), con `id`, `name`, `category`, `description`, `propsSchema` (props editables, tipos en `propTypes.ts`) y `events` (`EventDoc`). Si hace falta, también `staticProps` (datos complejos de ejemplo) y `bindings` (listeners que sincronizan el estado y registran en el log de eventos).
 - **Compositor sobre mapa**: si el widget se puede colocar sobre el mapa, añade `composer: { label, omitProps?, staticProps? }` a su entrada. `utils/widgetRegistry.ts` se deriva de ahí: no lo edites a mano.
@@ -215,6 +216,7 @@ El código existente se está adaptando a estas normas por fases; cada una pasa 
 - Si un componente pasa de unas 200 líneas, propón dividirlo antes de seguir haciéndolo crecer.
 - `v-for` siempre con `:key` estable (un id, nunca el índice), y nunca `v-if` y `v-for` en el mismo elemento. Única excepción: listas posicionales fijas, donde la posición es la identidad (las celdas de una fila, los colores de la paleta, los trozos de un texto resaltado).
 - `computed` en vez de métodos para datos derivados, y nada de lógica compleja en el template.
+- Sobre otro componente, ref de función (`:ref="setCalendar"`) con `exposedOf` de `@/core/utils/componentRef`, nunca `ref="calendar"`: vue-tsc metería la instancia entera del hijo en el `.d.ts` publicado, que no compila sin `skipLibCheck`. ESLint lo prohíbe fuera del playground y `npm run check:types` comprueba los `.d.ts` del build.
 - Nada de `style="..."` estático. `:style` solo para valores calculados en ejecución (posiciones, colores de serie, `offset`) que no pueden ir en una clase.
 - SCSS: anidar como máximo 3 niveles; los valores, desde tokens (ver [Theming](#theming)).
 
@@ -270,11 +272,13 @@ Changesets (`npx changeset`):
 
 Mientras sea 0.x, los cambios incompatibles se avisan igualmente en el changeset.
 
+Nunca se publica a mano: `.github/workflows/release.yml` abre el PR "chore: release" al llegar changesets a `main` y, al fusionarlo, publica en npm por trusted publishing.
+
 ## Definition of Done
 
 Una tarea no está terminada hasta que se cumple todo esto:
 
-- [ ] `npm run lint`, `npm run type-check`, `npm run test`, `npm run build`, `npm run check:entries` y `npm run build:playground` en verde.
+- [ ] `npm run lint`, `npm run type-check`, `npm run test`, `npm run build`, `npm run check:entries`, `npm run check:types` y `npm run build:playground` en verde.
 - [ ] Tests co-locados (`*.spec.ts`) del comportamiento nuevo o cambiado: lógica pura con valores y fronteras; componentes con render, props, eventos/`v-model` y estados (disabled, vacío, tema).
 - [ ] Tipos en `src/<dominio>/types/` con JSDoc en español, `@default` y `@example`.
 - [ ] Export público en `src/<dominio>/index.ts` (componente y tipos).

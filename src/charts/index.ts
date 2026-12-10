@@ -1,7 +1,7 @@
 /**
  * Dominio `charts` (`@pedrocalasblasco/geoblocks/charts`): gráficas con el mismo API
  * para tres motores (ECharts por defecto, Chart.js y ApexCharts), todos
- * dependencias opcionales (`optionalPeerDependencies`) cargadas bajo demanda:
+ * `peerDependencies` opcionales cargadas bajo demanda:
  * instala solo el que uses.
  */
 

@@ -16,7 +16,7 @@ import type { ChartExposed, ChartLibrary, ChartSeries } from '@/charts/types/cha
  * Uso: `npm run dev` y abrir `/perf.html?engine=echarts` (o `chartjs`,
  * `apexcharts`; `&series=5&points=100000` para cambiar el tamaño). El
  * resultado se muestra en la página y queda en `window.__perf` (para
- * lanzarla desde un script). Resultados y conclusiones: docs/rendimiento-graficas.md.
+ * lanzarla desde un script).
  */
 
 interface PerfResult {

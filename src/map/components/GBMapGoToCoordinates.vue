@@ -28,7 +28,7 @@
       :aria-label="t('gotoCoords.panel')"
     >
       <CoordinatesForm
-        ref="form"
+        :ref="setForm"
         :order="props.order"
         :has-marker="hasMarker"
         :theme="resolvedTheme"
@@ -54,7 +54,15 @@ let instanceCount = 0
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
 import CoordinatesForm from './CoordinatesForm.vue'
 import MapPointPopup from './MapPointPopup.vue'
@@ -70,6 +78,7 @@ import type { LatLng } from '@/map/types/map'
 import { ICONS } from '@/core/icons/icons'
 import { buildLocationGraphics } from '@/map/utils/geolocation'
 import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
+import { exposedOf } from '@/core/utils/componentRef'
 
 /**
  * Botón "ir a unas coordenadas": abre un panel compacto con un campo para
@@ -131,7 +140,7 @@ const rootEl = ref<HTMLElement | null>(null)
 useClickOutside(rootEl, () => setOpen(false))
 
 const toggleEl = ref<HTMLButtonElement | null>(null)
-const form = ref<{ focus: () => void } | null>(null)
+const form = shallowRef<{ focus: () => void } | null>(null)
 /** Sin `v-model:open`, el panel lleva su propio estado. */
 const isOpen = ref(props.open)
 const marker = shallowRef<LatLng | null>(null)
@@ -245,6 +254,11 @@ function drawMarker(): void {
       { color: resolveAccentColor(rootEl.value, props.accentColor), showAccuracy: false },
     ),
   )
+}
+
+/** Ref de función sobre un componente hijo: ver `exposedOf`. */
+function setForm(instance: Element | ComponentPublicInstance | null): void {
+  form.value = exposedOf(instance)
 }
 </script>
 

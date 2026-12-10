@@ -21,8 +21,7 @@ function isMissing(value: number | null | undefined): value is null | undefined 
 /**
  * Formateadores de Intl reutilizados por idioma y opciones. Crear un
  * `Intl.NumberFormat` cuesta mucho más que usarlo: sin caché, exportar el
- * CSV de 500 000 valores o dibujar miles de etiquetas se nota (ver
- * docs/rendimiento-graficas.md).
+ * CSV de 500 000 valores o dibujar miles de etiquetas se nota.
  */
 const formatters = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>()
 

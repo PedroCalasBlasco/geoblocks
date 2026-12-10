@@ -31,7 +31,7 @@ const domainBoundaries = Object.entries(DOMAIN_DEPENDENCIES).map(([domain, allow
           patterns: [
             {
               group: forbidden.flatMap((d) => [`@/${d}`, `@/${d}/**`]),
-              message: `El dominio "${domain}" solo puede importar de: ${allowed.join(', ') || 'ningún otro dominio'} (ver docs/adr/0000-estructura-paquete.md).`,
+              message: `El dominio "${domain}" solo puede importar de: ${allowed.join(', ') || 'ningún otro dominio'}.`,
             },
           ],
         },
@@ -55,6 +55,17 @@ export default [
       'vue/no-static-inline-styles': 'error',
       // Normas de código: el HTML primero.
       'vue/block-order': ['error', { order: ['template', 'script', 'style'] }],
+      // Un ref por nombre sobre un componente mete su instancia en el `.d.ts` publicado, que
+      // deja de compilar sin `skipLibCheck`: se usa un ref de función con `exposedOf`.
+      'vue/no-restricted-static-attribute': [
+        'error',
+        {
+          key: 'ref',
+          element: '/^[A-Z]/',
+          message:
+            'Sobre un componente, usa un ref de función (`:ref="setX"`) con `exposedOf` de @/core/utils/componentRef.',
+        },
+      ],
       '@typescript-eslint/no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
@@ -104,6 +115,11 @@ export default [
     // Los tests montan componentes auxiliares junto al que prueban.
     files: ['**/*.spec.ts'],
     rules: { 'vue/one-component-per-file': 'off' },
+  },
+  {
+    // El playground no se publica: sus tipos no llegan a ningún `.d.ts`.
+    files: ['src/playground/**'],
+    rules: { 'vue/no-restricted-static-attribute': 'off' },
   },
   {
     // Scripts de Node (p. ej. scripts/check-entries.mjs).
