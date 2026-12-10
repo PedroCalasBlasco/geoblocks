@@ -1811,7 +1811,7 @@ Cada proyecto que instale este paquete necesita un `.npmrc` (en su raíz, o en `
 | Gráficas con Chart.js                                           | `chart.js@^4.4 chartjs-plugin-annotation@^3 chartjs-plugin-zoom@^2 chartjs-adapter-date-fns@^3`  |
 | Gráficas con ApexCharts (⚠️ licencia comercial)                 | `apexcharts@^8`                                                                                  |
 
-La lista exacta está en `optionalPeerDependencies` de [package.json](package.json). Es un campo propio que npm ignora a propósito: GitHub Packages no sirve `peerDependenciesMeta`, así que si fueran `peerDependencies` npm los tomaría por obligatorios y los instalaría todos en cada proyecto. Si falta un motor, el componente que lo necesita muestra un error legible en su lugar.
+Son `peerDependencies` opcionales (`peerDependenciesMeta`) de [package.json](package.json): npm no las instala, pero avisa si instalas una versión incompatible. Si falta un motor, el componente que lo necesita muestra un error legible en su lugar.
 
 ### Versionado (Changesets)
 
@@ -1839,7 +1839,7 @@ Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workf
 - Eventos declarados con `defineEmits<T>()` (tipo exportado junto a las props) y documentados con JSDoc.
 - JSDoc en la interfaz de props y en el bloque `<script setup>` explicando el propósito del widget y, si aplica, un `@example`.
 - Estilos `scoped` y **autocontenidos** (sin componentes base compartidos): iconos como SVG inline, botones como `<button>` nativo estilizado con `var(--gb-*, <fallback>)` para heredar el tema sin depender de que se importe `tokens.css`.
-- Sin dependencias externas pesadas. Los motores de mapas y gráficas van en `optionalPeerDependencies` (ver [Motores opcionales](#motores-opcionales)) y se cargan con `import()` dinámico — nunca como dependencia obligatoria del bundle (ver `vite.config.ts` → `rollupOptions.external`).
+- Sin dependencias externas pesadas. Los motores de mapas y gráficas son `peerDependencies` opcionales (ver [Motores opcionales](#motores-opcionales)) y se cargan con `import()` dinámico — nunca como dependencia obligatoria del bundle (ver `vite.config.ts` → `rollupOptions.external`).
 - Accesibilidad: roles/aria correctos, soporte de teclado y foco visible.
 - Controlado y agnóstico de cualquier store: recibe datos ya resueltos por props y emite eventos `update:*`/`*-changed`, nunca lee un store directamente.
 - Tema: prop `theme` opcional resuelta con `useResolvedTheme(() => props.theme)`, para heredar `provideTheme` cuando no se pasa.

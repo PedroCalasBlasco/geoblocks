@@ -1,7 +1,7 @@
 /**
  * Dominio `map` (`@pedrocalasblasco/geoblocks/map`): `GBMap`, los widgets `GBMap*`,
  * el sistema de capas y de leyendas. Leaflet, MapLibre y el resto de
- * dependencias de mapas son opcionales (`optionalPeerDependencies`), cargadas con
+ * dependencias de mapas son `peerDependencies` opcionales, cargadas con
  * `import()` dinámico: solo se descargan al montar un `GBMap`.
  */
 

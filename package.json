@@ -2,14 +2,33 @@
   "name": "@pedrocalasblasco/geoblocks",
   "version": "0.1.0",
   "description": "GeoBlocks: componentes Vue 3 + TypeScript para visores de mapas y datos hidrológicos: mapas (agnósticos del motor: Leaflet, MapLibre...) y, por dominios, gráficas, detalle, layout y formularios.",
+  "keywords": [
+    "vue",
+    "vue3",
+    "typescript",
+    "components",
+    "map",
+    "web-mapping",
+    "leaflet",
+    "maplibre",
+    "charts",
+    "echarts",
+    "gis",
+    "geojson",
+    "hydrology"
+  ],
+  "author": "Pedro Calas",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PedroCalasBlasco/geoblocks.git"
   },
+  "homepage": "https://pedrocalasblasco.github.io/geoblocks/",
+  "bugs": {
+    "url": "https://github.com/PedroCalasBlasco/geoblocks/issues"
+  },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
-    "access": "restricted"
+    "access": "public"
   },
   "type": "module",
   "files": [
@@ -90,9 +109,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "peerDependencies": {
-    "vue": "^3.4.0"
-  },
-  "optionalPeerDependencies": {
+    "vue": "^3.4.0",
     "@geomatico/maplibre-cog-protocol": "^0.9.1",
     "@tmcw/togeojson": "^7.1.0",
     "apexcharts": "^8.0.0",
@@ -109,6 +126,56 @@
     "maplibre-gl": "^6.0.0",
     "supercluster": "^9.1.0",
     "topojson-client": "^3.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@geomatico/maplibre-cog-protocol": {
+      "optional": true
+    },
+    "@tmcw/togeojson": {
+      "optional": true
+    },
+    "apexcharts": {
+      "optional": true
+    },
+    "chart.js": {
+      "optional": true
+    },
+    "chartjs-adapter-date-fns": {
+      "optional": true
+    },
+    "chartjs-plugin-annotation": {
+      "optional": true
+    },
+    "chartjs-plugin-zoom": {
+      "optional": true
+    },
+    "echarts": {
+      "optional": true
+    },
+    "fflate": {
+      "optional": true
+    },
+    "georaster": {
+      "optional": true
+    },
+    "georaster-layer-for-leaflet": {
+      "optional": true
+    },
+    "leaflet": {
+      "optional": true
+    },
+    "leaflet.vectorgrid": {
+      "optional": true
+    },
+    "maplibre-gl": {
+      "optional": true
+    },
+    "supercluster": {
+      "optional": true
+    },
+    "topojson-client": {
+      "optional": true
+    }
   },
   "dependencies": {
     "date-fns": "^3.6.0"
