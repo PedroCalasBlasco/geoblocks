@@ -1,6 +1,6 @@
 /**
  * Dominio `core`: tema, tokens de diseño y utilidades comunes a todos los
- * dominios. No depende de ningún otro dominio (ver docs/adr/0000-estructura-paquete.md).
+ * dominios. No depende de ningún otro dominio.
  */
 
 import './styles/tokens.css'

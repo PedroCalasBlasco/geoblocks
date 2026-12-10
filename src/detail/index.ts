@@ -1,8 +1,7 @@
 /**
  * Dominio `detail` (`@pedrocalasblasco/geoblocks/detail`): piezas para la ficha de
  * una entidad (estación, embalse...) y tarjetas hidrológicas que reciben los
- * datos ya preparados. Puede importar de `core`, `forms` y `charts` (ver
- * docs/adr/0000-estructura-paquete.md).
+ * datos ya preparados. Puede importar de `core`, `forms` y `charts`.
  */
 
 export { default as GBDetailHeader } from './components/GBDetailHeader.vue'

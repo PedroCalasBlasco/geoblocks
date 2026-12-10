@@ -11,7 +11,7 @@ import type { IconValue } from '@/core/types/icon'
  * - `'apexcharts'`: **requiere licencia comercial** para organizaciones de más
  *   de 2 M$ de facturación, y su licencia comercial estándar no permite
  *   redistribuirlo dentro de un SDK. El proyecto que lo elija debe tener la
- *   licencia adecuada (ver docs/adr/0001-motores-graficas.md).
+ *   licencia adecuada.
  *
  * Todos son `peerDependencies` opcionales: instala solo el que uses.
  */

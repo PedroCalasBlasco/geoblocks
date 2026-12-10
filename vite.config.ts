@@ -28,7 +28,7 @@ function isExternal(id: string): boolean {
 }
 
 /**
- * Un entry por dominio (ver docs/adr/0000-estructura-paquete.md). Al añadir
+ * Un entry por dominio. Al añadir
  * uno, declara también su subpath en `exports` y `typesVersions` de package.json.
  */
 const entries = {

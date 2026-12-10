@@ -3,8 +3,7 @@
  *
  * GeoBlocks: componentes Vue 3 + TypeScript para visores de mapas. El entry
  * raíz solo expone `core` (tema, tokens y utilidades comunes); cada dominio
- * tiene su propio subpath para que un proyecto solo cargue lo que usa
- * (ver docs/adr/0000-estructura-paquete.md):
+ * tiene su propio subpath para que un proyecto solo cargue lo que usa:
  *
  * ```ts
  * import { provideTheme } from '@pedrocalasblasco/geoblocks'

@@ -1,6 +1,6 @@
 # @pedrocalasblasco/geoblocks
 
-**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts, Chart.js o ApexCharts), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas (ver [`docs/adr/0000-estructura-paquete.md`](docs/adr/0000-estructura-paquete.md)). Se distribuye vía GitHub Packages (no está en el registro público de npm).
+**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts, Chart.js o ApexCharts), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas. Se distribuye vía GitHub Packages (no está en el registro público de npm).
 
 ## Dominios y entry points
 
@@ -526,7 +526,7 @@ const radar = computed<LayerConfig>(() => ({
 - Leyenda: unas teselas o imágenes no dicen qué significa cada color, así que se declara en `options.legend` (filas `LegendItem`, p. ej. un cuadrado por clase de lluvia). Sus colores `#rrggbb` se ajustan con `style.raster`, como los fotogramas. Sin ella, la leyenda es la del WMS si los fotogramas son de un WMS, y si no, no hay leyenda.
 - Cualquier otro cambio del `LayerConfig` recarga la capa. Cada capa puede aplicar algunos cambios en el sitio con `RenderedLayer.update`, y `GBMap` lo intenta antes de recargar.
 
-`evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
+`evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
 
 > `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
 
@@ -1171,7 +1171,7 @@ Las dos gráficas comparten nombres, tipos y valores por defecto: `GBHydrographC
 
 ### Rendimiento
 
-Probado con **5 series de 100 000 puntos** ([resultados completos](docs/rendimiento-graficas.md), `npm run perf:charts`):
+Probado con **5 series de 100 000 puntos** (`npm run perf:charts`):
 
 | 5 × 100 000 puntos       | ECharts | Chart.js | ApexCharts |
 | ------------------------ | ------: | -------: | ---------: |
@@ -1315,7 +1315,7 @@ const onTimeSelect = ({ time }: { time: Date }) => (index.value = nearestTimeInd
 
 Para verlo funcionando, abre el compositor del playground (`#composer`). Activa la capa GeoJSON de ejemplo, coloca unos "Controles de tiempo" y pulsa una feature.
 
-> ⚠️ **ApexCharts** (v4 en adelante) tiene licencia dual. Es gratis solo para organizaciones de menos de 2 M$, y su licencia comercial estándar no permite redistribuirlo dentro de otro producto. Un proyecto que use `chart-library="apexcharts"` necesita su propia licencia. ECharts (Apache-2.0) y Chart.js (MIT) no tienen restricciones. Decisión, arquitectura y diferencias entre motores: [ADR 0001](docs/adr/0001-motores-graficas.md).
+> ⚠️ **ApexCharts** (v4 en adelante) tiene licencia dual. Es gratis solo para organizaciones de menos de 2 M$, y su licencia comercial estándar no permite redistribuirlo dentro de otro producto. Un proyecto que use `chart-library="apexcharts"` necesita su propia licencia. ECharts (Apache-2.0) y Chart.js (MIT) no tienen restricciones.
 
 ## Layout (`@pedrocalasblasco/geoblocks/layout`)
 
@@ -1736,7 +1736,7 @@ formatNumber(12345.6) // "12.345,6"
 | `npm run test`             | Tests (Vitest + @vue/test-utils + jsdom), co-locados como `*.spec.ts`.                                        |
 | `npm run test:watch`       | Tests en modo vigilancia.                                                                                     |
 | `npm run test:coverage`    | Tests con informe de cobertura en `coverage/`. Falla si `src/charts` baja del 80 %.                          |
-| `npm run perf:charts`      | Prueba de rendimiento de las gráficas en el navegador ([resultados](docs/rendimiento-graficas.md)).          |
+| `npm run perf:charts`      | Prueba de rendimiento de las gráficas en el navegador.                                                              |
 
 ## Playground
 

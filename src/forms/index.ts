@@ -1,6 +1,6 @@
 /**
  * Dominio `forms` (`@pedrocalasblasco/geoblocks/forms`): primitivas de formulario
- * sin framework de UI. Solo depende de `core` (ver docs/adr/0000-estructura-paquete.md).
+ * sin framework de UI. Solo depende de `core`.
  */
 
 export { default as GBFormField } from './components/GBFormField.vue'
