@@ -1,6 +1,73 @@
 # @pedrocalasblasco/geoblocks
 
-**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts, Chart.js o ApexCharts), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas. Se distribuye vía GitHub Packages (no está en el registro público de npm).
+[![npm](https://img.shields.io/npm/v/@pedrocalasblasco/geoblocks)](https://www.npmjs.com/package/@pedrocalasblasco/geoblocks)
+[![CI](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+
+**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts, Chart.js o ApexCharts), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas.
+
+**[Demo y documentación interactiva](https://pedrocalasblasco.github.io/geoblocks/)**: todos los componentes con sus props editables en vivo, un compositor de widgets sobre el mapa y un banco de estilos de capas.
+
+## Instalación
+
+```bash
+npm install @pedrocalasblasco/geoblocks
+```
+
+Instala la librería y `date-fns`; `vue` (3.4 o posterior) lo pone el proyecto. El paquete es solo ESM y está pensado para proyectos con **Vite** (o Nuxt, que lo usa): `GBMap` con MapLibre carga el worker del motor con `?worker&url`, una sintaxis de Vite. El resto funciona con cualquier bundler moderno.
+
+### Motores opcionales
+
+Los motores de mapas y gráficas **no se instalan solos**: añade solo los que uses, en estas versiones.
+
+| Para usar                                                       | Instala                                                                                          |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GBMap` con Leaflet                                             | `leaflet@^1.9`                                                                                   |
+| `GBMap` con MapLibre                                            | `maplibre-gl@^6`                                                                                 |
+| Capas MVT en Leaflet                                            | `leaflet.vectorgrid@^1.3`                                                                        |
+| Grupos de puntos (`style.cluster`) en Leaflet                   | `supercluster@^9.1`                                                                              |
+| Capas COG                                                       | Leaflet: `georaster@^1.6 georaster-layer-for-leaflet@^4.1` · MapLibre: `@geomatico/maplibre-cog-protocol@^0.9` |
+| Capas TopoJSON / KML / KMZ                                      | `topojson-client@^3.1` / `@tmcw/togeojson@^7.1` / además `fflate@^0.8`                           |
+| Gráficas con ECharts (por defecto)                              | `echarts@^6`                                                                                     |
+| Gráficas con Chart.js                                           | `chart.js@^4.4 chartjs-plugin-annotation@^3 chartjs-plugin-zoom@^2 chartjs-adapter-date-fns@^3`  |
+| Gráficas con ApexCharts (⚠️ licencia comercial)                 | `apexcharts@^8`                                                                                  |
+
+Son `peerDependencies` opcionales (`peerDependenciesMeta`): npm no las instala, pero avisa si instalas una versión incompatible. Se cargan con `import()` dinámico solo cuando se usan, y si falta alguna, el componente que la necesita muestra un error legible en su lugar.
+
+**TypeScript**: el evento `map-ready` y `mapInstanceRef` de `GBMap` dan el mapa nativo, tipado como `L.Map | MapLibreMap`. Si compilas sin `skipLibCheck` (la plantilla de `create-vue` lo activa), instala los tipos de los dos motores aunque solo uses uno: `@types/leaflet` y `maplibre-gl`, que trae los suyos.
+
+### Primeros pasos
+
+```ts
+// main.ts
+import '@pedrocalasblasco/geoblocks/style.css' // tokens de tema y estilos de los componentes
+```
+
+```vue
+<script setup lang="ts">
+import { provideTheme } from '@pedrocalasblasco/geoblocks'
+import { GBMap, GBMapTimeControls } from '@pedrocalasblasco/geoblocks/map'
+import { ref } from 'vue'
+
+provideTheme('auto')
+
+const timeline = [/* ... Date[] ... */]
+const index = ref(0)
+const playing = ref(false)
+</script>
+
+<template>
+  <GBMap map-library="leaflet" :center="[40.4168, -3.7038]" :zoom="6">
+    <GBMapTimeControls
+      :timeline="timeline"
+      v-model:current-time-index="index"
+      v-model:is-playing="playing"
+    />
+  </GBMap>
+</template>
+```
+
+`GBMap` carga el CSS de Leaflet o MapLibre por su cuenta: no hace falta importarlo.
 
 ## Dominios y entry points
 
@@ -1596,44 +1663,7 @@ src/
 scripts/check-entries.mjs        # Guardarraíl: cada entry solo alcanza sus dominios y paquetes permitidos
 ```
 
-Cada dominio solo puede importar de los dominios que le permite el ADR (p. ej. `core` de ninguno, `map` de `core` y `forms`). ESLint lo comprueba en el código fuente y `npm run check:entries`, en el build.
-
-## Uso
-
-Requiere autenticación contra GitHub Packages (ver [Publicación](#publicación-y-versionado) más abajo). Una vez configurado el `.npmrc` del proyecto consumidor:
-
-```bash
-npm install @pedrocalasblasco/geoblocks
-```
-
-```ts
-// main.ts
-import '@pedrocalasblasco/geoblocks/style.css' // tokens de tema y estilos de los componentes
-```
-
-```vue
-<script setup lang="ts">
-import { provideTheme } from '@pedrocalasblasco/geoblocks'
-import { GBMap, GBMapTimeControls } from '@pedrocalasblasco/geoblocks/map'
-import { ref } from 'vue'
-
-provideTheme('auto')
-
-const timeline = [/* ... Date[] ... */]
-const index = ref(0)
-const playing = ref(false)
-</script>
-
-<template>
-  <GBMap map-library="leaflet" :center="[40.4168, -3.7038]" :zoom="6">
-    <GBMapTimeControls
-      :timeline="timeline"
-      v-model:current-time-index="index"
-      v-model:is-playing="playing"
-    />
-  </GBMap>
-</template>
-```
+Cada dominio solo puede importar de los dominios que le permite `DOMAIN_DEPENDENCIES` en [eslint.config.js](eslint.config.js) (p. ej. `core` de ninguno, `map` de `core` y `forms`). ESLint lo comprueba en el código fuente y `npm run check:entries`, en el build.
 
 ## Sistema de temas
 
@@ -1726,7 +1756,7 @@ formatNumber(12345.6) // "12.345,6"
 | Script                     | Descripción                                                                                                   |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `npm run dev`              | Playground interactivo en modo desarrollo (importa el código fuente).                                         |
-| `npm run build`            | Type-check + build de la librería (ESM + CJS + `.d.ts`, un entry por dominio) en `dist/`. Corre con 4 GB de memoria para Node: juntar los `.d.ts` de los seis entries no cabe en los ~2 GB por defecto. |
+| `npm run build`            | Type-check + build de la librería (ESM + `.d.ts`, un entry por dominio) en `dist/`. Corre con 4 GB de memoria para Node: juntar los `.d.ts` de los seis entries no cabe en los ~2 GB por defecto. |
 | `npm run check:entries`    | Tras el build: comprueba que cada entry solo alcanza sus dominios y paquetes permitidos, e imprime su tamaño. |
 | `npm run check:types`      | Tras el build: comprueba que los `.d.ts` publicados compilan en un proyecto estricto sin `skipLibCheck`. |
 | `npm run build:playground` | Build estático del playground en `dist-playground/`.                                                          |
@@ -1772,7 +1802,7 @@ formatNumber(12345.6) // "12.345,6"
 
 `GBMap` instancia Leaflet o MapLibre GL JS y muestra, por defecto, un mapa base de **OpenStreetMap** (teselas ráster) en cualquiera de los dos motores — en MapLibre se construye un `style` mínimo con una fuente `raster` apuntando a `tileLayer`, ya que OSM no publica un estilo vectorial propio.
 
-Ninguna de las dos librerías es una dependencia del paquete: son [motores opcionales](#motores-opcionales), cargados con `import()` dinámico solo cuando se usa `<GBMap>`, y excluidos (`external`) del bundle de la librería — así un proyecto que no use `GBMap` no arrastra ninguna de las dos. Para usarlo, instala la que necesites:
+Ninguna de las dos librerías es una dependencia obligatoria del paquete: son [motores opcionales](#motores-opcionales), cargados con `import()` dinámico solo cuando se usa `<GBMap>`, y excluidos (`external`) del bundle de la librería — así un proyecto que no use `GBMap` no arrastra ninguna de las dos. Para usarlo, instala la que necesites:
 
 ```bash
 npm install leaflet      # si usas mapLibrary="leaflet"
@@ -1781,38 +1811,7 @@ npm install maplibre-gl  # si usas mapLibrary="maplibre"
 
 Si la librería elegida no está instalada, `GBMap` muestra un mensaje de error legible en su lugar en vez de fallar en silencio.
 
-## Publicación y versionado
-
-El paquete se distribuye vía **GitHub Packages**, bajo el scope de la cuenta (`@pedrocalasblasco`). No está publicado en el registro público de npm.
-
-### Consumirlo desde otro proyecto
-
-Cada proyecto que instale este paquete necesita un `.npmrc` (en su raíz, o en `~/.npmrc`) indicando dónde resolver el scope `@pedrocalasblasco` y con qué token autenticarse:
-
-```
-@pedrocalasblasco:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
-```
-
-`GITHUB_TOKEN` debe ser un [Personal Access Token](https://github.com/settings/tokens) (classic) con permiso `read:packages`, exportado como variable de entorno (nunca lo escribas literal en el `.npmrc`).
-
-### Motores opcionales
-
-`npm install @pedrocalasblasco/geoblocks` solo instala la librería y `date-fns`; `vue` lo pone el proyecto. Los motores de mapas y gráficas **no se instalan solos**: añade los que uses, en estas versiones:
-
-| Para usar                                                       | Instala                                                                                          |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `GBMap` con Leaflet                                             | `leaflet@^1.9`                                                                                   |
-| `GBMap` con MapLibre                                            | `maplibre-gl@^6`                                                                                 |
-| Capas MVT en Leaflet                                            | `leaflet.vectorgrid@^1.3`                                                                        |
-| Grupos de puntos (`style.cluster`) en Leaflet                   | `supercluster@^9.1`                                                                              |
-| Capas COG                                                       | Leaflet: `georaster@^1.6 georaster-layer-for-leaflet@^4.1` · MapLibre: `@geomatico/maplibre-cog-protocol@^0.9` |
-| Capas TopoJSON / KML / KMZ                                      | `topojson-client@^3.1` / `@tmcw/togeojson@^7.1` / además `fflate@^0.8`                           |
-| Gráficas con ECharts (por defecto)                              | `echarts@^6`                                                                                     |
-| Gráficas con Chart.js                                           | `chart.js@^4.4 chartjs-plugin-annotation@^3 chartjs-plugin-zoom@^2 chartjs-adapter-date-fns@^3`  |
-| Gráficas con ApexCharts (⚠️ licencia comercial)                 | `apexcharts@^8`                                                                                  |
-
-Son `peerDependencies` opcionales (`peerDependenciesMeta`) de [package.json](package.json): npm no las instala, pero avisa si instalas una versión incompatible. Si falta un motor, el componente que lo necesita muestra un error legible en su lugar.
+## Versionado y publicación
 
 ### Versionado (Changesets)
 
@@ -1822,7 +1821,7 @@ Este repo usa [Changesets](https://github.com/changesets/changesets) para versio
 npx changeset          # tras un cambio: describe el impacto (patch/minor/major)
 npx changeset version  # sube la versión en package.json y actualiza CHANGELOG.md
 git push && git push --tags
-npm publish            # publica en GitHub Packages (usa publishConfig del package.json)
+npm publish            # publica en npm (acceso público, según publishConfig del package.json)
 ```
 
 - **patch**: fix que no cambia la API pública.

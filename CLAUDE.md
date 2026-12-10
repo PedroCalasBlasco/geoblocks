@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), distribuida en GitHub Packages. Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. **Idiomas del repo**: nombres de código (variables, funciones, tipos, componentes) en **inglés**; JSDoc, comentarios, README y documentación en **español**; commits y nombres de test en **inglés**.
+**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), publicada en npm (solo ESM; el playground, en GitHub Pages). Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. **Idiomas del repo**: nombres de código (variables, funciones, tipos, componentes) en **inglés**; JSDoc, comentarios, README y documentación en **español**; commits y nombres de test en **inglés**.
 
 ## Arquitectura
 
