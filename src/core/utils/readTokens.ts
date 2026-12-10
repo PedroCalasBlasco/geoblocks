@@ -171,3 +171,28 @@ export function readTokenColor(element: Element, name: string): string {
     probe.remove()
   }
 }
+
+/**
+ * Resuelve cualquier color CSS (un nombre, `#hex`, `var(--gb-*)`,
+ * `light-dark()`...) para el tema de `element`, como hace {@link readTokens}
+ * con los tokens. Pensado para motores que no entienden variables CSS, como
+ * los de mapas.
+ *
+ * @param element - Elemento cuyo tema manda.
+ * @param color - Color CSS.
+ * @returns El color resuelto (`rgb(...)` o `rgba(...)`), o `color` tal cual si
+ *   el navegador no lo entiende.
+ */
+export function resolveCssColor(element: Element, color: string): string {
+  const probe = document.createElement('span')
+  probe.style.display = 'none'
+  probe.style.color = color
+  // Si el navegador no lo entiende, no lo asigna, y la sonda heredaría el color del padre.
+  if (!probe.style.color) return color
+  element.appendChild(probe)
+  try {
+    return getComputedStyle(probe).color || color
+  } finally {
+    probe.remove()
+  }
+}

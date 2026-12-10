@@ -41,6 +41,7 @@ const RULES = {
       'topojson-client',
       '@tmcw/togeojson',
       'fflate',
+      'supercluster',
     ],
   },
   './charts': {

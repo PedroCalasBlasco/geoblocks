@@ -12,6 +12,7 @@ import type {
   LayerLoadedEvent,
 } from '@/map/types/layers'
 import type { MapLibraryOption, ScreenRect } from '@/map/types/map'
+import type { AnimationClock } from '@/map/utils/animationClock'
 
 /** Eventos que emite {@link useLayerManager}, con su payload tipado. */
 export interface LayerManagerEvents {
@@ -25,6 +26,11 @@ export interface LayerManagerEvents {
   'layer-visibility-changed': { layerId: string; visible: boolean }
   /** El usuario seleccionó (click) un feature de alguna capa. */
   'feature-selected': FeatureSelectedEvent
+  /**
+   * El puntero entró en un elemento de alguna capa, o salió de todos (`null`).
+   * Solo cuando cambia, no en cada movimiento.
+   */
+  'feature-hovered': FeatureSelectedEvent | null
   /** Una capa recién cargada tiene una capacidad relevante para mostrar un widget específico. */
   'capability-detected': {
     layerId: string
@@ -52,6 +58,13 @@ export interface LayerManager {
   loadLayer: (layerConfig: LayerConfig) => Promise<void>
   /** Quita una capa del mapa. */
   unloadLayer: (layerId: string) => void
+  /**
+   * Aplica una configuración nueva a una capa cargada sin recargarla, si su
+   * renderer sabe hacerlo (`RenderedLayer.update`).
+   *
+   * @returns `false` si la capa no está cargada, es de otro tipo o el cambio necesita recargarla.
+   */
+  updateLayer: (layerConfig: LayerConfig) => boolean
   /** Quita todas las capas. */
   unloadAll: () => void
   /** Olvida el estado sin tocar el mapa (p. ej. cuando el mapa ya se ha destruido). */
@@ -66,15 +79,48 @@ export interface LayerManager {
    */
   selectFeature: (selection: { layerId: string; feature: GeoJsonFeature } | null) => void
   /**
+   * Señala un elemento de una capa con su estado `hover` (y quita el que lo
+   * estuviera, en esa u otra capa), o ninguno con `null`. Lo mismo que hace
+   * el puntero, pero desde fuera (p. ej. al pasar por una fila de una tabla).
+   */
+  hoverFeature: (selection: { layerId: string; feature: GeoJsonFeature } | null) => void
+  /**
    * Recorta una capa a un rectángulo de la pantalla, o quita el recorte con
    * `null`. Se guarda por id y sobrevive a `reset` y a las recargas: una capa
    * que carga después (o se vuelve a cargar al recrear el mapa) sale ya recortada.
    */
   setLayerClip: (layerId: string, rect: ScreenRect | null) => void
+  /**
+   * Vuelve a pintar las capas con `LayerStyle`, resolviendo de nuevo sus
+   * colores (p. ej. tras cambiar el tema), sin volver a pedir sus datos.
+   */
+  restyleLayers: () => void
   /** Se suscribe a un evento; devuelve la función para darse de baja. */
   on: <E extends LayerManagerEventName>(event: E, callback: LayerManagerListener<E>) => () => void
   /** Da de baja un listener. */
   off: <E extends LayerManagerEventName>(event: E, callback: LayerManagerListener<E>) => void
+}
+
+/** Opciones de {@link useLayerManager}. */
+export interface LayerManagerOptions {
+  /**
+   * Convierte los colores CSS del estilo de las capas (también `var(--gb-*)`)
+   * en colores que entienda el motor, con el tema del mapa. `GBMap` lo resuelve
+   * con su contenedor. Sin él, los colores pasan tal cual.
+   */
+  resolveColor?: (color: string) => string
+  /**
+   * Convierte el icono de los marcadores (trazado o nombre) en un trazado SVG.
+   * `GBMap` usa el resolvedor de `provideIcons`. Sin él, solo valen los trazados.
+   */
+  resolveIcon?: (icon: string) => string
+  /**
+   * Idioma de `Intl` de los números de las etiquetas. `GBMap` pasa el de
+   * `provideLocale` y repinta las capas cuando cambia. Sin él, español.
+   */
+  locale?: () => string
+  /** Reloj de las animaciones de las capas. `GBMap` pasa el suyo. Sin él, quietas. */
+  clock?: AnimationClock
 }
 
 /**
@@ -89,6 +135,7 @@ export interface LayerManager {
  *
  * @param mapInstance - Normalmente `gbMapRef.value?.mapInstanceRef` (ver `GBMap.vue`).
  * @param mapLibrary - El mismo motor con el que se creó ese mapa (`GBMap`'s `mapLibrary`).
+ * @param options - Cómo resolver los colores del estilo de las capas.
  *
  * @example
  * ```vue
@@ -106,20 +153,26 @@ export interface LayerManager {
 export function useLayerManager(
   mapInstance: Ref<L.Map | MapLibreMap | null>,
   mapLibrary: MapLibraryOption | Ref<MapLibraryOption>,
+  options: LayerManagerOptions = {},
 ): LayerManager {
-  const layers = ref(new Map<string, LayerConfig>())
+  const layers = ref(new Map<string, LayerConfig>()) as Ref<Map<string, LayerConfig>>
   const loadingLayers = ref(new Set<string>())
   const errors = ref(new Map<string, Error>())
 
   /** Cómo quitar/ocultar cada capa cargada. No se expone: es un detalle de implementación. */
   const rendered = new Map<
     string,
-    Pick<RenderedLayer, 'remove' | 'setVisible' | 'setSelected' | 'setClip'>
+    Pick<
+      RenderedLayer,
+      'remove' | 'setVisible' | 'setSelected' | 'setHovered' | 'setClip' | 'restyle' | 'update'
+    >
   >()
   /** Recorte de cada capa, por id (también de las que aún no han cargado). */
   const clips = new Map<string, ScreenRect>()
   /** Capa con un elemento seleccionado, para desmarcarlo al seleccionar otro. */
   let selectedLayerId: string | null = null
+  /** Capa con un elemento señalado (por el puntero o con `hoverFeature`). */
+  let hoveredLayerId: string | null = null
 
   const listeners = new Map<LayerManagerEventName, Set<AnyLayerManagerListener>>()
 
@@ -169,6 +222,11 @@ export function useLayerManager(
 
       const result = await renderer.render(map, resolvedConfig, {
         onFeatureSelected: (event) => emit('feature-selected', event),
+        onFeatureHovered: (event) => handleFeatureHovered(layerConfig.id, event),
+        resolveColor: options.resolveColor,
+        resolveIcon: options.resolveIcon,
+        locale: options.locale,
+        clock: options.clock,
       })
 
       if (result.event.error) {
@@ -197,9 +255,28 @@ export function useLayerManager(
     if (selectedLayerId === layerId) selectedLayerId = null
     rendered.get(layerId)?.remove()
     rendered.delete(layerId)
+    // Una capa que se va con el puntero encima no avisa de que sale.
+    if (hoveredLayerId === layerId) {
+      hoveredLayerId = null
+      emit('feature-hovered', null)
+    }
     if (layers.value.delete(layerId)) {
       emit('layer-unloaded', { layerId })
     }
+  }
+
+  function updateLayer(layerConfig: LayerConfig): boolean {
+    const current = layers.value.get(layerConfig.id)
+    const update = rendered.get(layerConfig.id)?.update
+    if (!current || !update || current.type !== layerConfig.type) return false
+    // Las capacidades no cambian sin recargar: se conservan las detectadas al cargar.
+    const resolvedConfig: LayerConfig = { ...layerConfig, capabilities: current.capabilities }
+    if (!update(resolvedConfig)) return false
+    if (resolvedConfig.visible !== current.visible) {
+      rendered.get(layerConfig.id)?.setVisible(resolvedConfig.visible)
+    }
+    layers.value.set(layerConfig.id, resolvedConfig)
+    return true
   }
 
   /** Quita todas las capas cargadas, dejando el mapa intacto (llama a `remove()` de cada una). */
@@ -221,6 +298,7 @@ export function useLayerManager(
    */
   function reset(): void {
     selectedLayerId = null
+    hoveredLayerId = null
     rendered.clear()
     layers.value.clear()
     loadingLayers.value.clear()
@@ -252,10 +330,33 @@ export function useLayerManager(
     if (selection) rendered.get(selection.layerId)?.setSelected?.(selection.feature)
   }
 
+  function hoverFeature(selection: { layerId: string; feature: GeoJsonFeature } | null): void {
+    if (hoveredLayerId && hoveredLayerId !== selection?.layerId) {
+      rendered.get(hoveredLayerId)?.setHovered?.(null)
+    }
+    hoveredLayerId = selection?.layerId ?? null
+    if (selection) rendered.get(selection.layerId)?.setHovered?.(selection.feature)
+  }
+
+  /**
+   * El puntero entró en un elemento de una capa o salió de ella. La salida de
+   * una capa que ya no tiene el elemento señalado no cuenta: el puntero ha
+   * pasado a otra que avisó antes.
+   */
+  function handleFeatureHovered(layerId: string, event: FeatureSelectedEvent | null): void {
+    if (!event && hoveredLayerId !== layerId) return
+    hoverFeature(event)
+    emit('feature-hovered', event)
+  }
+
   function setLayerClip(layerId: string, rect: ScreenRect | null): void {
     if (rect) clips.set(layerId, rect)
     else clips.delete(layerId)
     rendered.get(layerId)?.setClip?.(rect)
+  }
+
+  function restyleLayers(): void {
+    rendered.forEach((layer) => layer.restyle?.())
   }
 
   return {
@@ -264,12 +365,15 @@ export function useLayerManager(
     errors: readonly(errors),
     loadLayer,
     unloadLayer,
+    updateLayer,
     unloadAll,
     reset,
     toggleLayerVisibility,
     getLayersWithCapability,
     selectFeature,
+    hoverFeature,
     setLayerClip,
+    restyleLayers,
     on,
     off,
   }

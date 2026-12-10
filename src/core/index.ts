@@ -39,7 +39,7 @@ export {
   type FormatMeasureOptions,
   type UnitSystem,
 } from './utils/format'
-export { readTokens } from './utils/readTokens'
+export { readTokens, resolveCssColor } from './utils/readTokens'
 export { default as GBIcon } from './components/GBIcon.vue'
 export type { IconProps } from './types/IconProps'
 export { provideIcons, useIconResolver, isSvgPath } from './composables/useIcons'

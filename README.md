@@ -92,7 +92,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue)**: selector de intervalos horarios agrupados por día (p. ej. bloques de 6h × 3 días), coloreados según avisos/severidad.
 - **[`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue)**: selector de mapa base con miniaturas.
 - **[`GBMapScale`](src/map/components/GBMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
-- **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa.
+- **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa. La de las capas vectoriales sale de su `LayerConfig.style` (ver [Leyenda y mapas temáticos](#leyenda-y-mapas-temáticos)).
 - **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
 - **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación) y [Popup del punto](#popup-del-punto).
 - **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo para la latitud y otro para la longitud. Los valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas) y [Popup del punto](#popup-del-punto).
@@ -135,6 +135,11 @@ const stop = adapter.onPointer?.('click', ({ latlng }) => console.log(latlng))
 // Píxeles de una coordenada dentro del mapa (null sin mapa), p. ej. para colocar un popup encima.
 adapter.project?.({ lat: 40.4168, lng: -3.7038 }) // { x: 512, y: 300 }
 
+// El elemento bajo el puntero (solo cuando cambia; null al salir), y señalarlo desde fuera,
+// p. ej. al pasar por su fila en una tabla. Lo mismo que el evento feature-hovered de GBMap.
+const stopHover = adapter.onFeatureHovered?.((event) => console.log(event?.properties))
+adapter.setHoveredFeature?.({ layerId: 'estaciones', feature, properties: {}, coordinates: [0, 0] })
+
 // Recortar una capa a un rectángulo de la pantalla (lo que hace GBMapSwipe); null lo quita.
 adapter.setLayerClip?.('orto-crecida', { x: 0, y: 0, width: 300, height: 400 })
 
@@ -149,6 +154,416 @@ minimap?.destroy()
 `onPointer` admite `click`, `dblclick`, `pointermove`, `pointerleave` (el cursor sale del mapa) y `contextmenu`.
 
 El mismo vuelo está en el ref de `GBMap`: `mapRef.value.flyTo(target)`.
+
+### Estilo de las capas
+
+Las capas vectoriales (`geojson`, `topojson`, `kml`, `wfs` y `mvt`) se pintan con `LayerConfig.style`, un `LayerStyle`. Es un objeto JSON, sin funciones, que se aplica igual en Leaflet y en MapLibre, así que se puede guardar o mandar desde un backend. Sin `style`, la capa usa el color primario del tema.
+
+```ts
+import type { LayerConfig } from '@pedrocalasblasco/geoblocks/map'
+
+const estaciones: LayerConfig = {
+  id: 'estaciones',
+  name: 'Estaciones',
+  type: 'geojson',
+  visible: true,
+  options: { data: '/datos/estaciones.geojson' },
+  style: {
+    color: 'var(--gb-data-cat-1)',
+    point: {
+      radius: { property: 'caudal', interpolate: [[0, 4], [500, 14]] },
+      stroke: { color: '#ffffff', width: 2 },
+    },
+    line: { width: { zoom: [[6, 1], [14, 4]] }, dash: [2, 1] },
+    polygon: { fillOpacity: 0.3 },
+    rules: [
+      { label: 'En aviso', filter: ['in', 'nivel', ['naranja', 'rojo']], style: { color: 'var(--gb-alert-rojo)' } },
+    ],
+  },
+}
+```
+
+- **Por geometría**:
+  - `point`: un círculo, con `radius`, `color`, `opacity` y `stroke`; o un marcador o un icono (ver abajo).
+  - `line`: `color`, `width`, `opacity`, `dash`, `cap` y `join`.
+  - `polygon`: `fill`, `fillOpacity` y `stroke` (con `dash`).
+  - `label`: etiqueta de texto (ver abajo).
+  - `color` es el común: lo usa todo lo que no tenga uno propio.
+- **Valores calculados**: cualquier propiedad visual puede ser un valor fijo o depender de los datos o del zoom.
+  - Por categoría: `{ property, match: { valor: resultado }, default }`.
+  - Por clases: `{ property, steps: [[umbral, resultado]], default }`.
+  - Una rampa: `{ property, interpolate: [[valor, resultado]] }`. Los colores se interpolan en RGB.
+  - Por zoom: `{ zoom: [[zoom, resultado]] }`.
+- **Reglas** (`rules`): cada elemento usa la primera cuyo `filter` cumple. Su `style` se mezcla sobre el de la capa, y los que no cumplen ninguna usan el estilo de la capa.
+  - Filtros: `['==', prop, valor]`, `!=`, `>`, `>=`, `<`, `<=`, `in`, `!in`, `has`, `!has`, y para combinarlos `all`, `any` y `!`.
+  - Las comparaciones de orden solo se cumplen con números.
+- **Tema**:
+  - Los colores admiten tokens (`var(--gb-data-cat-3)`, `var(--gb-alert-rojo)`), que `GBMap` resuelve con el tema del mapa.
+  - Al cambiar de tema, repinta las capas sin volver a pedir sus datos.
+- **Estados** y **tooltip**: ver abajo.
+
+**Marcadores e iconos**: con `point.type: 'marker'`, cada punto es una forma (`shape`: `pin`, `circle`, `square` o `diamond`) con un icono dentro; con `'icon'`, solo el icono, recoloreable y con `stroke` como contorno.
+
+```ts
+import { mdiGauge, mdiWaves } from '@mdi/js'
+
+style: {
+  point: {
+    type: 'marker',
+    shape: 'pin',
+    size: 30,
+    color: { property: 'nivel', match: { rojo: 'var(--gb-alert-rojo)' }, default: 'var(--gb-alert-normal)' },
+    icon: { property: 'tipo', match: { aforo: mdiGauge, embalse: mdiWaves }, default: mdiGauge },
+    rotation: { property: 'viento', interpolate: [[0, 0], [360, 360]] },
+  },
+}
+```
+
+- `icon`: un trazado SVG de 24 × 24 (el formato de `@mdi/js`) o un nombre (`'mdi:waves'`) que traduce el resolvedor de `provideIcons` a `{ path }`. Fijo o por categorías o clases. Un nombre que no dé un trazado se queda sin icono y avisa una vez en consola.
+- `size` (ancho en píxeles; 28 en los marcadores y 24 en los iconos), `iconColor` (blanco por defecto), `rotation` (grados, en el sentido de las agujas del reloj) y `anchor` (`'bottom'` en el pin, `'center'` en el resto).
+- Los colores y el borde de un marcador no pueden depender del zoom: solo el tamaño, el giro y la opacidad.
+- Leaflet los pinta como SVG en un `L.divIcon` (cada marcador es un elemento HTML, así que con miles conviene usar círculos), y MapLibre como imágenes que dibuja la primera vez que las necesita. El seleccionado crece, gana un borde blanco y brilla.
+
+**Etiquetas**: `label` pone un texto en cada elemento: junto al punto, en el centro de cada línea (girado con ella y nunca boca abajo) o en el polo de inaccesibilidad de cada polígono (el punto interior más alejado del borde).
+
+```ts
+style: {
+  label: { text: '{nombre} ({caudal} m³/s)', decimals: 1, minZoom: 8 },
+  rules: [
+    { label: 'Aviso rojo', filter: ['==', 'nivel', 'rojo'], style: { label: { bold: true } } },
+  ],
+}
+```
+
+- `text`: las propiedades van entre llaves. Los números salen en el formato del idioma de `provideLocale` (`decimals`, 2 por defecto), y `GBMap` repinta las etiquetas al cambiar de idioma. Si una propiedad falta, queda vacía; si el texto entero queda vacío, el elemento no lleva etiqueta.
+- `size` (12), `color` (texto del tema), `halo` (`{ color, width }`, del color de superficie y 1,5 px; `false` para quitarlo) y `bold`. Los tres primeros admiten valores calculados.
+- En los puntos, `position` (`'bottom'` por defecto, también `top`, `left`, `right` y `center`) y `offset`. Por defecto, `offset` deja libre el círculo o el marcador más 3 px.
+- `minZoom` y `allowOverlap`: por defecto, las etiquetas que chocan con otra ya colocada se ocultan.
+- En una regla, `label` cambia solo lo que indica, y `label: false` quita la etiqueta. Una regla que solo cambia la etiqueta no sale en la leyenda.
+- MapLibre dibuja el texto con las fuentes del sistema: el estilo del mapa no necesita `glyphs`. Leaflet pinta las etiquetas en HTML, en un pane propio, y vuelve a decidir cuáles caben al terminar cada movimiento. Las capas MVT en Leaflet no tienen etiquetas.
+
+**Estados**: el elemento bajo el puntero (`hover`) y el seleccionado (`selected`) se resaltan a partir de su propio estilo, y con `dimmed` el resto se atenúa mientras hay selección. En los dos motores se ve igual.
+
+```ts
+style: {
+  states: {
+    hover: { color: 'var(--gb-color-primary)', glow: true },
+    selected: { strokeWidth: 3 },
+    dimmed: true,
+  },
+  tooltip: '{nombre} · {caudal} m³/s',
+}
+```
+
+- Por defecto, el señalado crece 1 px y se perfila en blanco, y el seleccionado crece 2 px, se perfila en blanco y brilla con su color. No se atenúa nada.
+- Cada estado admite `grow` (px que crece; el doble en los marcadores), `color`, `opacity`, `fillOpacity` (lo que se suma al relleno de los polígonos), `strokeColor`, `strokeWidth` y `glow` (`true` con el color del elemento, o un color). Sus campos se mezclan sobre los valores por defecto, y `false` quita el estado. `dimmed: true` atenúa al 35 %.
+- Prioridad: seleccionado, señalado y atenuado. El seleccionado nunca se atenúa, y el señalado tampoco, salvo con `hover: false`.
+- Las etiquetas solo siguen al atenuado.
+- `GBMap` emite `feature-hovered` (el elemento, o `null` al salir de todos) solo cuando cambia, y su adaptador lo da a los widgets (`onFeatureHovered`). `setHoveredFeature` señala un elemento desde fuera. Solo hay uno señalado y uno seleccionado en todo el mapa.
+- `tooltip`: un texto junto al puntero, con las propiedades entre llaves como en `label` y los números en el idioma activo. Se aparta de los bordes y no sale mientras un widget se queda los clics (p. ej. midiendo).
+- Las capas WFS sin `editable` no reaccionan al puntero. Las capas MVT en Leaflet avisan del puntero y del clic, pero no pintan estados.
+
+**Grupos de puntos**: con `cluster`, los puntos cercanos se juntan en un círculo con su número. Para capas con cientos o miles de puntos.
+
+```ts
+style: {
+  point: { color: 'var(--gb-data-cat-1)' },
+  cluster: {
+    radius: 60,
+    aggregate: { peorNivel: ['max', 'nivelNum'] },
+    color: {
+      property: 'peorNivel',
+      steps: [[1, 'var(--gb-alert-amarillo-strong)'], [3, 'var(--gb-alert-rojo-strong)']],
+      default: 'var(--gb-alert-normal-strong)',
+    },
+    donut: { property: 'tipo', colors: { aforo: 'var(--gb-data-cat-1)', embalse: 'var(--gb-data-cat-5)' } },
+  },
+}
+```
+
+- `cluster: true` usa los valores por defecto: se agrupan los puntos a menos de 50 px (`radius`), hasta el zoom 14 (`maxZoom`) y desde 2 puntos (`minPoints`). Un clic en un grupo acerca el mapa hasta que se separa (`zoomOnClick: false` para evitarlo).
+- El círculo: `size` (radio en px; por defecto crece con los puntos), `color` (el color común de la capa si es fijo), `opacity` (0,9), `stroke` (`{ color, width }`, blanco de 2 px) y `count` (`{ color, size, bold }` del número, o `false`). El número se acorta: `850`, `1,5k`, `15k`, en el idioma activo.
+- `size` y `color` pueden depender de `point_count` o de un agregado, pero no del zoom. `aggregate` resume una propiedad numérica de los puntos de cada grupo (`'sum'`, `'max'` o `'min'`); los valores que no son números no cuentan.
+- `donut`: un anillo con cuántos puntos hay de cada categoría de `property`, con el color de `colors` y el resto en `default` (gris).
+- La capa solo pinta sus puntos: las líneas y los polígonos se quedan fuera. Los grupos no se seleccionan ni se señalan; los puntos sueltos, sí, con sus estados y etiquetas.
+- En Leaflet hace falta `supercluster@^9.1` (ver [Motores opcionales](#motores-opcionales)); MapLibre agrupa por su cuenta. Las capas MVT no se agrupan.
+
+**Mapa de calor**: con `heatmap`, los puntos se pintan como una mancha que se colorea según cuántos hay cerca (o cuánto pesan).
+
+```ts
+style: {
+  point: { color: 'var(--gb-data-cat-1)' },
+  heatmap: {
+    weight: { property: 'lluvia', interpolate: [[0, 0], [50, 1]] },
+    radius: { zoom: [[6, 10], [12, 30]] },
+    maxZoom: 12,
+  },
+}
+```
+
+- `heatmap: true` usa los valores por defecto: `radius` 20 px, `weight` 1, `intensity` 1, `opacity` 0,8 y la rampa secuencial del tema, que empieza transparente.
+- `weight` puede depender de los datos (los negativos cuentan como 0); `radius`, `intensity` y `opacity`, solo del zoom.
+- `colors`: la rampa como pares `[densidad, color]`, de 0 a 1. La densidad se calcula como en MapLibre: cada punto suma una campana que se apaga en su radio, multiplicada por su peso y la intensidad.
+- `maxZoom`: desde ese zoom la capa deja el mapa de calor y se pinta con el resto del estilo (y vuelve a admitir clics). Sin él, la capa es siempre mapa de calor: solo sus puntos, sin líneas, polígonos, etiquetas ni clics.
+- Con muchos puntos juntos, usa pesos pequeños o un radio menor: si no, todo llega a la densidad máxima.
+- No se combina con `cluster`. MapLibre usa su capa `heatmap`; Leaflet lo dibuja en un canvas, sin dependencias. Las capas MVT solo tienen mapa de calor en MapLibre.
+
+**Líneas**: además de `color`, `width`, `opacity`, `dash`, `cap` y `join`, una línea admite borde, flechas y degradado.
+
+```ts
+style: {
+  line: {
+    width: 5,
+    casing: { color: 'var(--gb-color-surface)', width: 1.5 },
+    arrows: { color: '#ffffff', size: 10, spacing: 60 },
+    gradient: [[0, 'var(--gb-data-div-cool-3)'], [1, 'var(--gb-data-div-warm-3)']],
+  },
+}
+```
+
+- `casing`: otra línea debajo que sobresale `width` px a cada lado (1,5 por defecto), del color `color` (el de superficie). Crece y se atenúa con la línea en cada estado, y va siempre continua. `casing: true` usa los valores por defecto.
+- `arrows`: flechas en el sentido en que está dibujada la línea (del primer vértice al último), cada `spacing` px de pantalla (100). `size` (12 px) admite valores calculados; `color` (el de la línea) puede depender de los datos, pero no del zoom. `reverse: true` les da la vuelta.
+- `gradient`: pares `[posición, color]` a lo largo de la línea, de 0 a 1 en orden creciente. Sustituye a `color` (también al color de los estados) y no admite `dash`. Las capas MVT no guardan la longitud de cada línea: ahí se pinta con `color`.
+- MapLibre usa una capa `line` para el borde, una `symbol` para las flechas y `line-gradient`. Leaflet pinta el borde y el degradado (en trozos) como trazados debajo de la línea, y las flechas como marcadores que vuelve a colocar al terminar cada movimiento. Las capas MVT en Leaflet no tienen borde ni flechas.
+
+**Polígonos**: además de `fill`, `fillOpacity` y `stroke`, un polígono admite una trama encima del relleno o una extrusión 3D.
+
+```ts
+style: {
+  polygon: {
+    fill: 'var(--gb-data-cat-1)',
+    fillOpacity: 0.35,
+    pattern: { kind: 'diagonal', color: 'var(--gb-color-text)' },
+    // o, en vez de la trama:
+    // extrusion: { height: { property: 'altura', interpolate: [[0, 0], [100, 5000]] } },
+  },
+}
+```
+
+- `pattern`: `kind` es una de las tramas comunes con las gráficas (`diagonal`, `diagonal-reverse`, `horizontal`, `vertical`, `grid`, `dots`) o `'none'`, y puede depender de los datos, pero no del zoom. `color` (el del relleno) es el de las rayas o los puntos, tampoco por zoom. Los estados cambian el fondo (el color y `fillOpacity` del estado), nunca la trama. Las capas MVT en Leaflet se pintan con el relleno liso.
+- `extrusion`: `height` y `base` (0) en metros, con valores calculados; `color` (el del relleno, y el de los estados) y `opacity` (0,9). Solo MapLibre, y solo se ve con el mapa inclinado (`pitch`): Leaflet, que es 2D, pinta el polígono plano. No se combina con `pattern`.
+- MapLibre usa una capa `fill` con `fill-pattern` encima del relleno, con la tesela dibujada la primera vez que se pide (`gb-pattern|<trama>|<color>`), y una capa `fill-extrusion` que sustituye al relleno. Leaflet rellena el trazado con un `<pattern>` SVG en el mismo SVG de la capa, así que también sale al exportar el mapa.
+
+**Capas ráster**: en las capas WMS, de teselas, WMTS y COG, `raster` ajusta el color de la imagen. Las capas vectoriales lo ignoran.
+
+```ts
+style: { raster: { saturation: -1, contrast: 0.2, resampling: 'nearest' } }
+```
+
+- `brightness`, `contrast` y `saturation` van de -1 a 1 (0 por defecto). El brillo positivo aclara los oscuros y el negativo oscurece los claros; la saturación -1 deja la imagen en grises.
+- `hueRotate`: giro del tono en grados (180 cambia cada color por su opuesto).
+- `resampling`: `'nearest'` amplía los píxeles sin suavizarlos, para datos por categorías.
+- MapLibre usa sus propiedades `raster-*`. Leaflet pone al pane de la capa un filtro SVG con la misma cuenta que el shader de MapLibre, así que los dos motores dan el mismo color, también al exportar el mapa.
+
+Un COG de una banda se colorea con `options.colorScale`: una rampa continua entre `min` y `max` o, con `breaks`, clases de color fijo. `colors` es una lista de `#rrggbb` o una rampa con nombre: `'seq'`, `'div'`, `'precipitacion'`, `'temperatura'` o `'elevacion'` (`RASTER_RAMPS`). Las rampas no cambian con el tema: un dato ráster se ve igual en claro y en oscuro.
+
+```ts
+options: {
+  url: 'https://example.com/precipitacion.tif',
+  colorScale: { min: 0, max: 200, colors: 'precipitacion', breaks: [5, 20, 50, 100] },
+}
+```
+
+Una capa WMS acepta `sldBody`: un SLD completo que se manda con cada petición (`SLD_BODY`) en vez de un estilo guardado en el servidor, y la leyenda (`GetLegendGraphic`) sale del mismo SLD.
+
+**Animaciones**: tres efectos animados, cada uno en su simbolizador, así que una regla puede limitarlos a unos elementos.
+
+```ts
+style: {
+  line: { width: 4, flow: { speed: { property: 'caudal', interpolate: [[0, 0.3], [500, 2]] } } },
+  rules: [
+    { label: 'En aviso', filter: ['==', 'nivel', 'rojo'], style: { point: { pulse: true } } },
+  ],
+  animation: { speed: 1, paused: false },
+}
+```
+
+- `line.flow`: trazos que avanzan a lo largo de la línea, en el sentido en que está dibujada (`reverse: true` les da la vuelta). `color` (el de superficie), `speed` en patrones por segundo (1; puede depender de los datos, no del zoom, y se reparte en 8 niveles iguales en los dos motores), `dash` en múltiplos del grosor de los trazos (`[2, 3]`) y `width` como fracción del grosor de la línea (0,5).
+- `point.pulse`: un disco que sale del borde del punto, crece `radius` px (12) y se desvanece en `period` segundos (1,5), del color `color` (el del punto). Pensado para pocos puntos: en Leaflet cada uno se repinta en cada fotograma.
+- `line.waves`: oleaje, `count` ondas (3) separadas `spacing` px (6) que salen del borde de la línea hacia `side` (`'right'` o `'left'`, según el sentido en que está dibujada), se alejan y se desvanecen; cada una tarda `period` segundos (2) en llegar al sitio de la siguiente. `width` (1,5 px) y `color` (el de la línea). Para costas y avisos costeros.
+- `animation`, a nivel de capa: `speed` multiplica la velocidad de todos sus efectos y `paused: true` los deja quietos.
+- Todos los efectos de un mapa van con un solo reloj, que se para con la pestaña oculta o el mapa fuera de la vista. Con movimiento reducido (`prefers-reduced-motion`), con la prop `animations="off"` de `GBMap` o al exportar, se pintan en su versión quieta: el patrón sin moverse, el halo a medio crecer y las ondas a media vuelta.
+- MapLibre cambia en cada fotograma el `line-dasharray` de una capa del flujo, el radio y la opacidad de una capa `circle` del pulso y el `line-offset` de una capa por onda. Leaflet mueve el `stroke-dashoffset` de un trazado por línea y el radio de un círculo por punto, y como no tiene `line-offset`, desplaza la línea en píxeles para cada onda. Las capas MVT en Leaflet no tienen animaciones.
+
+**Campos de vectores**: una capa `'vectorfield'` pinta partículas que siguen un campo de vectores (viento, corrientes), con código propio en un canvas y sin dependencias. `options` lleva solo los datos; el aspecto va en `style.particles`.
+
+```ts
+{
+  id: 'viento',
+  type: 'vectorfield',
+  options: { data: 'https://example.com/viento.json', attribution: 'NOAA GFS' },
+  style: {
+    particles: {
+      color: { property: 'speed', interpolate: [[0, 'var(--gb-data-seq-200)'], [15, 'var(--gb-data-seq-700)']] },
+      density: 30,
+    },
+  },
+}
+
+// Oleaje junto a la costa: dirección en grados, color por altura
+{
+  id: 'oleaje',
+  type: 'vectorfield',
+  options: {
+    data: { bbox, width, height, values: { dir, hs } },
+    direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
+    mask: { coast: tierra, width: 8000 },
+  },
+  style: { particles: { color: { property: 'hs', interpolate: [[1, 'var(--gb-data-seq-300)'], [4, 'var(--gb-data-seq-700)']] } } },
+}
+```
+
+- `data`: la URL de un JSON o los datos ya resueltos. Puede ser una rejilla `{ bbox, width, height, u, v }` (filas desde el norte; `null` sin dato), los dos registros de grib2json (u y v) o un PNG codificado `{ image, bbox, u: [min, max], v: [min, max] }`, con rojo = u, verde = v y transparente = sin dato.
+- `values`: más bandas por celda en la rejilla (`{ hs: [...], depth: [...] }`), o una en el canal azul del PNG (`blue: { band, range }`).
+- `direction: { band, convention: 'from' | 'to', magnitude? }`: la dirección sale de una banda de grados en vez de `u` y `v` («de dónde viene» para viento y oleaje, «hacia dónde va» para corrientes).
+- `mask`: dónde vale el campo. `inside` / `outside` (polígonos: solo el cauce, solo el mar), `coast` con `width` en metros (franja de costa; con polígonos de tierra, solo del lado del mar) y `threshold: { band, min?, max? }` (p. ej. calado > 5 cm). Las partículas ni nacen ni entran en lo tapado.
+- `particles.color`: fijo o según la velocidad (`property: 'speed'`, en las unidades de los datos) o una banda (`property: 'hs'`); por defecto, el color del texto del tema. `width`: grosor en px (1,5). `density`: partículas por cada 100 × 100 px (30). `trail`: lo que queda de la estela en cada fotograma, de 0 a menos de 1 (0,9). `speed`: multiplica el avance (1).
+- Va con el reloj de las animaciones: `animation` vale igual y, quieto, pinta unas estelas cortas que enseñan hacia dónde va el campo. La leyenda sale del color de las partículas, como la de una línea.
+- Leaflet pinta un canvas en el pane de la capa y lo recoloca al terminar cada movimiento. MapLibre usa una fuente `canvas` con una capa `raster`, que se estira con el mapa mientras se mueve.
+
+**Crestas de oleaje**: `style.crests` cambia las partículas por olas que llegan a la costa. Mar adentro van rectas; en la franja somera junto a `mask.coast` frenan, giran hacia la orilla, se juntan y rompen en espuma. Una capa pinta partículas o crestas: para ver las dos, usa dos capas con los mismos datos.
+
+```ts
+{
+  id: 'oleaje',
+  type: 'vectorfield',
+  options: {
+    data: { bbox, width, height, values: { dir, hs, tp } },
+    direction: { band: 'dir', convention: 'from', magnitude: 'hs' },
+    mask: { coast: tierra, width: 15000 },
+  },
+  style: { crests: { height: 'hs', period: 'tp' } },
+}
+```
+
+- `mode`: `'both'` (textura y líneas, por defecto), `'texture'` o `'lines'`. `color`: fijo o por banda (blanco). `width`: grosor de las líneas en px (1,5).
+- `height`: banda de la altura de ola (`'speed'`). `period`: periodo en segundos o banda (10). `spacing`: px de separación por segundo de periodo (6). `speed`: multiplica el ritmo (1).
+- `shallow`: metros de la franja somera donde giran (el `width` de `mask.coast`, o 2000). `foam`: espuma al romper (`true`).
+
+**Flechas, barbas y líneas de corriente**: la versión quieta de un campo. Se pintan una vez por vista (sirven para exportar e imprimir) y una capa pinta una sola cosa: para partículas con flechas debajo, usa dos capas con los mismos datos. Las líneas de corriente pueden moverse con `flow`.
+
+```ts
+{ id: 'viento', type: 'vectorfield', options: { data: viento }, style: { barbs: { spacing: 42, units: 'm/s' } } }
+{ id: 'corrientes', type: 'vectorfield', options: { data: corrientes }, style: { arrows: { spacing: 30 } } }
+
+// Flujo subterráneo: el campo sale del gradiente del nivel piezométrico
+{
+  id: 'acuifero',
+  type: 'vectorfield',
+  options: { data: { bbox, width, height, values: { head } }, gradient: { band: 'head', scale: 1000 } },
+  style: { streamlines: { spacing: 22 } },
+}
+```
+
+- `arrows`: `spacing` (30 px), `color`, `width` (1,5) y `length` (`'speed'`, del 35 % al 95 % de la separación sin pintar las muy flojas, o un largo fijo en px). Van ancladas al mapa: al arrastrarlo no se mueven sobre el terreno.
+- `barbs`: barbas de viento de la OMM en nudos (media barba 5, barba 10, banderín 50, círculo en calma). `spacing` (42 px), `color`, `width` (1,3) y `units` de los datos (`'m/s'`, `'kt'` o `'km/h'`). En el hemisferio sur, las barbas al otro lado del asta.
+- `streamlines`: líneas repartidas a la misma distancia (`spacing`, 22 px), con `color`, `width` (1,5; crece con la velocidad) y `arrows` (puntas de flecha, `true`).
+- `streamlines.flow` (`true` o `{ speed }`, 1): la línea queda tenue y por ella viajan ráfagas con estela, más deprisa donde el campo es más fuerte. Lo mueve el reloj del mapa; con movimiento reducido, `animations="off"`, en pausa o al exportar, se pintan quietas con sus puntas.
+- El color de los tres, por defecto el del texto del tema, puede ser fijo o depender de `'speed'` o de una banda.
+- `gradient: { band, toward?, scale? }` en `options`: el campo es el gradiente de una banda escalar, hacia lo bajo (`'lower'`, por defecto) o lo alto; el módulo es la pendiente por metro por `scale`. No se combina con `direction`.
+
+**Nubes, calima y ceniza**: `style.clouds` pinta un velo cuya densidad sale de una banda (cobertura nubosa, concentración de polvo) y cuya textura avanza con el viento de cada punto. La banda es una foto; lo que se mueve es la textura de dentro.
+
+```ts
+{ id: 'nubes', type: 'vectorfield', options: { data: nubosidad }, style: { clouds: { band: 'cover', range: [0, 100] } } }
+{ id: 'calima', type: 'vectorfield', options: { data: polvo }, style: { clouds: { look: 'haze', band: 'dust' } } }
+```
+
+- `look`: `'clouds'` (nubes blancas con grumos y bordes, que tapan más cielo cuanta más densidad, con sombra) o `'haze'` (velo ocre sin bordes, estirado en el sentido del viento; con otro `color`, ceniza o humo).
+- `band` y `range`: la banda de la densidad y sus valores de densidad 0 y 1 (por defecto, el mínimo y el máximo de los datos). Sin banda, el velo cubre todo el campo.
+- `color` (fijo, igual en los dos temas), `opacity` (0,9 / 0,85), `scale` (tamaño de los grumos en px, 38 / 34), `speed` (1) y `shadow` (solo con `'clouds'`). Quieto (movimiento reducido, `animations="off"`, pausa, exportación) se pinta la misma textura parada.
+- La leyenda es un relleno del color y la opacidad del velo.
+
+**Lluvia y nieve**: `style.precipitation` pinta gotas o copos que caen donde una banda dice que llueve, inclinados por el viento de cada punto. Con una cota de nieve, cada punto decide si llueve o nieva.
+
+```ts
+{ id: 'lluvia', type: 'vectorfield', options: { data: precipitacion }, style: { precipitation: { band: 'rate', range: [0.5, 40] } } }
+{ id: 'parte', type: 'vectorfield', options: { data: precipitacion }, style: { precipitation: { band: 'rate', snow: { band: 't2m', below: 1 } } } }
+```
+
+- `look`: `'rain'` (trazos rápidos e inclinados) o `'snow'` (copos blancos con borde que caen despacio y se mecen).
+- `band` y `range`: la intensidad y sus valores sin precipitación y máxima (por defecto, 0 y el máximo de los datos). Más intensidad, más gotas, más largas y más marcadas. Sin banda, precipita en todo el campo.
+- `snow: { band, below }`: nieva donde esa banda (p. ej. la temperatura) baja de `below` y llueve en el resto; manda sobre `look`.
+- `color` (por defecto, el azul de `--gb-data-seq-600` para la lluvia y blanco para la nieve), `density` (1) y `speed` (1). Quieto (movimiento reducido, `animations="off"`, pausa, exportación) se pinta la precipitación parada.
+- La leyenda es una línea para la lluvia y un punto para la nieve; con cota de nieve, las dos («Lluvia» y «Nieve»).
+
+**Campos que cambian en el tiempo**: en vez de `data`, `options.times` trae los instantes de una pasada de modelo (`{ time, data }`, con la misma rejilla y las mismas bandas) y `options.current` el que se ve. Como la capa `'frames'`, es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado a `current`, y cambiarlo no recarga la capa. El campo pasa del instante anterior al nuevo en `style.time.transition` ms (1500), interpolando `u`, `v` y las bandas celda a celda, y cualquier efecto (partículas, nubes, lluvia, símbolos...) lo sigue sin volver a empezar.
+
+```vue
+<GBMap :center="center" :zoom="6" :layers="[{ id: 'viento', type: 'vectorfield', options: { times: pasada, current: instante }, style: { time: { transition: 1800 } } }]">
+  <GBMapTimeControls v-model:current-time-index="instante" v-model:is-playing="reproduciendo" :timeline="pasada.map((p) => new Date(p.time))" :step-ms="2000" />
+</GBMap>
+```
+
+- Con la transición parecida al paso de los controles (`step-ms`), el campo parece avanzar sin saltos; con `transition: 0`, el instante nuevo entra de golpe, y también con movimiento reducido, `animations="off"`, en pausa o al exportar.
+- Los colores por velocidad o por banda se reparten con el rango de todos los instantes, así que no cambian de significado al avanzar.
+- La interpolación es lineal: si entre dos instantes algo se desplaza más que su propio tamaño (una borrasca pequeña en 6 horas), a medio camino se ven dos medio apagadas. Con instantes más seguidos no pasa.
+
+**Fotogramas (radar, satélite)**: una capa `'frames'` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente al cambiarlo. Es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado al índice.
+
+```vue
+<GBMap :center="center" :zoom="7" :layers="[radar]">
+  <GBMapTimeControls v-model:current-time-index="current" v-model:is-playing="isPlaying" :timeline="times" />
+</GBMap>
+```
+
+```ts
+const radar = computed<LayerConfig>(() => ({
+  id: 'radar',
+  type: 'frames',
+  visible: true,
+  options: {
+    frames: times.map((time) => ({ time: time.toISOString(), url: `https://radar.example.com/${time.getTime()}/{z}/{x}/{y}.png` })),
+    current: current.value,
+  },
+  style: { frames: { fade: 300, preload: 2 } },
+}))
+```
+
+- Cada fotograma es `{ time, url }` (teselas XYZ), `{ time, image, bbox }` (una imagen georreferenciada) o `{ time }` con `options.wms` (un WMS temporal, con `TIME` = `time`). Todos del mismo tipo.
+- Cambiar `current` no recarga la capa: tiene cargados `style.frames.preload` fotogramas a cada lado (2), en como mucho `2 × preload + 1` capas del motor que reutiliza al avanzar. `fade` es el fundido en ms (300); con movimiento reducido, `animations="off"` o al exportar, el cambio es inmediato.
+- `style.raster` ajusta el color de todos los fotogramas. La capa es temporal (`capability-detected`).
+- Leyenda: unas teselas o imágenes no dicen qué significa cada color, así que se declara en `options.legend` (filas `LegendItem`, p. ej. un cuadrado por clase de lluvia). Sus colores `#rrggbb` se ajustan con `style.raster`, como los fotogramas. Sin ella, la leyenda es la del WMS si los fotogramas son de un WMS, y si no, no hay leyenda.
+- Cualquier otro cambio del `LayerConfig` recarga la capa. Cada capa puede aplicar algunos cambios en el sitio con `RenderedLayer.update`, y `GBMap` lo intenta antes de recargar.
+
+`evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. Las diferencias entre motores están en el [ADR 0003](docs/adr/0003-estilo-capas.md). La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
+
+> `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
+
+### Leyenda y mapas temáticos
+
+`GBMapLegend` saca la leyenda de las capas vectoriales de su `LayerConfig.style`, así que siempre coincide con el mapa:
+
+- **Una fila por regla** (su `label`) y una «Otros» para los elementos que no cumplen ninguna.
+- **Un grupo por cada valor que dependa de los datos**: las categorías de un `match`, las clases de un `steps` («Menos de 10 mm», «10 mm – 50 mm»...), una rampa para un color `interpolate` y tres tamaños con valores redondos para un radio o un grosor `interpolate`.
+- **Marcadores**: se dibujan con su forma, su icono y sus colores. Los iconos por categoría tienen su grupo; si el color y el icono dependen de la misma propiedad, van juntos en cada fila.
+- **Líneas**: la muestra lleva su borde y su degradado; las flechas no salen.
+- **Polígonos**: la muestra lleva la trama si es fija; si depende de los datos, no sale. La extrusión no cambia la muestra.
+- **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
+- **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
+- **COG**: una rampa, o una fila por clase si `colorScale` tiene `breaks`, con los colores ajustados por `raster` como en el mapa.
+- **Campos de vectores**: las partículas (o las crestas, flechas, barbas o líneas de corriente) como una línea, con su color: una rampa o unas clases si dependen de la velocidad o de una banda; si no, una fila con el nombre de la capa.
+- **Fotogramas**: la leyenda del WMS (`GetLegendGraphic`) si los fotogramas son de un WMS; con teselas o imágenes, ninguna.
+- **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
+- **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
+- Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
+
+Para los mapas temáticos de siempre hay ayudantes que devuelven un `LayerStyle` normal (JSON, igual en los dos motores):
+
+```ts
+import { choropleth, proportionalSymbols, styleByCategory } from '@pedrocalasblasco/geoblocks/map'
+
+// Coropletas: clases por cuantiles, intervalos iguales o cortes naturales (Jenks), con la rampa del tema.
+style: choropleth('precipitacion', { data: cuencas, classes: 5, method: 'jenks', legend: { unit: 'mm' } })
+
+// Un color por categoría, con la paleta categórica en orden (de la 9.ª en adelante, «Otros»).
+style: styleByCategory('tipo', ['aforo', 'pluviometro', 'embalse'], { legend: { title: 'Tipo' } })
+
+// Círculos con el área (no el radio) proporcional al valor.
+style: proportionalSymbols('caudal', { data: estaciones, maxRadius: 24, legend: { unit: 'm³/s' } })
+```
+
+`legendFromStyle(style, { label })` devuelve las filas de la leyenda fuera de `GBMapLegend`, y `classify(valores, método, clases)` los umbrales de una clasificación.
 
 ### Geocodificación
 
@@ -409,7 +824,7 @@ const position = ref(0.5)
 - **Orientación** (`orientation`): `'vertical'` (izquierda y derecha) u `'horizontal'` (arriba y abajo: `leftLayers` es la parte de arriba).
 - **Etiquetas** (`leftLabel`, `rightLabel`): opcionales, junto a la barra, cada una en su lado.
 - **Teclado**: la barra es un `slider`. Se enfoca con Tab y se mueve con las flechas, RePág/AvPág, Inicio y Fin.
-- **Recorte en el motor**: cada capa se recorta en el propio motor (`MapAdapter.setLayerClip`), así que funciona con capas ráster (WMS, teselas, WMTS, COG) y vectoriales (GeoJSON, TopoJSON, KML, WFS y MVT). La parte recortada de una capa tampoco recibe clics. En Leaflet se recorta el pane de las capas de teselas, y los trazos y marcadores de las vectoriales. En MapLibre, que pinta todas las capas en un solo canvas, se encierran las capas de estilo entre dos capas `custom` que activan y desactivan el *scissor* de WebGL.
+- **Recorte en el motor**: cada capa se recorta en el propio motor (`MapAdapter.setLayerClip`), así que funciona con capas ráster (WMS, teselas, WMTS, COG, campos de vectores, fotogramas) y vectoriales (GeoJSON, TopoJSON, KML, WFS y MVT). La parte recortada de una capa tampoco recibe clics. En Leaflet se recorta el pane de las capas de teselas, y los trazos y marcadores de las vectoriales. En MapLibre, que pinta todas las capas en un solo canvas, se encierran las capas de estilo entre dos capas `custom` que activan y desactivan el *scissor* de WebGL.
 - El recorte se guarda por capa: una capa que carga después, o que se vuelve a cargar al cambiar de motor, sale ya recortada.
 - **Limitación**: con relieve 3D (`terrain` de MapLibre) el recorte no se aplica, porque MapLibre pinta las capas en texturas aparte.
 
@@ -1325,7 +1740,7 @@ formatNumber(12345.6) // "12.345,6"
 
 ## Playground
 
-`npm run dev` levanta una app en `http://localhost:5173` con dos modos, conmutables desde la barra superior:
+`npm run dev` levanta una app en `http://localhost:5173` con cuatro vistas, conmutables desde la barra superior: la galería, el compositor, los tokens de diseño y el banco de estilos.
 
 **Galería de componentes** (modo por defecto): todos los componentes y tipos de capa, agrupados por dominio (Mapa, Controles de mapa, Capas, Gráficas, Tablas, Detalle, Layout, Formularios), cada uno con:
 
@@ -1343,6 +1758,14 @@ formatNumber(12345.6) // "12.345,6"
 - **Centro** (`MapCanvas.vue`): el mapa con todos los widgets colocados, cada uno seleccionable con un click.
 - **Panel derecho** (`WidgetPanel.vue`): lista de widgets colocados (seleccionar/eliminar), editor de props en vivo del seleccionado, código generado y monitor de eventos emitidos.
 - Pensado para probar composiciones reales, p. ej. `GBMapTimeControls` + `GBMapDayIntervalControls` a la vez sobre el mismo mapa.
+
+**Estilos** (`StylesPage.vue`, `#styles/<preset>`): banco de pruebas de `LayerStyle` sobre datos sintéticos (estaciones, ríos y subcuencas).
+
+- **Catálogo** (`utils/stylePresets.ts`): un preset por pieza del lenguaje (valores fijos, `match`, reglas, `interpolate`, `steps`, zoom, filtros compuestos, marcadores e iconos, etiquetas, ayudantes temáticos), agrupados por tipo y cada uno con una miniatura SVG (`StyleThumbnail.vue`) dibujada con el propio estilo, que sigue al tema.
+- **Editor JSON en vivo** del estilo, con el motor (Leaflet, MapLibre o **Comparar**: los dos lado a lado, con la vista sincronizada), los datos, el mapa base y la opacidad de la capa a elegir.
+- **Rendimiento**: los presets «10 000 puntos», «10 000 marcadores» y «10 000 etiquetas» usan un juego de datos determinista; bajo cada mapa sale el tiempo que tarda el motor en cargar la capa.
+- **Selección**: un clic en un elemento muestra su estado seleccionado y sus propiedades.
+- **Código**: el `LayerConfig` resultante, listo para copiar. El tema y el idioma son los de la barra superior.
 
 ### `GBMap` y las dependencias de mapas
 
@@ -1381,6 +1804,7 @@ Cada proyecto que instale este paquete necesita un `.npmrc` (en su raíz, o en `
 | `GBMap` con Leaflet                                             | `leaflet@^1.9`                                                                                   |
 | `GBMap` con MapLibre                                            | `maplibre-gl@^6`                                                                                 |
 | Capas MVT en Leaflet                                            | `leaflet.vectorgrid@^1.3`                                                                        |
+| Grupos de puntos (`style.cluster`) en Leaflet                   | `supercluster@^9.1`                                                                              |
 | Capas COG                                                       | Leaflet: `georaster@^1.6 georaster-layer-for-leaflet@^4.1` · MapLibre: `@geomatico/maplibre-cog-protocol@^0.9` |
 | Capas TopoJSON / KML / KMZ                                      | `topojson-client@^3.1` / `@tmcw/togeojson@^7.1` / además `fflate@^0.8`                           |
 | Gráficas con ECharts (por defecto)                              | `echarts@^6`                                                                                     |

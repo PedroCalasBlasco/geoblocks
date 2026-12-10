@@ -1,16 +1,23 @@
 import type { LayerConfig } from '@/map/types/layers'
-import type { LegendAdapter, LegendCapabilities, LegendItem } from '@/map/types/legend'
-import { buildGenericSymbolLegend } from './genericSymbol'
+import type {
+  LegendAdapter,
+  LegendCapabilities,
+  LegendContext,
+  LegendItem,
+} from '@/map/types/legend'
+import { generateVectorLegend } from './vector'
 
 /**
- * GeoJSON/TopoJSON/KML son datos vectoriales estáticos con estilo arbitrario
- * (una función JS por feature, no una paleta declarativa): sin inspeccionar
- * cada feature no hay forma fiable de derivar categorías, así que se
- * muestra un único símbolo genérico. Comparten exactamente la misma lógica,
- * igual que comparten `detectGeoJSONCapabilities` en `src/map/layers/capabilities.ts`.
+ * GeoJSON, TopoJSON y KML: la leyenda sale de su `LayerConfig.style` (ver
+ * `generateVectorLegend`), con el nombre de la capa como texto cuando hay un
+ * solo símbolo. Comparten la lógica, igual que `detectGeoJSONCapabilities`
+ * en `src/map/layers/capabilities.ts`.
  */
-function generateGeoJsonLikeLegend(layer: LayerConfig): Promise<LegendItem[]> {
-  return Promise.resolve(buildGenericSymbolLegend(layer.name))
+function generateGeoJsonLikeLegend(
+  layer: LayerConfig,
+  context?: LegendContext,
+): Promise<LegendItem[]> {
+  return generateVectorLegend(layer, layer.name, context)
 }
 
 function getGeoJsonLikeCapabilities(): LegendCapabilities {

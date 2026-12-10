@@ -8,7 +8,9 @@ import { createCaptureCanvas, readAttribution } from './capture'
  * un `<svg>`, los COG en `<canvas>` por tesela y los marcadores son `<img>`.
  * Aquí se recorren esas piezas en el orden en que se ven (z-index de sus
  * panes y, a igualdad, orden del DOM) y se dibujan en un canvas en su sitio
- * de la pantalla, con su opacidad y el recorte de `GBMapSwipe` (`clip-path`).
+ * de la pantalla, con su opacidad, el recorte de `GBMapSwipe` (`clip-path`) y
+ * los ajustes de color de las capas ráster (el `<feColorMatrix>` que
+ * `leafletRaster.ts` pone a su pane, que un canvas no aplica solo).
  *
  * Quedan fuera los popups, los tooltips y los iconos HTML (`divIcon`), que no
  * son imágenes; y las imágenes de otro origen sin CORS, que «ensuciarían» el
@@ -20,6 +22,12 @@ const EXCLUDED_PANES = '.leaflet-tooltip-pane, .leaflet-popup-pane'
 const ATTRIBUTION_SELECTOR = '.leaflet-control-attribution'
 const POLYGON_PATTERN = /^polygon\((.*)\)$/
 const SVG_NS = 'http://www.w3.org/2000/svg'
+/** El `filter: url(#id)` que pone `applyLeafletRasterStyle` al pane de una capa ráster. */
+const FILTER_URL_PATTERN = /^url\("?#([^")]+)"?\)$/
+/** Valores de un `<feColorMatrix type="matrix">`: 4 filas de 5. */
+const COLOR_MATRIX_LENGTH = 20
+const MATRIX_ROW = 5
+const CHANNEL_MAX = 255
 
 /** Una pieza que dibujar, ya en coordenadas del contenedor (px CSS). */
 interface Drawable {
@@ -31,6 +39,10 @@ interface Drawable {
   opacity: number
   /** Polígonos de recorte (en px del contenedor); se aplican todos a la vez. */
   clips: [number, number][][]
+  /** Matriz de color del pane (ajustes de `LayerStyle.raster`), o `null`. */
+  colorMatrix: number[] | null
+  /** Si se amplía sin suavizar (`raster.resampling: 'nearest'`). */
+  isPixelated: boolean
 }
 
 /**
@@ -142,11 +154,13 @@ async function toDrawable(
 function visibleStyle(
   element: Element,
   container: HTMLElement,
-): Pick<Drawable, 'opacity' | 'clips'> | null {
+): Pick<Drawable, 'opacity' | 'clips' | 'colorMatrix' | 'isPixelated'> | null {
   if (window.getComputedStyle(element).visibility === 'hidden') return null
   const origin = container.getBoundingClientRect()
   let opacity = 1
   const clips: [number, number][][] = []
+  let colorMatrix: number[] | null = null
+  let isPixelated = false
   for (let node: Element | null = element; node && node !== container; node = node.parentElement) {
     const style = window.getComputedStyle(node)
     if (style.display === 'none') return null
@@ -159,8 +173,47 @@ function visibleStyle(
       const dy = box.top - origin.top
       clips.push(clip.map(([x, y]) => [x + dx, y + dy]))
     }
+    if (node instanceof HTMLElement) {
+      colorMatrix ??= readColorMatrix(node, container)
+      isPixelated ||= node.style.imageRendering === 'pixelated'
+    }
   }
-  return opacity > 0 ? { opacity, clips } : null
+  return opacity > 0 ? { opacity, clips, colorMatrix, isPixelated } : null
+}
+
+/** La matriz del filtro de color de un elemento, si lo tiene y está en el contenedor. */
+function readColorMatrix(element: HTMLElement, container: HTMLElement): number[] | null {
+  const id = FILTER_URL_PATTERN.exec(element.style.filter)?.[1]
+  if (!id) return null
+  // Por id y no con un selector: el id podría tener caracteres que habría que escapar.
+  const filter = [...container.querySelectorAll('filter')].find((element) => element.id === id)
+  const matrix = filter?.querySelector('feColorMatrix')
+  const values = (matrix?.getAttribute('values') ?? '').trim().split(/\s+/).map(Number)
+  return values.length === COLOR_MATRIX_LENGTH && values.every(Number.isFinite) ? values : null
+}
+
+/**
+ * Aplica una matriz de `<feColorMatrix>` a unos píxeles RGBA sin premultiplicar
+ * (los de `getImageData`), como hace el navegador con el filtro del pane.
+ *
+ * @param data - Los píxeles; se cambian en su sitio.
+ * @param matrix - Los 20 valores de la matriz, por filas.
+ */
+export function applyColorMatrix(data: Uint8ClampedArray, matrix: readonly number[]): void {
+  const pixel = [0, 0, 0, 0]
+  for (let offset = 0; offset < data.length; offset += 4) {
+    for (let channel = 0; channel < 4; channel++)
+      pixel[channel] = (data[offset + channel] ?? 0) / CHANNEL_MAX
+    for (let row = 0; row < 4; row++) {
+      const base = row * MATRIX_ROW
+      let value = matrix[base + 4] ?? 0
+      for (let column = 0; column < 4; column++) {
+        value += (matrix[base + column] ?? 0) * (pixel[column] ?? 0)
+      }
+      // Uint8ClampedArray ya recorta a 0..255 y redondea.
+      data[offset + row] = value * CHANNEL_MAX
+    }
+  }
 }
 
 /**
@@ -230,6 +283,31 @@ function drawPiece(context: CanvasRenderingContext2D, piece: Drawable): void {
     context.closePath()
     context.clip()
   }
-  context.drawImage(piece.source, piece.x, piece.y, piece.width, piece.height)
+  context.imageSmoothingEnabled = !piece.isPixelated
+  const source = piece.colorMatrix ? filteredSource(piece.source, piece.colorMatrix) : piece.source
+  context.drawImage(source, piece.x, piece.y, piece.width, piece.height)
   context.restore()
+}
+
+/**
+ * La imagen con la matriz de color aplicada, en un canvas de su tamaño. Si el
+ * navegador no deja leer sus píxeles, la imagen tal cual: mejor sin ajustes
+ * que sin exportar.
+ */
+function filteredSource(source: CanvasImageSource, matrix: number[]): CanvasImageSource {
+  // Las piezas son `<img>` (también los SVG, ya convertidos) o `<canvas>` (COG).
+  if (!(source instanceof HTMLImageElement || source instanceof HTMLCanvasElement)) return source
+  const width = source instanceof HTMLImageElement ? source.naturalWidth : source.width
+  const height = source instanceof HTMLImageElement ? source.naturalHeight : source.height
+  if (!(width > 0 && height > 0)) return source
+  try {
+    const { canvas, context } = createCaptureCanvas(width, height)
+    context.drawImage(source, 0, 0, width, height)
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height)
+    applyColorMatrix(pixels.data, matrix)
+    context.putImageData(pixels, 0, 0)
+    return canvas
+  } catch {
+    return source
+  }
 }

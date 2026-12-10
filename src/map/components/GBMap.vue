@@ -4,6 +4,7 @@
     <div v-if="loadError" class="gb-map-container__error">{{ loadError }}</div>
     <div class="gb-map-container__overlay">
       <slot />
+      <GBMapFeatureTooltip v-if="hasTooltips" :layers="layers" />
     </div>
   </div>
 </template>
@@ -11,6 +12,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
+import { useIconResolver } from '@/core/composables/useIcons'
 import type * as L from 'leaflet'
 import type {
   MapLibreMap,
@@ -19,9 +21,13 @@ import type {
   NavigationControl as MapLibreNavigationControl,
 } from 'maplibre-gl'
 import { resolveNamespace } from '@/core/utils/resolveNamespace'
+import GBMapFeatureTooltip from './GBMapFeatureTooltip.vue'
 import { provideMapAdapter } from '@/map/composables/useMapAdapter'
 import { useLayerManager } from '@/map/composables/useLayerManager'
+import { useMapColors } from '@/map/composables/useMapColors'
+import { useAnimationClock } from '@/map/composables/useAnimationClock'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
+import type { MapAnimations } from '@/map/types/map'
 import { readTokenColor } from '@/core/utils/readTokens'
 import { createMapAdapterHub } from '@/map/adapters/hub'
 import { buildRasterStyle, type ResolvedBaseLayer } from '@/map/adapters/basemap'
@@ -29,6 +35,7 @@ import { TILE_CROSS_ORIGIN } from '@/map/adapters/capture'
 import { createLeafletEngine } from '@/map/adapters/leaflet'
 import { createMaplibreEngine } from '@/map/adapters/maplibre'
 import { ensureCogProtocol } from '@/map/layers'
+import { createIconPathResolver } from '@/map/utils/markerSymbol'
 
 /**
  * Contenedor de mapa agnóstico de la librería de mapas subyacente.
@@ -110,6 +117,14 @@ export interface GBMapProps {
   zoomControl?: boolean
   /** Muestra el control nativo de atribución. @default true */
   attributionControl?: boolean
+  /**
+   * Animaciones de las capas (`line.flow`, `point.pulse`). `'auto'` las mueve,
+   * salvo con `prefers-reduced-motion`; `'off'` las deja en su versión quieta.
+   * Se pausan solas con la pestaña oculta o el mapa fuera de la vista.
+   *
+   * @default 'auto'
+   */
+  animations?: MapAnimations
   /**
    * Inclinación 3D del mapa, en grados (0 = vista cenital). Solo tiene
    * efecto con `mapLibrary="maplibre"`; Leaflet es estrictamente 2D y la
@@ -254,6 +269,7 @@ const props = withDefaults(defineProps<GBMapProps>(), {
   interactive: true,
   zoomControl: true,
   attributionControl: true,
+  animations: 'auto',
   pitch: 0,
   bearing: 0,
   terrain: undefined,
@@ -281,18 +297,28 @@ const emit = defineEmits<{
   'layer-unloaded': [event: { layerId: string }]
   'layer-visibility-changed': [event: { layerId: string; visible: boolean }]
   'feature-selected': [event: FeatureSelectedEvent]
+  /** El puntero entró en un elemento de una capa, o salió de todos (`null`). Solo cuando cambia. */
+  'feature-hovered': [event: FeatureSelectedEvent | null]
   'capability-detected': [event: { layerId: string; capability: LayerCapabilityName }]
 }>()
 
 /** Textos en el idioma de `provideLocale` (español por defecto). */
-const { t } = useLocale()
+const { t, intlLocale } = useLocale()
 
 const containerEl = ref<HTMLDivElement | null>(null)
 const mapInstance = shallowRef<L.Map | MapLibreMap | null>(null)
 
+// Los motores no entienden `var(--gb-*)`: los colores del estilo se resuelven
+// con el tema del mapa, y las capas se repintan cuando cambia.
+const { resolveColor } = useMapColors(containerEl, () => layerManager.restyleLayers())
+// Los iconos de los marcadores, también por nombre con el resolvedor de `provideIcons`.
+const resolveIcon = createIconPathResolver(useIconResolver())
+// Un solo reloj para las animaciones de todas las capas del mapa.
+const animationClock = useAnimationClock(containerEl, () => props.animations)
 const layerManager = useLayerManager(
   mapInstance,
   computed(() => props.mapLibrary),
+  { resolveColor, resolveIcon, locale: () => intlLocale.value, clock: animationClock },
 )
 const mapAdapterHub = createMapAdapterHub({
   fallbackView: () => ({
@@ -305,6 +331,11 @@ const mapAdapterHub = createMapAdapterHub({
     layerManager.selectFeature(
       selection ? { layerId: selection.layerId, feature: selection.feature } : null,
     ),
+  hoverFeature: (selection) =>
+    layerManager.hoverFeature(
+      selection ? { layerId: selection.layerId, feature: selection.feature } : null,
+    ),
+  holdAnimations: (isHeld) => animationClock.hold('capture', isHeld),
   clipLayer: (layerId, rect) => layerManager.setLayerClip(layerId, rect),
 })
 provideMapAdapter(mapAdapterHub.adapter)
@@ -322,13 +353,22 @@ layerManager.on('feature-selected', (event) => {
   emit('feature-selected', event)
   mapAdapterHub.select(event)
 })
+layerManager.on('feature-hovered', (event) => {
+  emit('feature-hovered', event)
+  mapAdapterHub.hover(event)
+})
 layerManager.on('capability-detected', (event) => emit('capability-detected', event))
 
 /** Mensaje de error legible cuando la librería de mapas elegida no está instalada. */
 const loadError = ref<string | null>(null)
 
+/** Si alguna capa saca un texto junto al puntero (`LayerStyle.tooltip`). */
+const hasTooltips = computed(() => props.layers.some((layer) => Boolean(layer.style?.tooltip)))
+
 watch(() => props.mapLibrary, createMap)
 watch(() => props.layers, syncLayers, { deep: true })
+// Los números de las etiquetas se escriben en el idioma activo.
+watch(intlLocale, () => layerManager.restyleLayers())
 watch(
   () => props.bounds,
   (next) => {
@@ -654,7 +694,7 @@ function isSameLayerConfig(a: LayerConfig, b: LayerConfig): boolean {
   return strip(a) === strip(b)
 }
 
-/** Sincroniza las capas cargadas con `nextLayers`: carga las nuevas, quita las que ya no están y recarga las que cambiaron. */
+/** Sincroniza las capas cargadas con `nextLayers`: carga las nuevas, quita las que ya no están y actualiza o recarga las que cambiaron. */
 function syncLayers(nextLayers: LayerConfig[]): void {
   if (!mapInstance.value) return
   const nextIds = new Set(nextLayers.map((layer) => layer.id))
@@ -668,6 +708,8 @@ function syncLayers(nextLayers: LayerConfig[]): void {
     if (!current) {
       void layerManager.loadLayer(layer)
     } else if (!isSameLayerConfig(current as LayerConfig, layer)) {
+      // Algunas capas aplican el cambio en el sitio (p. ej. otro fotograma); el resto se recarga.
+      if (layerManager.updateLayer(layer)) continue
       layerManager.unloadLayer(layer.id)
       void layerManager.loadLayer(layer)
     }
@@ -765,19 +807,27 @@ function getMapInstance(): L.Map | MapLibreMap | null {
     z-index: 0;
 
     /*
-     * Elemento seleccionado de una capa en Leaflet: la clase la pone
-     * `setSelected` (src/map/layers/leaflet.ts) en el icono del marcador o en
-     * el <path>. Brilla, con un borde blanco que lo separa del fondo, y las
-     * líneas y polígonos engordan. En MapLibre lo pinta la propia capa
-     * (feature-state). El estilo por capa llegará con los estilos de capa.
+     * Elemento seleccionado de una capa en Leaflet sin `LayerStyle` (con las
+     * funciones obsoletas de `options`): la clase la pone `setSelected`
+     * (src/map/layers/leaflet.ts) en el icono del marcador o en el <path>.
+     * Brilla, con un borde blanco que lo separa del fondo, y las líneas y
+     * polígonos engordan. Las capas con `LayerStyle` (`gb-feature--styled` y
+     * `gb-feature-marker`) pintan sus estados desde el estilo, como en MapLibre.
      */
-    :deep(.gb-feature--selected) {
+    :deep(.gb-feature--selected:not(.gb-feature--styled):not(.gb-feature-marker)) {
       filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 6px var(--gb-color-primary, #2563eb));
     }
 
-    :deep(path.gb-feature--selected) {
+    :deep(path.gb-feature--selected:not(.gb-feature--styled)) {
       stroke-width: 5px;
       fill-opacity: 0.4;
+    }
+
+    // Brillo de un estado de `LayerStyle` en un trazado: Leaflet no tiene
+    // sombras, así que la capa pone la clase y el color en `--gb-feature-glow`.
+    // Los marcadores lo llevan dibujado en su icono.
+    :deep(path.gb-feature--glow) {
+      filter: drop-shadow(0 0 4px var(--gb-feature-glow, transparent));
     }
   }
 
@@ -804,6 +854,11 @@ function getMapInstance(): L.Map | MapLibreMap | null {
 
     & :deep(> *) {
       pointer-events: auto;
+    }
+
+    // El tooltip de las capas cubre el mapa entero para colocarse: no puede quedarse el puntero.
+    & :deep(> .gb-map-tooltip-layer) {
+      pointer-events: none;
     }
   }
 }

@@ -6,7 +6,7 @@ import {
 import { extent as valueExtent } from '@/charts/core/extent'
 import { withAlpha } from '@/charts/core/color'
 import { defined } from '@/core/utils/defined'
-import { patternTile } from '@/charts/core/patterns'
+import { patternTile } from '@/core/utils/patterns'
 import { tooltipHtml } from '@/charts/core/tooltip'
 import type { ChartX } from '@/charts/types/chart'
 import {

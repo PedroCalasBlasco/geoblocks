@@ -16,7 +16,7 @@
 ```
 src/
 ├── index.ts          # Entry raíz `@pedrocalasblasco/geoblocks`: solo reexporta core
-├── core/             # Tema (useTheme), styles/tokens.css, i18n, icons/ + GBIcon, useClickOutside, utils/
+├── core/             # Tema (useTheme), styles/tokens.css, i18n, icons/ + GBIcon, useClickOutside, utils/ (formatos, contraste, tramas...)
 ├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns), engines/ (echarts, chartjs, apexcharts), types/
 ├── forms/            # Entry `/forms`: primitivas (GBButton, GBInput, GBSelect, GBSlider...), fechas (GBDatePicker, GBDateRangePicker), GBSearchInput y piezas de panel (GBCollapsible, GBTreeList; lógica pura en utils/tree.ts); styles/ con los parciales SCSS compartidos (`_control-box`, `_listbox`, `_popover`), que cada componente carga con `@use`
 ├── detail/           # Entry `/detail`: ficha de estación (GBDetailHeader, GBCard, GBStatusBadge) y tarjetas hidrológicas; utils/hydro.ts (alertLevelOf, summarizeSeries...)
@@ -130,7 +130,7 @@ Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-grafic
 - **Colores de series**: por defecto, la paleta categórica en orden. Para fijar un color del tema que respete claro/oscuro, usa `'var(--gb-data-cat-N)'`.
 - **Exportación y accesibilidad son comunes**, no de cada motor:
   - El motor solo entrega sus paneles como imagen; `engines/exportImage.ts` los compone con la leyenda.
-  - La tabla de datos y el CSV salen de `core/data.ts`; el nombre, la descripción y los anuncios del teclado, de `core/describe.ts`; las tramas, de `core/patterns.ts`.
+  - La tabla de datos y el CSV salen de `core/data.ts`; el nombre, la descripción y los anuncios del teclado, de `core/describe.ts`; las tramas, de `@/core/utils/patterns.ts` (comunes con los mapas), y sus colores en cada serie, de `core/patterns.ts`.
   - Toda serie nueva tiene que salir en el CSV y en la tabla.
   - Un relleno nuevo tiene que admitir `pattern`.
 - ApexCharts **nunca** es el motor por defecto, y cualquier mención a él recuerda que necesita licencia comercial.
@@ -141,6 +141,7 @@ Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-grafic
 
 - **Registro único**: `src/playground/registry.ts` (`RegistryEntry`), con `id`, `name`, `category`, `description`, `propsSchema` (props editables, tipos en `propTypes.ts`) y `events` (`EventDoc`). Si hace falta, también `staticProps` (datos complejos de ejemplo) y `bindings` (listeners que sincronizan el estado y registran en el log de eventos).
 - **Compositor sobre mapa**: si el widget se puede colocar sobre el mapa, añade `composer: { label, omitProps?, staticProps? }` a su entrada. `utils/widgetRegistry.ts` se deriva de ahí: no lo edites a mano.
+- **Banco de estilos** (vista "Estilos", `StylesPage.vue`): una pieza nueva del lenguaje de `LayerStyle` lleva su preset en `utils/stylePresets.ts`, con el `group` en que sale en el catálogo; `stylePresets.spec.ts` comprueba que todos son válidos en los dos motores.
 - Usa `THEME_FIELD` (en `registry.ts`) para la prop `theme`. Su opción vacía significa "sin prop": el widget hereda el tema global del playground.
 - **Categorías**: están en `COMPONENT_CATEGORIES` (`propTypes.ts`), una por dominio: `mapping`, `controls`, `layers`, `charts`, `tables`, `detail`, `layout` y `forms`. Cada una tiene su título y su tipo de vista previa. El `PlaygroundSidebar` las lista todas; las vacías muestran "Próximamente".
   - `preview: 'map'`: escenario de los widgets de mapa.

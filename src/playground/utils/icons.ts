@@ -1,4 +1,4 @@
-import { shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { addCollection, Icon } from '@iconify/vue'
 import type { IconResolver, ResolvedIcon } from '@/core/types/icon'
 
@@ -33,6 +33,51 @@ function mdiExport(name: string): string {
     .split('-')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('')}`
+}
+
+/**
+ * `'mdiNumeric1Box'` → `'numeric-1-box'`: el nombre de MDI de un export de
+ * `@mdi/js`. Es la inversa de `mdiExport`: `mdiExport(mdiName(x)) === x`.
+ */
+export function mdiName(exportName: string): string {
+  return (
+    exportName
+      .slice('mdi'.length)
+      // Cada mayúscula abre una palabra, también tras otra (`AlphaABox`); y
+      // un número va aparte de la letra anterior (`Numeric1Box`).
+      .replace(/([a-zA-Z0-9])(?=[A-Z])/g, '$1-')
+      .replace(/([a-zA-Z])(?=[0-9])/g, '$1-')
+      .toLowerCase()
+  )
+}
+
+/** Nombres de todos los iconos de MDI (`'map-marker'`...), o `null` mientras cargan. */
+export const mdiIconNames = computed(() => {
+  const paths = mdiPaths.value
+  if (!paths) return null
+  return Object.keys(paths)
+    .filter((key) => key.startsWith('mdi') && typeof paths[key] === 'string')
+    .map(mdiName)
+})
+
+// Trazado → nombre, para reconocer los iconos que vienen como trazado de `@mdi/js`.
+const mdiNamesByPath = computed(() => {
+  const paths = mdiPaths.value
+  if (!paths) return null
+  return new Map(
+    Object.entries(paths)
+      .filter(([key, path]) => key.startsWith('mdi') && typeof path === 'string')
+      .map(([key, path]) => [path, mdiName(key)]),
+  )
+})
+
+/**
+ * Nombre de MDI de un trazado de `@mdi/js` (`mdiWaves` → `'waves'`).
+ *
+ * @returns `undefined` si no es un icono de MDI o aún no han cargado.
+ */
+export function mdiNameOfPath(path: string): string | undefined {
+  return mdiNamesByPath.value?.get(path)
 }
 
 /**

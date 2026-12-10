@@ -30,6 +30,7 @@ import GBMapMinimap from '@/map/components/GBMapMinimap.vue'
 import GBMapElevationProfile from '@/map/components/GBMapElevationProfile.vue'
 import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
 import SwipeDemo from './components/SwipeDemo.vue'
+import FramesLayerDemo from './components/FramesLayerDemo.vue'
 import ExportDemo from './components/ExportDemo.vue'
 import ElevationProfileDemo from './components/ElevationProfileDemo.vue'
 import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
@@ -45,6 +46,7 @@ import type {
   LayerKind,
   LayerLoadedEvent,
 } from '@/map/types/layers'
+import type { LayerStyle } from '@/map/types/style'
 import type { LayerCapabilityName } from '@/map/components/GBMap.vue'
 import type { MapLibraryOption } from '@/map/types/map'
 import { detectCapabilities, LAYER_KIND } from '@/map/layers'
@@ -193,12 +195,75 @@ const THEME_FIELD: PropField = {
   description: 'Vacío: hereda el tema global (provideTheme). Si no hay ninguno, "dark".',
 }
 
+/** Estilo de partida de los ejemplos GeoJSON y KML: color por regla, punto con borde y línea discontinua. */
+const MADRID_STYLE: LayerStyle = {
+  color: 'var(--gb-data-cat-1)',
+  point: { radius: 8, stroke: { color: '#ffffff', width: 2 } },
+  line: { width: 4, dash: [2, 1] },
+  polygon: { fillOpacity: 0.25 },
+  rules: [
+    { label: 'Áreas', filter: ['==', 'kind', 'área'], style: { color: 'var(--gb-data-cat-3)' } },
+  ],
+}
+
+/** Estilo de partida de las masas de tierra (TopoJSON): relleno suave y borde fino. */
+const LAND_STYLE: LayerStyle = {
+  polygon: {
+    fill: 'var(--gb-data-seq-300)',
+    fillOpacity: 0.5,
+    stroke: { color: 'var(--gb-data-seq-600)', width: 1 },
+  },
+}
+
+/** Estilo de partida de los estados de EE. UU. (WFS): clases de población, como una coropleta. */
+const STATES_STYLE: LayerStyle = {
+  polygon: {
+    fill: {
+      property: 'PERSONS',
+      steps: [
+        [2_000_000, 'var(--gb-data-seq-300)'],
+        [5_000_000, 'var(--gb-data-seq-500)'],
+        [10_000_000, 'var(--gb-data-seq-700)'],
+      ],
+      default: 'var(--gb-data-seq-100)',
+      legend: { title: 'Población' },
+    },
+    fillOpacity: 0.7,
+    stroke: { color: '#ffffff', width: 1 },
+  },
+}
+
+/** Estilo de partida de los países (MVT): bordes discontinuos que se engrosan con el zoom. */
+const COUNTRIES_STYLE: LayerStyle = {
+  color: 'var(--gb-data-cat-2)',
+  polygon: {
+    fillOpacity: 0.2,
+    stroke: {
+      width: {
+        zoom: [
+          [1, 0.5],
+          [6, 2],
+        ],
+      },
+      dash: [3, 2],
+    },
+  },
+}
+
 /**
  * Construye una entrada de documentación de categoría `'layers'`: usa `GBMap`
  * como vista previa en vivo con un único ejemplo de `layerExamples.ts`
  * cargado, y muestra el propio `LayerConfig` (no un snippet de props de
  * `GBMap`) en el panel de código.
  */
+/**
+ * Ajustes de partida de las capas ráster (`LayerStyle.raster`), con todas sus
+ * claves para que se vean en el JSON editable: una imagen algo desaturada.
+ */
+const RASTER_ADJUSTMENTS: LayerStyle = {
+  raster: { brightness: 0, contrast: 0, saturation: -0.5, hueRotate: 0, resampling: 'linear' },
+}
+
 function buildLayerEntry(params: {
   id: string
   name: string
@@ -209,9 +274,58 @@ function buildLayerEntry(params: {
   zoom: number
   exampleId: string
   notes: string
+  /**
+   * Estilo de partida: se edita en vivo como JSON (`LayerConfig.style`). En las
+   * capas ráster, sus ajustes (`raster`).
+   */
+  style?: LayerStyle
+  /** Una opción de la capa (`LayerConfig.options`) que se edita en vivo como JSON. */
+  jsonOption?: { key: string; label: string; docType: string; description: string }
+  /**
+   * Vista previa: un componente con las props de `GBMap` (p. ej. uno que le
+   * añade controles). @default GBMap
+   */
+  component?: Component
 }): RegistryEntry {
   const example = getLayerExample(params.exampleId)
   if (!example) throw new Error(`No existe el ejemplo de capa "${params.exampleId}"`)
+  const styleField: PropField[] = params.style
+    ? [
+        {
+          key: 'style',
+          label: 'Estilo (JSON)',
+          type: 'json',
+          default: params.style,
+          docType: 'LayerStyle',
+          description:
+            'LayerConfig.style: igual en Leaflet y en MapLibre. Los colores admiten tokens del tema (var(--gb-data-cat-3)).',
+        },
+      ]
+    : []
+  const exampleConfig = example.config
+  const jsonOption = params.jsonOption
+  const optionField: PropField[] = jsonOption
+    ? [
+        {
+          key: jsonOption.key,
+          label: jsonOption.label,
+          type: 'json',
+          default:
+            (exampleConfig.options as unknown as Record<string, object>)[jsonOption.key] ?? {},
+          docType: jsonOption.docType,
+          description: jsonOption.description,
+        },
+      ]
+    : []
+  const isEditable = Boolean(params.style || jsonOption)
+  /** El ejemplo, con el estilo y la opción del formulario si la capa los admite. */
+  function configFor(values: Record<string, unknown>): LayerConfig {
+    const options = jsonOption
+      ? { ...exampleConfig.options, [jsonOption.key]: values[jsonOption.key] }
+      : exampleConfig.options
+    const style = params.style ? { style: values.style as LayerStyle } : {}
+    return { ...exampleConfig, options, ...style } as LayerConfig
+  }
 
   return {
     id: params.id,
@@ -227,6 +341,8 @@ function buildLayerEntry(params: {
         default: 'leaflet',
         description: 'El sistema de capas es el mismo para los dos motores.',
       },
+      ...styleField,
+      ...optionField,
     ],
     events: params.events,
     layerOptionsSchema: params.layerOptionsSchema,
@@ -234,8 +350,19 @@ function buildLayerEntry(params: {
     layerKind: LAYER_KIND[example.config.type],
     staticProps: { center: params.center, zoom: params.zoom, layers: [example.config] },
     notes: params.notes,
-    component: GBMap,
+    component: params.component ?? GBMap,
     codeOverride: JSON.stringify(example.config, null, 2),
+    ...(isEditable
+      ? {
+          toProps: (values: Record<string, unknown>) => {
+            const props = { ...values }
+            delete props.style
+            if (jsonOption) delete props[jsonOption.key]
+            return { ...props, layers: [configFor(values)] }
+          },
+          toSnippet: (values) => JSON.stringify(configFor(values), null, 2),
+        }
+      : {}),
     bindings: (_values, log) =>
       ({
         onLayerLoaded: (event: LayerLoadedEvent) =>
@@ -274,15 +401,31 @@ function buildDemoAlerts(): DayIntervalAlert[] {
   ]
 }
 
+/** Estilos con los que se muestran en la leyenda de ejemplo las capas vectoriales. */
+const LEGEND_DEMO_STYLES: Record<string, LayerStyle> = {
+  'demo-geojson-madrid': MADRID_STYLE,
+  'demo-wfs-states': STATES_STYLE,
+}
+
 /**
- * Cuatro capas de ejemplo (`layerExamples.ts`) elegidas para que `GBMapLegend`
- * muestre sus tres tipos de leyenda a la vez: imagen (WMS), degradado (COG)
- * y símbolo genérico (GeoJSON) — más una capa Tiles que a propósito no
- * genera leyenda, para mostrar también ese caso.
+ * Capas de ejemplo (`layerExamples.ts`) elegidas para que `GBMapLegend`
+ * muestre todos sus tipos de leyenda a la vez: imagen (WMS), degradado (COG),
+ * reglas (GeoJSON) y clases (WFS, desde su `LayerStyle`), más una capa Tiles
+ * que a propósito no genera leyenda, para mostrar también ese caso.
  */
 function buildLegendDemoLayers(): LayerConfig[] {
-  return ['demo-wms-osm', 'demo-cog-kriging', 'demo-geojson-madrid', 'demo-tiles-opentopo']
-    .map((id) => getLayerExample(id)?.config)
+  return [
+    'demo-wms-osm',
+    'demo-cog-kriging',
+    'demo-geojson-madrid',
+    'demo-wfs-states',
+    'demo-tiles-opentopo',
+  ]
+    .map((id) => {
+      const config = getLayerExample(id)?.config
+      const style = LEGEND_DEMO_STYLES[id]
+      return config && style ? { ...config, style } : config
+    })
     .filter((config): config is LayerConfig => Boolean(config))
 }
 
@@ -633,6 +776,16 @@ const MAP_SCHEMA: PropField[] = [
   },
   { key: 'zoomControl', label: 'Control de zoom', type: 'boolean', default: true },
   { key: 'attributionControl', label: 'Control de atribución', type: 'boolean', default: true },
+  {
+    key: 'animations',
+    label: 'Animaciones de las capas',
+    type: 'select',
+    options: ['auto', 'off'],
+    default: 'auto',
+    docType: "'auto' | 'off'",
+    description:
+      "Efectos animados de las capas (flujo de las líneas, pulso de los puntos). 'auto' los mueve salvo con movimiento reducido; 'off' los deja quietos. También se paran con la pestaña oculta o el mapa fuera de la vista.",
+  },
   {
     key: 'pitch',
     label: 'Inclinación 3D (pitch)',
@@ -1590,6 +1743,12 @@ export const registry: RegistryEntry[] = [
         description: 'El usuario hizo click en un feature de una capa.',
       },
       {
+        name: 'feature-hovered',
+        payload: 'FeatureSelectedEvent | null',
+        description:
+          'El puntero entró en un feature de una capa, o salió de todos (null). Solo cuando cambia.',
+      },
+      {
         name: 'map-click',
         payload: '{ coordinates: [number, number] }',
         description:
@@ -1633,6 +1792,7 @@ export const registry: RegistryEntry[] = [
           log('update:basemap', id)
         },
         onFeatureSelected: (event: FeatureSelectedEvent) => log('feature-selected', event),
+        onFeatureHovered: (event: FeatureSelectedEvent | null) => log('feature-hovered', event),
         onMapClick: (event: { coordinates: [number, number] }) => log('map-click', event),
         onLayerLoaded: (event: LayerLoadedEvent) =>
           log('layer-loaded', {
@@ -1980,7 +2140,7 @@ export const registry: RegistryEntry[] = [
     name: 'GBMapLegend',
     category: 'controls',
     description:
-      'Leyenda de las capas dinámicas del mapa: genera la leyenda de cada capa de `layers` con su adapter correspondiente (`src/map/legend/`) y la muestra como símbolos, una imagen del servidor (WMS `GetLegendGraphic`) o un degradado continuo (p. ej. un COG con `colorScale`). Componente controlado y agnóstico del motor de mapas: no lee el mapa ni sus capas ya renderizadas.',
+      'Leyenda de las capas dinámicas del mapa: genera la leyenda de cada capa de `layers` con su adapter correspondiente (`src/map/legend/`) y la muestra como símbolos, una imagen del servidor (WMS `GetLegendGraphic`) o un degradado continuo (p. ej. un COG con `colorScale`). Las capas vectoriales la sacan de su `LayerConfig.style` (`legendFromStyle`): una fila por regla, y un grupo por cada valor que dependa de los datos (categorías, clases, rampa o tamaños proporcionales). Componente controlado y agnóstico del motor de mapas: no lee el mapa ni sus capas ya renderizadas.',
     propsSchema: [
       { key: 'title', label: 'Título', type: 'string', default: 'Leyenda' },
       { key: 'collapsible', label: 'Colapsable', type: 'boolean', default: true },
@@ -2005,7 +2165,7 @@ export const registry: RegistryEntry[] = [
     events: [],
     staticProps: { layers: buildLegendDemoLayers() },
     notes:
-      'Se precargan 4 capas de ejemplo para ver los tres tipos de leyenda a la vez: imagen (WMS, vía `GetLegendGraphic`), degradado (COG con `colorScale`) y símbolo genérico (GeoJSON) — más una capa Tiles que a propósito NO aparece en la leyenda (su `canGenerateLegend` es `false`: no hay nada fiable que mostrar, así que no se rellena con un símbolo inventado). No emite eventos: es un simple indicador de lectura.',
+      'Se precargan 5 capas de ejemplo para ver todos los tipos de leyenda a la vez: imagen (WMS, vía `GetLegendGraphic`), degradado (COG con `colorScale`), reglas (GeoJSON con `LayerStyle`) y clases con su título (WFS con un `steps` de población) — más una capa Tiles que a propósito NO aparece en la leyenda (su `canGenerateLegend` es `false`: no hay nada fiable que mostrar, así que no se rellena con un símbolo inventado). Para probar cualquier estilo con su leyenda, la vista «Estilos». No emite eventos: es un simple indicador de lectura.',
     composer: {
       label: 'Leyenda (GBMapLegend)',
       // Solo el valor inicial: MapCanvas.vue sustituye `layers` por las capas
@@ -2838,12 +2998,13 @@ export const registry: RegistryEntry[] = [
         key: 'style',
         type: '(feature) => Record<string, unknown>',
         description:
-          'Estilo por feature. El tipo de retorno depende del motor de mapas subyacente (Leaflet `PathOptions`, o propiedades de `paint` para MapLibre).',
+          'Obsoleto: usa `LayerConfig.style` (campo «Estilo» de arriba), que se aplica igual en los dos motores. Estilo por feature con las opciones de Leaflet; MapLibre lo ignora.',
       },
       {
         key: 'pointToLayer',
         type: '(feature, latlng) => unknown',
-        description: 'Fábrica de la capa a usar para features de tipo punto (solo Leaflet).',
+        description:
+          'Obsoleto: usa `LayerConfig.style.point`. Fábrica de la capa de los puntos (solo Leaflet).',
       },
       {
         key: 'onEachFeature',
@@ -2877,6 +3038,7 @@ export const registry: RegistryEntry[] = [
     center: [40.4168, -3.7038],
     zoom: 13,
     exampleId: 'demo-geojson-madrid',
+    style: MADRID_STYLE,
     notes:
       'Datos 100% locales (un punto, una línea y un polígono cerca de Madrid): funciona sin red, ideal para pruebas. Haz click en cualquiera de los tres features para ver `feature-selected`.',
   }),
@@ -2901,7 +3063,8 @@ export const registry: RegistryEntry[] = [
       {
         key: 'style',
         type: '(feature) => Record<string, unknown>',
-        description: 'Estilo por feature (igual que en GeoJSON).',
+        description:
+          'Obsoleto: usa `LayerConfig.style` (campo «Estilo» de arriba), que se aplica igual en los dos motores. Estilo por feature con las opciones de Leaflet; MapLibre lo ignora.',
       },
       {
         key: 'pointToLayer',
@@ -2939,6 +3102,7 @@ export const registry: RegistryEntry[] = [
     center: [20, 0],
     zoom: 1,
     exampleId: 'demo-topojson-land',
+    style: LAND_STYLE,
     notes:
       'Topología pública de `world-atlas` (vía CDN de jsdelivr): las masas de tierra del mundo (`object: "land"`), sin fronteras entre países. Depende de un CDN de terceros — si está caído, verás `layer-error`. Requiere las dependencias opcionales `topojson-client` (y, si tu proyecto usa esta librería como paquete, `@types/topojson-specification` solo si quieres tipar `TopoJSONTopology` con la especificación real).',
   }),
@@ -2957,7 +3121,8 @@ export const registry: RegistryEntry[] = [
       {
         key: 'style',
         type: '(feature) => Record<string, unknown>',
-        description: 'Estilo por feature (igual que en GeoJSON).',
+        description:
+          'Obsoleto: usa `LayerConfig.style` (campo «Estilo» de arriba), que se aplica igual en los dos motores. Estilo por feature con las opciones de Leaflet; MapLibre lo ignora.',
       },
       {
         key: 'pointToLayer',
@@ -2995,6 +3160,7 @@ export const registry: RegistryEntry[] = [
     center: [40.4168, -3.7038],
     zoom: 13,
     exampleId: 'demo-kml-madrid',
+    style: MADRID_STYLE,
     notes:
       'Datos 100% locales (contenido KML como texto, sin fetch): mismo punto y polígono que el ejemplo GeoJSON, para comparar. Para un `.kmz` (zip) se necesita además la dependencia opcional `fflate`.',
   }),
@@ -3032,7 +3198,7 @@ export const registry: RegistryEntry[] = [
         key: 'style',
         type: '(properties, zoom) => Record<string, unknown>',
         description:
-          'Estilo por feature (solo Leaflet, vía `leaflet.vectorgrid`); MapLibre usa un `paint` fijo, igual que en GeoJSON/WFS.',
+          'Obsoleto: usa `LayerConfig.style` (campo «Estilo» de arriba). Estilo por feature con las opciones de Leaflet (`leaflet.vectorgrid`); MapLibre lo ignora.',
       },
     ],
     events: [
@@ -3061,6 +3227,7 @@ export const registry: RegistryEntry[] = [
     center: [20, 0],
     zoom: 1,
     exampleId: 'demo-mvt-countries',
+    style: COUNTRIES_STYLE,
     notes:
       'El propio dataset de demostración de MapLibre GL JS (países del mundo), servido como MVT en vez de como un único GeoJSON: mismo tipo de datos que el ejemplo TopoJSON, pero pedido por teselas. `sourceLayer: "countries"` es una de las tres sub-capas que trae ese dataset (las otras son "geolines" y "centroids"). Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.',
   }),
@@ -3112,6 +3279,7 @@ export const registry: RegistryEntry[] = [
     center: [42.6, 1.0],
     zoom: 8,
     exampleId: 'demo-tiles-opentopo',
+    style: RASTER_ADJUSTMENTS,
     notes:
       'OpenTopoMap (relieve/topográfico) superpuesto con opacidad 0.85 sobre el basemap de OpenStreetMap, centrado en los Pirineos para que se note el relieve. No admite click en features (es una imagen, no datos vectoriales): no emite `feature-selected`.',
   }),
@@ -3177,6 +3345,7 @@ export const registry: RegistryEntry[] = [
     center: [40.2, -3.7],
     zoom: 6,
     exampleId: 'demo-wmts-ign-mtn',
+    style: RASTER_ADJUSTMENTS,
     notes:
       'WMTS público del IGN español (Mapa Topográfico Nacional), estilo KVP: `url` es solo el endpoint base, y `buildWmtsTileUrl` construye la petición `GetTile` con `layer: "MTN"`, `tileMatrixSet: "GoogleMapsCompatible"` y `format: "image/jpeg"`. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.',
   }),
@@ -3196,7 +3365,7 @@ export const registry: RegistryEntry[] = [
         key: 'colorScale',
         type: 'string',
         description:
-          'Para GeoTIFFs de una sola banda: `{ min, max, colors? }`, rampa de color a aplicar en vez de la escala de grises por defecto (ver `interpolateColorScale` en `src/map/layers/cog.ts`).',
+          "Para GeoTIFFs de una sola banda: `{ min, max, colors?, breaks? }`. `colors` es una lista de `#rrggbb` o el nombre de una rampa (`'seq'`, `'div'`, `'precipitacion'`, `'temperatura'`, `'elevacion'`); con `breaks`, clases de color fijo en vez de una rampa continua (ver `createColorScale` en `src/map/layers/cog.ts`).",
       },
     ],
     events: [
@@ -3219,8 +3388,123 @@ export const registry: RegistryEntry[] = [
     center: [41.656278, 0.501394],
     zoom: 15,
     exampleId: 'demo-cog-kriging',
+    style: RASTER_ADJUSTMENTS,
+    jsonOption: {
+      key: 'colorScale',
+      label: 'colorScale (JSON)',
+      docType: 'COGColorScale',
+      description:
+        "Rampa continua entre min y max, con colores #rrggbb o una rampa con nombre ('seq', 'div', 'precipitacion', 'temperatura', 'elevacion'); con breaks, una clase de color fijo por intervalo.",
+    },
     notes:
-      'El mismo COG de una sola banda (interpolación kriging) que usa la documentación oficial de `@geomatico/maplibre-cog-protocol` para su ejemplo de rampa de color, con `colorScale: { min: 1.7, max: 1.8 }` — los mismos límites que ese ejemplo. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.',
+      "El mismo COG de una sola banda (interpolación kriging) que usa la documentación oficial de `@geomatico/maplibre-cog-protocol` para su ejemplo de rampa de color, con `colorScale: { min: 1.7, max: 1.8, colors: 'temperatura' }` — los mismos límites que ese ejemplo. Prueba en el JSON otra rampa con nombre o clases discretas (`breaks: [1.73, 1.76]`): la leyenda sale de la misma escala, con los ajustes de `style.raster` aplicados. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground.",
+  }),
+  buildLayerEntry({
+    id: 'layer-vectorfield',
+    name: 'Capa de campo de vectores',
+    description:
+      'Partículas que siguen un campo de vectores (viento, corrientes): cada una avanza con la velocidad del campo, deja una estela que se desvanece y vuelve a salir en otro sitio. Se calcula en el cliente con un canvas, igual en Leaflet y en MapLibre, sin dependencias.',
+    layerOptionsSchema: [
+      {
+        key: 'data',
+        type: 'string | VectorFieldGrid | VectorFieldRecord[] | VectorFieldImage',
+        required: true,
+        description:
+          'URL de un JSON o los datos ya resueltos: una rejilla `{ bbox, width, height, u, v }` (filas desde el norte), los dos registros de grib2json (u y v) o un PNG codificado `{ image, bbox, u: [min, max], v: [min, max] }` (rojo = u, verde = v, transparente = sin dato).',
+      },
+      { key: 'attribution', type: 'string', description: 'Atribución de los datos.' },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar y las partículas empiezan a moverse.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description:
+          'Fallo al cargar la capa: los datos no se pueden descargar o no son un campo de vectores, o `style.particles` no es válido.',
+      },
+    ],
+    center: [41.4, -0.9],
+    zoom: 7,
+    exampleId: 'demo-vectorfield-wind',
+    style: {
+      particles: {
+        color: {
+          property: 'speed',
+          interpolate: [
+            [0, 'var(--gb-data-seq-200)'],
+            [15, 'var(--gb-data-seq-700)'],
+          ],
+        },
+        width: 1.5,
+        density: 30,
+        trail: 0.9,
+        speed: 1,
+      },
+      animation: { speed: 1, paused: false },
+    },
+    notes:
+      'Viento sintético (sin red): cierzo por el valle del Ebro y un remolino al sur. En `style.particles`, `color` puede depender de la velocidad (`property: "speed"`, en las unidades de los datos), `density` son partículas por cada 100 × 100 px, `trail` lo que queda de la estela en cada fotograma (de 0 a menos de 1) y `speed` multiplica el avance. Con movimiento reducido, `animations="off"` en GBMap, `animation.paused` o al exportar, se pintan unas estelas cortas quietas. La leyenda sale del color de las partículas.',
+  }),
+  buildLayerEntry({
+    id: 'layer-frames',
+    name: 'Capa de fotogramas',
+    description:
+      'Una secuencia de fotogramas ráster (radar, satélite) de la que se ve uno, con un fundido al pasar al siguiente. La capa es controlada: enseña `options.current`, y `GBMapTimeControls` lleva el índice, la reproducción y la velocidad con `v-model`. Cambiar de fotograma no recarga la capa: los cercanos ya están cargados.',
+    layerOptionsSchema: [
+      {
+        key: 'frames',
+        type: 'LayerFrame[]',
+        required: true,
+        description:
+          'Los fotogramas, en orden: `{ time, url }` (teselas XYZ), `{ time, image, bbox }` (una imagen georreferenciada) o `{ time }` con `wms` (un WMS temporal, con `TIME` = `time`). Todos del mismo tipo.',
+      },
+      {
+        key: 'current',
+        type: 'number',
+        required: true,
+        description: 'Índice del fotograma que se ve. Cambiarlo no recarga la capa.',
+      },
+      {
+        key: 'wms',
+        type: "Omit<WMSOptions, 'time'>",
+        description: 'El servicio de los fotogramas `{ time }`.',
+      },
+      { key: 'attribution', type: 'string', description: 'Atribución de los datos.' },
+      { key: 'minZoom', type: 'number', description: '@default 0' },
+      { key: 'maxZoom', type: 'number', description: '@default 19' },
+    ],
+    events: [
+      {
+        name: 'layer-loaded',
+        payload: 'LayerLoadedEvent',
+        description: 'La capa terminó de cargar. No se repite al cambiar de fotograma.',
+      },
+      {
+        name: 'layer-error',
+        payload: '{ layerId, error }',
+        description:
+          'Fallo al cargar la capa: sin fotogramas, de tipos distintos, `current` fuera de la lista o `style.frames` no válido.',
+      },
+      {
+        name: 'capability-detected',
+        payload: '{ layerId, capability }',
+        description: "Siempre `'temporal'`, con el rango del primer al último fotograma.",
+      },
+    ],
+    center: [41.75, -0.75],
+    zoom: 7,
+    exampleId: 'demo-frames-radar',
+    component: FramesLayerDemo,
+    style: {
+      frames: { fade: 300, preload: 2 },
+      raster: { brightness: 0, contrast: 0, saturation: 0, hueRotate: 0, resampling: 'linear' },
+    },
+    notes:
+      'Radar sintético (sin red): una línea de tormentas que cruza el valle del Ebro en una hora, en 12 imágenes cada 10 minutos. Pulsa reproducir en los controles: cada paso cambia `options.current` y la capa funde el fotograma anterior con el siguiente (`style.frames.fade`, en ms), sin recargarse. `style.frames.preload` es cuántos fotogramas se tienen cargados a cada lado: la capa usa como mucho `2 × preload + 1` capas del motor y las reutiliza al avanzar. Con movimiento reducido, `animations="off"` en GBMap o al exportar, el cambio es inmediato. `style.raster` ajusta el color de todos los fotogramas.',
   }),
   buildLayerEntry({
     id: 'layer-wms',
@@ -3248,6 +3532,12 @@ export const registry: RegistryEntry[] = [
         description: "Instante para WMS temporales (p. ej. '2024-01-01' o un rango ISO).",
       },
       { key: 'style', type: 'string', description: 'Nombre del estilo SLD a aplicar.' },
+      {
+        key: 'sldBody',
+        type: 'string',
+        description:
+          'Un SLD completo (XML) que se manda con cada GetMap y con la leyenda (`SLD_BODY`), en vez de un estilo guardado en el servidor.',
+      },
     ],
     events: [
       {
@@ -3270,6 +3560,7 @@ export const registry: RegistryEntry[] = [
     center: [40.4168, -3.7038],
     zoom: 6,
     exampleId: 'demo-wms-osm',
+    style: RASTER_ADJUSTMENTS,
     notes:
       "Servidor WMS público de demostración (terrestris.de) sirviendo el propio OpenStreetMap como imagen: visualmente parecido al basemap, pero servido como una capa WMS real independiente. Como toda imagen ráster, no admite click en features: no emite `feature-selected`. Depende de un servidor de terceros — si está caído, verás `layer-error` en vez de que se rompa el playground. ¿Servidor GeoServer? En vez de construir la URL/`layers` a mano, usa el helper `geoServerLayer({ url, workspace, layer, mode: 'wms' })` (ver categoría \"Capa WFS\" para el ejemplo con `mode: 'wfs'`).",
   }),
@@ -3317,6 +3608,7 @@ export const registry: RegistryEntry[] = [
     center: [39.5, -98.35],
     zoom: 4,
     exampleId: 'demo-wfs-states',
+    style: STATES_STYLE,
     notes:
       'Servidor GeoServer público de demostración (ahocevar.com): polígonos reales de los estados de EE. UU. (`topp:states`), limitado a 50 features. Este ejemplo concreto no pasa `editable: true`, así que no emite `feature-selected` (pruébalo en el "Compositor sobre mapa" añadiendo `editable: true` a la config si quieres verlo). Depende de un servidor de terceros — si está caído, verás `layer-error`. Si el servidor es GeoServer (como en este ejemplo), en vez de construir `url`/`typeName` a mano puedes usar el helper `geoServerLayer({ url, workspace, layer, mode: \'wfs\' })` — es justo como se construyó el ejemplo "GeoServer: topp:states" de las capas de ejemplo del compositor.',
   }),

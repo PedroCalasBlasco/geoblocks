@@ -277,6 +277,18 @@ export interface MapAdapter {
    */
   setSelectedFeature?(selection: FeatureSelectedEvent | null): void
   /**
+   * Escucha el elemento bajo el puntero: el de una capa en que acaba de
+   * entrar (lo mismo que el evento `feature-hovered` de `GBMap`), o `null` al
+   * salir de todos. Solo cuando cambia. Devuelve la función que deja de escuchar.
+   */
+  onFeatureHovered?(handler: MapHoverHandler): () => void
+  /**
+   * Señala en su capa un elemento con el aspecto de `hover` de la capa, como
+   * si el puntero estuviera encima (p. ej. al pasar por su fila en una
+   * tabla); `null` lo quita. Solo hay uno a la vez en el mapa.
+   */
+  setHoveredFeature?(selection: FeatureSelectedEvent | null): void
+  /**
    * Recorta una capa del mapa a un rectángulo de la pantalla: fuera de él no
    * se ve ni recibe clics. `null` quita el recorte. El recorte se guarda por
    * id: si la capa aún no ha cargado (o se recarga), se aplica al cargar.
@@ -303,5 +315,15 @@ export interface MapAdapter {
 /** Recibe la selección de {@link MapAdapter.onFeatureSelected}: un elemento, o `null` (clic en vacío). */
 export type MapSelectionHandler = (event: FeatureSelectedEvent | null) => void
 
+/** Recibe el elemento de {@link MapAdapter.onFeatureHovered}: uno, o `null` al salir de todos. */
+export type MapHoverHandler = (event: FeatureSelectedEvent | null) => void
+
 /** Motor de mapas que instancia `GBMap`. */
 export type MapLibraryOption = 'leaflet' | 'maplibre'
+
+/**
+ * Si se mueven las animaciones de las capas (`line.flow`, `point.pulse`):
+ * `'auto'` las mueve salvo con `prefers-reduced-motion`; `'off'` las deja
+ * todas en su versión quieta (p. ej. en equipos lentos o en una vista impresa).
+ */
+export type MapAnimations = 'auto' | 'off'

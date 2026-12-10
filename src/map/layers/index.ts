@@ -12,7 +12,7 @@ export { detectCapabilities } from './capabilities'
 export { leafletLayerRegistry } from './leaflet'
 export { maplibreLayerRegistry, ensureCogProtocol } from './maplibre'
 export { geoServerLayer } from './geoserver'
-export { interpolateColorScale } from './cog'
+export { RASTER_RAMPS, createColorScale, interpolateColorScale, type PixelColor } from './cog'
 export { LAYER_KIND } from '@/map/types/layers'
 
 /** Motor de mapas al que corresponde cada registro de renderers de capas. */

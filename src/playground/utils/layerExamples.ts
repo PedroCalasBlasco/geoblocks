@@ -1,5 +1,7 @@
 import type { GeoJsonFeatureCollection, LayerConfig, LayerType } from '@/map/types/layers'
 import { geoServerLayer } from '@/map/layers'
+import { createWindField } from './windField'
+import { createRadarFrames, createRadarLegend } from './radarFrames'
 
 /** Etiqueta legible por tipo de capa, para los controles del compositor. */
 export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
@@ -12,6 +14,8 @@ export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
   wmts: 'WMTS',
   cog: 'COG',
   mvt: 'MVT',
+  vectorfield: 'Campo de vectores',
+  frames: 'Fotogramas',
 }
 
 export interface LayerExample {
@@ -188,7 +192,7 @@ export const layerExamples: LayerExample[] = [
   },
   {
     description:
-      'COG público de ejemplo (el mismo que usa la documentación de `@geomatico/maplibre-cog-protocol` para su rampa de color): un ráster de una sola banda (interpolación kriging) cerca de Lleida, con una rampa de color azul→rojo entre 1.7 y 1.8.',
+      "COG público de ejemplo (el mismo que usa la documentación de `@geomatico/maplibre-cog-protocol` para su rampa de color): un ráster de una sola banda (interpolación kriging) cerca de Lleida, con la rampa con nombre `'temperatura'` (de azul a rojo) entre 1.7 y 1.8.",
     config: {
       id: 'demo-cog-kriging',
       name: 'COG: interpolación kriging (Lleida)',
@@ -196,7 +200,7 @@ export const layerExamples: LayerExample[] = [
       visible: true,
       options: {
         url: 'https://labs.geomatico.es/maplibre-cog-protocol/data/kriging.tif',
-        colorScale: { min: 1.7, max: 1.8, colors: ['#2166ac', '#f7f7f7', '#b2182b'] },
+        colorScale: { min: 1.7, max: 1.8, colors: 'temperatura' },
       },
     },
   },
@@ -213,6 +217,46 @@ export const layerExamples: LayerExample[] = [
         sourceLayer: 'countries',
         maxZoom: 6,
       },
+    },
+  },
+  {
+    description:
+      'Campo de vectores sintético (sin red): cierzo por el valle del Ebro y un remolino al sur. Las partículas siguen el viento y dejan estela; su color sale de la velocidad con `style.particles.color`. `data` admite también la URL de un JSON, los registros de grib2json o un PNG codificado.',
+    config: {
+      id: 'demo-vectorfield-wind',
+      name: 'Campo de vectores: viento',
+      type: 'vectorfield',
+      visible: true,
+      options: { data: createWindField(), attribution: 'Viento sintético' },
+      style: {
+        particles: {
+          color: {
+            property: 'speed',
+            interpolate: [
+              [0, 'var(--gb-data-seq-200)'],
+              [15, 'var(--gb-data-seq-700)'],
+            ],
+          },
+        },
+      },
+    },
+  },
+  {
+    description:
+      'Radar sintético (sin red): 12 imágenes cada 10 minutos de una línea de tormentas que cruza el valle del Ebro. La capa enseña `options.current`; en la galería, `GBMapTimeControls` lo cambia y la capa funde un fotograma con el siguiente sin recargarse.',
+    config: {
+      id: 'demo-frames-radar',
+      name: 'Fotogramas: radar',
+      type: 'frames',
+      visible: true,
+      opacity: 0.85,
+      options: {
+        frames: createRadarFrames(),
+        current: 0,
+        legend: createRadarLegend(),
+        attribution: 'Radar sintético',
+      },
+      style: { frames: { fade: 300, preload: 2 } },
     },
   },
   {
