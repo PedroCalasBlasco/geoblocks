@@ -7,20 +7,18 @@ import dts from 'vite-plugin-dts'
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as {
   dependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
-  optionalPeerDependencies?: Record<string, string>
 }
 
 /**
  * Lo que nunca se empaqueta dentro de la librería: las `dependencies` (las
- * instala el proyecto consumidor junto al paquete), las `peerDependencies`
- * (solo `vue`) y las `optionalPeerDependencies` (motores de mapas y
- * gráficas: el proyecto instala solo los que use, ver ADR 0000). Se deriva
- * de package.json para que añadir un motor allí baste para excluirlo.
+ * instala el proyecto consumidor junto al paquete) y las `peerDependencies`
+ * (`vue` y los motores de mapas y gráficas, opcionales: el proyecto instala
+ * solo los que use). Se deriva de package.json para que añadir un motor allí
+ * baste para excluirlo.
  */
 const externalPackages = [
   ...Object.keys(pkg.dependencies ?? {}),
   ...Object.keys(pkg.peerDependencies ?? {}),
-  ...Object.keys(pkg.optionalPeerDependencies ?? {}),
 ]
 
 function isExternal(id: string): boolean {
