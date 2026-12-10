@@ -81,22 +81,22 @@ export default defineConfig({
           fileURLToPath(new URL(`./${path}`, import.meta.url)),
         ]),
       ),
-      fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'js' : 'cjs'}`,
+      // Solo ESM: los proyectos Vue 3 (Vite, Nuxt, Vitest) importan ESM, y los
+      // `.d.ts` son ESM, así que un build CJS tendría tipos incorrectos.
+      formats: ['es'],
+      fileName: (_format, entryName) => `${entryName}.js`,
     },
     rollupOptions: {
       external: isExternal,
-      // Un output por formato para que los chunks CJS terminen en `.cjs`: el
-      // paquete es `"type": "module"` y un `.js` se cargaría como ESM.
-      output: (['es', 'cjs'] as const).map((format) => ({
-        format,
-        exports: 'named' as const,
-        chunkFileNames: `chunks/[name]-[hash].${format === 'es' ? 'js' : 'cjs'}`,
+      output: {
+        chunkFileNames: 'chunks/[name]-[hash].js',
         // `core` lo comparten todos los entries: un chunk con nombre estable.
         manualChunks: (id: string) => (id.includes('/src/core/') ? 'core' : undefined),
-      })),
+      },
     },
-    // Un único dist/style.css con el CSS de todos los dominios (ADR 0000).
+    // Un único dist/style.css con el CSS de todos los dominios.
     cssCodeSplit: false,
+    // Se generan porque `check:entries` los lee, pero no se publican (`files` de package.json).
     sourcemap: true,
     emptyOutDir: true,
   },
