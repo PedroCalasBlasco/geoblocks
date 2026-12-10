@@ -1,6 +1,5 @@
 /**
- * Guardarraíl de las fronteras entre dominios del build (ver
- * docs/adr/0000-estructura-paquete.md). Ejecutar tras `npm run build`.
+ * Guardarraíl de las fronteras entre dominios del build. Ejecutar tras `npm run build`.
  *
  * Para cada entry ESM de `exports` en package.json recorre su grafo de
  * imports en `dist/` (estáticos y `import()` dinámicos) y falla si:

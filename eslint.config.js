@@ -31,7 +31,7 @@ const domainBoundaries = Object.entries(DOMAIN_DEPENDENCIES).map(([domain, allow
           patterns: [
             {
               group: forbidden.flatMap((d) => [`@/${d}`, `@/${d}/**`]),
-              message: `El dominio "${domain}" solo puede importar de: ${allowed.join(', ') || 'ningún otro dominio'} (ver docs/adr/0000-estructura-paquete.md).`,
+              message: `El dominio "${domain}" solo puede importar de: ${allowed.join(', ') || 'ningún otro dominio'}.`,
             },
           ],
         },

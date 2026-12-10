@@ -10,6 +10,7 @@
 - **Agnóstica del motor**: solo `GBMap`, `src/map/layers/` y `src/map/adapters/` tocan Leaflet o MapLibre. El resto de widgets nunca importan una librería de mapas: hablan con el mapa por el `MapAdapter` que `GBMap` provee a su slot (`useMapAdapter()`), con `flyTo`, `setGraphics` (gráficos propios por `ownerId`), `setInteraction` (cursor, doble clic, `captureClicks`) y `onPointer`. Una capacidad nueva del adaptador se implementa en `MapEngine` para los dos motores (`adapters/leaflet.ts` y `adapters/maplibre.ts`), con lo común en `adapters/hub.ts`.
 - **Prefijos**: `GBMap*` para componentes que dependen del mapa (se colocan sobre él o necesitan su estado: `GBMap`, `GBMapLegend`...) y `GB*` para el resto (`GBLineChart`, `GBTable`, `GBAppHeader`...). Clases CSS `gb-*` y variables `--gb-*`. Decisiones de nombre, dominios y entry points en [ADR 0000](docs/adr/0000-estructura-paquete.md); el prefijo GB, en [ADR 0002](docs/adr/0002-prefijo-gb.md).
 - Alias `@/` = `src/`.
+- `docs/` (ADR, planes, PDF) es solo local: está en `.gitignore` y no se versiona. Sus enlaces de este archivo funcionan en local, pero el README, el código y los changesets no lo enlazan.
 
 ### Estructura
 
