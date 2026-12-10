@@ -1,6 +1,6 @@
 <template>
   <GBChart
-    ref="chart"
+    :ref="setChart"
     v-bind="chartProps"
     @point-click="emit('point-click', $event)"
     @x-click="emit('x-click', $event)"
@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch, type ComponentPublicInstance } from 'vue'
 import { ICONS } from '@/core/icons/icons'
 import { useLocale } from '@/core/composables/useLocale'
 import { buildPrecipitation } from '@/charts/core/precipitationChart'
@@ -29,6 +29,7 @@ import type {
 } from '@/charts/types/chart'
 import type { PrecipitationEmits, PrecipitationProps } from '@/charts/types/PrecipitationProps'
 import GBChart from './GBChart.vue'
+import { exposedOf } from '@/core/utils/componentRef'
 
 /**
  * Gráfica de precipitación: series observadas (telemetría, precipitación
@@ -97,7 +98,7 @@ const { t } = useLocale()
 // Funciona sin que el proyecto haga nada: el estado vive aquí y se emite
 // para `v-model`; si el proyecto lo controla, la prop manda.
 const showCumulative = ref(props.showCumulative ?? true)
-const chart = ref<InstanceType<typeof GBChart> | null>(null)
+const chart = shallowRef<ChartExposed | null>(null)
 
 /** Los mismos métodos que `GBChart` (exportar imagen y datos, pantalla completa...). */
 const exposed: ChartExposed = {
@@ -163,5 +164,10 @@ function handleToolbarAction(event: ChartToolbarActionEvent): void {
   } else {
     emit('toolbar-action', event)
   }
+}
+
+/** Ref de función sobre un componente hijo: ver `exposedOf`. */
+function setChart(instance: Element | ComponentPublicInstance | null): void {
+  chart.value = exposedOf(instance)
 }
 </script>

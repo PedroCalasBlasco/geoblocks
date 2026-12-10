@@ -6,7 +6,7 @@
     :title="props.disabled ? props.disabledReason : undefined"
   >
     <GBButton
-      ref="trigger"
+      :ref="setTrigger"
       class="gb-menu__trigger"
       :class="{ 'gb-menu__trigger--active': props.active }"
       :variant="props.variant"
@@ -82,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, shallowRef, type ComponentPublicInstance } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
 import { ICONS } from '@/core/icons/icons'
 import { useClickOutside } from '@/core/composables/useClickOutside'
@@ -137,7 +137,7 @@ const theme = useResolvedTheme(() => props.theme, null)
 const menuId = useFieldId(() => undefined, 'gb-menu')
 
 const root = ref<HTMLElement | null>(null)
-const trigger = ref<InstanceType<typeof GBButton> | null>(null)
+const triggerElement = shallowRef<HTMLElement | null>(null)
 const menu = ref<HTMLElement | null>(null)
 const isOpen = ref(false)
 const placement = ref<'bottom' | 'top'>('bottom')
@@ -158,7 +158,17 @@ defineExpose({
 })
 
 function triggerEl(): HTMLElement | null {
-  return (trigger.value?.$el as HTMLElement | undefined) ?? null
+  return triggerElement.value
+}
+
+/**
+ * Ref de función en vez de `ref="trigger"`: con un ref por nombre, vue-tsc mete
+ * la instancia entera de `GBButton` en el tipo publicado de este componente, y
+ * ese `.d.ts` no compila en los proyectos sin `skipLibCheck`.
+ */
+function setTrigger(instance: Element | ComponentPublicInstance | null): void {
+  const element: unknown = instance instanceof Element ? instance : instance?.$el
+  triggerElement.value = element instanceof HTMLElement ? element : null
 }
 
 function roleOf(entry: MenuItem): string {
