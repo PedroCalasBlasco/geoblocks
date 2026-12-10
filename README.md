@@ -1817,12 +1817,12 @@ Si la librería elegida no está instalada, `GBMap` muestra un mensaje de error 
 
 Este repo usa [Changesets](https://github.com/changesets/changesets) para versionado semántico y generación automática de `CHANGELOG.md`:
 
-```bash
-npx changeset          # tras un cambio: describe el impacto (patch/minor/major)
-npx changeset version  # sube la versión en package.json y actualiza CHANGELOG.md
-git push && git push --tags
-npm publish            # publica en npm (acceso público, según publishConfig del package.json)
-```
+Cada cambio que afecte al paquete lleva su changeset (`npx changeset`), que describe el impacto. La publicación la hace [`.github/workflows/release.yml`](.github/workflows/release.yml), nunca a mano:
+
+1. Al llegar cambios a `main` con changesets pendientes, el workflow abre (o actualiza) el PR **"chore: release"**, que sube la versión, escribe el `CHANGELOG.md` y borra los changesets.
+2. Al fusionar ese PR, publica en npm con [procedencia](https://docs.npmjs.com/generating-provenance-statements) verificable y crea la etiqueta `v<versión>` y la release de GitHub. Antes vuelve a construir y pasa `check:entries` y `check:types`.
+
+npm acepta las publicaciones del workflow por [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC): no hay ningún token guardado en el repo.
 
 - **patch**: fix que no cambia la API pública.
 - **minor**: prop/evento/widget nuevo, compatible con lo existente.
@@ -1830,7 +1830,7 @@ npm publish            # publica en npm (acceso público, según publishConfig d
 
 ### CI
 
-Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `lint` → `type-check` → `test:coverage` → `build` → `check:entries` → `check:types` → `build:playground`. Puedes exigir que ese workflow pase antes de mergear desde Settings → Branches del repo.
+Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `lint` → `type-check` → `test:coverage` → `build` → `check:entries` → `check:types` → `build:playground`. Puedes exigir que ese workflow pase antes de mergear desde Settings → Branches del repo. El PR de versión lo abre GitHub Actions y no lanza este workflow (GitHub no encadena workflows con `GITHUB_TOKEN`), pero solo cambia la versión y el CHANGELOG.
 
 ## Convenciones para nuevos widgets
 
