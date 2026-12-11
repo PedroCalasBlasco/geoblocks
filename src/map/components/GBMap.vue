@@ -26,6 +26,7 @@ import { provideMapAdapter } from '@/map/composables/useMapAdapter'
 import { useLayerManager } from '@/map/composables/useLayerManager'
 import { useMapColors } from '@/map/composables/useMapColors'
 import { useAnimationClock } from '@/map/composables/useAnimationClock'
+import { useMaplibreWorker, warnMissingMaplibreWorker } from '@/map/composables/useMaplibreWorker'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
 import type { MapAnimations } from '@/map/types/map'
 import { readTokenColor } from '@/core/utils/readTokens'
@@ -159,6 +160,15 @@ export interface GBMapProps {
    * `v-model:basemap`. @default El primer elemento de `basemaps`.
    */
   basemap?: string
+  /**
+   * URL del Web Worker de MapLibre, ya preparada por el bundler del proyecto
+   * (con Vite: `import url from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'`).
+   * Mejor una vez para toda la app con `provideMaplibreWorker`. Solo se usa
+   * con `map-library="maplibre"`.
+   * @default La de `provideMaplibreWorker`. Sin ninguna, MapLibre busca el worker
+   * junto a su propio archivo, lo que falla cuando un bundler lo empaqueta.
+   */
+  maplibreWorkerUrl?: string
 }
 
 /** Un basemap seleccionable vía la prop `basemaps` de {@link GBMapProps}. */
@@ -275,6 +285,7 @@ const props = withDefaults(defineProps<GBMapProps>(), {
   terrain: undefined,
   basemaps: () => [],
   basemap: undefined,
+  maplibreWorkerUrl: undefined,
 })
 
 const emit = defineEmits<{
@@ -313,6 +324,7 @@ const mapInstance = shallowRef<L.Map | MapLibreMap | null>(null)
 const { resolveColor } = useMapColors(containerEl, () => layerManager.restyleLayers())
 // Los iconos de los marcadores, también por nombre con el resolvedor de `provideIcons`.
 const resolveIcon = createIconPathResolver(useIconResolver())
+const maplibreWorkerUrl = useMaplibreWorker(() => props.maplibreWorkerUrl)
 // Un solo reloj para las animaciones de todas las capas del mapa.
 const animationClock = useAnimationClock(containerEl, () => props.animations)
 const layerManager = useLayerManager(
@@ -595,16 +607,15 @@ async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
 }
 
 async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
-  const [maplibreModule, , workerUrlModule] = await Promise.all([
+  const [maplibreModule] = await Promise.all([
     import('maplibre-gl'),
     import('maplibre-gl/dist/maplibre-gl.css'),
-    // MapLibre procesa GeoJSON/vectores en un Web Worker; con Vite hay que
-    // resolver su URL vía `?worker&url` y pasársela a `setWorkerUrl` antes de
-    // crear el mapa (ver leaflet-maplibre-css.d.ts para el porqué).
-    import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'),
   ])
   const maplibregl = resolveNamespace<MaplibreNamespace>(maplibreModule)
-  maplibregl.setWorkerUrl(workerUrlModule.default)
+  // El worker lo aporta el proyecto (ver useMaplibreWorker): importarlo aquí
+  // con `?worker&url` rompería el preempaquetado de Vite en cada proyecto.
+  if (maplibreWorkerUrl.value) maplibregl.setWorkerUrl(maplibreWorkerUrl.value)
+  else warnMissingMaplibreWorker()
   const base = resolveBaseLayer()
   const map = new maplibregl.Map({
     container: el,

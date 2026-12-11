@@ -815,6 +815,14 @@ const MAP_SCHEMA: PropField[] = [
     description:
       'Id de uno de los `basemaps` (los de este ejemplo). Sin él, el primero. Para un selector visual, GBMapBasemapsSelector en el "Compositor sobre mapa".',
   },
+  {
+    key: 'maplibreWorkerUrl',
+    label: 'URL del worker de MapLibre',
+    type: 'string',
+    default: '',
+    description:
+      "Solo con motor MapLibre. Sin ella, la de provideMaplibreWorker (este playground la provee en App.vue, como haría un proyecto con Vite: import url from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url').",
+  },
 ]
 
 const MAP_SCHEMA_FOR_SNIPPET = MAP_SCHEMA.filter((field) => field.key !== 'center')

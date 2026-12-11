@@ -246,6 +246,7 @@ Si un composable necesita un ref o una `computed` (p. ej. `useClickOutside(root,
 - Las instancias de mapa nunca son reactivas profundas: `shallowRef` o `markRaw`.
 - Limpia el mapa, las capas y los listeners en `onBeforeUnmount`.
 - Coordenadas en EPSG:4326 en la API y los datos; reproyectar solo al pintar.
+- Nada de imports con sintaxis de un bundler (`?worker`, `?url`, `?raw`) en el código de la librería: en una dependencia rompen el preempaquetado de Vite del proyecto. Lo que necesite el bundler lo aporta el proyecto (p. ej. el worker de MapLibre con `provideMaplibreWorker`).
 - GeoJSON tipado con `@types/geojson` (`Feature<Point>`, `FeatureCollection`…).
 
 ### Flujo de trabajo

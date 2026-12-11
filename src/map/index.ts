@@ -36,6 +36,7 @@ export {
   type LayerManagerOptions,
 } from './composables/useLayerManager'
 export { provideGeocoder, useGeocoder } from './composables/useGeocoder'
+export { provideMaplibreWorker, useMaplibreWorker } from './composables/useMaplibreWorker'
 export {
   createNominatimGeocoder,
   NOMINATIM_PUBLIC_URL,

@@ -97,7 +97,7 @@ export default defineConfig({
     // Un único dist/style.css con el CSS de todos los dominios.
     cssCodeSplit: false,
     // Se generan porque `check:entries` los lee, pero no se publican (`files` de package.json).
-    sourcemap: true,
+    sourcemap: 'hidden',
     emptyOutDir: true,
   },
 })
