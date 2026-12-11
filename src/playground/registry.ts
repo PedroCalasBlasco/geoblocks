@@ -29,6 +29,7 @@ import GBMapExport from '@/map/components/GBMapExport.vue'
 import GBMapMinimap from '@/map/components/GBMapMinimap.vue'
 import GBMapElevationProfile from '@/map/components/GBMapElevationProfile.vue'
 import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
+import FeaturePopupDemo from './components/FeaturePopupDemo.vue'
 import SwipeDemo from './components/SwipeDemo.vue'
 import FramesLayerDemo from './components/FramesLayerDemo.vue'
 import ExportDemo from './components/ExportDemo.vue'
@@ -719,6 +720,17 @@ function chartBindings(
 }
 
 /** Props editables de GBMap en el playground. */
+/** Cuándo se abre el popup de las capas (slot #popup de GBMap). */
+const POPUP_TRIGGER_FIELD: PropField = {
+  key: 'popupTrigger',
+  label: 'Abrir el popup con',
+  type: 'select',
+  options: ['click', 'hover'],
+  default: 'click',
+  description:
+    'Solo con el slot #popup (ver la demo «Popup de las capas»): click lo deja abierto para usar lo que tenga dentro; hover solo informa.',
+}
+
 const MAP_SCHEMA: PropField[] = [
   {
     key: 'mapLibrary',
@@ -822,6 +834,7 @@ const MAP_SCHEMA: PropField[] = [
     description:
       "Solo con motor MapLibre. Sin ella, la de provideMaplibreWorker (este playground la provee en App.vue, como haría un proyecto con Vite: import url from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url').",
   },
+  POPUP_TRIGGER_FIELD,
 ]
 
 const MAP_SCHEMA_FOR_SNIPPET = MAP_SCHEMA.filter((field) => field.key !== 'center')
@@ -1322,6 +1335,26 @@ const FULLSCREEN_BUTTON_SCHEMA: PropField[] = [
 
 /** Campos de la demo de GBMapFeatureInfo que no son props de la tarjeta (no salen en el código). */
 const FEATURE_INFO_DEMO_KEYS = ['mapLibrary']
+
+/** Props de la demo del popup de las capas: el motor y cuándo se abre. */
+const FEATURE_POPUP_SCHEMA: PropField[] = [mapLibraryField(), POPUP_TRIGGER_FIELD]
+
+/** Uso del slot #popup, con la prop popupTrigger si no es la de por defecto. */
+function featurePopupSnippet(trigger: unknown): string {
+  return [
+    `<GBMap :center="center" :zoom="10" :layers="layers"${trigger === 'hover' ? ' popup-trigger="hover"' : ''}>`,
+    '  <template #popup="{ layer, properties, coordinates, close }">',
+    '    <ReservoirCard',
+    '      v-if="layer.id === \'reservoirs\'"',
+    '      :reservoir="properties"',
+    '      @center="flyTo(coordinates)"',
+    '      @done="close"',
+    '    />',
+    '    <p v-else-if="layer.id === \'rivers\'">{{ properties.name }}</p>',
+    '  </template>',
+    '</GBMap>',
+  ].join('\n')
+}
 
 /** Props editables de GBMapFeatureInfo, más el motor y las opciones de la demo. */
 const FEATURE_INFO_SCHEMA: PropField[] = [
@@ -2659,6 +2692,20 @@ export const registry: RegistryEntry[] = [
     bindings: (_values, log) => ({
       'onUpdate:feature': (value) => log('update:feature', value),
     }),
+  },
+  {
+    id: 'map-popup',
+    name: 'Popup de las capas (GBMap #popup)',
+    category: 'mapping',
+    description:
+      'Popup con el contenido que quiera el proyecto sobre los elementos de cualquier capa: el slot #popup de GBMap recibe el elemento, sus atributos, su capa, el punto y close, y pinta lo que sea (componentes, gráficas, botones). Igual en Leaflet y MapLibre: lo pinta Vue, no el motor. Apunta al elemento con una flecha, lo sigue al mover el mapa y no se sale por los bordes.',
+    propsSchema: FEATURE_POPUP_SCHEMA,
+    stageHeight: 480,
+    toSnippet: (values) => featurePopupSnippet(values.popupTrigger),
+    events: [],
+    notes:
+      'Haz clic en un embalse: su popup es una ficha con el estado, una minigráfica del volumen (GBChart) y botones. Un río enseña dos datos. La cuenca no pinta nada en el slot, así que no abre popup. Se cierra con su botón, con Esc, con close() o con un clic en vacío. Con popup-trigger="hover", sale al pasar el puntero y no se puede usar lo de dentro.',
+    component: FeaturePopupDemo,
   },
   {
     id: 'swipe',

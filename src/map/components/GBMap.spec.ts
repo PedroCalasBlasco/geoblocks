@@ -5,6 +5,7 @@ import { provideLocale } from '@/core/composables/useLocale'
 import { useMapAdapter } from '@/map/composables/useMapAdapter'
 import type { LayerConfig } from '@/map/types/layers'
 import type { MapAdapter } from '@/map/types/map'
+import type { MapPopupSlotProps } from '@/map/types/GBMapFeaturePopupProps'
 
 /**
  * Leaflet simulado: guarda los handlers y deja mover el mapa "como el
@@ -68,6 +69,7 @@ vi.mock('leaflet', () => {
       doubleClickZoom: { enable: () => {}, disable: () => {} },
       getCenter: () => ({ lat: fake.center[0], lng: fake.center[1] }),
       getZoom: () => fake.zoom,
+      latLngToContainerPoint: () => ({ x: 100, y: 200 }),
       setView: fake.setView,
       flyTo: fake.flyTo,
       invalidateSize: () => {},
@@ -110,7 +112,7 @@ vi.mock('@/map/composables/useLayerManager', async (importOriginal) => {
 
 const { default: GBMap } = await import('./GBMap.vue')
 
-async function mountMap(slots: Record<string, () => unknown> = {}) {
+async function mountMap(slots: Record<string, (scope: never) => unknown> = {}) {
   const wrapper = mount(GBMap, {
     slots,
     props: {
@@ -284,5 +286,49 @@ describe('GBMap · tooltip', () => {
     expect(wrapper.find('.gb-map-tooltip-layer').exists()).toBe(false)
     await wrapper.setProps({ layers: [layer({ tooltip: '{nombre}' })] })
     expect(wrapper.find('.gb-map-tooltip-layer').exists()).toBe(true)
+  })
+})
+
+describe('GBMap · popup', () => {
+  const RIVERS: LayerConfig = {
+    id: 'rios',
+    name: 'Ríos',
+    type: 'geojson',
+    visible: true,
+    options: { data: { type: 'FeatureCollection', features: [] } },
+  }
+  const TAJO = {
+    layerId: 'rios',
+    feature: { type: 'Feature' as const, geometry: null, properties: { nombre: 'Tajo' } },
+    properties: { nombre: 'Tajo' },
+    coordinates: [-3.7, 40.4] as [number, number],
+  }
+  const popupSlot = (scope: MapPopupSlotProps) =>
+    h('p', { class: 'mine' }, `${scope.layer.name}: ${String(scope.properties.nombre)}`)
+
+  it('has no popup without the #popup slot', async () => {
+    const wrapper = await mountMap()
+    expect(wrapper.find('.gb-map-popup-layer').exists()).toBe(false)
+  })
+
+  it('opens the #popup slot on the clicked feature, with its layer', async () => {
+    managers.length = 0
+    const wrapper = await mountMap({ popup: popupSlot })
+    await wrapper.setProps({ layers: [RIVERS] })
+    managers[0]?.listeners.get('feature-selected')?.(TAJO)
+    await flushPromises()
+    expect(wrapper.find('.mine').text()).toBe('Ríos: Tajo')
+  })
+
+  it('opens on hover with popup-trigger="hover"', async () => {
+    managers.length = 0
+    const wrapper = await mountMap({ popup: popupSlot })
+    await wrapper.setProps({ layers: [RIVERS], popupTrigger: 'hover' })
+    managers[0]?.listeners.get('feature-selected')?.(TAJO)
+    await flushPromises()
+    expect(wrapper.find('.mine').exists()).toBe(false)
+    managers[0]?.listeners.get('feature-hovered')?.(TAJO)
+    await flushPromises()
+    expect(wrapper.find('.mine').text()).toBe('Ríos: Tajo')
   })
 })

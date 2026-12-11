@@ -154,7 +154,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 
 ## Componentes del dominio `map`
 
-- **[`GBMap`](src/map/components/GBMap.vue)**: contenedor de mapa. Instancia Leaflet o MapLibre GL JS (a elección) y muestra un mapa base de OpenStreetMap por defecto. Su slot por defecto aloja los widgets posicionados sobre el mapa.
+- **[`GBMap`](src/map/components/GBMap.vue)**: contenedor de mapa. Instancia Leaflet o MapLibre GL JS (a elección) y muestra un mapa base de OpenStreetMap por defecto. Su slot por defecto aloja los widgets posicionados sobre el mapa, y su slot `#popup`, el popup de las capas con el contenido que quieras. Ver [Popup de las capas](#popup-de-las-capas).
 - **[`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)**: reproducción de una línea de tiempo (play/pause, paso a paso y slider).
 - **[`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue)**: selección de un **rango** de tiempo con dos manejadores sobre un slider doble.
 - **[`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue)**: selector de intervalos horarios agrupados por día (p. ej. bloques de 6h × 3 días), coloreados según avisos/severidad.
@@ -974,6 +974,42 @@ Cada pieza se quita con `show-legend`, `show-scale` y `show-attribution`. La ima
 - **Recuadro**: del color primario del tema o de `accent-color` (un color concreto, porque lo pinta el motor). Con MapLibre girado o inclinado, el recuadro es el trozo de terreno que se ve.
 - **Plegar**: su botón lo pliega y despliega (`v-model:collapsed`; `collapsible` lo quita). Plegado, el minimapa se destruye.
 - **Tamaño**: `width` × `height` (200 × 150 por defecto), en la esquina de `position` (`'bottom-right'`).
+
+### Popup de las capas
+
+El slot `#popup` de `GBMap` pinta un popup sobre el elemento que se clica en cualquier capa, con el contenido que quiera el proyecto: componentes propios, gráficas, botones... Lo pinta Vue, no el motor, así que es igual en Leaflet y en MapLibre.
+
+```vue
+<GBMap :center="[40.77, -3.72]" :zoom="10" :layers="layers">
+  <template #popup="{ layer, properties, coordinates, close }">
+    <ReservoirCard
+      v-if="layer.id === 'reservoirs'"
+      :reservoir="properties"
+      @center="flyTo(coordinates)"
+      @done="close"
+    />
+    <p v-else-if="layer.id === 'rivers'">{{ properties.name }}</p>
+  </template>
+</GBMap>
+```
+
+El slot recibe:
+
+| Prop | Contenido |
+| --- | --- |
+| `feature` | El elemento (GeoJSON) |
+| `properties` | Sus atributos |
+| `layer` | Su capa, tal como está en `layers` (para elegir qué pintar con `layer.id`) |
+| `coordinates` | El punto al que apunta, en `[lng, lat]`: el propio punto o, en líneas y polígonos, el sitio del clic |
+| `close` | Cierra el popup |
+
+- **Por capa**: si el slot no pinta nada para un elemento (como la cuenca del ejemplo, sin rama en el `v-if`), no sale popup. Una capa oculta o quitada se lleva el suyo.
+- **Cuándo se abre** (`popup-trigger`): con `'click'` (por defecto), al hacer clic. Se queda abierto para usar lo que tenga dentro y se cierra con su botón, con Esc, con `close()` o con un clic fuera de cualquier elemento. Mientras está abierto, el elemento se marca con el aspecto de seleccionado de su capa. Con `'hover'`, sale al pasar el puntero y solo informa: no recibe clics.
+- **Colocación**: encima del elemento, con una flecha que apunta a él, o debajo si no cabe. Cerca de los bordes se desplaza hacia dentro y, si no cabe ni encima ni debajo, se ajusta al hueco mayor y su contenido hace scroll. Sigue al elemento al mover el mapa.
+- **Aspecto**: la superficie del tema (`--gb-color-surface`, `--gb-color-border`), clara u oscura según `provideTheme`. El ancho máximo (320 px) se cambia con `--gb-map-popup-max-width`, y el alto máximo del contenido (360 px), con `--gb-map-popup-max-height`.
+- Es un `role="dialog"` con el nombre de la capa, y el botón de cerrar lleva su `aria-label`.
+
+Para una tarjeta de atributos ya hecha, sin escribir el contenido, está `GBMapFeatureInfo`; para un texto corto junto al puntero, el `tooltip` del estilo de la capa.
 
 ### Popup del punto
 
