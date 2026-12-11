@@ -43,7 +43,8 @@ jobs:
           commit: 'chore: release'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Solo para la primera publicación: el paquete tiene que existir en npm antes de
-          # configurar trusted publishing. Después se borra el secreto y npm usa OIDC.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # npm publica por trusted publishing (OIDC). Sin NODE_AUTH_TOKEN aquí: uno vacío pisaría
+          # el de setup-node y npm abandonaría con ENEEDAUTH en vez de pedir el token OIDC.
           NPM_CONFIG_PROVENANCE: true
+          # Diagnóstico de la primera publicación por OIDC; se quita cuando funcione.
+          NPM_CONFIG_LOGLEVEL: verbose
