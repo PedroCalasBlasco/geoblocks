@@ -14,7 +14,7 @@
 npm install @pedrocalasblasco/geoblocks
 ```
 
-Instala la librería y `date-fns`; `vue` (3.4 o posterior) lo pone el proyecto. El paquete es solo ESM y está pensado para proyectos con **Vite** (o Nuxt, que lo usa): `GBMap` con MapLibre carga el worker del motor con `?worker&url`, una sintaxis de Vite. El resto funciona con cualquier bundler moderno.
+Instala la librería y `date-fns`; `vue` (3.4 o posterior) lo pone el proyecto. El paquete es solo ESM y no usa sintaxis propia de ningún bundler, así que no necesita configurar Vite ni otro. Con MapLibre hay que darle a `GBMap` la URL de su worker: ver [El worker de MapLibre](#el-worker-de-maplibre).
 
 ### Motores opcionales
 
@@ -1810,6 +1810,22 @@ npm install maplibre-gl  # si usas mapLibrary="maplibre"
 ```
 
 Si la librería elegida no está instalada, `GBMap` muestra un mensaje de error legible en su lugar en vez de fallar en silencio.
+
+### El worker de MapLibre
+
+MapLibre procesa las capas en un Web Worker que busca junto a su propio archivo. Cuando un bundler empaqueta MapLibre, ese archivo ya no está ahí, así que **el worker lo prepara el bundler del proyecto** y `GBMap` recibe su URL. Hazlo una vez en la raíz de la app:
+
+```ts
+// main.ts, o el componente raíz (Vite): `?worker&url` empaqueta el worker con lo que importa
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import { provideMaplibreWorker } from '@pedrocalasblasco/geoblocks/map'
+
+provideMaplibreWorker(workerUrl) // o, por mapa, la prop maplibre-worker-url
+```
+
+Con otro bundler, pasa la URL que dé para `maplibre-gl/dist/maplibre-gl-worker.mjs` empaquetado como worker de módulo, con lo que importa. Sin URL, `GBMap` avisa una vez en consola y deja que MapLibre busque el suyo, lo que solo funciona si MapLibre se sirve sin empaquetar. Con Leaflet no hace falta nada.
+
+La librería no lo importa por su cuenta: un import de worker dentro de una dependencia rompe el preempaquetado de Vite (`optimizeDeps`) en todos los proyectos, usen MapLibre o no.
 
 ## Versionado y publicación
 
