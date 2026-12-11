@@ -168,6 +168,8 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+// Como en cualquier proyecto con Vite: el worker de MapLibre lo prepara el bundler del proyecto.
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { defined } from '@/core/utils/defined'
 import PlaygroundSidebar from './components/PlaygroundSidebar.vue'
 import PropsEditor from './components/PropsEditor.vue'
@@ -184,6 +186,7 @@ import { provideTheme } from '@/core/composables/useTheme'
 import { provideIcons } from '@/core/composables/useIcons'
 import { playgroundIcons } from './utils/icons'
 import { provideLocale, type LocaleCode } from '@/core/composables/useLocale'
+import { provideMaplibreWorker } from '@/map/composables/useMaplibreWorker'
 import type { ThemeMode } from '@/core/types/theme'
 
 const modes: ThemeMode[] = ['light', 'dark', 'auto']
@@ -214,6 +217,7 @@ const { mode, resolvedMode, setMode } = provideTheme('auto')
 const { locale, setLocale } = provideLocale('es')
 // Iconos por nombre ('mdi:layers', 'tabler:map', 'mdi-layers'), como en un proyecto.
 provideIcons(playgroundIcons)
+provideMaplibreWorker(maplibreWorkerUrl)
 
 const viewMode = ref<ViewMode>(VIEW_MODES.find((view) => view === hashView) ?? 'gallery')
 const activeId = ref<string>(
