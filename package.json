@@ -1,6 +1,6 @@
 {
   "name": "@pedrocalasblasco/geoblocks",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "GeoBlocks: componentes Vue 3 + TypeScript para visores de mapas y datos hidrológicos: mapas (agnósticos del motor: Leaflet, MapLibre...) y, por dominios, gráficas, detalle, layout y formularios.",
   "keywords": [
     "vue",
@@ -104,7 +104,7 @@
     "perf:charts": "vite --config vite.config.playground.ts --open /perf.html?engine=echarts",
     "test:coverage": "vitest run --coverage",
     "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts",
-    "release": "npm run build && npm run check:entries && npm run check:types && changeset publish"
+    "release": "node scripts/publish-staged.mjs"
   },
   "peerDependencies": {
     "vue": "^3.4.0",

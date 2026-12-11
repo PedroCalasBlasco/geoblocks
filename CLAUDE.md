@@ -273,7 +273,7 @@ Changesets (`npx changeset`):
 
 Mientras sea 0.x, los cambios incompatibles se avisan igualmente en el changeset.
 
-Nunca se publica a mano: `.github/workflows/release.yml` abre el PR "chore: release" al llegar changesets a `main` y, al fusionarlo, publica en npm por trusted publishing.
+Nunca se publica a mano: `.github/workflows/release.yml` abre el PR "chore: release" al llegar changesets a `main` y, al fusionarlo, prepara la versión en npm por trusted publishing (`npm stage publish`, en `scripts/publish-staged.mjs`). Se publica cuando un mantenedor la aprueba en npmjs.com con su 2FA.
 
 ## Definition of Done
 
