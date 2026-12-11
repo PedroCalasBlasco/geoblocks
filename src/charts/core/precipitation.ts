@@ -2,7 +2,7 @@ import type { HydroPoint } from '@/charts/types/HydrographProps'
 import { defined } from '@/core/utils/defined'
 
 /*
- * Conversiones de precipitación, puras y comunes a los tres motores:
+ * Conversiones de precipitación, puras y comunes a los dos motores:
  *
  * - mm por intervalo (`'depth'`) ↔ intensidad en mm/h (`'intensity'`);
  * - acumulado (siempre en mm).

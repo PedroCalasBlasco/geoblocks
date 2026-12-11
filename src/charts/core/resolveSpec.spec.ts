@@ -254,7 +254,7 @@ describe('columnGeometry y columns (hietograma)', () => {
       [1.25 * H, 4],
       [1.75 * H, 4],
       [1.75 * H, 0],
-      // Un hueco en los datos, a 0 (sin null: ApexCharts no dibuja bien las áreas con null).
+      // Un hueco en los datos, a 0 (sin null, para no cortar el área).
       [2.25 * H, 0],
       [2.25 * H, 0],
       [2.75 * H, 0],

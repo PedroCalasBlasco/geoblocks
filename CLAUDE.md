@@ -18,7 +18,7 @@
 src/
 ├── index.ts          # Entry raíz `@pedrocalasblasco/geoblocks`: solo reexporta core
 ├── core/             # Tema (useTheme), styles/tokens.css, i18n, icons/ + GBIcon, useClickOutside, utils/ (formatos, contraste, tramas...)
-├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns), engines/ (echarts, chartjs, apexcharts), types/
+├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns), engines/ (echarts, chartjs), types/
 ├── forms/            # Entry `/forms`: primitivas (GBButton, GBInput, GBSelect, GBSlider...), fechas (GBDatePicker, GBDateRangePicker), GBSearchInput y piezas de panel (GBCollapsible, GBTreeList; lógica pura en utils/tree.ts); styles/ con los parciales SCSS compartidos (`_control-box`, `_listbox`, `_popover`), que cada componente carga con `@use`
 ├── detail/           # Entry `/detail`: ficha de estación (GBDetailHeader, GBCard, GBStatusBadge) y tarjetas hidrológicas; utils/hydro.ts (alertLevelOf, summarizeSeries...)
 ├── layout/           # Entry `/layout`: GBAppShell, que coordina sus piezas GBApp* (TopBar, Brand, Search, UserMenu, Rail, Drawer, DetailPanel, BottomSheet, MobileMenu, PanelHeader); composables/useAppShellContext
@@ -122,19 +122,18 @@ Los widgets flotantes sobre el mapa comparten las props `position`, `offset` (nu
 
 Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-graficas.md).
 
-- **Flujo**: `GBChart` (props) → `resolveSpec` (más tokens e idioma) → `ResolvedChartSpec` → una traducción pura por motor (`toEChartsOption`, `toChartJsConfigs`, `toApexOptions`). Los motores se cargan con `import()` dinámico; nunca se importan de forma estática.
+- **Flujo**: `GBChart` (props) → `resolveSpec` (más tokens e idioma) → `ResolvedChartSpec` → una traducción pura por motor (`toEChartsOption`, `toChartJsConfigs`). Los motores se cargan con `import()` dinámico; nunca se importan de forma estática.
 - **Toda decisión común va en `resolveSpec`**, no en un motor: colores, ejes, formatos, rango X, valores que un eje debe incluir...
-- **Una capacidad nueva se implementa en los tres motores**. Si uno no puede ofrecerla, se documenta en la tabla del ADR.
-  - Los tests de `engines/engines.spec.ts` comprueban que los tres traducen lo mismo.
-  - La comprobación visual se hace con capturas de los tres motores en claro y oscuro.
-- **Componentes de dominio** (como `GBHydrographChart`) = una función pura `build*()` que devuelve props de `GBChart`, más un componente que la renderiza. Así funcionan con los tres motores sin código propio.
+- **Una capacidad nueva se implementa en los dos motores**. Si uno no puede ofrecerla, se documenta en la tabla del ADR.
+  - Los tests de `engines/engines.spec.ts` comprueban que los dos traducen lo mismo.
+  - La comprobación visual se hace con capturas de los dos motores en claro y oscuro.
+- **Componentes de dominio** (como `GBHydrographChart`) = una función pura `build*()` que devuelve props de `GBChart`, más un componente que la renderiza. Así funcionan con los dos motores sin código propio.
 - **Colores de series**: por defecto, la paleta categórica en orden. Para fijar un color del tema que respete claro/oscuro, usa `'var(--gb-data-cat-N)'`.
 - **Exportación y accesibilidad son comunes**, no de cada motor:
   - El motor solo entrega sus paneles como imagen; `engines/exportImage.ts` los compone con la leyenda.
   - La tabla de datos y el CSV salen de `core/data.ts`; el nombre, la descripción y los anuncios del teclado, de `core/describe.ts`; las tramas, de `@/core/utils/patterns.ts` (comunes con los mapas), y sus colores en cada serie, de `core/patterns.ts`.
   - Toda serie nueva tiene que salir en el CSV y en la tabla.
   - Un relleno nuevo tiene que admitir `pattern`.
-- ApexCharts **nunca** es el motor por defecto, y cualquier mención a él recuerda que necesita licencia comercial.
 
 ## Playground
 

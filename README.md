@@ -4,7 +4,7 @@
 [![CI](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
-**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts, Chart.js o ApexCharts), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas.
+**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts o Chart.js), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas.
 
 **[Demo y documentación interactiva](https://pedrocalasblasco.github.io/geoblocks/)**: todos los componentes con sus props editables en vivo, un compositor de widgets sobre el mapa y un banco de estilos de capas.
 
@@ -30,7 +30,6 @@ Los motores de mapas y gráficas **no se instalan solos**: añade solo los que u
 | Capas TopoJSON / KML / KMZ                                      | `topojson-client@^3.1` / `@tmcw/togeojson@^7.1` / además `fflate@^0.8`                           |
 | Gráficas con ECharts (por defecto)                              | `echarts@^6`                                                                                     |
 | Gráficas con Chart.js                                           | `chart.js@^4.4 chartjs-plugin-annotation@^3 chartjs-plugin-zoom@^2 chartjs-adapter-date-fns@^3`  |
-| Gráficas con ApexCharts (⚠️ licencia comercial)                 | `apexcharts@^8`                                                                                  |
 
 Son `peerDependencies` opcionales (`peerDependenciesMeta`): npm no las instala, pero avisa si instalas una versión incompatible. Se cargan con `import()` dinámico solo cuando se usan, y si falta alguna, el componente que la necesita muestra un error legible en su lugar.
 
@@ -79,7 +78,7 @@ Cada dominio se importa desde su propio subpath, así que un proyecto solo carga
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) y `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, widgets `GBMap*`, capas (`useLayerManager`, `geoServerLayer`...), leyendas y sus tipos |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` y `GBPrecipitationChart`, con ECharts, Chart.js o ApexCharts (a elegir) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` y `GBPrecipitationChart`, con ECharts o Chart.js (a elegir) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` y sus piezas `GBApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
 | `@pedrocalasblasco/geoblocks/forms`     | Primitivas de formulario: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, y para paneles `GBCollapsible` y `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | Ficha de una estación: `GBDetailHeader`, `GBCard`, `GBStatusBadge` y tarjetas hidrológicas (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -112,7 +111,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue) | `/map`    | Perfil de elevación de una línea dibujada, con alturas que aporta el proyecto | —                                   |
 | [`GBMapExport`](src/map/components/GBMapExport.vue)                     | `/map`    | Descarga la vista del mapa como PNG, con leyenda, escala y atribución        | —                                   |
 | [`GBMapMinimap`](src/map/components/GBMapMinimap.vue)                   | `/map`    | Mapa de situación con el recuadro de la vista; clic y arrastre para moverla  | —                                   |
-| [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
+| [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts` o `chart.js` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Layout de aplicación de mapa: barra, iconos, panel de sección y de detalle; escritorio y móvil | —                  |
@@ -1019,12 +1018,11 @@ formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '
 - **[`GBChart`](src/charts/components/GBChart.vue)**: gráfica cartesiana genérica (líneas, barras, áreas, bandas y dispersión sobre un eje temporal, numérico o de categorías).
 - **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hidrograma, con la precipitación arriba (barras, eje invertido) y el caudal o nivel abajo. La precipitación puede ir alineada en su propio panel (`precipitation-layout="panel"`, por defecto) o superpuesta al caudal con su eje a la derecha (`"overlay"`), colgando desde arriba o no (`precipitation-inverted`). Nombre y estilo de cada serie (observada o prevista) con su `name` y su `style` (ver abajo). Cualquier serie generada (eje, estilo, leyenda…) se retoca con `seriesOverrides` por su id, y los ejes con `yAxisOverrides`. Distingue observado y previsto, admite varias fuentes de previsión con bandas de percentiles p10–p90 y p25–p75, y marca los umbrales de aviso y la línea "ahora".
 
-**Tres motores con los mismos props**, igual que `GBMap` con Leaflet y MapLibre. Se elige con `chart-library` y se instala solo el que se use:
+**Dos motores con los mismos props**, igual que `GBMap` con Leaflet y MapLibre. Se elige con `chart-library` y se instala solo el que se use:
 
 ```bash
 npm install echarts                     # chart-library="echarts" (por defecto)
 npm install chart.js chartjs-plugin-annotation chartjs-plugin-zoom chartjs-adapter-date-fns   # "chartjs"
-npm install apexcharts                  # "apexcharts" ⚠️ requiere licencia comercial (ver abajo)
 ```
 
 Todo se ajusta por props:
@@ -1033,7 +1031,7 @@ Todo se ajusta por props:
 - umbrales e intervalos como anotaciones (`annotations`), coloreados por nivel de aviso;
 - línea "ahora" (`now`);
 - nombre y color de cada serie (`series[i].name` / `.color`; también `'var(--gb-data-cat-N)'`) y en qué eje va (`series[i].yAxis`);
-- barra de herramientas (`toolbar`), igual en los tres motores: restablecer zoom, descargas (PNG, SVG, CSV) y pantalla completa, más elementos propios del proyecto;
+- barra de herramientas (`toolbar`), igual en los dos motores: restablecer zoom, descargas (PNG, SVG, CSV) y pantalla completa, más elementos propios del proyecto;
 - tramas en los rellenos (`patterns`) para no depender del color;
 - leyenda arriba, abajo o a un lado (`legend="bottom"`), con los valores bajo el cursor si se activa `legend-values` (con `:tooltip="false"`, en vez del tooltip);
 - `tooltip`, `legend`, `zoom`, `height` y `animation`;
@@ -1216,7 +1214,7 @@ Las dos gráficas comparten nombres, tipos y valores por defecto: `GBHydrographC
 
 | Prop                         | `GBChart`                     | `GBHydrographChart`        | Para qué                                                    |
 | ---------------------------- | ----------------------------- | -------------------------- | ----------------------------------------------------------- |
-| `chart-library`              | `'echarts'`                   | `'echarts'`                | Motor: `'echarts'`, `'chartjs'` o `'apexcharts'`            |
+| `chart-library`              | `'echarts'`                   | `'echarts'`                | Motor: `'echarts'` o `'chartjs'`            |
 | `series` / `discharge`, `precipitation` | obligatoria        | `discharge` obligatoria    | Datos                                                       |
 | `x-axis`                     | `{ type: 'time' }`            | siempre temporal           | Título, formato de fechas y límites del eje X               |
 | `y-axes` / `extra-y-axes`    | un eje automático             | los del hidrograma         | De 1 a 4 ejes Y                                             |
@@ -1242,13 +1240,13 @@ Las dos gráficas comparten nombres, tipos y valores por defecto: `GBHydrographC
 
 Probado con **5 series de 100 000 puntos** (`npm run perf:charts`):
 
-| 5 × 100 000 puntos       | ECharts | Chart.js | ApexCharts |
-| ------------------------ | ------: | -------: | ---------: |
-| Montar y primer dibujo   |  0,9 s  |   0,9 s  |     1,7 s  |
-| Mover el cursor (paso)   |  33 ms  |   33 ms  |    542 ms  |
-| Exportar CSV (5 MB)      |  1,1 s  |   1,4 s  |     1,4 s  |
+| 5 × 100 000 puntos       | ECharts | Chart.js |
+| ------------------------ | ------: | -------: |
+| Montar y primer dibujo   |  0,9 s  |   0,9 s  |
+| Mover el cursor (paso)   |  33 ms  |   33 ms  |
+| Exportar CSV (5 MB)      |  1,1 s  |   1,4 s  |
 
-Para series grandes, usa ECharts (el motor por defecto) o Chart.js, y pasa los datos en un `shallowRef`: con `ref`, montar tarda el doble.
+Para series grandes, pasa los datos en un `shallowRef`: con `ref`, montar tarda el doble.
 
 ### Barra de herramientas
 
@@ -1304,7 +1302,7 @@ await chart.value!.download('csv') // descarga el archivo
 await chart.value!.toggleFullscreen()
 ```
 
-- Las imágenes llevan la leyenda encima y respetan las series ocultas desde ella. El SVG es vectorial en ECharts y ApexCharts. Chart.js solo dibuja en canvas, así que su SVG contiene la imagen de cada panel.
+- Las imágenes llevan la leyenda encima y respetan las series ocultas desde ella. El SVG es vectorial en ECharts. Chart.js solo dibuja en canvas, así que su SVG contiene la imagen de cada panel.
 - El CSV trae todas las series: una columna por serie, o dos en las bandas (inferior y superior), con la unidad en la cabecera. Usa los separadores del idioma, para que Excel lo abra con doble clic: en español, `;` entre columnas y coma decimal.
   - Las fechas van en hora local, como `2026-10-18 06:00`.
   - Al descargarlo se añade el BOM UTF-8, para que Excel no estropee las tildes ni `m³/s`.
@@ -1323,7 +1321,7 @@ Sin configurar nada:
 - **Tabla de datos alternativa**: oculta a la vista, pero accesible a los lectores de pantalla. Con más de 500 filas se recorta (el CSV las lleva todas). Se desactiva con `:data-table="false"`.
 - **Grupos en la leyenda** (`legendGroup` en cada serie): las series de un grupo van en su propia línea, con el nombre del grupo como título; las que no tienen grupo, primero. `legendLabel` es el texto en la leyenda si debe ser más corto que `name` (el nombre completo se sigue anunciando y sale en el tooltip y el CSV).
 - **Áreas en columnas** (`columns` en una serie `area`): un hietograma; cada valor, una columna separada del intervalo que termina en su punto (`gap`: hueco entre columnas; `width`: ancho fijo). Solo cambia el dibujo: el tooltip, la leyenda, la tabla y el CSV siguen con los puntos reales.
-- **Áreas con degradado** (`gradient` en una serie `area`): de la opacidad `from` junto a la línea a `to` en la base (por defecto 0,5 → 0,05), igual en los tres motores; con `patterns`, manda la trama.
+- **Áreas con degradado** (`gradient` en una serie `area`): de la opacidad `from` junto a la línea a `to` en la base (por defecto 0,5 → 0,05), igual en los dos motores; con `patterns`, manda la trama.
 - **Tooltip con solo la fecha** (`tooltip="time"`): útil con `legend-values`, que ya muestra los valores en la leyenda.
 - **Tramas para daltonismo** (`patterns`, opcional): cada relleno (barras, áreas y bandas) lleva una trama distinta además del color, y la misma trama aparece en la leyenda y en las imágenes exportadas. Las líneas se distinguen por la leyenda y por `lineStyle` (`'solid'`, `'dashed'`, `'dotted'` o `'dashdot'`). Con barras muy estrechas (p. ej. lluvia horaria de varios días) la trama apenas se ve: ahí ayuda más el zoom.
 
@@ -1383,8 +1381,6 @@ const onTimeSelect = ({ time }: { time: Date }) => (index.value = nearestTimeInd
 ```
 
 Para verlo funcionando, abre el compositor del playground (`#composer`). Activa la capa GeoJSON de ejemplo, coloca unos "Controles de tiempo" y pulsa una feature.
-
-> ⚠️ **ApexCharts** (v4 en adelante) tiene licencia dual. Es gratis solo para organizaciones de menos de 2 M$, y su licencia comercial estándar no permite redistribuirlo dentro de otro producto. Un proyecto que use `chart-library="apexcharts"` necesita su propia licencia. ECharts (Apache-2.0) y Chart.js (MIT) no tienen restricciones.
 
 ## Layout (`@pedrocalasblasco/geoblocks/layout`)
 
@@ -1870,4 +1866,4 @@ Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workf
 
 [MIT](LICENSE) © 2026 Pedro Calas. Puedes usar, copiar, modificar y distribuir GeoBlocks, también en proyectos comerciales, siempre que conserves el aviso de copyright y el texto de la licencia. Se ofrece tal cual, sin garantía.
 
-Los motores opcionales tienen sus propias licencias: Leaflet (BSD-2-Clause), MapLibre GL JS (BSD-3-Clause), ECharts (Apache-2.0) y Chart.js (MIT). **ApexCharts** necesita licencia comercial: ver [Gráficas](#gráficas-pedrocalasblascogeoblockscharts).
+Los motores opcionales tienen sus propias licencias: Leaflet (BSD-2-Clause), MapLibre GL JS (BSD-3-Clause), ECharts (Apache-2.0) y Chart.js (MIT).

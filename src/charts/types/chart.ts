@@ -3,19 +3,15 @@ import type { DateFormat, MeasureUnit } from '@/core/utils/format'
 import type { IconValue } from '@/core/types/icon'
 
 /**
- * Motor que dibuja la gráfica. Los props son los mismos para los tres: se
+ * Motor que dibuja la gráfica. Los props son los mismos para los dos: se
  * cambia de motor sin tocar nada más (como `mapLibrary` en `GBMap`).
  *
  * - `'echarts'` (Apache-2.0, por defecto).
  * - `'chartjs'` (MIT).
- * - `'apexcharts'`: **requiere licencia comercial** para organizaciones de más
- *   de 2 M$ de facturación, y su licencia comercial estándar no permite
- *   redistribuirlo dentro de un SDK. El proyecto que lo elija debe tener la
- *   licencia adecuada.
  *
  * Todos son `peerDependencies` opcionales: instala solo el que uses.
  */
-export type ChartLibrary = 'echarts' | 'chartjs' | 'apexcharts'
+export type ChartLibrary = 'echarts' | 'chartjs'
 
 /** Valor del eje X: fecha (eje temporal), número o categoría. */
 export type ChartX = Date | number | string
@@ -209,7 +205,7 @@ export interface ChartLegendConfig {
 export interface ChartToolbarConfig {
   /** Descargar la gráfica como imagen PNG. @default true */
   png?: boolean
-  /** Descargar la gráfica como SVG (vectorial en ECharts y ApexCharts; ver ADR 0001). @default true */
+  /** Descargar la gráfica como SVG (vectorial en ECharts; ver ADR 0001). @default true */
   svg?: boolean
   /** Descargar los datos en CSV. @default true */
   csv?: boolean
@@ -364,7 +360,7 @@ export interface ChartExposed {
   toggleFullscreen: () => Promise<void>
   /** Vuelve al rango X completo tras un zoom. */
   resetZoom: () => void
-  /** Objeto(s) nativo(s) del motor (instancia de ECharts, Chart.js o ApexCharts). */
+  /** Objeto(s) nativo(s) del motor (instancia de ECharts o de Chart.js). */
   getInstance: () => unknown
   /** Vuelve a leer los colores del tema, si cambió por una vía distinta de `provideTheme`. */
   refresh: () => void
@@ -425,7 +421,7 @@ export interface ChartProps {
   /** Zoom horizontal (rueda, arrastre y barra). @default false */
   zoom?: boolean | ChartZoomConfig
   /**
-   * Barra de herramientas encima de la gráfica (igual en los tres motores):
+   * Barra de herramientas encima de la gráfica (igual en los dos motores):
    * `true` muestra descargar PNG, SVG y CSV, pantalla completa y, con zoom,
    * "Restablecer zoom"; `false` la oculta; un objeto elige las acciones.
    * @default solo "Restablecer zoom", y solo si hay `zoom`
@@ -472,7 +468,7 @@ export interface ChartProps {
   dataTable?: boolean
   /**
    * Vía de escape: recibe las opciones nativas ya generadas para el motor
-   * (opción de ECharts, configuración de Chart.js u opciones de ApexCharts) y
+   * (opción de ECharts o configuración de Chart.js) y
    * devuelve las que se usarán. Úsala para lo que los props no cubren; el
    * código queda atado a ese motor.
    */

@@ -110,7 +110,6 @@
     "vue": "^3.4.0",
     "@geomatico/maplibre-cog-protocol": "^0.9.1",
     "@tmcw/togeojson": "^7.1.0",
-    "apexcharts": "^8.0.0",
     "chart.js": "^4.4.0",
     "chartjs-adapter-date-fns": "^3.0.0",
     "chartjs-plugin-annotation": "^3.0.0",
@@ -130,9 +129,6 @@
       "optional": true
     },
     "@tmcw/togeojson": {
-      "optional": true
-    },
-    "apexcharts": {
       "optional": true
     },
     "chart.js": {
@@ -198,7 +194,6 @@
     "@vue/eslint-config-typescript": "^14.9.0",
     "@vue/test-utils": "^2.5.1",
     "@vue/tsconfig": "^0.5.1",
-    "apexcharts": "^8.3.1",
     "chart.js": "^4.5.1",
     "chartjs-adapter-date-fns": "^3.0.0",
     "chartjs-plugin-annotation": "^3.1.0",

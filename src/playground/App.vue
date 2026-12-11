@@ -208,7 +208,6 @@ let nextLogId = 0
 const ENGINE_LABELS: Record<string, string> = {
   echarts: 'ECharts (un lienzo canvas)',
   chartjs: 'Chart.js (un lienzo canvas por panel)',
-  apexcharts: 'ApexCharts (un SVG por panel)',
 }
 
 const { mode, resolvedMode, setMode } = provideTheme('auto')
@@ -236,7 +235,7 @@ const logEntries = ref<LogEntry[]>([])
 
 /**
  * Motor con el que se ha dibujado de verdad la gráfica (evento `ready`): los
- * tres motores se ven casi iguales a propósito, así que sin esto no se nota el cambio.
+ * dos motores se ven casi iguales a propósito, así que sin esto no se nota el cambio.
  */
 const renderedWith = ref<string | null>(null)
 
