@@ -47,5 +47,3 @@ jobs:
           # npm publica por trusted publishing (OIDC). Sin NODE_AUTH_TOKEN aquí: uno vacío pisaría
           # el de setup-node y npm abandonaría con ENEEDAUTH en vez de pedir el token OIDC.
           NPM_CONFIG_PROVENANCE: true
-          # Diagnóstico de la primera publicación por OIDC; se quita cuando funcione.
-          NPM_CONFIG_LOGLEVEL: verbose

@@ -4,7 +4,8 @@ const MAPLIBRE_WORKER_KEY: InjectionKey<string> = Symbol('gb-maplibre-worker')
 
 /**
  * Indica a los `GBMap` descendientes dónde está el Web Worker de MapLibre.
- * Llámalo una vez en la raíz de la app si usas `map-library="maplibre"`.
+ * Llámalo una vez en el `setup` del componente raíz si usas
+ * `map-library="maplibre"`: es un `provide`, así que en `main.ts` no llegaría a ningún mapa.
  *
  * MapLibre procesa las capas en un worker que busca junto a su propio archivo,
  * y cuando un bundler lo empaqueta, ese archivo ya no está ahí. Solo el bundler
@@ -16,7 +17,7 @@ const MAPLIBRE_WORKER_KEY: InjectionKey<string> = Symbol('gb-maplibre-worker')
  *
  * @example
  * ```ts
- * // main.ts (Vite): `?worker&url` empaqueta el worker con lo que importa.
+ * // App.vue, en <script setup> (Vite): `?worker&url` empaqueta el worker con lo que importa.
  * import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
  * provideMaplibreWorker(workerUrl)
  * ```

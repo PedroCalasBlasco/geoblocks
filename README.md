@@ -14,7 +14,7 @@
 npm install @pedrocalasblasco/geoblocks
 ```
 
-Instala la librería y `date-fns`; `vue` (3.4 o posterior) lo pone el proyecto. El paquete es solo ESM y no usa sintaxis propia de ningún bundler, así que no necesita configurar Vite ni otro. Con MapLibre hay que darle a `GBMap` la URL de su worker: ver [El worker de MapLibre](#el-worker-de-maplibre).
+Instala la librería y `date-fns`; `vue` (3.4 o posterior) lo pone el proyecto. El paquete es solo ESM y no usa sintaxis propia de ningún bundler, así que no hace falta configurar Vite ni otro. De los motores de mapas y gráficas, instala solo los que uses; el CSS del motor de mapas lo importa la app (ver [Primeros pasos](#primeros-pasos)).
 
 ### Motores opcionales
 
@@ -41,6 +41,8 @@ Son `peerDependencies` opcionales (`peerDependenciesMeta`): npm no las instala, 
 ```ts
 // main.ts
 import '@pedrocalasblasco/geoblocks/style.css' // tokens de tema y estilos de los componentes
+import 'leaflet/dist/leaflet.css' // si usas map-library="leaflet"
+import 'maplibre-gl/dist/maplibre-gl.css' // si usas map-library="maplibre"
 ```
 
 ```vue
@@ -67,7 +69,7 @@ const playing = ref(false)
 </template>
 ```
 
-`GBMap` carga el CSS de Leaflet o MapLibre por su cuenta: no hace falta importarlo.
+`GBMap` no importa el CSS de su motor: lo importa la app, solo el del motor que use. Si falta, el mapa se pinta descolocado, y `GBMap` avisa una vez en consola con la línea que hay que añadir. Con MapLibre, además, la app le da la URL de su worker (ver [El worker de MapLibre](#el-worker-de-maplibre)).
 
 ## Dominios y entry points
 
@@ -1809,14 +1811,16 @@ npm install leaflet      # si usas mapLibrary="leaflet"
 npm install maplibre-gl  # si usas mapLibrary="maplibre"
 ```
 
+Y en la app, el CSS del motor (`import 'leaflet/dist/leaflet.css'` o `import 'maplibre-gl/dist/maplibre-gl.css'`).
+
 Si la librería elegida no está instalada, `GBMap` muestra un mensaje de error legible en su lugar en vez de fallar en silencio.
 
 ### El worker de MapLibre
 
-MapLibre procesa las capas en un Web Worker que busca junto a su propio archivo. Cuando un bundler empaqueta MapLibre, ese archivo ya no está ahí, así que **el worker lo prepara el bundler del proyecto** y `GBMap` recibe su URL. Hazlo una vez en la raíz de la app:
+MapLibre procesa las capas en un Web Worker que busca junto a su propio archivo. Cuando un bundler empaqueta MapLibre, ese archivo ya no está ahí, así que **el worker lo prepara el bundler del proyecto** y `GBMap` recibe su URL. Dásela una vez en el `setup` del componente raíz (`App.vue`): `provideMaplibreWorker` usa `provide` de Vue, que solo funciona dentro de un componente, así que en `main.ts` no llegaría a ningún `GBMap`.
 
 ```ts
-// main.ts, o el componente raíz (Vite): `?worker&url` empaqueta el worker con lo que importa
+// App.vue, en <script setup> (Vite): `?worker&url` empaqueta el worker con lo que importa
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { provideMaplibreWorker } from '@pedrocalasblasco/geoblocks/map'
 
@@ -1825,7 +1829,7 @@ provideMaplibreWorker(workerUrl) // o, por mapa, la prop maplibre-worker-url
 
 Con otro bundler, pasa la URL que dé para `maplibre-gl/dist/maplibre-gl-worker.mjs` empaquetado como worker de módulo, con lo que importa. Sin URL, `GBMap` avisa una vez en consola y deja que MapLibre busque el suyo, lo que solo funciona si MapLibre se sirve sin empaquetar. Con Leaflet no hace falta nada.
 
-La librería no lo importa por su cuenta: un import de worker dentro de una dependencia rompe el preempaquetado de Vite (`optimizeDeps`) en todos los proyectos, usen MapLibre o no.
+La librería no importa ni el worker ni el CSS de los motores: dentro de una dependencia, el import de un worker rompe el preempaquetado de Vite (`optimizeDeps`) en todos los proyectos, y el de un `.css` de un motor no instalado también. Así, quien use un solo motor instala solo ese.
 
 ## Versionado y publicación
 

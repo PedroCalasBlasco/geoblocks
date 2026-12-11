@@ -38,7 +38,10 @@ const fake = vi.hoisted(() => {
   return state
 })
 
-vi.mock('leaflet/dist/leaflet.css', () => ({}))
+/** Lo que GBMap comprobó del CSS del motor (`engineCss` se prueba aparte). */
+const engineCssChecks = vi.hoisted(() => vi.fn())
+vi.mock('@/map/utils/engineCss', () => ({ warnIfEngineCssMissing: engineCssChecks }))
+
 vi.mock('leaflet', () => {
   fake.setView = vi.fn((center: [number, number], zoom: number) => {
     fake.center = [center[0] + 0.003, center[1] + 0.01]
@@ -125,6 +128,15 @@ async function mountMap(slots: Record<string, () => unknown> = {}) {
 function exposedAdapter(wrapper: Awaited<ReturnType<typeof mountMap>>): Required<MapAdapter> {
   return (wrapper.vm as unknown as { adapter: Required<MapAdapter> }).adapter
 }
+
+describe('GBMap · engine CSS', () => {
+  it('checks that the project loaded the Leaflet CSS, on the map container', async () => {
+    engineCssChecks.mockClear()
+    const wrapper = await mountMap()
+    const surface = wrapper.find('.gb-map-container__surface').element
+    expect(engineCssChecks).toHaveBeenCalledWith(surface, 'leaflet')
+  })
+})
 
 describe('GBMap · v-model:center and v-model:zoom', () => {
   it('emits the center and zoom when the user moves the map', async () => {

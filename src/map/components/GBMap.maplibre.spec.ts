@@ -8,7 +8,10 @@ const created = vi.hoisted(() => [] as Record<string, unknown>[])
 /** URLs que GBMap pasó a `setWorkerUrl`. */
 const setWorkerUrl = vi.hoisted(() => vi.fn())
 
-vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}))
+/** Lo que GBMap comprobó del CSS del motor (`engineCss` se prueba aparte). */
+const engineCssChecks = vi.hoisted(() => vi.fn())
+vi.mock('@/map/utils/engineCss', () => ({ warnIfEngineCssMissing: engineCssChecks }))
+
 vi.mock('maplibre-gl', () => {
   class Map {
     constructor(options: Record<string, unknown>) {
@@ -56,6 +59,14 @@ afterEach(() => {
 })
 
 describe('GBMap with MapLibre', () => {
+  describe('CSS', () => {
+    it('checks that the project loaded the MapLibre CSS', async () => {
+      engineCssChecks.mockClear()
+      await mountMaplibre()
+      expect(engineCssChecks).toHaveBeenCalledWith(expect.any(HTMLElement), 'maplibre')
+    })
+  })
+
   describe('worker', () => {
     it('warns once, and leaves MapLibre its own worker, when no URL is given', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
