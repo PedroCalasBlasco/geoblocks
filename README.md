@@ -1836,9 +1836,10 @@ Este repo usa [Changesets](https://github.com/changesets/changesets) para versio
 Cada cambio que afecte al paquete lleva su changeset (`npx changeset`), que describe el impacto. La publicación la hace [`.github/workflows/release.yml`](.github/workflows/release.yml), nunca a mano:
 
 1. Al llegar cambios a `main` con changesets pendientes, el workflow abre (o actualiza) el PR **"chore: release"**, que sube la versión, escribe el `CHANGELOG.md` y borra los changesets.
-2. Al fusionar ese PR, publica en npm con [procedencia](https://docs.npmjs.com/generating-provenance-statements) verificable y crea la etiqueta `v<versión>` y la release de GitHub. Antes vuelve a construir y pasa `check:entries` y `check:types`.
+2. Al fusionar ese PR, vuelve a construir, pasa `check:entries` y `check:types`, **prepara la versión en npm** (`npm stage publish`, con [procedencia](https://docs.npmjs.com/generating-provenance-statements) verificable) y crea la etiqueta `v<versión>` y la release de GitHub ([`scripts/publish-staged.mjs`](scripts/publish-staged.mjs)).
+3. Un mantenedor **la aprueba en npmjs.com con su 2FA** (o con `npm stage approve <id>`), y entonces se publica.
 
-npm acepta las publicaciones del workflow por [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC): no hay ningún token guardado en el repo.
+npm acepta las publicaciones del workflow por [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC): no hay ningún token guardado en el repo, y el Trusted Publisher solo permite *staged publish*, así que nada se publica sin el 2FA de un mantenedor.
 
 - **patch**: fix que no cambia la API pública.
 - **minor**: prop/evento/widget nuevo, compatible con lo existente.

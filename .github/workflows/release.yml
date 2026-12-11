@@ -1,10 +1,11 @@
 name: Release
 
 # Al llegar cambios a `main`, changesets/action hace una de dos cosas:
-# - Si hay changesets pendientes, abre (o actualiza) el PR "Version Packages", que sube la
+# - Si hay changesets pendientes, abre (o actualiza) el PR "chore: release", que sube la
 #   versión y escribe el CHANGELOG.
-# - Si no los hay porque se acaba de fusionar ese PR, publica en npm, crea la etiqueta
-#   `v<versión>` y la release de GitHub.
+# - Si no los hay porque se acaba de fusionar ese PR, prepara la versión en npm (staged
+#   publish, ver scripts/publish-staged.mjs), crea la etiqueta `v<versión>` y la release de
+#   GitHub. La versión se publica cuando un mantenedor la aprueba en npmjs.com con su 2FA.
 on:
   push:
     branches: [main]
@@ -30,7 +31,7 @@ jobs:
           cache: npm
           registry-url: https://registry.npmjs.org
 
-      # Trusted publishing necesita npm 11.5.1 o posterior; Node 22 trae npm 10.
+      # `npm stage publish` necesita npm 11.15 o posterior; Node 22 trae npm 10.
       - run: npm install -g npm@latest
 
       - run: npm ci
