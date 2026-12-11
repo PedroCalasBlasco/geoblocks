@@ -5,7 +5,7 @@ import { defined } from '@/core/utils/defined'
 import { legendGroups, legendSample } from './types'
 
 /**
- * Exportación común a los tres motores: cada motor entrega sus paneles como
+ * Exportación común a los dos motores: cada motor entrega sus paneles como
  * imágenes (PNG o SVG) y aquí se componen, uno debajo de otro, con la
  * leyenda encima. La leyenda es HTML (común a los motores), así que ningún
  * motor la incluye en su imagen; sin ella, una imagen con varias series no

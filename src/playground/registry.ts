@@ -434,10 +434,9 @@ const CHART_LIBRARY_FIELD: PropField = {
   key: 'chartLibrary',
   label: 'Motor de gráficas',
   type: 'select',
-  options: ['echarts', 'chartjs', 'apexcharts'],
+  options: ['echarts', 'chartjs'],
   default: 'echarts',
-  description:
-    'Mismos props con cualquier motor. ApexCharts requiere licencia comercial para organizaciones de más de 2 M$.',
+  description: 'Mismos props con cualquier motor.',
 }
 const CHART_THEME_FIELD: PropField = {
   ...THEME_FIELD,
@@ -2823,7 +2822,7 @@ export const registry: RegistryEntry[] = [
     name: 'GBChart',
     category: 'charts',
     description:
-      'Gráfica cartesiana genérica con el mismo API para ECharts, Chart.js y ApexCharts: de 1 a 4 ejes Y, paneles apilados con el eje X compartido, umbrales e intervalos como anotaciones, línea "ahora", tooltip, leyenda y zoom. Colores, textos y formatos salen de los tokens y del idioma activo.',
+      'Gráfica cartesiana genérica con el mismo API para ECharts y Chart.js: de 1 a 4 ejes Y, paneles apilados con el eje X compartido, umbrales e intervalos como anotaciones, línea "ahora", tooltip, leyenda y zoom. Colores, textos y formatos salen de los tokens y del idioma activo.',
     propsSchema: [
       CHART_LIBRARY_FIELD,
       { key: 'now', label: 'Línea "ahora"', type: 'boolean', default: true },
@@ -3631,9 +3630,9 @@ export const registry: RegistryEntry[] = [
         key: 'chartLibrary',
         label: 'Motor',
         type: 'select',
-        options: ['echarts', 'chartjs', 'apexcharts'],
+        options: ['echarts', 'chartjs'],
         default: 'echarts',
-        description: 'La barra es la misma con los tres motores: es HTML de la librería.',
+        description: 'La barra es la misma con los dos motores: es HTML de la librería.',
       },
       THEME_FIELD,
     ],

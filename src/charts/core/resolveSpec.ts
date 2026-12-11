@@ -18,8 +18,8 @@ import type {
 /**
  * Especificación de una gráfica ya resuelta: colores, ejes, formatos y
  * anotaciones decididos a partir de los props, los tokens del tema y el
- * idioma. Es lo único que reciben los motores (echarts/chartjs/apexcharts),
- * así que los tres dibujan exactamente la misma gráfica.
+ * idioma. Es lo único que reciben los motores (echarts/chartjs),
+ * así que los dos dibujan exactamente la misma gráfica.
  */
 export interface ResolvedChartSpec {
   library: ChartLibrary
@@ -116,7 +116,7 @@ export interface ResolvedSeries {
   panelIndex: number
   /**
    * Trama del relleno (con `patterns`, solo en barras, áreas y bandas): tipo
-   * y colores de la tesela, comunes a los tres motores y a la leyenda.
+   * y colores de la tesela, comunes a los dos motores y a la leyenda.
    */
   pattern?: { kind: ChartPatternKind; background: string; stroke: string }
   /**
@@ -209,9 +209,8 @@ const COLUMN_STRIDE = 4
  * intervalo que termina en su punto (desde el anterior; el primero, con el
  * intervalo típico, la mediana), estrechado por `gap`. Cada bloque sube de
  * la base y vuelve a ella (cuatro puntos por valor, ver `drawIndexToPoint`):
- * entre columnas el área queda a 0, así que se separan sin `null` (con
- * `null`, ApexCharts deja de dibujar las series que no son la primera) y el
- * trazo marca los laterales de cada una. Un hueco en los datos, a 0.
+ * entre columnas el área queda a 0, así que se separan sin cortar el área
+ * con `null` y el trazo marca los laterales de cada una. Un hueco en los datos, a 0.
  * Sin X numéricas (ejes de categorías), no hay columnas.
  */
 export function columnGeometry(

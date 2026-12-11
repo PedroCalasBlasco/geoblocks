@@ -15,7 +15,7 @@ const engine = vi.hoisted(() => ({
 }))
 
 vi.mock('@/charts/engines', () => ({
-  ENGINE_PACKAGES: { echarts: ['echarts'], chartjs: ['chart.js'], apexcharts: ['apexcharts'] },
+  ENGINE_PACKAGES: { echarts: ['echarts'], chartjs: ['chart.js'] },
   loadChartEngine: async (library: string) => ({
     library,
     packages: [],

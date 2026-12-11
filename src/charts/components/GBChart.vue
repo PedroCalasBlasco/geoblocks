@@ -144,9 +144,8 @@ import type {
 
 /**
  * Gráfica cartesiana (líneas, barras, áreas, bandas y dispersión sobre un
- * eje X temporal, numérico o de categorías), con el mismo API para tres
- * motores: ECharts (por defecto), Chart.js y ApexCharts. Igual que `GBMap`
- * con Leaflet/MapLibre, el motor se elige con `chart-library` y se carga
+ * eje X temporal, numérico o de categorías), con el mismo API para dos
+ * motores: ECharts (por defecto) y Chart.js. Igual que `GBMap` con Leaflet/MapLibre, el motor se elige con `chart-library` y se carga
  * bajo demanda; ninguno es dependencia obligatoria.
  *
  * Todo se ajusta por props: de 1 a 4 ejes Y, paneles apilados con el eje X

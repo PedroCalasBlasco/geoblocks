@@ -48,7 +48,7 @@ import { exposedOf } from '@/core/utils/componentRef'
  * bandas de incertidumbre por percentiles, y marca los umbrales de aviso
  * del punto de control.
  *
- * Es una configuración de `GBChart`: funciona con los tres motores
+ * Es una configuración de `GBChart`: funciona con los dos motores
  * (`chart-library`) y acepta sus mismos props de tooltip, leyenda, zoom...
  *
  * @example

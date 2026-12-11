@@ -5,7 +5,7 @@ import { layoutPanels, legendGroups, legendSample } from './types'
 
 /**
  * Para los motores que no saben repartir varios paneles con ejes a ambos
- * lados en un solo lienzo (Chart.js, ApexCharts): un lienzo por panel,
+ * lados en un solo lienzo (Chart.js): un lienzo por panel,
  * apilados, con alturas según su peso. El último panel recibe además el
  * hueco de las etiquetas del eje X, que solo se muestran en él.
  */
@@ -150,7 +150,7 @@ export function legendValues(
 }
 
 /**
- * Leyenda HTML común a los tres motores (y a todos los paneles a la vez):
+ * Leyenda HTML común a los dos motores (y a todos los paneles a la vez):
  * un elemento por nombre de serie; pulsar uno oculta o muestra todas las
  * series con ese nombre, en todos los paneles.
  *
@@ -278,32 +278,5 @@ export function renderLegend(
     if (!withValues) return
     const values = x === null ? new Map<string, string>() : legendValues(spec, x, hidden)
     for (const [name, span] of valueSpans) span.textContent = values.get(name) ?? ''
-  }
-}
-
-/**
- * Cruceta vertical HTML sobre todos los paneles, para los motores que no la
- * dibujan sin su tooltip (ApexCharts, con los valores en la leyenda).
- */
-export function createCrosshair(
-  host: HTMLElement,
-  spec: ResolvedChartSpec,
-): (left: number | null) => void {
-  const line = document.createElement('div')
-  line.dataset.gbCrosshair = ''
-  Object.assign(line.style, {
-    position: 'absolute',
-    top: '0',
-    bottom: '0',
-    width: '1px',
-    background: spec.theme.axis,
-    pointerEvents: 'none',
-    display: 'none',
-    zIndex: '1',
-  } satisfies Partial<CSSStyleDeclaration>)
-  host.appendChild(line)
-  return (left) => {
-    line.style.display = left === null ? 'none' : 'block'
-    if (left !== null) line.style.left = `${left}px`
   }
 }
