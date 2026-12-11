@@ -1,6 +1,6 @@
 {
   "name": "@pedrocalasblasco/geoblocks",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "GeoBlocks: componentes Vue 3 + TypeScript para visores de mapas y datos hidrológicos: mapas (agnósticos del motor: Leaflet, MapLibre...) y, por dominios, gráficas, detalle, layout y formularios.",
   "keywords": [
     "vue",
