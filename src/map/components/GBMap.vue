@@ -37,6 +37,7 @@ import { createLeafletEngine } from '@/map/adapters/leaflet'
 import { createMaplibreEngine } from '@/map/adapters/maplibre'
 import { ensureCogProtocol } from '@/map/layers'
 import { createIconPathResolver } from '@/map/utils/markerSymbol'
+import { warnIfEngineCssMissing } from '@/map/utils/engineCss'
 
 /**
  * Contenedor de mapa agnóstico de la librería de mapas subyacente.
@@ -562,8 +563,8 @@ function resolveBaseLayer(): ResolvedBaseLayer {
 }
 
 async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
-  const [leafletModule] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')])
-  const Leaflet = resolveNamespace<typeof L>(leafletModule)
+  const Leaflet = resolveNamespace<typeof L>(await import('leaflet'))
+  warnIfEngineCssMissing(el, 'leaflet')
   const base = resolveBaseLayer()
   const map = Leaflet.map(el, {
     center: props.center,
@@ -607,13 +608,10 @@ async function createLeafletMap(el: HTMLDivElement): Promise<L.Map> {
 }
 
 async function createMaplibreMap(el: HTMLDivElement): Promise<MapLibreMap> {
-  const [maplibreModule] = await Promise.all([
-    import('maplibre-gl'),
-    import('maplibre-gl/dist/maplibre-gl.css'),
-  ])
-  const maplibregl = resolveNamespace<MaplibreNamespace>(maplibreModule)
-  // El worker lo aporta el proyecto (ver useMaplibreWorker): importarlo aquí
-  // con `?worker&url` rompería el preempaquetado de Vite en cada proyecto.
+  const maplibregl = resolveNamespace<MaplibreNamespace>(await import('maplibre-gl'))
+  // El CSS y el worker los aporta el proyecto (ver engineCss y useMaplibreWorker):
+  // importarlos aquí rompería el preempaquetado de Vite en los proyectos.
+  warnIfEngineCssMissing(el, 'maplibre')
   if (maplibreWorkerUrl.value) maplibregl.setWorkerUrl(maplibreWorkerUrl.value)
   else warnMissingMaplibreWorker()
   const base = resolveBaseLayer()
