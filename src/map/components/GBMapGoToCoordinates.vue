@@ -2,7 +2,7 @@
   <div
     ref="rootEl"
     class="gb-goto"
-    :class="[`gb-goto--${props.position}`, `gb-goto--${resolvedTheme}`]"
+    :class="[`gb-goto--${props.position}`, `gb-goto--${props.size}`, `gb-goto--${resolvedTheme}`]"
     :style="rootStyle"
     @keydown.escape="handleEscape"
   >
@@ -18,7 +18,10 @@
       :aria-controls="panelId"
       @click="setOpen(!isOpen)"
     >
-      <GBIcon :icon="hasMarker ? ICONS.mapMarkerRadius : ICONS.mapMarkerRadiusOutline" />
+      <GBIcon
+        :icon="hasMarker ? ICONS.mapMarkerRadius : ICONS.mapMarkerRadiusOutline"
+        :size="MAP_BUTTON_ICON_SIZES[props.size]"
+      />
     </button>
     <div
       v-if="isOpen"
@@ -76,6 +79,7 @@ import { usePointPopup } from '@/map/composables/usePointPopup'
 import type { GoToCoordinatesEmits, GoToCoordinatesProps } from '@/map/types/GoToCoordinatesProps'
 import type { LatLng } from '@/map/types/map'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 import { buildLocationGraphics } from '@/map/utils/geolocation'
 import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
 import { exposedOf } from '@/core/utils/componentRef'
@@ -118,6 +122,7 @@ const props = withDefaults(defineProps<GoToCoordinatesProps>(), {
   mapAdapter: undefined,
   accentColor: undefined,
   iconColor: undefined,
+  size: 'md',
   position: 'top-right',
   offset: 20,
   theme: undefined,
@@ -263,6 +268,8 @@ function setForm(instance: Element | ComponentPublicInstance | null): void {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-goto {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -276,6 +283,8 @@ function setForm(instance: Element | ComponentPublicInstance | null): void {
   z-index: var(--gb-z-map-control, 1000);
   font-family: var(--gb-font-family, system-ui, sans-serif);
 
+  @include map-button.sizes;
+
   &--dark {
     color-scheme: dark;
   }
@@ -288,8 +297,8 @@ function setForm(instance: Element | ComponentPublicInstance | null): void {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: var(--gb-map-button-size);
+    height: var(--gb-map-button-size);
     padding: 0;
     color: var(--gb-goto-icon);
     background-color: var(--gb-goto-bg);

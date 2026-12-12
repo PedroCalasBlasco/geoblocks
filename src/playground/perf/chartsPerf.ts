@@ -13,8 +13,8 @@ import type { ChartExposed, ChartLibrary, ChartSeries } from '@/charts/types/cha
  * Prueba de rendimiento de las gráficas: 5 series de 100 000 puntos (una
  * por minuto, ~69 días) con un motor, medida en un navegador real.
  *
- * Uso: `npm run dev` y abrir `/perf.html?engine=echarts` (o `chartjs`,
- * `apexcharts`; `&series=5&points=100000` para cambiar el tamaño). El
+ * Uso: `npm run dev` y abrir `/perf.html?engine=echarts` (o `chartjs`;
+ * `&series=5&points=100000` para cambiar el tamaño). El
  * resultado se muestra en la página y queda en `window.__perf` (para
  * lanzarla desde un script).
  */

@@ -5,7 +5,6 @@ import { at, fakeLocale, fakeTokens, T0 } from '@/charts/core/chart.fixtures'
 import type { HydroPoint } from '@/charts/types/HydrographProps'
 import { toEChartsOption } from './echarts'
 import { toChartJsConfigs } from './chartjs'
-import { toApexOptions } from './apexcharts'
 import {
   alignedTimeTicks,
   axisTitleFits,
@@ -136,63 +135,16 @@ describe('toChartJsConfigs', () => {
   })
 })
 
-describe('toApexOptions', () => {
-  const options = toApexOptions(spec, [140, 260], 'g') as [Any, Any]
-
-  it('un gráfico por panel, sincronizados en el mismo grupo', () => {
-    expect(options.map((o) => o.chart.group)).toEqual(['g', 'g'])
-    expect(options.map((o) => o.xaxis.labels.show)).toEqual([false, true])
-  })
-
-  it('el eje de precipitación va invertido', () => {
-    expect(options[0].yaxis[0].reversed).toBe(true)
-  })
-
-  it('la banda es una serie rangeArea con [inferior, superior]', () => {
-    const band = options[1].series.find((s: Any) => s.type === 'rangeArea')
-    expect(band.data[1]).toEqual({ x: at(1).getTime(), y: [15, 26] })
-    expect(options[1].chart.type).toBe('rangeArea')
-  })
-
-  it('el umbral y "Ahora" son anotaciones; la previsión, discontinua', () => {
-    expect(options[1].annotations.yaxis[0]).toMatchObject({ y: 25, borderColor: '#strong-rojo' })
-    expect(options.map((o) => o.annotations.xaxis[0].x)).toEqual([T0.getTime(), T0.getTime()])
-    const dashed = options[1].series.findIndex((s: Any) => s.name === 'discharge-eps')
-    expect(options[1].stroke.dashArray[dashed]).toBeGreaterThan(0)
-  })
-
-  it('amplía el eje hasta el umbral redondeando a un valor "bonito"', () => {
-    expect(options[1].yaxis[0].max).toBe(30)
-  })
-
-  it('un eje por serie (Apex asigna por posición): visible solo el primero de cada eje, misma escala', () => {
-    const panel = options[1]
-    expect(panel.yaxis).toHaveLength(panel.series.length)
-    expect(panel.yaxis.map((y: Any) => y.seriesName)).toEqual(panel.series.map((s: Any) => s.name))
-    expect(panel.yaxis.filter((y: Any) => y.show)).toHaveLength(1)
-    expect(new Set(panel.yaxis.map((y: Any) => y.max)).size).toBe(1)
-  })
-
-  it('usa el id como nombre interno: "Observado" aparece en dos paneles sin confundirse', () => {
-    const names = options.flatMap((o) => o.series.map((s: Any) => s.name))
-    expect(names).toContain('precipitation-observed-o')
-    expect(names).toContain('discharge-observed-o')
-    expect(new Set(names).size).toBe(names.length)
-  })
-})
-
 describe('equivalencia entre motores', () => {
-  it('los tres dibujan las mismas series de usuario en cada panel', () => {
+  it('los dos dibujan las mismas series de usuario en cada panel', () => {
     const echarts = (toEChartsOption(spec, 400) as Any).series.filter(
       (s: Any) => !s.id.startsWith('__') && !s.id.endsWith('__low'),
     )
     const chartjs = (toChartJsConfigs(spec) as Any[]).flatMap((c) =>
       c.data.datasets.filter((d: Any) => !d.gbId.endsWith('__low')),
     )
-    const apex = (toApexOptions(spec, [140, 260], 'g') as Any[]).flatMap((o) => o.series)
     expect(echarts).toHaveLength(spec.series.length)
     expect(chartjs).toHaveLength(spec.series.length)
-    expect(apex).toHaveLength(spec.series.length)
   })
 })
 
@@ -257,7 +209,7 @@ describe('utilidades de maquetación', () => {
   })
 })
 
-describe('trazos de línea en los tres motores', () => {
+describe('trazos de línea en los dos motores', () => {
   /** Una serie por trazo, para comparar la traducción de cada motor. */
   const styles = ['solid', 'dashed', 'dotted', 'dashdot'] as const
   const lines = resolveSpec(
@@ -291,11 +243,6 @@ describe('trazos de línea en los tres motores', () => {
     const dashes = datasets.map((d: Any) => JSON.stringify(d.borderDash))
     expect(dashes).toEqual(['[]', '[6,4]', '[2,3]', '[8,3,2,3]'])
     expect(new Set(dashes).size).toBe(4)
-  })
-
-  it('ApexCharts: un dashArray por serie, el punto y raya como patrón en texto', () => {
-    const options = toApexOptions(lines, [400], 'g')[0] as Any
-    expect(options.stroke.dashArray).toEqual([0, 6, 2, '8 3 2 3'])
   })
 })
 
@@ -336,7 +283,7 @@ describe('legendGroups', () => {
   })
 })
 
-describe('degradado de un área en los tres motores', () => {
+describe('degradado de un área en los dos motores', () => {
   const gradientSpec = resolveSpec(
     {
       series: [
@@ -379,37 +326,9 @@ describe('degradado de un área en los tres motores', () => {
       [1, 'rgba(255, 0, 0, 0.1)'],
     ])
   })
-
-  it("ApexCharts: fill.type 'gradient' con sus opacidades por serie", () => {
-    const fill = (toApexOptions(gradientSpec, [400], 'g')[0] as Any).fill
-    expect(fill.type).toEqual(['gradient'])
-    expect(fill.gradient).toMatchObject({ type: 'vertical', opacityFrom: [0.6], opacityTo: [0.1] })
-  })
 })
 
-describe('escalones en ApexCharts', () => {
-  it("step 'start' es 'linestep' (sube en el punto anterior) y el resto, 'stepline'", () => {
-    const stepped = resolveSpec(
-      {
-        series: (['start', 'end'] as const).map((step) => ({
-          id: step,
-          name: step,
-          type: 'line' as const,
-          data: points(1, 2),
-          step,
-        })),
-      },
-      fakeTokens(),
-      fakeLocale,
-    )
-    expect((toApexOptions(stepped, [400], 'g')[0] as Any).stroke.curve).toEqual([
-      'linestep',
-      'stepline',
-    ])
-  })
-})
-
-describe('columnas (columns) en los tres motores: dibujan drawPoints sin escalón', () => {
+describe('columnas (columns) en los dos motores: dibujan drawPoints sin escalón', () => {
   const columnsSpec = resolveSpec(
     { series: [{ id: 'p', name: 'Lluvia', type: 'area', data: points(1, 2, 3), columns: true }] },
     fakeTokens(),
@@ -428,11 +347,5 @@ describe('columnas (columns) en los tres motores: dibujan drawPoints sin escaló
     const dataset = (toChartJsConfigs(columnsSpec)[0] as Any).data.datasets[0]
     expect(dataset.data).toHaveLength(drawn.length)
     expect(dataset.stepped).toBe(false)
-  })
-
-  it("ApexCharts: los puntos de dibujo, en línea recta ('straight')", () => {
-    const options = toApexOptions(columnsSpec, [400], 'g')[0] as Any
-    expect(options.series[0].data).toHaveLength(drawn.length)
-    expect(options.stroke.curve).toEqual(['straight'])
   })
 })

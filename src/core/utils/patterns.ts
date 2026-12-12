@@ -177,7 +177,7 @@ export function patternTile(
   return tile
 }
 
-/** La tesela como data URL (para SVG, CSS y ApexCharts), o `null` si no se puede dibujar. */
+/** La tesela como data URL (para SVG y CSS), o `null` si no se puede dibujar. */
 export function patternDataUrl(kind: PatternKind, colors: PatternColors, scale = 1): string | null {
   try {
     return patternTile(kind, colors, scale)?.toDataURL('image/png') ?? null

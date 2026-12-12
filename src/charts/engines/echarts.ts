@@ -133,7 +133,7 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
   const yAxis = spec.yAxes.map((axis) => {
     // Con umbrales, el eje se amplía hasta incluirlos, redondeando a valores
     // "bonitos" (si no, acabaría en el dato exacto, p. ej. 212,7), con un
-    // intervalo que divide el rango justo: así el máximo cae en una marca (como en ApexCharts).
+    // intervalo que divide el rango justo: así el máximo cae en una marca.
     const scale = axis.include.length ? fixedScale(spec, axis) : undefined
     const layout = defined(layouts[axis.panelIndex], 'panel del eje')
     const splitNumber = ticksForHeight(layout.height)
@@ -344,7 +344,7 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
     yAxis,
     series,
     axisPointer: { link: [{ xAxisIndex: 'all' }], lineStyle: { color: theme.axis } },
-    // Leyenda invisible: la que se ve es la HTML común a los tres motores; esta
+    // Leyenda invisible: la que se ve es la HTML común a los dos motores; esta
     // solo existe para poder ocultar/mostrar series por nombre (legendSelect).
     legend: {
       show: false,
@@ -394,7 +394,7 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
             : []),
         ]
       : [],
-    // Sin toolbox nativo: la barra de herramientas es común a los tres motores (GBChart).
+    // Sin toolbox nativo: la barra de herramientas es común a los dos motores (GBChart).
     toolbox: { show: false },
   }
   return option

@@ -97,7 +97,7 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
 
-/** Tooltip en HTML (para los motores que aceptan HTML: ECharts y ApexCharts). */
+/** Tooltip en HTML (para los motores que aceptan HTML, como ECharts). */
 export function tooltipHtml(
   spec: ResolvedChartSpec,
   x: number | string,

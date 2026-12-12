@@ -1,6 +1,7 @@
 import type { UnitSystem } from '@/core/utils/format'
 import type { LayerConfig } from './layers'
 import type { MapAdapter } from './map'
+import type { MapButtonSize } from './mapButton'
 import type { TimeControlsTheme } from './TimelineProps'
 
 /** Esquina del mapa donde se ancla el botón. */
@@ -49,6 +50,8 @@ export interface ExportProps {
    * @default El color del texto del tema
    */
   iconColor?: string
+  /** Tamaño del botón: 32, 40 o 48 px de lado. @default 'md' */
+  size?: MapButtonSize
   /** Esquina donde se ancla. @default 'top-right' */
   position?: ExportPosition
   /**

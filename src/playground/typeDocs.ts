@@ -613,7 +613,7 @@ export const PRECIPITATION_THRESHOLD_DOC: TypeDoc = {
 
 export const CHART_GRADIENT_DOC: TypeDoc = {
   name: 'ChartGradient',
-  description: 'Degradado vertical del relleno de un área (gradient), igual en los tres motores.',
+  description: 'Degradado vertical del relleno de un área (gradient), igual en los dos motores.',
   fields: [
     {
       key: 'from',

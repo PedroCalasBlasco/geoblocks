@@ -2,7 +2,11 @@
   <div
     ref="rootEl"
     class="gb-reverse"
-    :class="[`gb-reverse--${props.position}`, `gb-reverse--${resolvedTheme}`]"
+    :class="[
+      `gb-reverse--${props.position}`,
+      `gb-reverse--${props.size}`,
+      `gb-reverse--${resolvedTheme}`,
+    ]"
     :style="rootStyle"
   >
     <button
@@ -16,7 +20,10 @@
       :aria-controls="isActive ? cardId : undefined"
       @click="setActive(!isActive)"
     >
-      <GBIcon :icon="isActive ? ICONS.mapMarkerQuestion : ICONS.mapMarkerQuestionOutline" />
+      <GBIcon
+        :icon="isActive ? ICONS.mapMarkerQuestion : ICONS.mapMarkerQuestionOutline"
+        :size="MAP_BUTTON_ICON_SIZES[props.size]"
+      />
     </button>
     <div v-if="isActive" :id="cardId" class="gb-reverse__panel">
       <ReverseGeocodeCard
@@ -68,6 +75,7 @@ import type {
   ReverseGeocodeStatus,
 } from '@/map/types/ReverseGeocodeProps'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 import { buildLocationGraphics } from '@/map/utils/geolocation'
 import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
 
@@ -115,6 +123,7 @@ const props = withDefaults(defineProps<ReverseGeocodeProps>(), {
   mapAdapter: undefined,
   accentColor: undefined,
   iconColor: undefined,
+  size: 'md',
   position: 'top-right',
   offset: 20,
   theme: undefined,
@@ -275,6 +284,8 @@ function drawMarker(): void {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-reverse {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -291,6 +302,8 @@ function drawMarker(): void {
   z-index: var(--gb-z-map-control, 1000);
   font-family: var(--gb-font-family, system-ui, sans-serif);
 
+  @include map-button.sizes;
+
   &--dark {
     color-scheme: dark;
   }
@@ -303,8 +316,8 @@ function drawMarker(): void {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: var(--gb-map-button-size);
+    height: var(--gb-map-button-size);
     padding: 0;
     color: var(--gb-reverse-icon);
     background-color: var(--gb-reverse-bg);

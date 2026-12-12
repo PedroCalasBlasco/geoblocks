@@ -2,7 +2,7 @@
   <div
     class="gb-time-controls"
     :class="[`gb-time-controls--${props.position}`, `gb-time-controls--${resolvedTheme}`]"
-    :style="[accentStyle, widthStyle]"
+    :style="[colorStyle, widthStyle]"
   >
     <div class="gb-time-controls__header">
       <span class="gb-time-controls__title">
@@ -14,7 +14,7 @@
         />
         <span class="gb-time-controls__date">{{ formattedDate }}</span>
       </span>
-      <span class="gb-time-controls__hour">{{ formattedHour }}</span>
+      <span v-if="formattedHour" class="gb-time-controls__hour">{{ formattedHour }}</span>
     </div>
 
     <div class="gb-time-controls__row">
@@ -95,12 +95,13 @@
       <input
         type="range"
         class="gb-time-controls__slider"
+        :style="progressStyle"
         min="0"
         :max="Math.max(props.timeline.length - 1, 0)"
         step="1"
         :value="props.currentTimeIndex"
         :aria-label="t('time.position')"
-        :aria-valuetext="`${formattedDate} ${formattedHour}`"
+        :aria-valuetext="`${formattedDate} ${formattedHour}`.trim()"
         @input="handleSliderInput"
         @pointerdown="handleSliderStart"
         @pointerup="handleSliderEnd"
@@ -120,6 +121,7 @@ import { useLocale } from '@/core/composables/useLocale'
 import GBIconButton from '@/forms/components/GBIconButton.vue'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import type { TimelineEmits, TimelineProps } from '@/map/types/TimelineProps'
+import type { DateFormat } from '@/core/utils/format'
 
 /**
  * Control de reproducción de una línea de tiempo: play/pause, paso a paso y
@@ -150,6 +152,10 @@ const props = withDefaults(defineProps<TimelineProps>(), {
   position: 'bottom',
   theme: undefined,
   accentColor: undefined,
+  trackColor: undefined,
+  dateFormat: 'dateMedium',
+  timeFormat: 'time',
+  limitsFormat: 'datetimeShort',
   width: undefined,
 })
 
@@ -163,10 +169,11 @@ const { t, formatDate } = useLocale()
 
 const isUserSliding = ref(false)
 
-/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
-const accentStyle = computed(() =>
-  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
-)
+/** Colores propios de este widget: `accentColor` (manejador y parte recorrida) y `trackColor` (barra). */
+const colorStyle = computed(() => ({
+  ...(props.accentColor && { '--gb-color-primary': props.accentColor }),
+  ...(props.trackColor && { '--gb-time-track': props.trackColor }),
+}))
 
 /** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
 const widthStyle = computed(() => {
@@ -176,23 +183,17 @@ const widthStyle = computed(() => {
 
 const currentTime = computed<Date | undefined>(() => props.timeline[props.currentTimeIndex])
 
-const formattedDate = computed(() =>
-  currentTime.value ? formatDate(currentTime.value, { pattern: 'd MMM yyyy' }) : '',
-)
-const formattedHour = computed(() =>
-  currentTime.value ? formatDate(currentTime.value, { pattern: 'HH:mm' }) : '',
-)
+const formattedDate = computed(() => formatInstant(currentTime.value, props.dateFormat))
+const formattedHour = computed(() => formatInstant(currentTime.value, props.timeFormat))
 
-const startLabel = computed(() =>
-  props.timeline.length > 0
-    ? formatDate(props.timeline[0] as Date, { pattern: 'd MMM HH:mm' })
-    : '',
-)
-const endLabel = computed(() =>
-  props.timeline.length > 0
-    ? formatDate(props.timeline[props.timeline.length - 1] as Date, { pattern: 'd MMM HH:mm' })
-    : '',
-)
+const startLabel = computed(() => formatInstant(props.timeline[0], props.limitsFormat))
+const endLabel = computed(() => formatInstant(props.timeline.at(-1), props.limitsFormat))
+
+/** Parte recorrida, de 0 a 1: el CSS la pasa a la posición del centro del manejador. */
+const progressStyle = computed(() => {
+  const max = props.timeline.length - 1
+  return { '--gb-time-progress': max > 0 ? props.currentTimeIndex / max : 0 }
+})
 
 const playPauseIconPath = computed(() =>
   props.isPlaying ? 'M6 4h4v16H6ZM14 4h4v16h-4Z' : 'M5 3l14 9-14 9V3Z',
@@ -215,6 +216,10 @@ watch(
 )
 
 onUnmounted(clearPlaybackInterval)
+
+function formatInstant(time: Date | undefined, format: DateFormat | false): string {
+  return time && format ? formatDate(time, format) : ''
+}
 
 function clearPlaybackInterval(): void {
   if (intervalId !== null) {
@@ -266,7 +271,11 @@ function handleSliderEnd(): void {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/time-slider';
+
 .gb-time-controls {
+  @include time-slider.sizes;
+
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -381,10 +390,46 @@ function handleSliderEnd(): void {
   }
 
   &__slider {
+    /* Hasta el centro del manejador: no recorre el ancho entero, sino el
+       ancho menos su propio diámetro. */
+    --gb-time-fill: calc(
+      var(--gb-time-thumb) / 2 + (100% - var(--gb-time-thumb)) * var(--gb-time-progress)
+    );
     flex: 1;
+    min-width: 0;
+    height: var(--gb-time-thumb);
     margin: 0 calc(var(--gb-spacing-unit, 4px) * 2);
-    accent-color: var(--gb-color-primary, #2563eb);
+    appearance: none;
+    background: transparent;
     cursor: pointer;
+
+    @include time-slider.thumb;
+
+    &::-webkit-slider-runnable-track {
+      height: var(--gb-time-bar);
+      border-radius: var(--gb-radius-full, 9999px);
+      background: linear-gradient(
+        to right,
+        var(--gb-color-primary, #2563eb) var(--gb-time-fill),
+        var(--gb-time-track, var(--gb-color-border)) var(--gb-time-fill)
+      );
+    }
+
+    &::-webkit-slider-thumb {
+      margin-top: calc((var(--gb-time-bar) - var(--gb-time-thumb)) / 2);
+    }
+
+    &::-moz-range-track {
+      height: var(--gb-time-bar);
+      border-radius: var(--gb-radius-full, 9999px);
+      background: var(--gb-time-track, var(--gb-color-border));
+    }
+
+    &::-moz-range-progress {
+      height: var(--gb-time-bar);
+      border-radius: var(--gb-radius-full, 9999px);
+      background: var(--gb-color-primary, #2563eb);
+    }
   }
 
   &__range {

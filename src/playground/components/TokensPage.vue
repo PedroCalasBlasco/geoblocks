@@ -3,8 +3,18 @@
     <header class="tk-page__header">
       <h1 class="tk-page__title">Tokens de diseño</h1>
       <p class="tk-page__intro">
-        Variables <code>--gb-*</code> de <code>src/core/styles/tokens.css</code>, leídas en vivo con
-        <code>readTokens()</code>. Los contrastes se calculan contra
+        Un token es una variable CSS con nombre. Los componentes no llevan escrito «azul #2563eb»,
+        sino <code>var(--gb-color-primary)</code>: si cambias la variable en tu aplicación, cambian
+        todos a la vez. Si no quieres cambiar nada, no tienes que hacer nada.
+      </p>
+    </header>
+
+    <ThemeGuide />
+
+    <header class="tk-page__header">
+      <h2 class="tk-page__subtitle">Todos los tokens</h2>
+      <p class="tk-page__intro">
+        Los valores por defecto, para consultar nombres. El contraste se mide contra
         <code>--gb-color-surface</code> de cada tema; en rojo, lo que no llega al mínimo WCAG AA.
       </p>
     </header>
@@ -64,12 +74,14 @@
 
 <script setup lang="ts">
 import { onMounted, ref, shallowRef } from 'vue'
+import ThemeGuide from './ThemeGuide.vue'
 import TokenPanel from './TokenPanel.vue'
 import { readTokens } from '@/core/utils/readTokens'
 import type { FontSizeToken, SpaceToken, ThemeTokens, ZIndexLayer } from '@/core/types/theme'
 
 /**
- * Página "Tokens" del playground: los colores de ambos temas uno al lado del
+ * Página "Tokens" del playground: cómo usarlos en una aplicación (con un
+ * editor de tema) y el catálogo completo, con los colores de ambos temas uno al lado del
  * otro (cada panel fuerza el suyo), y debajo los tokens que no dependen del
  * tema (tipografía, espaciado, radios, capas).
  */
@@ -107,6 +119,11 @@ onMounted(() => {
   &__title {
     margin: 0;
     font-size: var(--gb-font-size-2xl);
+  }
+
+  &__subtitle {
+    margin: var(--gb-space-4) 0 0;
+    font-size: var(--gb-font-size-xl);
   }
 
   &__intro {

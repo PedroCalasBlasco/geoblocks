@@ -1,5 +1,6 @@
 import type { UnitSystem } from '@/core/utils/format'
 import type { LatLng, MapAdapter } from './map'
+import type { MapButtonSize } from './mapButton'
 import type { TimeControlsTheme } from './TimelineProps'
 
 /** Herramienta de medida: una línea, un polígono, un rectángulo o un círculo. */
@@ -91,6 +92,8 @@ export interface MeasureProps {
    * @default El color del texto del overlay (`--gb-overlay-text`)
    */
   iconColor?: string
+  /** Tamaño de los botones: 32, 40 o 48 px de lado. @default 'md' */
+  size?: MapButtonSize
   /** Esquina donde se ancla. @default 'top-right' */
   position?: MeasurePosition
   /**

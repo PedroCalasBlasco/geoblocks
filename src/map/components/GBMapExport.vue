@@ -2,7 +2,11 @@
   <div
     ref="rootEl"
     class="gb-map-export"
-    :class="[`gb-map-export--${props.position}`, `gb-map-export--${resolvedTheme}`]"
+    :class="[
+      `gb-map-export--${props.position}`,
+      `gb-map-export--${props.size}`,
+      `gb-map-export--${resolvedTheme}`,
+    ]"
     :style="rootStyle"
   >
     <button
@@ -14,7 +18,7 @@
       :aria-disabled="isBusy"
       @click="download"
     >
-      <GBIcon :icon="ICONS.download" />
+      <GBIcon :icon="ICONS.download" :size="MAP_BUTTON_ICON_SIZES[props.size]" />
     </button>
     <span class="gb-map-export__status" role="status">{{ status }}</span>
   </div>
@@ -29,6 +33,7 @@ import { useMapAdapter } from '@/map/composables/useMapAdapter'
 import type { ExportEmits, ExportProps } from '@/map/types/ExportProps'
 import type { LayerConfig } from '@/map/types/layers'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 import { readTokens } from '@/core/utils/readTokens'
 import { generateLegend, getLegendCapabilities } from '@/map/legend'
 import {
@@ -78,6 +83,7 @@ const props = withDefaults(defineProps<ExportProps>(), {
   units: 'metric',
   mapAdapter: undefined,
   iconColor: undefined,
+  size: 'md',
   position: 'top-right',
   offset: 20,
   theme: undefined,
@@ -209,6 +215,8 @@ function saveFile(image: Blob): void {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-map-export {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -223,6 +231,8 @@ function saveFile(image: Blob): void {
   position: absolute;
   z-index: var(--gb-z-map-control, 1000);
 
+  @include map-button.sizes;
+
   &--dark {
     color-scheme: dark;
   }
@@ -235,8 +245,8 @@ function saveFile(image: Blob): void {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: var(--gb-map-button-size);
+    height: var(--gb-map-button-size);
     padding: 0;
     color: var(--gb-map-export-icon);
     background-color: var(--gb-map-export-bg);

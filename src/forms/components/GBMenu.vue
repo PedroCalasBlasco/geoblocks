@@ -371,11 +371,22 @@ function handleMenuKeydown(event: KeyboardEvent): void {
     white-space: nowrap;
     cursor: pointer;
 
-    /* El foco es real (patrón menú): se marca con fondo y una barra, no solo color. */
+    /* El foco es real (patrón menú) y sigue también al ratón: se marca con el
+       fondo, más fuerte que --gb-color-surface-muted para que se vea con el teclado. */
     &:focus {
       outline: none;
-      background-color: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-      box-shadow: inset 3px 0 0 var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+      background-color: color-mix(in srgb, currentColor 10%, transparent);
+
+      /* En alto contraste el sistema quita los fondos: se marca con un contorno. */
+      @media (forced-colors: active) {
+        outline: 2px solid;
+        outline-offset: -2px;
+      }
+
+      /* El texto atenuado no llega a 4.5:1 sobre este fondo. */
+      .gb-menu__description {
+        color: inherit;
+      }
     }
 
     &--disabled {

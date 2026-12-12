@@ -43,7 +43,7 @@ import { exposedOf } from '@/core/utils/componentRef'
  * Por defecto el tooltip solo da la fecha y los valores van en la leyenda;
  * con `toolbar`, un botón muestra u oculta los acumulados
  * (`v-model:show-cumulative`). Es una configuración de `GBChart`: funciona
- * con los tres motores y acepta sus mismos props de zoom, exportación...
+ * con los dos motores y acepta sus mismos props de zoom, exportación...
  *
  * @example
  * ```vue

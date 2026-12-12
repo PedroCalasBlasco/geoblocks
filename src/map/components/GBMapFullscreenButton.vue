@@ -4,14 +4,21 @@
     ref="rootEl"
     type="button"
     class="gb-fullscreen"
-    :class="[`gb-fullscreen--${props.position}`, `gb-fullscreen--${resolvedTheme}`]"
+    :class="[
+      `gb-fullscreen--${props.position}`,
+      `gb-fullscreen--${props.size}`,
+      `gb-fullscreen--${resolvedTheme}`,
+    ]"
     :style="rootStyle"
     :aria-label="label"
     :title="label"
     :aria-pressed="isFullscreen"
     @click="toggle"
   >
-    <GBIcon :icon="isFullscreen ? ICONS.fullscreenExit : ICONS.fullscreen" />
+    <GBIcon
+      :icon="isFullscreen ? ICONS.fullscreenExit : ICONS.fullscreen"
+      :size="MAP_BUTTON_ICON_SIZES[props.size]"
+    />
   </button>
 </template>
 
@@ -25,6 +32,7 @@ import type {
   FullscreenButtonProps,
 } from '@/map/types/FullscreenButtonProps'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 
 /**
  * Botón que pone el mapa a pantalla completa con sus widgets (todo lo que
@@ -59,6 +67,7 @@ const props = withDefaults(defineProps<FullscreenButtonProps>(), {
   target: undefined,
   windowFallback: true,
   iconColor: undefined,
+  size: 'md',
   position: 'top-right',
   offset: 20,
   theme: undefined,
@@ -184,6 +193,8 @@ function setFullscreen(value: boolean): void {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-fullscreen {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -200,8 +211,8 @@ function setFullscreen(value: boolean): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--gb-map-button-size);
+  height: var(--gb-map-button-size);
   padding: 0;
   color: var(--gb-fullscreen-icon);
   background-color: var(--gb-fullscreen-bg);
@@ -210,6 +221,8 @@ function setFullscreen(value: boolean): void {
   backdrop-filter: blur(10px);
   box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
   cursor: pointer;
+
+  @include map-button.sizes;
 
   &--dark {
     color-scheme: dark;

@@ -1,3 +1,4 @@
+import type { MapButtonSize } from './mapButton'
 import type { TimeControlsTheme } from './TimelineProps'
 
 /** Esquina del contenedor (normalmente un mapa) donde se ancla el grupo de botones. */
@@ -26,6 +27,8 @@ export interface ButtonToggleProps {
   modelValue?: string
   /** Color del botón activo (CSS válido: hex, rgb, hsl...). @default '#2563eb' */
   accentColor?: string
+  /** Tamaño de los botones: el texto y su margen. @default 'md' */
+  size?: MapButtonSize
   /** Esquina donde se ancla. @default 'top-left' */
   position?: ButtonTogglePosition
   /**

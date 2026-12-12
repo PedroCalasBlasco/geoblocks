@@ -4,7 +4,7 @@
 [![CI](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
-**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts, Chart.js o ApexCharts), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas.
+**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts o Chart.js), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas.
 
 **[Demo y documentación interactiva](https://pedrocalasblasco.github.io/geoblocks/)**: todos los componentes con sus props editables en vivo, un compositor de widgets sobre el mapa y un banco de estilos de capas.
 
@@ -30,7 +30,6 @@ Los motores de mapas y gráficas **no se instalan solos**: añade solo los que u
 | Capas TopoJSON / KML / KMZ                                      | `topojson-client@^3.1` / `@tmcw/togeojson@^7.1` / además `fflate@^0.8`                           |
 | Gráficas con ECharts (por defecto)                              | `echarts@^6`                                                                                     |
 | Gráficas con Chart.js                                           | `chart.js@^4.4 chartjs-plugin-annotation@^3 chartjs-plugin-zoom@^2 chartjs-adapter-date-fns@^3`  |
-| Gráficas con ApexCharts (⚠️ licencia comercial)                 | `apexcharts@^8`                                                                                  |
 
 Son `peerDependencies` opcionales (`peerDependenciesMeta`): npm no las instala, pero avisa si instalas una versión incompatible. Se cargan con `import()` dinámico solo cuando se usan, y si falta alguna, el componente que la necesita muestra un error legible en su lugar.
 
@@ -79,7 +78,7 @@ Cada dominio se importa desde su propio subpath, así que un proyecto solo carga
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) y `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, widgets `GBMap*`, capas (`useLayerManager`, `geoServerLayer`...), leyendas y sus tipos |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` y `GBPrecipitationChart`, con ECharts, Chart.js o ApexCharts (a elegir) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` y `GBPrecipitationChart`, con ECharts o Chart.js (a elegir) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` y sus piezas `GBApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
 | `@pedrocalasblasco/geoblocks/forms`     | Primitivas de formulario: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, y para paneles `GBCollapsible` y `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | Ficha de una estación: `GBDetailHeader`, `GBCard`, `GBStatusBadge` y tarjetas hidrológicas (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -112,7 +111,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue) | `/map`    | Perfil de elevación de una línea dibujada, con alturas que aporta el proyecto | —                                   |
 | [`GBMapExport`](src/map/components/GBMapExport.vue)                     | `/map`    | Descarga la vista del mapa como PNG, con leyenda, escala y atribución        | —                                   |
 | [`GBMapMinimap`](src/map/components/GBMapMinimap.vue)                   | `/map`    | Mapa de situación con el recuadro de la vista; clic y arrastre para moverla  | —                                   |
-| [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts`, `chart.js` o `apexcharts` (a elegir) |
+| [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts` o `chart.js` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Layout de aplicación de mapa: barra, iconos, panel de sección y de detalle; escritorio y móvil | —                  |
@@ -155,9 +154,9 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 
 ## Componentes del dominio `map`
 
-- **[`GBMap`](src/map/components/GBMap.vue)**: contenedor de mapa. Instancia Leaflet o MapLibre GL JS (a elección) y muestra un mapa base de OpenStreetMap por defecto. Su slot por defecto aloja los widgets posicionados sobre el mapa.
-- **[`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)**: reproducción de una línea de tiempo (play/pause, paso a paso y slider).
-- **[`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue)**: selección de un **rango** de tiempo con dos manejadores sobre un slider doble.
+- **[`GBMap`](src/map/components/GBMap.vue)**: contenedor de mapa. Instancia Leaflet o MapLibre GL JS (a elección) y muestra un mapa base de OpenStreetMap por defecto. Su slot por defecto aloja los widgets posicionados sobre el mapa, y su slot `#popup`, el popup de las capas con el contenido que quieras. Ver [Popup de las capas](#popup-de-las-capas).
+- **[`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)**: reproducción de una línea de tiempo (play/pause, paso a paso y slider). Se personalizan el color del manejador (`accent-color`), el de la barra (`track-color`) y los formatos de la fecha, la hora y los límites (`date-format`, `time-format`, `limits-format`): un preset (`'date'`), opciones de `Intl` o un patrón (`{ pattern: 'EEE d MMM' }`); `:time-format="false"` oculta la hora.
+- **[`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue)**: selección de un **rango** de tiempo con dos manejadores sobre un slider doble. Los colores y los formatos se personalizan con las mismas props que `GBMapTimeControls`.
 - **[`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue)**: selector de intervalos horarios agrupados por día (p. ej. bloques de 6h × 3 días), coloreados según avisos/severidad.
 - **[`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue)**: selector de mapa base con miniaturas.
 - **[`GBMapScale`](src/map/components/GBMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
@@ -176,6 +175,17 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue)**: perfil de elevación a lo largo de una línea que se dibuja en el mapa (o que da el proyecto), con las alturas de una función del proyecto. Ver [Perfil de elevación](#perfil-de-elevación).
 - **[`GBMapExport`](src/map/components/GBMapExport.vue)**: botón que descarga la vista del mapa como PNG, con la leyenda, una escala gráfica, la atribución de las capas y un título opcional. Ver [Exportar el mapa](#exportar-el-mapa).
 - **[`GBMapMinimap`](src/map/components/GBMapMinimap.vue)**: mapa de situación pequeño, con menos zoom, que enseña la vista como un recuadro. Un clic centra ahí el mapa y arrastrar el recuadro lo mueve. Ver [Mapa de situación](#mapa-de-situación).
+
+### Tamaño de los botones
+
+Los widgets que son botones (`GBMapZoomControls`, `GBMapMeasure`, `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapElevationProfile`, `GBMapFullscreenButton`, `GBMapExport`, `GBMapMinimap` y `GBMapButtonToggle`) tienen tres tamaños con la prop `size`: `'sm'` (32 px), `'md'` (40 px, por defecto) y `'lg'` (48 px). El icono va en proporción; en `GBMapButtonToggle` cambian el texto y su margen, y en `GBMapMinimap`, el botón de plegar.
+
+```vue
+<GBMap :zoom-control="false">
+  <GBMapZoomControls size="lg" />
+  <GBMapFullscreenButton size="lg" />
+</GBMap>
+```
 
 ### Por qué es agnóstica del mapa
 
@@ -974,7 +984,43 @@ Cada pieza se quita con `show-legend`, `show-scale` y `show-attribution`. La ima
 - **Capa base**: la activa del mapa o una propia con `basemap` (`{ tileLayer }` o, en MapLibre, `{ style }`), p. ej. un mapa más sencillo.
 - **Recuadro**: del color primario del tema o de `accent-color` (un color concreto, porque lo pinta el motor). Con MapLibre girado o inclinado, el recuadro es el trozo de terreno que se ve.
 - **Plegar**: su botón lo pliega y despliega (`v-model:collapsed`; `collapsible` lo quita). Plegado, el minimapa se destruye.
-- **Tamaño**: `width` × `height` (200 × 150 por defecto), en la esquina de `position` (`'bottom-right'`).
+- **Tamaño**: `width` × `height` (200 × 150 por defecto, sin contar su marco), en la esquina de `position` (`'bottom-right'`).
+
+### Popup de las capas
+
+El slot `#popup` de `GBMap` pinta un popup sobre el elemento que se clica en cualquier capa, con el contenido que quiera el proyecto: componentes propios, gráficas, botones... Lo pinta Vue, no el motor, así que es igual en Leaflet y en MapLibre.
+
+```vue
+<GBMap :center="[40.77, -3.72]" :zoom="10" :layers="layers">
+  <template #popup="{ layer, properties, coordinates, close }">
+    <ReservoirCard
+      v-if="layer.id === 'reservoirs'"
+      :reservoir="properties"
+      @center="flyTo(coordinates)"
+      @done="close"
+    />
+    <p v-else-if="layer.id === 'rivers'">{{ properties.name }}</p>
+  </template>
+</GBMap>
+```
+
+El slot recibe:
+
+| Prop | Contenido |
+| --- | --- |
+| `feature` | El elemento (GeoJSON) |
+| `properties` | Sus atributos |
+| `layer` | Su capa, tal como está en `layers` (para elegir qué pintar con `layer.id`) |
+| `coordinates` | El punto al que apunta, en `[lng, lat]`: el propio punto o, en líneas y polígonos, el sitio del clic |
+| `close` | Cierra el popup |
+
+- **Por capa**: si el slot no pinta nada para un elemento (como la cuenca del ejemplo, sin rama en el `v-if`), no sale popup. Una capa oculta o quitada se lleva el suyo.
+- **Cuándo se abre** (`popup-trigger`): con `'click'` (por defecto), al hacer clic. Se queda abierto para usar lo que tenga dentro y se cierra con su botón, con Esc, con `close()` o con un clic fuera de cualquier elemento. Mientras está abierto, el elemento se marca con el aspecto de seleccionado de su capa. Con `'hover'`, sale al pasar el puntero y solo informa: no recibe clics.
+- **Colocación**: encima del elemento, con una flecha que apunta a él, o debajo si no cabe. Cerca de los bordes se desplaza hacia dentro y, si no cabe ni encima ni debajo, se ajusta al hueco mayor y su contenido hace scroll. Sigue al elemento al mover el mapa.
+- **Aspecto**: la superficie del tema (`--gb-color-surface`, `--gb-color-border`), clara u oscura según `provideTheme`. El ancho máximo (320 px) se cambia con `--gb-map-popup-max-width`, y el alto máximo del contenido (360 px), con `--gb-map-popup-max-height`.
+- Es un `role="dialog"` con el nombre de la capa, y el botón de cerrar lleva su `aria-label`.
+
+Para una tarjeta de atributos ya hecha, sin escribir el contenido, está `GBMapFeatureInfo`; para un texto corto junto al puntero, el `tooltip` del estilo de la capa.
 
 ### Popup del punto
 
@@ -1019,12 +1065,11 @@ formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '
 - **[`GBChart`](src/charts/components/GBChart.vue)**: gráfica cartesiana genérica (líneas, barras, áreas, bandas y dispersión sobre un eje temporal, numérico o de categorías).
 - **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hidrograma, con la precipitación arriba (barras, eje invertido) y el caudal o nivel abajo. La precipitación puede ir alineada en su propio panel (`precipitation-layout="panel"`, por defecto) o superpuesta al caudal con su eje a la derecha (`"overlay"`), colgando desde arriba o no (`precipitation-inverted`). Nombre y estilo de cada serie (observada o prevista) con su `name` y su `style` (ver abajo). Cualquier serie generada (eje, estilo, leyenda…) se retoca con `seriesOverrides` por su id, y los ejes con `yAxisOverrides`. Distingue observado y previsto, admite varias fuentes de previsión con bandas de percentiles p10–p90 y p25–p75, y marca los umbrales de aviso y la línea "ahora".
 
-**Tres motores con los mismos props**, igual que `GBMap` con Leaflet y MapLibre. Se elige con `chart-library` y se instala solo el que se use:
+**Dos motores con los mismos props**, igual que `GBMap` con Leaflet y MapLibre. Se elige con `chart-library` y se instala solo el que se use:
 
 ```bash
 npm install echarts                     # chart-library="echarts" (por defecto)
 npm install chart.js chartjs-plugin-annotation chartjs-plugin-zoom chartjs-adapter-date-fns   # "chartjs"
-npm install apexcharts                  # "apexcharts" ⚠️ requiere licencia comercial (ver abajo)
 ```
 
 Todo se ajusta por props:
@@ -1033,7 +1078,7 @@ Todo se ajusta por props:
 - umbrales e intervalos como anotaciones (`annotations`), coloreados por nivel de aviso;
 - línea "ahora" (`now`);
 - nombre y color de cada serie (`series[i].name` / `.color`; también `'var(--gb-data-cat-N)'`) y en qué eje va (`series[i].yAxis`);
-- barra de herramientas (`toolbar`), igual en los tres motores: restablecer zoom, descargas (PNG, SVG, CSV) y pantalla completa, más elementos propios del proyecto;
+- barra de herramientas (`toolbar`), igual en los dos motores: restablecer zoom, descargas (PNG, SVG, CSV) y pantalla completa, más elementos propios del proyecto;
 - tramas en los rellenos (`patterns`) para no depender del color;
 - leyenda arriba, abajo o a un lado (`legend="bottom"`), con los valores bajo el cursor si se activa `legend-values` (con `:tooltip="false"`, en vez del tooltip);
 - `tooltip`, `legend`, `zoom`, `height` y `animation`;
@@ -1216,7 +1261,7 @@ Las dos gráficas comparten nombres, tipos y valores por defecto: `GBHydrographC
 
 | Prop                         | `GBChart`                     | `GBHydrographChart`        | Para qué                                                    |
 | ---------------------------- | ----------------------------- | -------------------------- | ----------------------------------------------------------- |
-| `chart-library`              | `'echarts'`                   | `'echarts'`                | Motor: `'echarts'`, `'chartjs'` o `'apexcharts'`            |
+| `chart-library`              | `'echarts'`                   | `'echarts'`                | Motor: `'echarts'` o `'chartjs'`            |
 | `series` / `discharge`, `precipitation` | obligatoria        | `discharge` obligatoria    | Datos                                                       |
 | `x-axis`                     | `{ type: 'time' }`            | siempre temporal           | Título, formato de fechas y límites del eje X               |
 | `y-axes` / `extra-y-axes`    | un eje automático             | los del hidrograma         | De 1 a 4 ejes Y                                             |
@@ -1242,13 +1287,13 @@ Las dos gráficas comparten nombres, tipos y valores por defecto: `GBHydrographC
 
 Probado con **5 series de 100 000 puntos** (`npm run perf:charts`):
 
-| 5 × 100 000 puntos       | ECharts | Chart.js | ApexCharts |
-| ------------------------ | ------: | -------: | ---------: |
-| Montar y primer dibujo   |  0,9 s  |   0,9 s  |     1,7 s  |
-| Mover el cursor (paso)   |  33 ms  |   33 ms  |    542 ms  |
-| Exportar CSV (5 MB)      |  1,1 s  |   1,4 s  |     1,4 s  |
+| 5 × 100 000 puntos       | ECharts | Chart.js |
+| ------------------------ | ------: | -------: |
+| Montar y primer dibujo   |  0,9 s  |   0,9 s  |
+| Mover el cursor (paso)   |  33 ms  |   33 ms  |
+| Exportar CSV (5 MB)      |  1,1 s  |   1,4 s  |
 
-Para series grandes, usa ECharts (el motor por defecto) o Chart.js, y pasa los datos en un `shallowRef`: con `ref`, montar tarda el doble.
+Para series grandes, pasa los datos en un `shallowRef`: con `ref`, montar tarda el doble.
 
 ### Barra de herramientas
 
@@ -1304,7 +1349,7 @@ await chart.value!.download('csv') // descarga el archivo
 await chart.value!.toggleFullscreen()
 ```
 
-- Las imágenes llevan la leyenda encima y respetan las series ocultas desde ella. El SVG es vectorial en ECharts y ApexCharts. Chart.js solo dibuja en canvas, así que su SVG contiene la imagen de cada panel.
+- Las imágenes llevan la leyenda encima y respetan las series ocultas desde ella. El SVG es vectorial en ECharts. Chart.js solo dibuja en canvas, así que su SVG contiene la imagen de cada panel.
 - El CSV trae todas las series: una columna por serie, o dos en las bandas (inferior y superior), con la unidad en la cabecera. Usa los separadores del idioma, para que Excel lo abra con doble clic: en español, `;` entre columnas y coma decimal.
   - Las fechas van en hora local, como `2026-10-18 06:00`.
   - Al descargarlo se añade el BOM UTF-8, para que Excel no estropee las tildes ni `m³/s`.
@@ -1323,7 +1368,7 @@ Sin configurar nada:
 - **Tabla de datos alternativa**: oculta a la vista, pero accesible a los lectores de pantalla. Con más de 500 filas se recorta (el CSV las lleva todas). Se desactiva con `:data-table="false"`.
 - **Grupos en la leyenda** (`legendGroup` en cada serie): las series de un grupo van en su propia línea, con el nombre del grupo como título; las que no tienen grupo, primero. `legendLabel` es el texto en la leyenda si debe ser más corto que `name` (el nombre completo se sigue anunciando y sale en el tooltip y el CSV).
 - **Áreas en columnas** (`columns` en una serie `area`): un hietograma; cada valor, una columna separada del intervalo que termina en su punto (`gap`: hueco entre columnas; `width`: ancho fijo). Solo cambia el dibujo: el tooltip, la leyenda, la tabla y el CSV siguen con los puntos reales.
-- **Áreas con degradado** (`gradient` en una serie `area`): de la opacidad `from` junto a la línea a `to` en la base (por defecto 0,5 → 0,05), igual en los tres motores; con `patterns`, manda la trama.
+- **Áreas con degradado** (`gradient` en una serie `area`): de la opacidad `from` junto a la línea a `to` en la base (por defecto 0,5 → 0,05), igual en los dos motores; con `patterns`, manda la trama.
 - **Tooltip con solo la fecha** (`tooltip="time"`): útil con `legend-values`, que ya muestra los valores en la leyenda.
 - **Tramas para daltonismo** (`patterns`, opcional): cada relleno (barras, áreas y bandas) lleva una trama distinta además del color, y la misma trama aparece en la leyenda y en las imágenes exportadas. Las líneas se distinguen por la leyenda y por `lineStyle` (`'solid'`, `'dashed'`, `'dotted'` o `'dashdot'`). Con barras muy estrechas (p. ej. lluvia horaria de varios días) la trama apenas se ve: ahí ayuda más el zoom.
 
@@ -1383,8 +1428,6 @@ const onTimeSelect = ({ time }: { time: Date }) => (index.value = nearestTimeInd
 ```
 
 Para verlo funcionando, abre el compositor del playground (`#composer`). Activa la capa GeoJSON de ejemplo, coloca unos "Controles de tiempo" y pulsa una feature.
-
-> ⚠️ **ApexCharts** (v4 en adelante) tiene licencia dual. Es gratis solo para organizaciones de menos de 2 M$, y su licencia comercial estándar no permite redistribuirlo dentro de otro producto. Un proyecto que use `chart-library="apexcharts"` necesita su propia licencia. ECharts (Apache-2.0) y Chart.js (MIT) no tienen restricciones.
 
 ## Layout (`@pedrocalasblasco/geoblocks/layout`)
 
@@ -1669,7 +1712,7 @@ Cada dominio solo puede importar de los dominios que le permite `DOMAIN_DEPENDEN
 
 ## Sistema de temas
 
-Todos los componentes se estilizan con variables CSS (`--gb-*`) definidas en [`src/core/styles/tokens.css`](src/core/styles/tokens.css), con valores de respaldo inline en cada componente, así que funcionan aunque no importes el CSS. La página **Tokens de diseño** del playground (`npm run dev` → `#tokens`) los muestra todos en ambos temas, con su contraste.
+Todos los componentes se estilizan con variables CSS (`--gb-*`) definidas en [`src/core/styles/tokens.css`](src/core/styles/tokens.css), con valores de respaldo inline en cada componente, así que funcionan aunque no importes el CSS. La página [**Tokens de diseño**](https://pedrocalasblasco.github.io/geoblocks/#tokens) del playground explica paso a paso cómo usarlos, tiene un editor que genera tu `theme.css` y los muestra todos en ambos temas, con su contraste.
 
 | Grupo | Tokens |
 | --- | --- |
@@ -1683,11 +1726,18 @@ Todos los componentes se estilizan con variables CSS (`--gb-*`) definidas en [`s
 
 Todos los colores cumplen WCAG AA contra la superficie en claro y en oscuro (textos ≥ 4.5:1, marcas ≥ 3:1), y la paleta categórica está validada para daltonismo. Hay un test que lo comprueba.
 
-Para personalizar, sobreescribe las variables en tu propio CSS:
+Para personalizar, sobreescribe las variables en tu propio CSS, importado después del de la librería:
+
+```ts
+// main.ts
+import '@pedrocalasblasco/geoblocks/style.css'
+import './theme.css'
+```
 
 ```css
+/* theme.css */
 :root {
-  --gb-color-primary: #16a34a;
+  --gb-color-primary: light-dark(#15803d, #4ade80); /* tema claro, tema oscuro */
   --gb-radius: 4px;
 }
 ```
@@ -1697,7 +1747,13 @@ Para cambiar entre claro y oscuro, llama a `provideTheme` una vez en la raíz de
 ```ts
 import { provideTheme } from '@pedrocalasblasco/geoblocks'
 
-const { setMode } = provideTheme('auto') // 'light' | 'dark' | 'auto' (sigue al sistema)
+const { setMode, resolvedMode } = provideTheme('auto') // 'light' | 'dark' | 'auto' (sigue al sistema)
+```
+
+Si usas los tokens en tus propios estilos, pon además la clase del tema en la raíz, para que también cambien:
+
+```vue
+<div :class="resolvedMode === 'dark' ? 'gb-dark' : 'gb-light'">...</div>
 ```
 
 Las librerías que no entienden `var(--x)` (motores de gráficas, canvas) reciben los valores ya resueltos con `readTokens()`, o con `useTokens()` para que se actualicen al cambiar el tema:
@@ -1773,9 +1829,9 @@ formatNumber(12345.6) // "12.345,6"
 
 ## Playground
 
-Está publicado en **https://pedrocalasblasco.github.io/geoblocks/**: [`.github/workflows/pages.yml`](.github/workflows/pages.yml) lo despliega con cada cambio en `main`, así que enseña lo que hay publicado en npm. En local, `npm run dev` levanta una app en `http://localhost:5173` con cuatro vistas, conmutables desde la barra superior: la galería, el compositor, los tokens de diseño y el banco de estilos.
+Está publicado en **https://pedrocalasblasco.github.io/geoblocks/**: [`.github/workflows/pages.yml`](.github/workflows/pages.yml) lo despliega con cada cambio en `main`, así que enseña lo que hay publicado en npm. En local, `npm run dev` levanta una app en `http://localhost:5173` con cinco vistas, conmutables desde la barra superior: la galería, el compositor, los básicos, los tokens de diseño y el banco de estilos.
 
-**Galería de componentes** (modo por defecto): todos los componentes y tipos de capa, agrupados por dominio (Mapa, Controles de mapa, Capas, Gráficas, Tablas, Detalle, Layout, Formularios), cada uno con:
+**Galería de componentes** (modo por defecto): todos los componentes y tipos de capa, agrupados por dominio (Mapa, Controles de mapa, Capas, Gráficas, Tablas, Detalle y Layout), cada uno con:
 
 - **Selector de componentes** agrupado por categoría (barra lateral).
 - **Editor de props en vivo**: cambia valores y ve el widget actualizarse al instante.
@@ -1791,6 +1847,8 @@ Está publicado en **https://pedrocalasblasco.github.io/geoblocks/**: [`.github/
 - **Centro** (`MapCanvas.vue`): el mapa con todos los widgets colocados, cada uno seleccionable con un click.
 - **Panel derecho** (`WidgetPanel.vue`): lista de widgets colocados (seleccionar/eliminar), editor de props en vivo del seleccionado, código generado y monitor de eventos emitidos.
 - Pensado para probar composiciones reales, p. ej. `GBMapTimeControls` + `GBMapDayIntervalControls` a la vez sobre el mismo mapa.
+
+**Básicos** (`#basics/<componente>`): los componentes del dominio `forms` (botones, campos, fechas...), con la misma ficha que los de la galería.
 
 **Estilos** (`StylesPage.vue`, `#styles/<preset>`): banco de pruebas de `LayerStyle` sobre datos sintéticos (estaciones, ríos y subcuencas).
 
@@ -1870,4 +1928,4 @@ Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workf
 
 [MIT](LICENSE) © 2026 Pedro Calas. Puedes usar, copiar, modificar y distribuir GeoBlocks, también en proyectos comerciales, siempre que conserves el aviso de copyright y el texto de la licencia. Se ofrece tal cual, sin garantía.
 
-Los motores opcionales tienen sus propias licencias: Leaflet (BSD-2-Clause), MapLibre GL JS (BSD-3-Clause), ECharts (Apache-2.0) y Chart.js (MIT). **ApexCharts** necesita licencia comercial: ver [Gráficas](#gráficas-pedrocalasblascogeoblockscharts).
+Los motores opcionales tienen sus propias licencias: Leaflet (BSD-2-Clause), MapLibre GL JS (BSD-3-Clause), ECharts (Apache-2.0) y Chart.js (MIT).

@@ -4,6 +4,7 @@
     :class="[
       `gb-zoom--${props.position}`,
       `gb-zoom--${props.orientation}`,
+      `gb-zoom--${props.size}`,
       `gb-zoom--${resolvedTheme}`,
     ]"
     :style="rootStyle"
@@ -19,7 +20,7 @@
         :disabled="!canZoomIn"
         @click="zoomBy(props.zoomStep)"
       >
-        <GBIcon :icon="ICONS.plus" />
+        <GBIcon :icon="ICONS.plus" :size="MAP_BUTTON_ICON_SIZES[props.size]" />
       </button>
       <button
         type="button"
@@ -29,7 +30,7 @@
         :disabled="!canZoomOut"
         @click="zoomBy(-props.zoomStep)"
       >
-        <GBIcon :icon="ICONS.minus" />
+        <GBIcon :icon="ICONS.minus" :size="MAP_BUTTON_ICON_SIZES[props.size]" />
       </button>
     </template>
     <button
@@ -40,7 +41,7 @@
       :title="t('zoomControls.home')"
       @click="goHome"
     >
-      <GBIcon :icon="ICONS.homeOutline" />
+      <GBIcon :icon="ICONS.homeOutline" :size="MAP_BUTTON_ICON_SIZES[props.size]" />
     </button>
     <button
       v-if="isCompassVisible"
@@ -50,7 +51,12 @@
       :title="compassLabel"
       @click="resetNorth"
     >
-      <GBIcon class="gb-zoom__needle" :icon="ICONS.navigation" :style="needleStyle" />
+      <GBIcon
+        class="gb-zoom__needle"
+        :icon="ICONS.navigation"
+        :size="MAP_BUTTON_ICON_SIZES[props.size]"
+        :style="needleStyle"
+      />
     </button>
   </div>
 </template>
@@ -64,6 +70,7 @@ import { useMapAdapter } from '@/map/composables/useMapAdapter'
 import type { MapAdapterEvent, MapTarget } from '@/map/types/map'
 import type { ZoomControlsEmits, ZoomControlsProps } from '@/map/types/ZoomControlsProps'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 import { flyOptionsFor } from '@/map/utils/widgets'
 
 /**
@@ -103,6 +110,7 @@ const props = withDefaults(defineProps<ZoomControlsProps>(), {
   flyDuration: 1000,
   mapAdapter: undefined,
   iconColor: undefined,
+  size: 'md',
   position: 'top-left',
   offset: 20,
   theme: undefined,
@@ -193,6 +201,8 @@ function normalizeBearing(value: number): number {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-zoom {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -216,6 +226,8 @@ function normalizeBearing(value: number): number {
     flex-direction: column;
   }
 
+  @include map-button.sizes;
+
   &--dark {
     color-scheme: dark;
   }
@@ -228,8 +240,9 @@ function normalizeBearing(value: number): number {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    /* Con el hueco de la barra (2 px por lado), lo que mide un botón suelto. */
+    width: calc(var(--gb-map-button-size) - 4px);
+    height: calc(var(--gb-map-button-size) - 4px);
     padding: 0;
     color: var(--gb-zoom-icon);
     background: transparent;

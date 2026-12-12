@@ -39,8 +39,8 @@ import {
 
 /**
  * Ejemplo para el playground: un hidrograma con la barra de herramientas de
- * un visor de embalses (la de un proyecto real, hecha antes a mano sobre
- * ApexCharts): simulación elegida, datos de la avenida, fuente de la lluvia,
+ * un visor de embalses (la de un proyecto real, hecha antes a mano):
+ * simulación elegida, datos de la avenida, fuente de la lluvia,
  * y las acciones propias del hidrograma (previsiones, percentiles y enfocar
  * umbral) más las descargas.
  */

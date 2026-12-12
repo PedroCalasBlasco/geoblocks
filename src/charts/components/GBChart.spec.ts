@@ -7,7 +7,7 @@ import type { ChartExposed, ChartProps, ChartToolbarItem } from '@/charts/types/
 import GBChart from './GBChart.vue'
 
 /**
- * El motor real (ECharts, Chart.js, Apex) necesita un navegador: se simula
+ * El motor real (ECharts o Chart.js) necesita un navegador: se simula
  * para comprobar el ciclo de vida que es común a todos.
  */
 const engine = vi.hoisted(() => ({
@@ -24,7 +24,7 @@ const engine = vi.hoisted(() => ({
 }))
 
 vi.mock('@/charts/engines', () => ({
-  ENGINE_PACKAGES: { echarts: ['echarts'], chartjs: ['chart.js'], apexcharts: ['apexcharts'] },
+  ENGINE_PACKAGES: { echarts: ['echarts'], chartjs: ['chart.js'] },
   loadChartEngine: async (library: string) => {
     if (engine.fail) throw new Error('Cannot find module')
     return {
@@ -95,7 +95,7 @@ describe('GBChart', () => {
   it('remonta al cambiar de motor y libera el anterior', async () => {
     const wrapper = mount(GBChart, { props: { series } })
     await flushPromises()
-    await wrapper.setProps({ chartLibrary: 'apexcharts' })
+    await wrapper.setProps({ chartLibrary: 'chartjs' })
     await flushPromises()
     expect(engine.dispose).toHaveBeenCalledOnce()
     expect(engine.mount).toHaveBeenCalledTimes(2)
@@ -165,10 +165,10 @@ describe('GBChart', () => {
   it('si el motor no está instalado, lo explica en español con el comando npm', async () => {
     engine.fail = true
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const wrapper = mount(GBChart, { props: { series, chartLibrary: 'apexcharts' } })
+    const wrapper = mount(GBChart, { props: { series, chartLibrary: 'chartjs' } })
     await flushPromises()
     expect(wrapper.find('.gb-chart__message').text()).toBe(
-      'No se pudo cargar apexcharts. Instala la dependencia opcional: npm i apexcharts',
+      'No se pudo cargar chartjs. Instala la dependencia opcional: npm i chart.js',
     )
   })
 

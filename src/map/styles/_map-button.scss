@@ -1,0 +1,19 @@
+/*
+ * Lado de los botones sobre el mapa según la prop `size`. Se incluye en la
+ * raíz del widget, que lleva la clase `--sm`, `--md` o `--lg`, y sus botones
+ * miden `var(--gb-map-button-size)`. El del icono va aparte, en
+ * MAP_BUTTON_ICON_SIZES (utils/mapButton.ts): GBIcon lo necesita en píxeles.
+ */
+@mixin sizes {
+  &--sm {
+    --gb-map-button-size: 32px;
+  }
+
+  &--md {
+    --gb-map-button-size: 40px;
+  }
+
+  &--lg {
+    --gb-map-button-size: 48px;
+  }
+}

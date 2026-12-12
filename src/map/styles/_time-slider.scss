@@ -1,0 +1,46 @@
+/*
+ * Slider de los controles de tiempo (GBMapTimeControls y
+ * GBMapTimeRangeControls): mismas medidas, colores y foco en los dos. El
+ * color de la barra es `--gb-time-track` (prop `trackColor`) y el del
+ * manejador, el primario del tema o `accentColor`.
+ */
+
+/* Medidas, en la raíz del widget. */
+@mixin sizes {
+  --gb-time-thumb: 16px;
+  --gb-time-bar: 8px;
+}
+
+@mixin thumb-shape {
+  box-sizing: border-box;
+  width: var(--gb-time-thumb);
+  height: var(--gb-time-thumb);
+  border: none;
+  border-radius: 50%;
+  background-color: var(--gb-color-primary, #2563eb);
+  cursor: pointer;
+}
+
+/* Manejador de un <input type="range">, con el anillo de foco en él y no alrededor del control. */
+@mixin thumb {
+  &::-webkit-slider-thumb {
+    @include thumb-shape;
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    @include thumb-shape;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::-webkit-slider-thumb {
+    box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  }
+
+  &:focus-visible::-moz-range-thumb {
+    box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+  }
+}

@@ -35,7 +35,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import GBChart from '@/charts/components/GBChart.vue'
-import type { ChartSeries } from '@/charts/types/chart'
+import type { ChartLibrary, ChartSeries } from '@/charts/types/chart'
 import type { FeatureSelectedEvent } from '@/map/types/layers'
 
 /**
@@ -54,7 +54,7 @@ const props = defineProps<{
   timeline: Date[]
   /** Instante actual de los controles de tiempo, si hay alguno colocado. */
   currentTime?: Date
-  chartLibrary: 'echarts' | 'chartjs' | 'apexcharts'
+  chartLibrary: ChartLibrary
 }>()
 
 const emit = defineEmits<{

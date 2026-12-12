@@ -51,7 +51,6 @@ const RULES = {
       'chartjs-plugin-annotation',
       'chartjs-plugin-zoom',
       'chartjs-adapter-date-fns',
-      'apexcharts',
     ],
   },
   // El layout no depende de ningún paquete: el mapa (o lo que sea) va en su slot.

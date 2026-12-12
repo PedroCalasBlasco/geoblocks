@@ -1,4 +1,5 @@
 import type { LatLng, MapAdapter, MapNavigation } from './map'
+import type { MapButtonSize } from './mapButton'
 import type { TimeControlsTheme } from './TimelineProps'
 import type { Geocoder } from './geocoding'
 import type { PointPopupContent } from './pointPopup'
@@ -130,6 +131,8 @@ export interface LocateButtonProps {
    * @default El color del texto del overlay (`--gb-overlay-text`)
    */
   iconColor?: string
+  /** Tamaño del botón: 32, 40 o 48 px de lado. @default 'md' */
+  size?: MapButtonSize
   /** Esquina donde se ancla. @default 'bottom-right' */
   position?: LocateButtonPosition
   /**

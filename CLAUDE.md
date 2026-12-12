@@ -18,7 +18,7 @@
 src/
 ├── index.ts          # Entry raíz `@pedrocalasblasco/geoblocks`: solo reexporta core
 ├── core/             # Tema (useTheme), styles/tokens.css, i18n, icons/ + GBIcon, useClickOutside, utils/ (formatos, contraste, tramas...)
-├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns), engines/ (echarts, chartjs, apexcharts), types/
+├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns), engines/ (echarts, chartjs), types/
 ├── forms/            # Entry `/forms`: primitivas (GBButton, GBInput, GBSelect, GBSlider...), fechas (GBDatePicker, GBDateRangePicker), GBSearchInput y piezas de panel (GBCollapsible, GBTreeList; lógica pura en utils/tree.ts); styles/ con los parciales SCSS compartidos (`_control-box`, `_listbox`, `_popover`), que cada componente carga con `@use`
 ├── detail/           # Entry `/detail`: ficha de estación (GBDetailHeader, GBCard, GBStatusBadge) y tarjetas hidrológicas; utils/hydro.ts (alertLevelOf, summarizeSeries...)
 ├── layout/           # Entry `/layout`: GBAppShell, que coordina sus piezas GBApp* (TopBar, Brand, Search, UserMenu, Rail, Drawer, DetailPanel, BottomSheet, MobileMenu, PanelHeader); composables/useAppShellContext
@@ -122,19 +122,18 @@ Los widgets flotantes sobre el mapa comparten las props `position`, `offset` (nu
 
 Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-graficas.md).
 
-- **Flujo**: `GBChart` (props) → `resolveSpec` (más tokens e idioma) → `ResolvedChartSpec` → una traducción pura por motor (`toEChartsOption`, `toChartJsConfigs`, `toApexOptions`). Los motores se cargan con `import()` dinámico; nunca se importan de forma estática.
+- **Flujo**: `GBChart` (props) → `resolveSpec` (más tokens e idioma) → `ResolvedChartSpec` → una traducción pura por motor (`toEChartsOption`, `toChartJsConfigs`). Los motores se cargan con `import()` dinámico; nunca se importan de forma estática.
 - **Toda decisión común va en `resolveSpec`**, no en un motor: colores, ejes, formatos, rango X, valores que un eje debe incluir...
-- **Una capacidad nueva se implementa en los tres motores**. Si uno no puede ofrecerla, se documenta en la tabla del ADR.
-  - Los tests de `engines/engines.spec.ts` comprueban que los tres traducen lo mismo.
-  - La comprobación visual se hace con capturas de los tres motores en claro y oscuro.
-- **Componentes de dominio** (como `GBHydrographChart`) = una función pura `build*()` que devuelve props de `GBChart`, más un componente que la renderiza. Así funcionan con los tres motores sin código propio.
+- **Una capacidad nueva se implementa en los dos motores**. Si uno no puede ofrecerla, se documenta en la tabla del ADR.
+  - Los tests de `engines/engines.spec.ts` comprueban que los dos traducen lo mismo.
+  - La comprobación visual se hace con capturas de los dos motores en claro y oscuro.
+- **Componentes de dominio** (como `GBHydrographChart`) = una función pura `build*()` que devuelve props de `GBChart`, más un componente que la renderiza. Así funcionan con los dos motores sin código propio.
 - **Colores de series**: por defecto, la paleta categórica en orden. Para fijar un color del tema que respete claro/oscuro, usa `'var(--gb-data-cat-N)'`.
 - **Exportación y accesibilidad son comunes**, no de cada motor:
   - El motor solo entrega sus paneles como imagen; `engines/exportImage.ts` los compone con la leyenda.
   - La tabla de datos y el CSV salen de `core/data.ts`; el nombre, la descripción y los anuncios del teclado, de `core/describe.ts`; las tramas, de `@/core/utils/patterns.ts` (comunes con los mapas), y sus colores en cada serie, de `core/patterns.ts`.
   - Toda serie nueva tiene que salir en el CSV y en la tabla.
   - Un relleno nuevo tiene que admitir `pattern`.
-- ApexCharts **nunca** es el motor por defecto, y cualquier mención a él recuerda que necesita licencia comercial.
 
 ## Playground
 
@@ -144,7 +143,7 @@ Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-grafic
 - **Compositor sobre mapa**: si el widget se puede colocar sobre el mapa, añade `composer: { label, omitProps?, staticProps? }` a su entrada. `utils/widgetRegistry.ts` se deriva de ahí: no lo edites a mano.
 - **Banco de estilos** (vista "Estilos", `StylesPage.vue`): una pieza nueva del lenguaje de `LayerStyle` lleva su preset en `utils/stylePresets.ts`, con el `group` en que sale en el catálogo; `stylePresets.spec.ts` comprueba que todos son válidos en los dos motores.
 - Usa `THEME_FIELD` (en `registry.ts`) para la prop `theme`. Su opción vacía significa "sin prop": el widget hereda el tema global del playground.
-- **Categorías**: están en `COMPONENT_CATEGORIES` (`propTypes.ts`), una por dominio: `mapping`, `controls`, `layers`, `charts`, `tables`, `detail`, `layout` y `forms`. Cada una tiene su título y su tipo de vista previa. El `PlaygroundSidebar` las lista todas; las vacías muestran "Próximamente".
+- **Categorías**: están en `COMPONENT_CATEGORIES` (`propTypes.ts`), una por dominio: `mapping`, `controls`, `layers`, `charts`, `tables`, `detail`, `layout` y `forms`. Cada una tiene su título, su tipo de vista previa y su vista (`view`): `forms` sale en **Básicos** (`#basics/...`) y el resto, en la galería (`#gallery/...`). El `PlaygroundSidebar` lista todas las de su vista; las vacías muestran "Próximamente".
   - `preview: 'map'`: escenario de los widgets de mapa.
   - `preview: 'canvas'`: lienzo neutro a todo el ancho, redimensionable y con presets Móvil/Tableta/Escritorio, para comprobar el responsive de gráficas, tablas, etc.
 - **Tema e idioma del playground** son globales, en la barra superior: `provideTheme` y `provideLocale` en `App.vue`.
@@ -271,7 +270,7 @@ Changesets (`npx changeset`):
 - **minor**: prop, evento o componente nuevo compatible.
 - **major**: renombrar o quitar una prop, un evento o un export.
 
-Mientras sea 0.x, los cambios incompatibles se avisan igualmente en el changeset.
+Todo cambio incompatible lleva en su changeset un aviso con ⚠️ y cómo adaptarse.
 
 Nunca se publica a mano: `.github/workflows/release.yml` abre el PR "chore: release" al llegar changesets a `main` y, al fusionarlo, prepara la versión en npm por trusted publishing (`npm stage publish`, en `scripts/publish-staged.mjs`). Se publica cuando un mantenedor la aprueba en npmjs.com con su 2FA.
 

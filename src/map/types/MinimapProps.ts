@@ -1,4 +1,5 @@
 import type { MapAdapter, MapBaseLayer } from './map'
+import type { MapButtonSize } from './mapButton'
 import type { TimeControlsTheme } from './TimelineProps'
 
 /** Esquina del mapa donde se ancla el minimapa. */
@@ -53,6 +54,8 @@ export interface MinimapProps {
    * @default El color del texto del tema
    */
   iconColor?: string
+  /** Tamaño del botón de plegar (el del mapa, con `width` y `height`): 32, 40 o 48 px de lado. @default 'md' */
+  size?: MapButtonSize
   /** Esquina donde se ancla. @default 'bottom-right' */
   position?: MinimapPosition
   /**

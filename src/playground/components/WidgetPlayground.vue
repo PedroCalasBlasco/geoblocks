@@ -22,7 +22,6 @@
           <select v-model="chartLibrary">
             <option value="echarts">ECharts</option>
             <option value="chartjs">Chart.js</option>
-            <option value="apexcharts">ApexCharts</option>
           </select>
         </label>
       </section>
@@ -152,6 +151,7 @@ import { LAYER_TYPE_LABELS, layerExamples } from '../utils/layerExamples'
 import { basemapExamples } from '../utils/basemapExamples'
 import type { MapLibraryOption, WidgetPlacement } from '@/playground/types'
 import type { WidgetPosition } from '@/core/types/common'
+import type { ChartLibrary } from '@/charts/types/chart'
 import type {
   FeatureSelectedEvent,
   LayerCapabilities,
@@ -195,7 +195,7 @@ const positions: WidgetPosition[] = [
 const mapLibrary = ref<MapLibraryOption>('leaflet')
 
 // ── Serie temporal de la feature seleccionada (ver FeatureSeriesPanel) ──
-const chartLibrary = ref<'echarts' | 'chartjs' | 'apexcharts'>('echarts')
+const chartLibrary = ref<ChartLibrary>('echarts')
 const selectedFeature = ref<FeatureSelectedEvent | null>(null)
 const placements = ref<WidgetPlacement[]>([])
 const selectedId = ref<string | null>(null)

@@ -43,7 +43,7 @@ export interface ChartController {
   /** Elige un valor normalizado del eje X (ms en ejes temporales). */
   selectX: (x: number | string) => void
   resetZoom: () => void
-  /** Instancia nativa del motor (ECharts, Chart.js o ApexCharts). */
+  /** Instancia nativa del motor (ECharts o Chart.js). */
   getInstance: () => unknown
 }
 

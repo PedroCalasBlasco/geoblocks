@@ -1,5 +1,6 @@
 import type { UnitSystem } from '@/core/utils/format'
 import type { MapAdapter } from './map'
+import type { MapButtonSize } from './mapButton'
 import type { TimeControlsTheme } from './TimelineProps'
 
 /** Esquina del mapa donde va el botón de dibujar. */
@@ -105,6 +106,8 @@ export interface ElevationProfileProps {
    * @default El color del texto del tema
    */
   iconColor?: string
+  /** Tamaño del botón: 32, 40 o 48 px de lado. @default 'md' */
+  size?: MapButtonSize
   /** Esquina del botón de dibujar. La franja del perfil va siempre abajo. @default 'top-right' */
   position?: ElevationProfilePosition
   /**

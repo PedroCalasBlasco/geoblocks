@@ -29,6 +29,7 @@ import GBMapExport from '@/map/components/GBMapExport.vue'
 import GBMapMinimap from '@/map/components/GBMapMinimap.vue'
 import GBMapElevationProfile from '@/map/components/GBMapElevationProfile.vue'
 import FeatureInfoDemo from './components/FeatureInfoDemo.vue'
+import FeaturePopupDemo from './components/FeaturePopupDemo.vue'
 import SwipeDemo from './components/SwipeDemo.vue'
 import FramesLayerDemo from './components/FramesLayerDemo.vue'
 import ExportDemo from './components/ExportDemo.vue'
@@ -193,6 +194,15 @@ const THEME_FIELD: PropField = {
   options: ['', 'dark', 'light'],
   default: '',
   description: 'Vacío: hereda el tema global (provideTheme). Si no hay ninguno, "dark".',
+}
+
+/** Campo `size`, común a los widgets del mapa que son botones. */
+const MAP_BUTTON_SIZE_FIELD: PropField = {
+  key: 'size',
+  label: 'Tamaño del botón',
+  type: 'select',
+  options: ['sm', 'md', 'lg'],
+  default: 'md',
 }
 
 /** Estilo de partida de los ejemplos GeoJSON y KML: color por regla, punto con borde y línea discontinua. */
@@ -381,6 +391,47 @@ function buildLayerEntry(params: {
   }
 }
 
+/** Color de la barra y formatos de fecha: comunes a los dos controles de tiempo. */
+function timeControlFields(track: string): PropField[] {
+  return [
+    {
+      key: 'trackColor',
+      label: 'Color de la barra',
+      type: 'color',
+      default: '',
+      description: `${track} Vacío: el color de borde del tema.`,
+    },
+    {
+      key: 'dateFormat',
+      label: 'Formato de la fecha',
+      type: 'select',
+      options: ['dateMedium', 'date', 'dayMonth', 'weekday', 'monthYear'],
+      default: 'dateMedium',
+      docType: 'DateFormat',
+      description:
+        "Un preset, opciones de Intl.DateTimeFormat o un patrón de date-fns: { pattern: 'EEE d MMM' }.",
+    },
+    {
+      key: 'timeFormat',
+      label: 'Formato de la hora',
+      type: 'select',
+      options: ['time', 'datetime', 'datetimeShort'],
+      default: 'time',
+      docType: 'DateFormat | false',
+      description: 'Como el de la fecha. Para ocultar la hora, :time-format="false".',
+    },
+    {
+      key: 'limitsFormat',
+      label: 'Formato de los límites',
+      type: 'select',
+      options: ['datetimeShort', 'datetime', 'dateMedium', 'date', 'dayMonth', 'time'],
+      default: 'datetimeShort',
+      docType: 'DateFormat',
+      description: 'El primer y el último instante, bajo la barra.',
+    },
+  ]
+}
+
 function buildDemoTimeline(hours = 12): Date[] {
   const start = new Date()
   start.setMinutes(0, 0, 0)
@@ -434,10 +485,9 @@ const CHART_LIBRARY_FIELD: PropField = {
   key: 'chartLibrary',
   label: 'Motor de gráficas',
   type: 'select',
-  options: ['echarts', 'chartjs', 'apexcharts'],
+  options: ['echarts', 'chartjs'],
   default: 'echarts',
-  description:
-    'Mismos props con cualquier motor. ApexCharts requiere licencia comercial para organizaciones de más de 2 M$.',
+  description: 'Mismos props con cualquier motor.',
 }
 const CHART_THEME_FIELD: PropField = {
   ...THEME_FIELD,
@@ -720,6 +770,17 @@ function chartBindings(
 }
 
 /** Props editables de GBMap en el playground. */
+/** Cuándo se abre el popup de las capas (slot #popup de GBMap). */
+const POPUP_TRIGGER_FIELD: PropField = {
+  key: 'popupTrigger',
+  label: 'Abrir el popup con',
+  type: 'select',
+  options: ['click', 'hover'],
+  default: 'click',
+  description:
+    'Solo con el slot #popup (ver la demo «Popup de las capas»): click lo deja abierto para usar lo que tenga dentro; hover solo informa.',
+}
+
 const MAP_SCHEMA: PropField[] = [
   {
     key: 'mapLibrary',
@@ -823,6 +884,7 @@ const MAP_SCHEMA: PropField[] = [
     description:
       "Solo con motor MapLibre. Sin ella, la de provideMaplibreWorker (este playground la provee en App.vue, como haría un proyecto con Vite: import url from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url').",
   },
+  POPUP_TRIGGER_FIELD,
 ]
 
 const MAP_SCHEMA_FOR_SNIPPET = MAP_SCHEMA.filter((field) => field.key !== 'center')
@@ -918,6 +980,7 @@ const GOTO_COORDINATES_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -1001,6 +1064,7 @@ const REVERSE_GEOCODE_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -1108,6 +1172,7 @@ const ADDRESS_SEARCH_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -1176,6 +1241,7 @@ const MEASURE_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activa, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -1281,6 +1347,7 @@ const ZOOM_CONTROLS_SCHEMA: PropField[] = [
     max: 4000,
     step: 250,
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('top-left'),
 ]
 
@@ -1318,11 +1385,32 @@ const FULLSCREEN_BUTTON_SCHEMA: PropField[] = [
     default: true,
     description: 'Para Safari en iPhone, que no pone elementos a pantalla completa.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('top-right'),
 ]
 
 /** Campos de la demo de GBMapFeatureInfo que no son props de la tarjeta (no salen en el código). */
 const FEATURE_INFO_DEMO_KEYS = ['mapLibrary']
+
+/** Props de la demo del popup de las capas: el motor y cuándo se abre. */
+const FEATURE_POPUP_SCHEMA: PropField[] = [mapLibraryField(), POPUP_TRIGGER_FIELD]
+
+/** Uso del slot #popup, con la prop popupTrigger si no es la de por defecto. */
+function featurePopupSnippet(trigger: unknown): string {
+  return [
+    `<GBMap :center="center" :zoom="10" :layers="layers"${trigger === 'hover' ? ' popup-trigger="hover"' : ''}>`,
+    '  <template #popup="{ layer, properties, coordinates, close }">',
+    '    <ReservoirCard',
+    '      v-if="layer.id === \'reservoirs\'"',
+    '      :reservoir="properties"',
+    '      @center="flyTo(coordinates)"',
+    '      @done="close"',
+    '    />',
+    '    <p v-else-if="layer.id === \'rivers\'">{{ properties.name }}</p>',
+    '  </template>',
+    '</GBMap>',
+  ].join('\n')
+}
 
 /** Props editables de GBMapFeatureInfo, más el motor y las opciones de la demo. */
 const FEATURE_INFO_SCHEMA: PropField[] = [
@@ -1383,6 +1471,7 @@ const MINIMAP_SCHEMA: PropField[] = [
     default: '',
     description: 'Color concreto (no `var()`): lo pinta el motor. Vacío: el primario del tema.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('bottom-right'),
 ]
 
@@ -1413,6 +1502,7 @@ const EXPORT_SCHEMA: PropField[] = [
     options: ['metric', 'imperial'],
     default: 'metric',
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('top-right'),
 ]
 
@@ -1533,6 +1623,7 @@ const ELEVATION_SCHEMA: PropField[] = [
     default: '',
     description: 'Color concreto (no `var()`): lo pinta el motor de mapas.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('top-right'),
 ]
 
@@ -1670,6 +1761,7 @@ const LOCATE_BUTTON_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -1919,6 +2011,7 @@ export const registry: RegistryEntry[] = [
       },
       THEME_FIELD,
       { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#22c55e' },
+      ...timeControlFields('La parte sin recorrer.'),
       { key: 'width', label: 'Ancho (CSS, ej. 720px / 90%)', type: 'string', default: '' },
     ],
     events: [
@@ -1962,7 +2055,8 @@ export const registry: RegistryEntry[] = [
     propsSchema: [
       THEME_FIELD,
       { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#f97316' },
-      { key: 'width', label: 'Ancho (CSS, ej. 760px / 90%)', type: 'string', default: '' },
+      ...timeControlFields('La parte fuera del rango.'),
+      { key: 'width', label: 'Ancho (CSS, ej. 720px / 90%)', type: 'string', default: '' },
     ],
     events: [
       {
@@ -2194,10 +2288,11 @@ export const registry: RegistryEntry[] = [
         key: 'modelValue',
         label: 'Valor activo',
         type: 'string',
-        default: 'observado',
+        default: 'lluvia',
         description: 'Si no coincide con ningún `value` de `options`, se activa el primero.',
       },
       { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#2563eb' },
+      MAP_BUTTON_SIZE_FIELD,
       {
         key: 'position',
         label: 'Posición',
@@ -2225,13 +2320,13 @@ export const registry: RegistryEntry[] = [
     ],
     staticProps: {
       options: [
-        { value: 'observado', label: 'Observado' },
-        { value: 'harmonie', label: 'Harmonie' },
-        { value: 'epsmedio', label: 'EPS Medio' },
+        { value: 'lluvia', label: 'Lluvia' },
+        { value: 'viento', label: 'Viento' },
+        { value: 'temperatura', label: 'Temperatura' },
       ],
     },
     notes:
-      'La prop "options" no es editable aquí (no es un tipo primitivo): son fijas, tres fuentes de datos meteorológicos de ejemplo. Haz click en un botón para ver `update:modelValue` en el log, y cómo se refleja en "Valor activo".',
+      'La prop "options" no es editable aquí (no es un tipo primitivo): son fijas, tres variables meteorológicas de ejemplo. Haz click en un botón para ver `update:modelValue` en el log, y cómo se refleja en "Valor activo".',
     composer: { label: 'Grupo de botones (GBMapButtonToggle)' },
     component: GBMapButtonToggle,
     bindings: (values, log) => ({
@@ -2662,6 +2757,20 @@ export const registry: RegistryEntry[] = [
     }),
   },
   {
+    id: 'map-popup',
+    name: 'Popup de las capas (GBMap #popup)',
+    category: 'mapping',
+    description:
+      'Popup con el contenido que quiera el proyecto sobre los elementos de cualquier capa: el slot #popup de GBMap recibe el elemento, sus atributos, su capa, el punto y close, y pinta lo que sea (componentes, gráficas, botones). Igual en Leaflet y MapLibre: lo pinta Vue, no el motor. Apunta al elemento con una flecha, lo sigue al mover el mapa y no se sale por los bordes.',
+    propsSchema: FEATURE_POPUP_SCHEMA,
+    stageHeight: 480,
+    toSnippet: (values) => featurePopupSnippet(values.popupTrigger),
+    events: [],
+    notes:
+      'Haz clic en un embalse: su popup es una ficha con el estado, una minigráfica del volumen (GBChart) y botones. Un río enseña dos datos. La cuenca no pinta nada en el slot, así que no abre popup. Se cierra con su botón, con Esc, con close() o con un clic en vacío. Con popup-trigger="hover", sale al pasar el puntero y no se puede usar lo de dentro.',
+    component: FeaturePopupDemo,
+  },
+  {
     id: 'swipe',
     name: 'GBMapSwipe',
     category: 'controls',
@@ -2823,7 +2932,7 @@ export const registry: RegistryEntry[] = [
     name: 'GBChart',
     category: 'charts',
     description:
-      'Gráfica cartesiana genérica con el mismo API para ECharts, Chart.js y ApexCharts: de 1 a 4 ejes Y, paneles apilados con el eje X compartido, umbrales e intervalos como anotaciones, línea "ahora", tooltip, leyenda y zoom. Colores, textos y formatos salen de los tokens y del idioma activo.',
+      'Gráfica cartesiana genérica con el mismo API para ECharts y Chart.js: de 1 a 4 ejes Y, paneles apilados con el eje X compartido, umbrales e intervalos como anotaciones, línea "ahora", tooltip, leyenda y zoom. Colores, textos y formatos salen de los tokens y del idioma activo.',
     propsSchema: [
       CHART_LIBRARY_FIELD,
       { key: 'now', label: 'Línea "ahora"', type: 'boolean', default: true },
@@ -3631,9 +3740,9 @@ export const registry: RegistryEntry[] = [
         key: 'chartLibrary',
         label: 'Motor',
         type: 'select',
-        options: ['echarts', 'chartjs', 'apexcharts'],
+        options: ['echarts', 'chartjs'],
         default: 'echarts',
-        description: 'La barra es la misma con los tres motores: es HTML de la librería.',
+        description: 'La barra es la misma con los dos motores: es HTML de la librería.',
       },
       THEME_FIELD,
     ],
