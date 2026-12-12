@@ -2,40 +2,15 @@
   <div class="pg-app" :class="{ 'gb-dark': resolvedMode === 'dark' }">
     <nav class="pg-view-switch" aria-label="Modo del playground">
       <button
+        v-for="view in VIEW_MODES"
+        :key="view"
         type="button"
         class="pg-view-switch__button"
-        :class="{ 'pg-view-switch__button--active': viewMode === 'gallery' }"
-        :aria-pressed="viewMode === 'gallery'"
-        @click="viewMode = 'gallery'"
+        :class="{ 'pg-view-switch__button--active': viewMode === view }"
+        :aria-pressed="viewMode === view"
+        @click="handleViewChange(view)"
       >
-        Galería de componentes
-      </button>
-      <button
-        type="button"
-        class="pg-view-switch__button"
-        :class="{ 'pg-view-switch__button--active': viewMode === 'composer' }"
-        :aria-pressed="viewMode === 'composer'"
-        @click="viewMode = 'composer'"
-      >
-        Compositor sobre mapa
-      </button>
-      <button
-        type="button"
-        class="pg-view-switch__button"
-        :class="{ 'pg-view-switch__button--active': viewMode === 'tokens' }"
-        :aria-pressed="viewMode === 'tokens'"
-        @click="viewMode = 'tokens'"
-      >
-        Tokens de diseño
-      </button>
-      <button
-        type="button"
-        class="pg-view-switch__button"
-        :class="{ 'pg-view-switch__button--active': viewMode === 'styles' }"
-        :aria-pressed="viewMode === 'styles'"
-        @click="viewMode = 'styles'"
-      >
-        Estilos
+        {{ VIEW_LABELS[view] }}
       </button>
       <!-- Tema e idioma globales: aplican a todas las vistas. -->
       <div class="pg-app__settings">
@@ -69,8 +44,13 @@
     </nav>
 
     <div class="pg-app__body">
-      <template v-if="viewMode === 'gallery'">
-        <PlaygroundSidebar :active-id="activeId" @select="activeId = $event" />
+      <template v-if="isCatalogView(viewMode)">
+        <PlaygroundSidebar
+          :key="viewMode"
+          :view="viewMode"
+          :active-id="activeId"
+          @select="activeId = $event"
+        />
 
         <main class="pg-main">
           <header class="pg-main__header">
@@ -179,8 +159,8 @@ import EventLog, { type LogEntry } from './components/EventLog.vue'
 import WidgetPlayground from './components/WidgetPlayground.vue'
 import TokensPage from './components/TokensPage.vue'
 import StylesPage from './components/StylesPage.vue'
-import { registry, getEntry } from './registry'
-import { buildSnippet, getCategory } from './propTypes'
+import { registry, getEntry, type RegistryEntry } from './registry'
+import { buildSnippet, getCategory, type CatalogView } from './propTypes'
 import PreviewCanvas from './components/PreviewCanvas.vue'
 import { provideTheme } from '@/core/composables/useTheme'
 import { provideIcons } from '@/core/composables/useIcons'
@@ -194,16 +174,30 @@ const MODE_LABELS: Record<ThemeMode, string> = { light: 'Claro', dark: 'Oscuro',
 const locales: LocaleCode[] = ['es', 'en']
 
 /**
- * Alterna entre la galería de un solo componente, el compositor de widgets
- * sobre un mapa, los tokens de diseño y el banco de pruebas de estilos.
+ * Alterna entre los dos catálogos (la galería y los componentes básicos), el
+ * compositor de widgets sobre un mapa, los tokens de diseño y el banco de
+ * pruebas de estilos.
  */
-type ViewMode = 'gallery' | 'composer' | 'tokens' | 'styles'
-const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'tokens', 'styles']
+type ViewMode = CatalogView | 'composer' | 'tokens' | 'styles'
+/** Vistas, en el orden de la barra superior. */
+const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'basics', 'tokens', 'styles']
+const VIEW_LABELS: Record<ViewMode, string> = {
+  gallery: 'Galería de componentes',
+  composer: 'Compositor sobre mapa',
+  basics: 'Básicos',
+  tokens: 'Tokens de diseño',
+  styles: 'Estilos',
+}
 
-// La vista (y, en la galería, el componente) va en el hash para poder enlazar
+// La vista (y, en los catálogos, el componente) va en el hash para poder enlazar
 // directamente a ella: `#tokens`, `#composer`, `#gallery/gb-hydrograph-chart`,
-// `#styles/choropleth` (el banco de estilos escribe él mismo su preset).
+// `#basics/gb-button`, `#styles/choropleth` (el banco de estilos escribe él mismo su preset).
 const [hashView, hashEntry] = window.location.hash.slice(1).split('/')
+/** Último componente visto en cada catálogo, para volver a él al cambiar de vista. */
+const lastIds: Record<CatalogView, string> = {
+  gallery: firstIdOf('gallery'),
+  basics: firstIdOf('basics'),
+}
 let nextLogId = 0
 const ENGINE_LABELS: Record<string, string> = {
   echarts: 'ECharts (un lienzo canvas)',
@@ -218,9 +212,10 @@ const { locale, setLocale } = provideLocale('es')
 provideIcons(playgroundIcons)
 provideMaplibreWorker(maplibreWorkerUrl)
 
-const viewMode = ref<ViewMode>(VIEW_MODES.find((view) => view === hashView) ?? 'gallery')
+const viewMode = ref<ViewMode>(initialView())
 const activeId = ref<string>(
-  registry.find((entry) => entry.id === hashEntry)?.id ?? defined(registry[0]).id,
+  registry.find((entry) => entry.id === hashEntry)?.id ??
+    lastIds[isCatalogView(viewMode.value) ? viewMode.value : 'gallery'],
 )
 
 /**
@@ -281,11 +276,40 @@ const code = computed(
 
 watch([viewMode, activeId], ([view, id]) => {
   if (view === 'styles') return
-  history.replaceState(null, '', view === 'gallery' ? `#gallery/${id}` : `#${view}`)
+  history.replaceState(null, '', isCatalogView(view) ? `#${view}/${id}` : `#${view}`)
 })
 
 watch(activeId, resetState, { immediate: true })
 watch(activeId, () => (renderedWith.value = null))
+
+function isCatalogView(view: ViewMode): view is CatalogView {
+  return view === 'gallery' || view === 'basics'
+}
+
+/** Catálogo en el que sale un componente, según su categoría. */
+function catalogOf(entry: RegistryEntry): CatalogView {
+  return getCategory(entry.category).view
+}
+
+function firstIdOf(view: CatalogView): string {
+  return defined(registry.find((entry) => catalogOf(entry) === view)).id
+}
+
+/**
+ * Vista del hash. En un enlace a un componente manda su catálogo: los
+ * `#gallery/...` a los que hoy son básicos siguen funcionando.
+ */
+function initialView(): ViewMode {
+  const view = VIEW_MODES.find((mode) => mode === hashView) ?? 'gallery'
+  const linked = registry.find((entry) => entry.id === hashEntry)
+  return isCatalogView(view) && linked ? catalogOf(linked) : view
+}
+
+function handleViewChange(view: ViewMode): void {
+  lastIds[catalogOf(entry.value)] = activeId.value
+  if (isCatalogView(view)) activeId.value = lastIds[view]
+  viewMode.value = view
+}
 
 function resetState(): void {
   for (const key of Object.keys(propValues)) delete propValues[key]

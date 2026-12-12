@@ -99,8 +99,13 @@ export interface LayerOptionField {
 export type ComponentCategory =
   'mapping' | 'controls' | 'layers' | 'charts' | 'tables' | 'detail' | 'layout' | 'forms'
 
+/** Vistas con catálogo: la galería y, aparte, los componentes básicos (botones, campos...). */
+export type CatalogView = 'gallery' | 'basics'
+
 export interface CategoryInfo {
   key: ComponentCategory
+  /** Vista en cuya barra lateral sale. */
+  view: CatalogView
   /** Título en la barra lateral. */
   label: string
   /**
@@ -113,14 +118,14 @@ export interface CategoryInfo {
 
 /** Categorías del catálogo, en el orden de la barra lateral. */
 export const COMPONENT_CATEGORIES: CategoryInfo[] = [
-  { key: 'mapping', label: 'Mapa', preview: 'map' },
-  { key: 'controls', label: 'Controles de mapa', preview: 'map' },
-  { key: 'layers', label: 'Capas', preview: 'map' },
-  { key: 'charts', label: 'Gráficas', preview: 'canvas' },
-  { key: 'tables', label: 'Tablas', preview: 'canvas' },
-  { key: 'detail', label: 'Detalle', preview: 'canvas' },
-  { key: 'layout', label: 'Layout', preview: 'canvas' },
-  { key: 'forms', label: 'Formularios', preview: 'canvas' },
+  { key: 'mapping', view: 'gallery', label: 'Mapa', preview: 'map' },
+  { key: 'controls', view: 'gallery', label: 'Controles de mapa', preview: 'map' },
+  { key: 'layers', view: 'gallery', label: 'Capas', preview: 'map' },
+  { key: 'charts', view: 'gallery', label: 'Gráficas', preview: 'canvas' },
+  { key: 'tables', view: 'gallery', label: 'Tablas', preview: 'canvas' },
+  { key: 'detail', view: 'gallery', label: 'Detalle', preview: 'canvas' },
+  { key: 'layout', view: 'gallery', label: 'Layout', preview: 'canvas' },
+  { key: 'forms', view: 'basics', label: 'Formularios', preview: 'canvas' },
 ]
 
 export function getCategory(key: ComponentCategory): CategoryInfo {
