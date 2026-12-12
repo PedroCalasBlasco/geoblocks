@@ -2,7 +2,11 @@
   <div
     ref="rootEl"
     class="gb-measure"
-    :class="[`gb-measure--${props.position}`, `gb-measure--${resolvedTheme}`]"
+    :class="[
+      `gb-measure--${props.position}`,
+      `gb-measure--${props.size}`,
+      `gb-measure--${resolvedTheme}`,
+    ]"
     :style="rootStyle"
   >
     <div class="gb-measure__bar" role="group" :aria-label="t('measure.toolbar')">
@@ -19,7 +23,7 @@
         :aria-controls="isPanelVisible ? panelId : undefined"
         @click="toggleTool(tool)"
       >
-        <GBIcon :icon="TOOL_ICONS[tool]" />
+        <GBIcon :icon="TOOL_ICONS[tool]" :size="MAP_BUTTON_ICON_SIZES[props.size]" />
       </button>
       <button
         v-if="hasMeasures"
@@ -29,7 +33,7 @@
         :title="t('measure.clear')"
         @click="clearMeasures"
       >
-        <GBIcon :icon="ICONS.deleteOutline" />
+        <GBIcon :icon="ICONS.deleteOutline" :size="MAP_BUTTON_ICON_SIZES[props.size]" />
       </button>
     </div>
     <div v-if="isPanelVisible" :id="panelId" class="gb-measure__panel">
@@ -70,6 +74,7 @@ import type {
   MeasureTool,
 } from '@/map/types/MeasureProps'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 import { TWO_POINT_TOOLS, buildMeasureGraphics, measureQuantities } from '@/map/utils/measure'
 import { isEditable, resolveAccentColor } from '@/map/utils/widgets'
 
@@ -113,6 +118,7 @@ const props = withDefaults(defineProps<MeasureProps>(), {
   mapAdapter: undefined,
   accentColor: undefined,
   iconColor: undefined,
+  size: 'md',
   position: 'top-right',
   offset: 20,
   theme: undefined,
@@ -317,6 +323,8 @@ function drawGraphics(): void {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-measure {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -332,6 +340,8 @@ function drawGraphics(): void {
   position: absolute;
   z-index: var(--gb-z-map-control, 1000);
   font-family: var(--gb-font-family, system-ui, sans-serif);
+
+  @include map-button.sizes;
 
   &--dark {
     color-scheme: dark;
@@ -356,8 +366,9 @@ function drawGraphics(): void {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    /* Con el hueco de la barra (2 px por lado), lo que mide un botón suelto. */
+    width: calc(var(--gb-map-button-size) - 4px);
+    height: calc(var(--gb-map-button-size) - 4px);
     padding: 0;
     color: var(--gb-measure-icon);
     background: transparent;

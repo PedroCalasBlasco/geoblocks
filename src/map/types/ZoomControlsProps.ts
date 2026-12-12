@@ -1,4 +1,5 @@
 import type { MapAdapter, MapNavigation, MapTarget } from './map'
+import type { MapButtonSize } from './mapButton'
 import type { TimeControlsTheme } from './TimelineProps'
 
 /** Esquina del mapa donde se ancla el grupo de botones. */
@@ -55,6 +56,8 @@ export interface ZoomControlsProps {
    * @default El color del texto del overlay (`--gb-overlay-text`)
    */
   iconColor?: string
+  /** Tamaño de los botones: 32, 40 o 48 px de lado. @default 'md' */
+  size?: MapButtonSize
   /** Esquina donde se ancla. @default 'top-left' */
   position?: ZoomControlsPosition
   /**

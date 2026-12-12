@@ -3,6 +3,7 @@
     class="gb-map-minimap"
     :class="[
       `gb-map-minimap--${props.position}`,
+      `gb-map-minimap--${props.size}`,
       `gb-map-minimap--${resolvedTheme}`,
       { 'gb-map-minimap--collapsed': isCollapsed },
     ]"
@@ -29,7 +30,7 @@
       :aria-expanded="!isCollapsed"
       @click="setCollapsed(!isCollapsed)"
     >
-      <GBIcon :icon="toggleIcon" />
+      <GBIcon :icon="toggleIcon" :size="MAP_BUTTON_ICON_SIZES[props.size]" />
     </button>
   </div>
 </template>
@@ -43,6 +44,7 @@ import { useMapAdapter } from '@/map/composables/useMapAdapter'
 import type { MinimapHandle, MinimapOptions } from '@/map/types/map'
 import type { MinimapEmits, MinimapProps } from '@/map/types/MinimapProps'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 import { centerFromKey } from '@/map/utils/minimap'
 
 /**
@@ -80,6 +82,7 @@ const props = withDefaults(defineProps<MinimapProps>(), {
   accentColor: undefined,
   mapAdapter: undefined,
   iconColor: undefined,
+  size: 'md',
   position: 'bottom-right',
   offset: 20,
   theme: undefined,
@@ -160,6 +163,8 @@ function handleKeydown(event: KeyboardEvent): void {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-map-minimap {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -183,6 +188,8 @@ function handleKeydown(event: KeyboardEvent): void {
   border-radius: var(--gb-radius, 10px);
   backdrop-filter: blur(10px);
   box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
+
+  @include map-button.sizes;
 
   &--dark {
     color-scheme: dark;
@@ -225,8 +232,8 @@ function handleKeydown(event: KeyboardEvent): void {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--gb-map-button-size) / 2 + 8px);
+    height: calc(var(--gb-map-button-size) / 2 + 8px);
     padding: 0;
     color: var(--gb-map-minimap-icon);
     background-color: var(--gb-map-minimap-bg);
@@ -267,8 +274,8 @@ function handleKeydown(event: KeyboardEvent): void {
 
   /* Plegado, solo queda el botón, del tamaño de los demás botones del mapa. */
   &--collapsed {
-    width: 40px;
-    height: 40px;
+    width: var(--gb-map-button-size);
+    height: var(--gb-map-button-size);
     padding: 0;
     border: none;
   }

@@ -2,7 +2,11 @@
   <div
     ref="rootEl"
     class="gb-address"
-    :class="[`gb-address--${props.position}`, `gb-address--${resolvedTheme}`]"
+    :class="[
+      `gb-address--${props.position}`,
+      `gb-address--${props.size}`,
+      `gb-address--${resolvedTheme}`,
+    ]"
     :style="rootStyle"
     @keydown.escape="handleEscape"
   >
@@ -18,7 +22,10 @@
       :aria-controls="panelId"
       @click="setOpen(!isOpen)"
     >
-      <GBIcon :icon="markerPoint ? ICONS.mapSearch : ICONS.mapSearchOutline" />
+      <GBIcon
+        :icon="markerPoint ? ICONS.mapSearch : ICONS.mapSearchOutline"
+        :size="MAP_BUTTON_ICON_SIZES[props.size]"
+      />
     </button>
     <div
       v-if="isOpen"
@@ -106,6 +113,7 @@ import type { SearchInputTrigger, SearchSuggestion } from '@/forms/types/SearchI
 import type { AddressSearchEmits, AddressSearchProps } from '@/map/types/AddressSearchProps'
 import type { GeocodeResult } from '@/map/types/geocoding'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 import { placeKind, placeKindKey, resultTarget, splitPlaceLabel } from '@/map/utils/addressSearch'
 import { buildLocationGraphics } from '@/map/utils/geolocation'
 import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
@@ -153,6 +161,7 @@ const props = withDefaults(defineProps<AddressSearchProps>(), {
   mapAdapter: undefined,
   accentColor: undefined,
   iconColor: undefined,
+  size: 'md',
   position: 'top-left',
   offset: 20,
   theme: undefined,
@@ -361,6 +370,8 @@ function setSearchInput(instance: Element | ComponentPublicInstance | null): voi
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-address {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -377,6 +388,8 @@ function setSearchInput(instance: Element | ComponentPublicInstance | null): voi
   z-index: var(--gb-z-map-control, 1000);
   font-family: var(--gb-font-family, system-ui, sans-serif);
 
+  @include map-button.sizes;
+
   &--dark {
     color-scheme: dark;
   }
@@ -389,8 +402,8 @@ function setSearchInput(instance: Element | ComponentPublicInstance | null): voi
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: var(--gb-map-button-size);
+    height: var(--gb-map-button-size);
     padding: 0;
     color: var(--gb-address-icon);
     background-color: var(--gb-address-bg);

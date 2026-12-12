@@ -1,3 +1,4 @@
+import type { MapButtonSize } from './mapButton'
 import type { TimeControlsTheme } from './TimelineProps'
 
 /** Esquina del mapa donde se ancla el botón. */
@@ -34,6 +35,8 @@ export interface FullscreenButtonProps {
    * @default El color del texto del tema
    */
   iconColor?: string
+  /** Tamaño del botón: 32, 40 o 48 px de lado. @default 'md' */
+  size?: MapButtonSize
   /** Esquina donde se ancla. @default 'top-right' */
   position?: FullscreenButtonPosition
   /**

@@ -196,6 +196,15 @@ const THEME_FIELD: PropField = {
   description: 'Vacío: hereda el tema global (provideTheme). Si no hay ninguno, "dark".',
 }
 
+/** Campo `size`, común a los widgets del mapa que son botones. */
+const MAP_BUTTON_SIZE_FIELD: PropField = {
+  key: 'size',
+  label: 'Tamaño del botón',
+  type: 'select',
+  options: ['sm', 'md', 'lg'],
+  default: 'md',
+}
+
 /** Estilo de partida de los ejemplos GeoJSON y KML: color por regla, punto con borde y línea discontinua. */
 const MADRID_STYLE: LayerStyle = {
   color: 'var(--gb-data-cat-1)',
@@ -930,6 +939,7 @@ const GOTO_COORDINATES_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -1013,6 +1023,7 @@ const REVERSE_GEOCODE_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -1120,6 +1131,7 @@ const ADDRESS_SEARCH_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -1188,6 +1200,7 @@ const MEASURE_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activa, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -1293,6 +1306,7 @@ const ZOOM_CONTROLS_SCHEMA: PropField[] = [
     max: 4000,
     step: 250,
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('top-left'),
 ]
 
@@ -1330,6 +1344,7 @@ const FULLSCREEN_BUTTON_SCHEMA: PropField[] = [
     default: true,
     description: 'Para Safari en iPhone, que no pone elementos a pantalla completa.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('top-right'),
 ]
 
@@ -1415,6 +1430,7 @@ const MINIMAP_SCHEMA: PropField[] = [
     default: '',
     description: 'Color concreto (no `var()`): lo pinta el motor. Vacío: el primario del tema.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('bottom-right'),
 ]
 
@@ -1445,6 +1461,7 @@ const EXPORT_SCHEMA: PropField[] = [
     options: ['metric', 'imperial'],
     default: 'metric',
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('top-right'),
 ]
 
@@ -1565,6 +1582,7 @@ const ELEVATION_SCHEMA: PropField[] = [
     default: '',
     description: 'Color concreto (no `var()`): lo pinta el motor de mapas.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   ...overlayFields('top-right'),
 ]
 
@@ -1702,6 +1720,7 @@ const LOCATE_BUTTON_SCHEMA: PropField[] = [
     default: '',
     description: 'Cualquier color CSS, también `var()`. Vacío: el del texto. Activo, el de acento.',
   },
+  MAP_BUTTON_SIZE_FIELD,
   {
     key: 'position',
     label: 'Posición',
@@ -2230,6 +2249,7 @@ export const registry: RegistryEntry[] = [
         description: 'Si no coincide con ningún `value` de `options`, se activa el primero.',
       },
       { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#2563eb' },
+      MAP_BUTTON_SIZE_FIELD,
       {
         key: 'position',
         label: 'Posición',

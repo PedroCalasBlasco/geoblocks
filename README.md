@@ -176,6 +176,17 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 - **[`GBMapExport`](src/map/components/GBMapExport.vue)**: botón que descarga la vista del mapa como PNG, con la leyenda, una escala gráfica, la atribución de las capas y un título opcional. Ver [Exportar el mapa](#exportar-el-mapa).
 - **[`GBMapMinimap`](src/map/components/GBMapMinimap.vue)**: mapa de situación pequeño, con menos zoom, que enseña la vista como un recuadro. Un clic centra ahí el mapa y arrastrar el recuadro lo mueve. Ver [Mapa de situación](#mapa-de-situación).
 
+### Tamaño de los botones
+
+Los widgets que son botones (`GBMapZoomControls`, `GBMapMeasure`, `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapElevationProfile`, `GBMapFullscreenButton`, `GBMapExport`, `GBMapMinimap` y `GBMapButtonToggle`) tienen tres tamaños con la prop `size`: `'sm'` (32 px), `'md'` (40 px, por defecto) y `'lg'` (48 px). El icono va en proporción; en `GBMapButtonToggle` cambian el texto y su margen, y en `GBMapMinimap`, el botón de plegar.
+
+```vue
+<GBMap :zoom-control="false">
+  <GBMapZoomControls size="lg" />
+  <GBMapFullscreenButton size="lg" />
+</GBMap>
+```
+
 ### Por qué es agnóstica del mapa
 
 Ningún widget de control importa una librería de mapas: solo `GBMap`, el sistema de capas y los adaptadores de motor (`src/map/adapters/`) lo hacen, y de forma opcional (ver más abajo). El resto son componentes **controlados**: reciben sus datos (línea de tiempo, rango, avisos...) como props ya resueltas y emiten eventos (`update:*`, `*-changed`). El proyecto consumidor decide qué hacer con ellos (p. ej. actualizar los parámetros de una capa temporal en su propio store). Ninguno depende de Pinia, Vuex ni ningún store.
@@ -973,7 +984,7 @@ Cada pieza se quita con `show-legend`, `show-scale` y `show-attribution`. La ima
 - **Capa base**: la activa del mapa o una propia con `basemap` (`{ tileLayer }` o, en MapLibre, `{ style }`), p. ej. un mapa más sencillo.
 - **Recuadro**: del color primario del tema o de `accent-color` (un color concreto, porque lo pinta el motor). Con MapLibre girado o inclinado, el recuadro es el trozo de terreno que se ve.
 - **Plegar**: su botón lo pliega y despliega (`v-model:collapsed`; `collapsible` lo quita). Plegado, el minimapa se destruye.
-- **Tamaño**: `width` × `height` (200 × 150 por defecto), en la esquina de `position` (`'bottom-right'`).
+- **Tamaño**: `width` × `height` (200 × 150 por defecto, sin contar su marco), en la esquina de `position` (`'bottom-right'`).
 
 ### Popup de las capas
 

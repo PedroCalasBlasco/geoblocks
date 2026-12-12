@@ -5,6 +5,7 @@
     :class="[
       `gb-elevation--${verticalSide}`,
       `gb-elevation--${horizontalSide}`,
+      `gb-elevation--${props.size}`,
       `gb-elevation--${resolvedTheme}`,
     ]"
     :style="rootStyle"
@@ -18,7 +19,7 @@
       :aria-pressed="isDrawing"
       @click="toggleDrawing"
     >
-      <GBIcon :icon="ICONS.terrain" />
+      <GBIcon :icon="ICONS.terrain" :size="MAP_BUTTON_ICON_SIZES[props.size]" />
     </button>
     <section
       v-if="isPanelVisible"
@@ -89,6 +90,7 @@ import type {
 import type { LatLng, MapPointerEvent } from '@/map/types/map'
 import type { MeasureResult } from '@/map/types/MeasureProps'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 import { buildElevationGraphics, elevationInUnits } from '@/map/utils/elevation'
 import { isEditable, resolveAccentColor } from '@/map/utils/widgets'
 
@@ -127,6 +129,7 @@ const props = withDefaults(defineProps<ElevationProfileProps>(), {
   mapAdapter: undefined,
   accentColor: undefined,
   iconColor: undefined,
+  size: 'md',
   position: 'top-right',
   offset: 20,
   theme: undefined,
@@ -331,6 +334,8 @@ function summarize(profile: ElevationProfile): string {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-elevation {
   --gb-color-text: var(--gb-overlay-text, light-dark(#0f172a, #ffffff));
   --gb-color-border: var(--gb-overlay-border, light-dark(#cbd5e1, rgba(255, 255, 255, 0.45)));
@@ -359,6 +364,8 @@ function summarize(profile: ElevationProfile): string {
     justify-content: flex-end;
   }
 
+  @include map-button.sizes;
+
   &--dark {
     color-scheme: dark;
   }
@@ -384,8 +391,8 @@ function summarize(profile: ElevationProfile): string {
   }
 
   &__button {
-    width: 40px;
-    height: 40px;
+    width: var(--gb-map-button-size);
+    height: var(--gb-map-button-size);
     background-color: var(--gb-elevation-bg);
     border: 1px solid var(--gb-color-border);
     border-radius: var(--gb-radius, 10px);
