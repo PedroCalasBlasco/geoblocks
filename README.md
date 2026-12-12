@@ -1712,7 +1712,7 @@ Cada dominio solo puede importar de los dominios que le permite `DOMAIN_DEPENDEN
 
 ## Sistema de temas
 
-Todos los componentes se estilizan con variables CSS (`--gb-*`) definidas en [`src/core/styles/tokens.css`](src/core/styles/tokens.css), con valores de respaldo inline en cada componente, así que funcionan aunque no importes el CSS. La página **Tokens de diseño** del playground (`npm run dev` → `#tokens`) los muestra todos en ambos temas, con su contraste.
+Todos los componentes se estilizan con variables CSS (`--gb-*`) definidas en [`src/core/styles/tokens.css`](src/core/styles/tokens.css), con valores de respaldo inline en cada componente, así que funcionan aunque no importes el CSS. La página [**Tokens de diseño**](https://pedrocalasblasco.github.io/geoblocks/#tokens) del playground explica paso a paso cómo usarlos, tiene un editor que genera tu `theme.css` y los muestra todos en ambos temas, con su contraste.
 
 | Grupo | Tokens |
 | --- | --- |
@@ -1726,11 +1726,18 @@ Todos los componentes se estilizan con variables CSS (`--gb-*`) definidas en [`s
 
 Todos los colores cumplen WCAG AA contra la superficie en claro y en oscuro (textos ≥ 4.5:1, marcas ≥ 3:1), y la paleta categórica está validada para daltonismo. Hay un test que lo comprueba.
 
-Para personalizar, sobreescribe las variables en tu propio CSS:
+Para personalizar, sobreescribe las variables en tu propio CSS, importado después del de la librería:
+
+```ts
+// main.ts
+import '@pedrocalasblasco/geoblocks/style.css'
+import './theme.css'
+```
 
 ```css
+/* theme.css */
 :root {
-  --gb-color-primary: #16a34a;
+  --gb-color-primary: light-dark(#15803d, #4ade80); /* tema claro, tema oscuro */
   --gb-radius: 4px;
 }
 ```
@@ -1740,7 +1747,13 @@ Para cambiar entre claro y oscuro, llama a `provideTheme` una vez en la raíz de
 ```ts
 import { provideTheme } from '@pedrocalasblasco/geoblocks'
 
-const { setMode } = provideTheme('auto') // 'light' | 'dark' | 'auto' (sigue al sistema)
+const { setMode, resolvedMode } = provideTheme('auto') // 'light' | 'dark' | 'auto' (sigue al sistema)
+```
+
+Si usas los tokens en tus propios estilos, pon además la clase del tema en la raíz, para que también cambien:
+
+```vue
+<div :class="resolvedMode === 'dark' ? 'gb-dark' : 'gb-light'">...</div>
 ```
 
 Las librerías que no entienden `var(--x)` (motores de gráficas, canvas) reciben los valores ya resueltos con `readTokens()`, o con `useTokens()` para que se actualicen al cambiar el tema:

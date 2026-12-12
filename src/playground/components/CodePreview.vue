@@ -1,7 +1,7 @@
 <template>
   <div class="pg-code-preview">
     <div class="pg-code-preview__toolbar">
-      <span>Código</span>
+      <span>{{ props.title ?? 'Código' }}</span>
       <button type="button" class="pg-code-preview__copy" @click="copyCode">
         {{ isCopied ? 'Copiado ✓' : 'Copiar' }}
       </button>
@@ -13,7 +13,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-const props = defineProps<{ code: string }>()
+const props = defineProps<{
+  code: string
+  /** Cabecera, p. ej. el nombre del archivo. Por defecto, «Código». */
+  title?: string
+}>()
 
 const isCopied = ref(false)
 
