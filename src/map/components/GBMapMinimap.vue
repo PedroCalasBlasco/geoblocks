@@ -171,12 +171,17 @@ function handleKeydown(event: KeyboardEvent): void {
     light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.85))
   );
   --gb-map-minimap-icon: var(--gb-color-text);
+  /* El marco: sin él, el minimapa se confunde con el mapa que tiene detrás. */
+  --gb-map-minimap-frame: 4px;
+  --gb-map-minimap-inset: calc(var(--gb-map-minimap-frame) + var(--gb-space-1, 4px));
+  padding: var(--gb-map-minimap-frame);
   position: absolute;
   z-index: var(--gb-z-map-control, 1000);
   overflow: hidden;
   background-color: var(--gb-map-minimap-bg);
   border: 1px solid var(--gb-color-border);
   border-radius: var(--gb-radius, 10px);
+  backdrop-filter: blur(10px);
   box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 
   &--dark {
@@ -189,6 +194,8 @@ function handleKeydown(event: KeyboardEvent): void {
 
   &__map {
     display: block;
+    overflow: hidden;
+    border-radius: calc(var(--gb-radius, 10px) - var(--gb-map-minimap-frame));
     /* Los panes de Leaflet (z-index 400 y más) no deben tapar el botón. */
     isolation: isolate;
 
@@ -240,28 +247,29 @@ function handleKeydown(event: KeyboardEvent): void {
   /* Desplegado, el botón va en la esquina del minimapa que mira al centro del mapa. */
   &--top-left &__toggle,
   &--top-right &__toggle {
-    bottom: var(--gb-space-1, 4px);
+    bottom: var(--gb-map-minimap-inset);
   }
 
   &--bottom-left &__toggle,
   &--bottom-right &__toggle {
-    top: var(--gb-space-1, 4px);
+    top: var(--gb-map-minimap-inset);
   }
 
   &--top-left &__toggle,
   &--bottom-left &__toggle {
-    right: var(--gb-space-1, 4px);
+    right: var(--gb-map-minimap-inset);
   }
 
   &--top-right &__toggle,
   &--bottom-right &__toggle {
-    left: var(--gb-space-1, 4px);
+    left: var(--gb-map-minimap-inset);
   }
 
   /* Plegado, solo queda el botón, del tamaño de los demás botones del mapa. */
   &--collapsed {
     width: 40px;
     height: 40px;
+    padding: 0;
     border: none;
   }
 
