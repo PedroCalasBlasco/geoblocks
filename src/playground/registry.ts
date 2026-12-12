@@ -2226,7 +2226,7 @@ export const registry: RegistryEntry[] = [
         key: 'modelValue',
         label: 'Valor activo',
         type: 'string',
-        default: 'observado',
+        default: 'lluvia',
         description: 'Si no coincide con ningún `value` de `options`, se activa el primero.',
       },
       { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#2563eb' },
@@ -2257,13 +2257,13 @@ export const registry: RegistryEntry[] = [
     ],
     staticProps: {
       options: [
-        { value: 'observado', label: 'Observado' },
-        { value: 'harmonie', label: 'Harmonie' },
-        { value: 'epsmedio', label: 'EPS Medio' },
+        { value: 'lluvia', label: 'Lluvia' },
+        { value: 'viento', label: 'Viento' },
+        { value: 'temperatura', label: 'Temperatura' },
       ],
     },
     notes:
-      'La prop "options" no es editable aquí (no es un tipo primitivo): son fijas, tres fuentes de datos meteorológicos de ejemplo. Haz click en un botón para ver `update:modelValue` en el log, y cómo se refleja en "Valor activo".',
+      'La prop "options" no es editable aquí (no es un tipo primitivo): son fijas, tres variables meteorológicas de ejemplo. Haz click en un botón para ver `update:modelValue` en el log, y cómo se refleja en "Valor activo".',
     composer: { label: 'Grupo de botones (GBMapButtonToggle)' },
     component: GBMapButtonToggle,
     bindings: (values, log) => ({
