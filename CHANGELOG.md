@@ -1,5 +1,37 @@
 # @pedrocalasblasco/geoblocks
 
+## 1.0.0
+
+### Major Changes
+
+- e74a76c: Primera versión estable. Desde aquí, la API pública (componentes, props, eventos, slots, tipos y tokens `--gb-*`) sigue el versionado semántico: un cambio incompatible solo llega con una versión mayor.
+
+  Para actualizar desde la 0.3.0, el único cambio incompatible es que las gráficas dejan de admitir ApexCharts (más abajo se explica cómo cambiar de motor). Si no lo usas, no tienes que tocar nada.
+
+### Minor Changes
+
+- faccfad: Los widgets del mapa que son botones tienen tres tamaños con la nueva prop `size`: `'sm'` (32 px), `'md'` (40 px, por defecto, como hasta ahora) y `'lg'` (48 px). La tienen `GBMapZoomControls`, `GBMapMeasure`, `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapElevationProfile`, `GBMapFullscreenButton`, `GBMapExport`, `GBMapMinimap` (su botón de plegar) y `GBMapButtonToggle` (el texto y su margen). Nuevo tipo `MapButtonSize`.
+- ef620ac: `GBMap` admite un popup personalizado sobre los elementos de cualquier capa con su slot `#popup`, que recibe `feature`, `properties`, `layer`, `coordinates` y `close`, y pinta lo que quiera el proyecto: componentes propios, gráficas, botones... Lo pinta Vue, así que es igual en Leaflet y en MapLibre. Si el slot no pinta nada para un elemento, no sale popup.
+
+  Nueva prop `popupTrigger` (`'click'` por defecto, o `'hover'`). El popup apunta al elemento con una flecha, lo sigue al mover el mapa y no se sale por los bordes. Se cierra con su botón, con Esc, con `close()` o con un clic fuera, y mientras está abierto el elemento se marca como seleccionado. Nuevos tipos `MapPopupSlotProps` y `MapPopupTrigger`.
+
+- 03664c2: Las gráficas dejan de admitir ApexCharts: `GBChart`, `GBHydrographChart` y `GBPrecipitationChart` funcionan con ECharts (por defecto) o Chart.js. ApexCharts necesitaba licencia comercial para muchas organizaciones y no permitía redistribuirlo dentro de otro producto.
+
+  ⚠️ `ChartLibrary` ya solo acepta `'echarts' | 'chartjs'`. Si usabas `chart-library="apexcharts"`, cámbialo por `"echarts"` o `"chartjs"` (los props son los mismos) y desinstala `apexcharts`. Si usabas `nativeOptions` con ApexCharts, tendrás que reescribirlo para el motor nuevo.
+
+- 0bc6868: `GBMapTimeControls` tiene las mismas props de apariencia que `GBMapTimeRangeControls`: `trackColor` (color de la barra de fondo) y `dateFormat`, `timeFormat` y `limitsFormat` (formatos de la fecha, la hora y los límites: un preset, opciones de `Intl` o un patrón de date-fns). Con `timeFormat: false` no se muestra la hora.
+
+  Su barra deja de pintarla el navegador, que elegía el color según el acento (casi negra en tema claro con algunos): ahora usa el color de borde del tema y se ve igual en los dos controles.
+
+- 559ba09: `GBMapTimeRangeControls` se ve ahora como `GBMapTimeControls`: mismo ancho (720 px; 480 px en los laterales), misma barra (8 px) y mismos manejadores (16 px), centrados sobre ella. La barra de fondo, que no se veía, se pinta entera, y el foco del teclado se marca en el manejador que se mueve.
+
+  Nuevas props: `trackColor` (color de la barra de fondo) y `dateFormat`, `timeFormat` y `limitsFormat` (formatos de la fecha, la hora y los límites: un preset, opciones de `Intl` o un patrón de date-fns). Con `timeFormat: false` no se muestra la hora.
+
+### Patch Changes
+
+- 93c2adc: `GBMapMinimap` lleva un marco alrededor del mapa pequeño, para que no se confunda con el mapa de detrás. Con él, ocupa 8 px más que `width` × `height`.
+- 062e025: La opción bajo el ratón o el teclado de `GBMenu`, `GBSelect` y `GBSearchInput` se marca solo con el fondo, sin la barra azul de la izquierda. El fondo es algo más fuerte, para que se vea bien al moverse con el teclado, y en los modos de alto contraste del sistema lleva un contorno. El texto secundario de esa opción toma el color normal, para que se lea bien sobre el fondo.
+
 ## 0.3.0
 
 ### Minor Changes
