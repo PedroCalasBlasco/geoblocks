@@ -8,8 +8,8 @@ import type { DateFormat } from '@/core/utils/format'
  * seleccionar un único instante, selecciona un **rango** `[inicio, fin]`
  * dentro de la misma `timeline`. Comparte la misma filosofía — componente
  * controlado y agnóstico de cualquier fuente de datos o store — y el mismo
- * conjunto de props de apariencia (`position`, `theme`, `accentColor`, `width`),
- * más el color de la barra (`trackColor`) y los formatos de fecha y hora.
+ * conjunto de props de apariencia (`position`, `theme`, `accentColor`,
+ * `trackColor`, `width` y los formatos de fecha y hora).
  * A diferencia de `GBMapTimeControls`, no tiene reproducción automática.
  *
  * @example

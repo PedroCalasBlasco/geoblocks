@@ -86,7 +86,7 @@ describe('GBMapTimeRangeControls', () => {
         'style',
       )
       expect(style).toContain('--gb-color-primary: #ff0000')
-      expect(style).toContain('--gb-time-range-track: #334155')
+      expect(style).toContain('--gb-time-track: #334155')
     })
 
     it('leaves the colors to the theme when they are not set', () => {

@@ -1,3 +1,5 @@
+import type { DateFormat } from '@/core/utils/format'
+
 /** Lado del contenedor (normalmente un mapa) donde se ancla el widget de tiempo. */
 export type TimeControlsPosition = 'bottom' | 'top' | 'left' | 'right'
 
@@ -38,6 +40,30 @@ export interface TimelineProps {
    * conocer la escala ni el dato en sí. Si se omite, usa el color primario del tema.
    */
   accentColor?: string
+  /**
+   * Color de la barra de fondo, la parte sin recorrer (CSS válido: hex,
+   * rgb, hsl...). Si se omite, el color de borde del tema.
+   */
+  trackColor?: string
+  /**
+   * Formato de la fecha: un preset (`'date'`, `'dateMedium'`...), opciones de
+   * `Intl.DateTimeFormat` o un patrón de date-fns (`{ pattern: 'EEE d MMM' }`).
+   * Siempre en el idioma activo.
+   * @default 'dateMedium'
+   */
+  dateFormat?: DateFormat
+  /**
+   * Formato de la hora, con las mismas opciones que `dateFormat`. `false` la
+   * oculta (p. ej. en una línea de tiempo diaria).
+   * @default 'time'
+   */
+  timeFormat?: DateFormat | false
+  /**
+   * Formato de las etiquetas bajo la barra: el primer y el último instante de
+   * `timeline`, con las mismas opciones que `dateFormat`.
+   * @default 'datetimeShort'
+   */
+  limitsFormat?: DateFormat
   /**
    * Ancho del widget. Un `number` se interpreta en píxeles; un `string` se
    * usa tal cual (admite cualquier unidad CSS válida: `'90%'`, `'40rem'`...).
