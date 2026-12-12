@@ -1,7 +1,11 @@
 <template>
   <div
     class="gb-button-toggle"
-    :class="[`gb-button-toggle--${props.position}`, `gb-button-toggle--${resolvedTheme}`]"
+    :class="[
+      `gb-button-toggle--${props.position}`,
+      `gb-button-toggle--${props.size}`,
+      `gb-button-toggle--${resolvedTheme}`,
+    ]"
     :style="offsetStyle"
     role="group"
   >
@@ -51,11 +55,11 @@ import type {
  * <GBMap>
  *   <GBMapButtonToggle
  *     :options="[
- *       { value: 'observado', label: 'Observado' },
- *       { value: 'harmonie', label: 'Harmonie' },
- *       { value: 'epsmedio', label: 'EPS Medio' },
+ *       { value: 'lluvia', label: 'Lluvia' },
+ *       { value: 'viento', label: 'Viento' },
+ *       { value: 'temperatura', label: 'Temperatura' },
  *     ]"
- *     v-model="dataSource"
+ *     v-model="variable"
  *   />
  * </GBMap>
  * ```
@@ -63,6 +67,7 @@ import type {
 const props = withDefaults(defineProps<ButtonToggleProps>(), {
   modelValue: undefined,
   accentColor: '#2563eb',
+  size: 'md',
   position: 'top-left',
   offset: 20,
   theme: undefined,
@@ -102,6 +107,7 @@ function select(option: ButtonToggleOption): void {
     --gb-overlay-bg,
     light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.85))
   );
+  --gb-button-toggle-padding: 6px 14px;
   position: absolute;
   z-index: var(--gb-z-map-control, 1000);
   display: inline-flex;
@@ -112,6 +118,16 @@ function select(option: ButtonToggleOption): void {
   overflow: hidden;
   box-shadow: var(--gb-shadow, 0 2px 8px rgba(15, 23, 42, 0.16));
 
+  &--sm {
+    --gb-button-toggle-padding: 4px 10px;
+    font-size: 0.7rem;
+  }
+
+  &--lg {
+    --gb-button-toggle-padding: 10px 18px;
+    font-size: var(--gb-font-size-sm, 0.875rem);
+  }
+
   &--dark {
     color-scheme: dark;
   }
@@ -121,7 +137,7 @@ function select(option: ButtonToggleOption): void {
   }
 
   &__btn {
-    padding: 6px 14px;
+    padding: var(--gb-button-toggle-padding);
     border: none;
     border-left: 1px solid var(--gb-color-border);
     background-color: var(--gb-button-toggle-bg);

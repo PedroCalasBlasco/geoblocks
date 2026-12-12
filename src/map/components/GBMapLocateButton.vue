@@ -2,7 +2,11 @@
   <div
     ref="rootEl"
     class="gb-locate"
-    :class="[`gb-locate--${props.position}`, `gb-locate--${resolvedTheme}`]"
+    :class="[
+      `gb-locate--${props.position}`,
+      `gb-locate--${props.size}`,
+      `gb-locate--${resolvedTheme}`,
+    ]"
     :style="rootStyle"
   >
     <button
@@ -18,7 +22,7 @@
       @click="handleClick"
     >
       <span v-if="status === 'locating'" class="gb-locate__spinner" />
-      <GBIcon v-else :icon="icon" :size="ICON_SIZE" />
+      <GBIcon v-else :icon="icon" :size="MAP_BUTTON_ICON_SIZES[props.size] - ICON_TRIM" />
     </button>
     <span v-if="accuracyLabel" class="gb-locate__accuracy" aria-hidden="true">
       {{ accuracyLabel }}
@@ -63,6 +67,7 @@ import type {
 } from '@/map/types/LocateButtonProps'
 import type { FlyToOptions } from '@/map/types/map'
 import { ICONS } from '@/core/icons/icons'
+import { MAP_BUTTON_ICON_SIZES } from '@/map/utils/mapButton'
 import {
   buildLocationGraphics,
   createBrowserSource,
@@ -101,8 +106,8 @@ import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
  * </GBMap>
  * ```
  */
-/** Lado del icono, en píxeles. */
-const ICON_SIZE = 22
+/** El icono de ubicación llena más su caja que los demás: 2 px menos para verse igual. */
+const ICON_TRIM = 2
 /**
  * Margen sobre `flyDuration` para dar un vuelo por terminado si no llega
  * `zoomend` (MapLibre no lo lanza en un vuelo sin cambio de zoom).
@@ -137,6 +142,7 @@ const props = withDefaults(defineProps<LocateButtonProps>(), {
   mapAdapter: undefined,
   accentColor: undefined,
   iconColor: undefined,
+  size: 'md',
   position: 'bottom-right',
   offset: 20,
   theme: undefined,
@@ -362,6 +368,8 @@ function drawPosition(): void {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/map-button';
+
 .gb-locate {
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
@@ -388,6 +396,8 @@ function drawPosition(): void {
     flex-direction: row-reverse;
   }
 
+  @include map-button.sizes;
+
   &--dark {
     color-scheme: dark;
   }
@@ -400,8 +410,8 @@ function drawPosition(): void {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: var(--gb-map-button-size);
+    height: var(--gb-map-button-size);
     padding: 0;
     color: var(--gb-locate-icon);
     background-color: var(--gb-locate-bg);
@@ -433,8 +443,8 @@ function drawPosition(): void {
   }
 
   &__spinner {
-    width: 18px;
-    height: 18px;
+    width: calc(var(--gb-map-button-size) * 0.45);
+    height: calc(var(--gb-map-button-size) * 0.45);
     box-sizing: border-box;
     border: 2px solid currentColor;
     border-right-color: transparent;

@@ -102,6 +102,7 @@ export type {
   MinimapOptions,
   MinimapHandle,
 } from './types/map'
+export type { MapButtonSize } from './types/mapButton'
 export type { PointPopupContent, PointAddress, PointAddressStatus } from './types/pointPopup'
 export type { MapPopupSlotProps, MapPopupTrigger } from './types/GBMapFeaturePopupProps'
 export type {
