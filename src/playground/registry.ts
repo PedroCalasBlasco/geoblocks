@@ -1994,7 +1994,42 @@ export const registry: RegistryEntry[] = [
     propsSchema: [
       THEME_FIELD,
       { key: 'accentColor', label: 'Color de acento', type: 'color', default: '#f97316' },
-      { key: 'width', label: 'Ancho (CSS, ej. 760px / 90%)', type: 'string', default: '' },
+      {
+        key: 'trackColor',
+        label: 'Color de la barra',
+        type: 'color',
+        default: '',
+        description: 'La parte fuera del rango. Vacío: el color de borde del tema.',
+      },
+      {
+        key: 'dateFormat',
+        label: 'Formato de la fecha',
+        type: 'select',
+        options: ['dateMedium', 'date', 'dayMonth', 'weekday', 'monthYear'],
+        default: 'dateMedium',
+        docType: 'DateFormat',
+        description:
+          "Un preset, opciones de Intl.DateTimeFormat o un patrón de date-fns: { pattern: 'EEE d MMM' }.",
+      },
+      {
+        key: 'timeFormat',
+        label: 'Formato de la hora',
+        type: 'select',
+        options: ['time', 'datetime', 'datetimeShort'],
+        default: 'time',
+        docType: 'DateFormat | false',
+        description: 'Como el de la fecha. Para ocultar la hora, :time-format="false".',
+      },
+      {
+        key: 'limitsFormat',
+        label: 'Formato de los límites',
+        type: 'select',
+        options: ['datetimeShort', 'datetime', 'dateMedium', 'date', 'dayMonth', 'time'],
+        default: 'datetimeShort',
+        docType: 'DateFormat',
+        description: 'El primer y el último instante, bajo la barra.',
+      },
+      { key: 'width', label: 'Ancho (CSS, ej. 720px / 90%)', type: 'string', default: '' },
     ],
     events: [
       {

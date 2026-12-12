@@ -5,16 +5,20 @@
       `gb-time-range-controls--${props.position}`,
       `gb-time-range-controls--${resolvedTheme}`,
     ]"
-    :style="[accentStyle, widthStyle]"
+    :style="[colorStyle, widthStyle]"
   >
     <div class="gb-time-range-controls__header">
       <div class="gb-time-range-controls__block">
         <span class="gb-time-range-controls__date">{{ formattedStartDate }}</span>
-        <span class="gb-time-range-controls__hour">{{ formattedStartHour }}</span>
+        <span v-if="formattedStartHour" class="gb-time-range-controls__hour">
+          {{ formattedStartHour }}
+        </span>
       </div>
       <div class="gb-time-range-controls__block gb-time-range-controls__block--end">
         <span class="gb-time-range-controls__date">{{ formattedEndDate }}</span>
-        <span class="gb-time-range-controls__hour">{{ formattedEndHour }}</span>
+        <span v-if="formattedEndHour" class="gb-time-range-controls__hour">
+          {{ formattedEndHour }}
+        </span>
       </div>
     </div>
 
@@ -77,8 +81,8 @@
         cada manejador se puede arrastrar de forma independiente aunque
         compartan el mismo espacio.
       -->
-      <div class="gb-time-range-controls__slider-track">
-        <div class="gb-time-range-controls__slider-fill" :style="fillStyle" />
+      <div class="gb-time-range-controls__slider-track" :style="rangeStyle">
+        <div class="gb-time-range-controls__slider-fill" />
         <input
           type="range"
           class="gb-time-range-controls__slider"
@@ -87,7 +91,7 @@
           step="1"
           :value="startIndex"
           :aria-label="t('timeRange.start')"
-          :aria-valuetext="`${formattedStartDate} ${formattedStartHour}`"
+          :aria-valuetext="`${formattedStartDate} ${formattedStartHour}`.trim()"
           @input="handleStartInput"
         />
         <input
@@ -98,7 +102,7 @@
           step="1"
           :value="endIndex"
           :aria-label="t('timeRange.end')"
-          :aria-valuetext="`${formattedEndDate} ${formattedEndHour}`"
+          :aria-valuetext="`${formattedEndDate} ${formattedEndHour}`.trim()"
           @input="handleEndInput"
         />
       </div>
@@ -168,6 +172,7 @@ import { useLocale } from '@/core/composables/useLocale'
 import GBIconButton from '@/forms/components/GBIconButton.vue'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import type { TimeRangeEmits, TimeRangeProps } from '@/map/types/TimeRangeProps'
+import type { DateFormat } from '@/core/utils/format'
 
 /**
  * Control de selección de un **rango** de tiempo dentro de una línea
@@ -189,6 +194,9 @@ import type { TimeRangeEmits, TimeRangeProps } from '@/map/types/TimeRangeProps'
  * <GBMapTimeRangeControls
  *   :timeline="timeline"
  *   v-model:current-range="range"
+ *   accent-color="#f97316"
+ *   track-color="#334155"
+ *   :date-format="{ pattern: 'EEE d MMM' }"
  *   @range-changed="({ start, end }) => setLayerRange(start, end)"
  * />
  * ```
@@ -197,6 +205,10 @@ const props = withDefaults(defineProps<TimeRangeProps>(), {
   position: 'bottom',
   theme: undefined,
   accentColor: undefined,
+  trackColor: undefined,
+  dateFormat: 'dateMedium',
+  timeFormat: 'time',
+  limitsFormat: 'datetimeShort',
   width: undefined,
 })
 
@@ -215,29 +227,13 @@ const maxIndex = computed(() => Math.max(props.timeline.length - 1, 0))
 const startTime = computed<Date | undefined>(() => props.timeline[startIndex.value])
 const endTime = computed<Date | undefined>(() => props.timeline[endIndex.value])
 
-const formattedStartDate = computed(() =>
-  startTime.value ? formatDate(startTime.value, { pattern: 'd MMM yyyy' }) : '',
-)
-const formattedStartHour = computed(() =>
-  startTime.value ? formatDate(startTime.value, { pattern: 'HH:mm' }) : '',
-)
-const formattedEndDate = computed(() =>
-  endTime.value ? formatDate(endTime.value, { pattern: 'd MMM yyyy' }) : '',
-)
-const formattedEndHour = computed(() =>
-  endTime.value ? formatDate(endTime.value, { pattern: 'HH:mm' }) : '',
-)
+const formattedStartDate = computed(() => formatInstant(startTime.value, props.dateFormat))
+const formattedStartHour = computed(() => formatInstant(startTime.value, props.timeFormat))
+const formattedEndDate = computed(() => formatInstant(endTime.value, props.dateFormat))
+const formattedEndHour = computed(() => formatInstant(endTime.value, props.timeFormat))
 
-const startLabel = computed(() =>
-  props.timeline.length > 0
-    ? formatDate(props.timeline[0] as Date, { pattern: 'd MMM HH:mm' })
-    : '',
-)
-const endLabel = computed(() =>
-  props.timeline.length > 0
-    ? formatDate(props.timeline[props.timeline.length - 1] as Date, { pattern: 'd MMM HH:mm' })
-    : '',
-)
+const startLabel = computed(() => formatInstant(props.timeline[0], props.limitsFormat))
+const endLabel = computed(() => formatInstant(props.timeline.at(-1), props.limitsFormat))
 
 const isFromBackDisabled = computed(() => props.timeline.length === 0 || startIndex.value <= 0)
 const isFromForwardDisabled = computed(
@@ -250,10 +246,11 @@ const isToForwardDisabled = computed(
   () => props.timeline.length === 0 || endIndex.value >= maxIndex.value,
 )
 
-/** Override local de `--gb-color-primary` cuando se pasa `accentColor` (p. ej. desde una escala de color). */
-const accentStyle = computed(() =>
-  props.accentColor ? { '--gb-color-primary': props.accentColor } : undefined,
-)
+/** Colores propios de este widget: `accentColor` (rango y manejadores) y `trackColor` (barra de fondo). */
+const colorStyle = computed(() => ({
+  ...(props.accentColor && { '--gb-color-primary': props.accentColor }),
+  ...(props.trackColor && { '--gb-time-range-track': props.trackColor }),
+}))
 
 /** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
 const widthStyle = computed(() => {
@@ -261,12 +258,13 @@ const widthStyle = computed(() => {
   return { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
 })
 
-/** Posición/ancho de la barra que resalta el rango seleccionado sobre el track del slider. */
-const fillStyle = computed(() => {
-  if (maxIndex.value === 0) return { left: '0%', width: '100%' }
-  const startPct = (startIndex.value / maxIndex.value) * 100
-  const endPct = (endIndex.value / maxIndex.value) * 100
-  return { left: `${startPct}%`, width: `${endPct - startPct}%` }
+/** Extremos del rango, de 0 a 1: el CSS los pasa a la posición del centro de cada manejador. */
+const rangeStyle = computed(() => {
+  const max = maxIndex.value
+  return {
+    '--gb-time-range-start': max > 0 ? startIndex.value / max : 0,
+    '--gb-time-range-end': max > 0 ? endIndex.value / max : 1,
+  }
 })
 
 watch(
@@ -277,6 +275,10 @@ watch(
     }
   },
 )
+
+function formatInstant(time: Date | undefined, format: DateFormat | false): string {
+  return time && format ? formatDate(time, format) : ''
+}
 
 function setRange(next: [number, number]): void {
   emit('update:currentRange', next)
@@ -307,6 +309,10 @@ function handleEndInput(event: Event): void {
 
 <style scoped lang="scss">
 .gb-time-range-controls {
+  /* Medidas del slider: las del nativo que usa GBMapTimeControls, para que los
+     dos controles se vean iguales. */
+  --gb-time-range-thumb: 16px;
+  --gb-time-range-bar: 8px;
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -323,7 +329,7 @@ function handleEndInput(event: Event): void {
   color: var(--gb-color-text);
   position: absolute;
   z-index: var(--gb-z-map-control, 1000);
-  width: min(760px, 94%);
+  width: min(720px, 94%);
   border-radius: var(--gb-radius, 14px);
   padding: calc(var(--gb-spacing-unit, 4px) * 3) calc(var(--gb-spacing-unit, 4px) * 4);
   backdrop-filter: blur(10px);
@@ -346,14 +352,14 @@ function handleEndInput(event: Event): void {
     left: 20px;
     top: 50%;
     transform: translateY(-50%);
-    width: min(500px, 90%);
+    width: min(480px, 90%);
   }
 
   &--right {
     right: 20px;
     top: 50%;
     transform: translateY(-50%);
-    width: min(500px, 90%);
+    width: min(480px, 90%);
   }
 
   &--dark {
@@ -398,7 +404,7 @@ function handleEndInput(event: Event): void {
   &__row {
     display: flex;
     align-items: center;
-    gap: calc(var(--gb-spacing-unit, 4px) * 1);
+    gap: calc(var(--gb-spacing-unit, 4px) * 1.5);
 
     /* GBIconButton (ghost, sm): color y deshabilitado de la primitiva; ancho,
    hover y foco como antes de usarla, para no cambiar el aspecto del control. */
@@ -421,17 +427,32 @@ function handleEndInput(event: Event): void {
   &__slider-track {
     position: relative;
     flex: 1;
-    height: 20px;
+    height: var(--gb-time-range-thumb);
     margin: 0 calc(var(--gb-spacing-unit, 4px) * 2);
+
+    /* La barra de fondo, entera. */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: calc((var(--gb-time-range-thumb) - var(--gb-time-range-bar)) / 2) 0;
+      border-radius: var(--gb-radius-full, 9999px);
+      background-color: var(--gb-time-range-track, var(--gb-color-border));
+    }
   }
 
+  /* De centro a centro de los manejadores: el nativo no recorre el ancho
+     entero, sino el ancho menos su propio diámetro. */
   &__slider-fill {
+    --gb-time-range-travel: calc(100% - var(--gb-time-range-thumb));
     position: absolute;
-    top: 50%;
-    height: 4px;
-    transform: translateY(-50%);
+    inset-block: calc((var(--gb-time-range-thumb) - var(--gb-time-range-bar)) / 2);
+    left: calc(
+      var(--gb-time-range-thumb) / 2 + var(--gb-time-range-travel) * var(--gb-time-range-start)
+    );
+    width: calc(
+      var(--gb-time-range-travel) * (var(--gb-time-range-end) - var(--gb-time-range-start))
+    );
     background-color: var(--gb-color-primary, #2563eb);
-    border-radius: 2px;
     pointer-events: none;
   }
 
@@ -445,7 +466,9 @@ function handleEndInput(event: Event): void {
     background: transparent;
     pointer-events: none;
 
+    /* Tan alto como el manejador: así queda centrado sin márgenes a ojo. */
     &::-webkit-slider-runnable-track {
+      height: var(--gb-time-range-thumb);
       background: transparent;
     }
 
@@ -457,23 +480,36 @@ function handleEndInput(event: Event): void {
     &::-webkit-slider-thumb {
       appearance: none;
       pointer-events: auto;
-      width: 14px;
-      height: 14px;
-      margin-top: 3px;
+      width: var(--gb-time-range-thumb);
+      height: var(--gb-time-range-thumb);
+      border: none;
       border-radius: 50%;
       background-color: var(--gb-color-primary, #2563eb);
-      border: 2px solid var(--gb-color-surface, #fff);
       cursor: pointer;
     }
 
     &::-moz-range-thumb {
       pointer-events: auto;
-      width: 14px;
-      height: 14px;
+      width: var(--gb-time-range-thumb);
+      height: var(--gb-time-range-thumb);
+      border: none;
       border-radius: 50%;
       background-color: var(--gb-color-primary, #2563eb);
-      border: 2px solid var(--gb-color-surface, #fff);
       cursor: pointer;
+    }
+
+    /* El foco, en el manejador: los dos sliders ocupan el mismo sitio y un
+       contorno alrededor no diría cuál es. */
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::-webkit-slider-thumb {
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
+    }
+
+    &:focus-visible::-moz-range-thumb {
+      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
     }
   }
 
