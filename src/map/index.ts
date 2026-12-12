@@ -103,6 +103,7 @@ export type {
   MinimapHandle,
 } from './types/map'
 export type { PointPopupContent, PointAddress, PointAddressStatus } from './types/pointPopup'
+export type { MapPopupSlotProps, MapPopupTrigger } from './types/GBMapFeaturePopupProps'
 export type {
   TimeControlsPosition,
   TimeControlsTheme,

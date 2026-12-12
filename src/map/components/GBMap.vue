@@ -5,6 +5,11 @@
     <div class="gb-map-container__overlay">
       <slot />
       <GBMapFeatureTooltip v-if="hasTooltips" :layers="layers" />
+      <GBMapFeaturePopup v-if="$slots.popup" :layers="layers" :trigger="popupTrigger">
+        <template #default="popup">
+          <slot name="popup" v-bind="popup" />
+        </template>
+      </GBMapFeaturePopup>
     </div>
   </div>
 </template>
@@ -22,6 +27,7 @@ import type {
 } from 'maplibre-gl'
 import { resolveNamespace } from '@/core/utils/resolveNamespace'
 import GBMapFeatureTooltip from './GBMapFeatureTooltip.vue'
+import GBMapFeaturePopup from './GBMapFeaturePopup.vue'
 import { provideMapAdapter } from '@/map/composables/useMapAdapter'
 import { useLayerManager } from '@/map/composables/useLayerManager'
 import { useMapColors } from '@/map/composables/useMapColors'
@@ -29,6 +35,7 @@ import { useAnimationClock } from '@/map/composables/useAnimationClock'
 import { useMaplibreWorker, warnMissingMaplibreWorker } from '@/map/composables/useMaplibreWorker'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
 import type { MapAnimations } from '@/map/types/map'
+import type { MapPopupSlotProps, MapPopupTrigger } from '@/map/types/GBMapFeaturePopupProps'
 import { readTokenColor } from '@/core/utils/readTokens'
 import { createMapAdapterHub } from '@/map/adapters/hub'
 import { buildRasterStyle, type ResolvedBaseLayer } from '@/map/adapters/basemap'
@@ -64,6 +71,15 @@ import { warnIfEngineCssMissing } from '@/map/utils/engineCss'
  * ```vue
  * <GBMap ref="mapRef" map-library="leaflet" :center="[40.4168, -3.7038]" :zoom="6">
  *   <GBMapTimeControls :timeline="timeline" v-model:current-time-index="index" v-model:is-playing="playing" />
+ * </GBMap>
+ * ```
+ *
+ * @example Popup propio por capa (cualquier componente, igual en los dos motores)
+ * ```vue
+ * <GBMap :center="[41.65, -0.88]" :zoom="8" :layers="layers">
+ *   <template #popup="{ layer, properties, close }">
+ *     <StationCard v-if="layer.id === 'stations'" :station="properties" @done="close" />
+ *   </template>
  * </GBMap>
  * ```
  *
@@ -170,6 +186,13 @@ export interface GBMapProps {
    * junto a su propio archivo, lo que falla cuando un bundler lo empaqueta.
    */
   maplibreWorkerUrl?: string
+  /**
+   * Cuándo se abre el popup de las capas (el slot `#popup`): `'click'` al
+   * hacer clic en un elemento, y se queda abierto hasta cerrarlo; `'hover'`
+   * al pasar el puntero, y solo informa. Sin slot `#popup` no hay popup.
+   * @default 'click'
+   */
+  popupTrigger?: MapPopupTrigger
 }
 
 /** Un basemap seleccionable vía la prop `basemaps` de {@link GBMapProps}. */
@@ -287,6 +310,7 @@ const props = withDefaults(defineProps<GBMapProps>(), {
   basemaps: () => [],
   basemap: undefined,
   maplibreWorkerUrl: undefined,
+  popupTrigger: 'click',
 })
 
 const emit = defineEmits<{
@@ -312,6 +336,17 @@ const emit = defineEmits<{
   /** El puntero entró en un elemento de una capa, o salió de todos (`null`). Solo cuando cambia. */
   'feature-hovered': [event: FeatureSelectedEvent | null]
   'capability-detected': [event: { layerId: string; capability: LayerCapabilityName }]
+}>()
+
+defineSlots<{
+  /** Widgets sobre el mapa: reciben el `MapAdapter` con `useMapAdapter()`. */
+  default?: () => unknown
+  /**
+   * Popup de las capas, con el contenido que quiera el proyecto. Recibe el
+   * elemento, sus atributos, su capa y `close`. Si no pinta nada para un
+   * elemento (p. ej. un `v-if` por capa), no sale. Se abre según `popupTrigger`.
+   */
+  popup?: (props: MapPopupSlotProps) => unknown
 }>()
 
 /** Textos en el idioma de `provideLocale` (español por defecto). */
@@ -865,8 +900,10 @@ function getMapInstance(): L.Map | MapLibreMap | null {
       pointer-events: auto;
     }
 
-    // El tooltip de las capas cubre el mapa entero para colocarse: no puede quedarse el puntero.
-    & :deep(> .gb-map-tooltip-layer) {
+    // El tooltip y el popup de las capas cubren el mapa entero para colocarse: no pueden
+    // quedarse el puntero (el popup lo recupera en su marco).
+    & :deep(> .gb-map-tooltip-layer),
+    & :deep(> .gb-map-popup-layer) {
       pointer-events: none;
     }
   }
