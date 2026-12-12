@@ -156,7 +156,7 @@ Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las d
 
 - **[`GBMap`](src/map/components/GBMap.vue)**: contenedor de mapa. Instancia Leaflet o MapLibre GL JS (a elección) y muestra un mapa base de OpenStreetMap por defecto. Su slot por defecto aloja los widgets posicionados sobre el mapa, y su slot `#popup`, el popup de las capas con el contenido que quieras. Ver [Popup de las capas](#popup-de-las-capas).
 - **[`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)**: reproducción de una línea de tiempo (play/pause, paso a paso y slider).
-- **[`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue)**: selección de un **rango** de tiempo con dos manejadores sobre un slider doble.
+- **[`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue)**: selección de un **rango** de tiempo con dos manejadores sobre un slider doble. Se personalizan el color del rango (`accent-color`), el de la barra (`track-color`) y los formatos de la fecha, la hora y los límites (`date-format`, `time-format`, `limits-format`): un preset (`'date'`), opciones de `Intl` o un patrón (`{ pattern: 'EEE d MMM' }`); `:time-format="false"` oculta la hora.
 - **[`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue)**: selector de intervalos horarios agrupados por día (p. ej. bloques de 6h × 3 días), coloreados según avisos/severidad.
 - **[`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue)**: selector de mapa base con miniaturas.
 - **[`GBMapScale`](src/map/components/GBMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
