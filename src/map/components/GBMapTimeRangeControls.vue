@@ -249,7 +249,7 @@ const isToForwardDisabled = computed(
 /** Colores propios de este widget: `accentColor` (rango y manejadores) y `trackColor` (barra de fondo). */
 const colorStyle = computed(() => ({
   ...(props.accentColor && { '--gb-color-primary': props.accentColor }),
-  ...(props.trackColor && { '--gb-time-range-track': props.trackColor }),
+  ...(props.trackColor && { '--gb-time-track': props.trackColor }),
 }))
 
 /** Ancho explícito (sobreescribe el responsive por defecto de `position`) cuando se pasa `width`. */
@@ -308,11 +308,11 @@ function handleEndInput(event: Event): void {
 </script>
 
 <style scoped lang="scss">
+@use '../styles/time-slider';
+
 .gb-time-range-controls {
-  /* Medidas del slider: las del nativo que usa GBMapTimeControls, para que los
-     dos controles se vean iguales. */
-  --gb-time-range-thumb: 16px;
-  --gb-time-range-bar: 8px;
+  @include time-slider.sizes;
+
   /* Colores de overlay sobre el mapa: tokens --gb-overlay-* (con su valor
      por defecto como fallback). El modo claro/oscuro lo elige color-scheme,
      que fijan las clases --light/--dark según la prop theme. */
@@ -427,28 +427,26 @@ function handleEndInput(event: Event): void {
   &__slider-track {
     position: relative;
     flex: 1;
-    height: var(--gb-time-range-thumb);
+    height: var(--gb-time-thumb);
     margin: 0 calc(var(--gb-spacing-unit, 4px) * 2);
 
     /* La barra de fondo, entera. */
     &::before {
       content: '';
       position: absolute;
-      inset: calc((var(--gb-time-range-thumb) - var(--gb-time-range-bar)) / 2) 0;
+      inset: calc((var(--gb-time-thumb) - var(--gb-time-bar)) / 2) 0;
       border-radius: var(--gb-radius-full, 9999px);
-      background-color: var(--gb-time-range-track, var(--gb-color-border));
+      background-color: var(--gb-time-track, var(--gb-color-border));
     }
   }
 
   /* De centro a centro de los manejadores: el nativo no recorre el ancho
      entero, sino el ancho menos su propio diámetro. */
   &__slider-fill {
-    --gb-time-range-travel: calc(100% - var(--gb-time-range-thumb));
+    --gb-time-range-travel: calc(100% - var(--gb-time-thumb));
     position: absolute;
-    inset-block: calc((var(--gb-time-range-thumb) - var(--gb-time-range-bar)) / 2);
-    left: calc(
-      var(--gb-time-range-thumb) / 2 + var(--gb-time-range-travel) * var(--gb-time-range-start)
-    );
+    inset-block: calc((var(--gb-time-thumb) - var(--gb-time-bar)) / 2);
+    left: calc(var(--gb-time-thumb) / 2 + var(--gb-time-range-travel) * var(--gb-time-range-start));
     width: calc(
       var(--gb-time-range-travel) * (var(--gb-time-range-end) - var(--gb-time-range-start))
     );
@@ -468,7 +466,7 @@ function handleEndInput(event: Event): void {
 
     /* Tan alto como el manejador: así queda centrado sin márgenes a ojo. */
     &::-webkit-slider-runnable-track {
-      height: var(--gb-time-range-thumb);
+      height: var(--gb-time-thumb);
       background: transparent;
     }
 
@@ -477,39 +475,15 @@ function handleEndInput(event: Event): void {
       border: none;
     }
 
+    @include time-slider.thumb;
+
+    /* Solo los manejadores reciben el puntero: los dos sliders ocupan el mismo sitio. */
     &::-webkit-slider-thumb {
-      appearance: none;
       pointer-events: auto;
-      width: var(--gb-time-range-thumb);
-      height: var(--gb-time-range-thumb);
-      border: none;
-      border-radius: 50%;
-      background-color: var(--gb-color-primary, #2563eb);
-      cursor: pointer;
     }
 
     &::-moz-range-thumb {
       pointer-events: auto;
-      width: var(--gb-time-range-thumb);
-      height: var(--gb-time-range-thumb);
-      border: none;
-      border-radius: 50%;
-      background-color: var(--gb-color-primary, #2563eb);
-      cursor: pointer;
-    }
-
-    /* El foco, en el manejador: los dos sliders ocupan el mismo sitio y un
-       contorno alrededor no diría cuál es. */
-    &:focus-visible {
-      outline: none;
-    }
-
-    &:focus-visible::-webkit-slider-thumb {
-      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
-    }
-
-    &:focus-visible::-moz-range-thumb {
-      box-shadow: var(--gb-focus-ring, 0 0 0 2px light-dark(#2563eb, #60a5fa));
     }
   }
 
