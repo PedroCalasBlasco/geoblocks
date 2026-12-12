@@ -143,7 +143,7 @@ Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-grafic
 - **Compositor sobre mapa**: si el widget se puede colocar sobre el mapa, añade `composer: { label, omitProps?, staticProps? }` a su entrada. `utils/widgetRegistry.ts` se deriva de ahí: no lo edites a mano.
 - **Banco de estilos** (vista "Estilos", `StylesPage.vue`): una pieza nueva del lenguaje de `LayerStyle` lleva su preset en `utils/stylePresets.ts`, con el `group` en que sale en el catálogo; `stylePresets.spec.ts` comprueba que todos son válidos en los dos motores.
 - Usa `THEME_FIELD` (en `registry.ts`) para la prop `theme`. Su opción vacía significa "sin prop": el widget hereda el tema global del playground.
-- **Categorías**: están en `COMPONENT_CATEGORIES` (`propTypes.ts`), una por dominio: `mapping`, `controls`, `layers`, `charts`, `tables`, `detail`, `layout` y `forms`. Cada una tiene su título y su tipo de vista previa. El `PlaygroundSidebar` las lista todas; las vacías muestran "Próximamente".
+- **Categorías**: están en `COMPONENT_CATEGORIES` (`propTypes.ts`), una por dominio: `mapping`, `controls`, `layers`, `charts`, `tables`, `detail`, `layout` y `forms`. Cada una tiene su título, su tipo de vista previa y su vista (`view`): `forms` sale en **Básicos** (`#basics/...`) y el resto, en la galería (`#gallery/...`). El `PlaygroundSidebar` lista todas las de su vista; las vacías muestran "Próximamente".
   - `preview: 'map'`: escenario de los widgets de mapa.
   - `preview: 'canvas'`: lienzo neutro a todo el ancho, redimensionable y con presets Móvil/Tableta/Escritorio, para comprobar el responsive de gráficas, tablas, etc.
 - **Tema e idioma del playground** son globales, en la barra superior: `provideTheme` y `provideLocale` en `App.vue`.

@@ -1,7 +1,7 @@
 <template>
-  <nav class="pg-sidebar" aria-label="Selector de componentes">
+  <nav ref="rootEl" class="pg-sidebar" aria-label="Selector de componentes">
     <div class="pg-sidebar__brand">
-      <strong>@pedrocalasblasco/geoblocks</strong>
+      <strong>@pedrocalasblasco/<wbr />geoblocks</strong>
       <span class="pg-sidebar__version">playground</span>
     </div>
     <div v-for="group in grouped" :key="group.key" class="pg-sidebar__group">
@@ -29,9 +29,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { registry, type RegistryEntry } from '../registry'
-import { COMPONENT_CATEGORIES } from '../propTypes'
+import { COMPONENT_CATEGORIES, type CatalogView } from '../propTypes'
 import type { LayerKind } from '@/map/types/layers'
 
 /** Subgrupos dentro de la categoría 'layers': vectoriales antes que ráster. */
@@ -47,8 +47,10 @@ interface Subgroup {
   items: RegistryEntry[]
 }
 
-const props = defineProps<{ activeId: string }>()
+const props = defineProps<{ activeId: string; view: CatalogView }>()
 const emit = defineEmits<{ select: [id: string] }>()
+
+const rootEl = ref<HTMLElement | null>(null)
 
 /**
  * Cada categoría se divide en subgrupos: para 'layers', por `layerKind`
@@ -57,7 +59,7 @@ const emit = defineEmits<{ select: [id: string] }>()
  * falta que declaren su `layerKind` para encajar en el sitio correcto.
  */
 const grouped = computed(() =>
-  COMPONENT_CATEGORIES.map((category) => {
+  COMPONENT_CATEGORIES.filter((category) => category.view === props.view).map((category) => {
     const items = registry.filter((entry) => entry.category === category.key)
     const subgroups: Subgroup[] =
       category.key === 'layers'
@@ -72,6 +74,11 @@ const grouped = computed(() =>
     return { key: category.key, label: category.label, subgroups }
   }),
 )
+
+// Al entrar por un enlace, el componente activo puede quedar fuera del scroll de la barra.
+onMounted(() => {
+  rootEl.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+})
 </script>
 
 <style scoped lang="scss">
@@ -80,8 +87,19 @@ const grouped = computed(() =>
   flex-direction: column;
   gap: 20px;
   padding: 16px 12px;
+
+  /* El catálogo es largo: se queda a la vista con su propio scroll en vez de alargar la
+     página, como el de Estilos. */
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  /* 54 px de la barra superior y 12 de margen: cabe entera sin mover la p�gina. */
+  max-height: calc(100vh - 66px);
+  box-sizing: border-box;
+  overflow-x: hidden;
   overflow-y: auto;
-  height: 100%;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 
   &__brand {
     display: flex;
@@ -156,6 +174,14 @@ const grouped = computed(() =>
     font-size: 0.75rem;
     font-style: italic;
     color: var(--pg-text-muted);
+  }
+}
+
+/* En una columna va encima del componente: fija, lo taparía. */
+@media (max-width: 900px) {
+  .pg-sidebar {
+    position: static;
+    max-height: 40vh;
   }
 }
 </style>

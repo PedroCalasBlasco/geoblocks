@@ -1816,9 +1816,9 @@ formatNumber(12345.6) // "12.345,6"
 
 ## Playground
 
-Está publicado en **https://pedrocalasblasco.github.io/geoblocks/**: [`.github/workflows/pages.yml`](.github/workflows/pages.yml) lo despliega con cada cambio en `main`, así que enseña lo que hay publicado en npm. En local, `npm run dev` levanta una app en `http://localhost:5173` con cuatro vistas, conmutables desde la barra superior: la galería, el compositor, los tokens de diseño y el banco de estilos.
+Está publicado en **https://pedrocalasblasco.github.io/geoblocks/**: [`.github/workflows/pages.yml`](.github/workflows/pages.yml) lo despliega con cada cambio en `main`, así que enseña lo que hay publicado en npm. En local, `npm run dev` levanta una app en `http://localhost:5173` con cinco vistas, conmutables desde la barra superior: la galería, el compositor, los básicos, los tokens de diseño y el banco de estilos.
 
-**Galería de componentes** (modo por defecto): todos los componentes y tipos de capa, agrupados por dominio (Mapa, Controles de mapa, Capas, Gráficas, Tablas, Detalle, Layout, Formularios), cada uno con:
+**Galería de componentes** (modo por defecto): todos los componentes y tipos de capa, agrupados por dominio (Mapa, Controles de mapa, Capas, Gráficas, Tablas, Detalle y Layout), cada uno con:
 
 - **Selector de componentes** agrupado por categoría (barra lateral).
 - **Editor de props en vivo**: cambia valores y ve el widget actualizarse al instante.
@@ -1834,6 +1834,8 @@ Está publicado en **https://pedrocalasblasco.github.io/geoblocks/**: [`.github/
 - **Centro** (`MapCanvas.vue`): el mapa con todos los widgets colocados, cada uno seleccionable con un click.
 - **Panel derecho** (`WidgetPanel.vue`): lista de widgets colocados (seleccionar/eliminar), editor de props en vivo del seleccionado, código generado y monitor de eventos emitidos.
 - Pensado para probar composiciones reales, p. ej. `GBMapTimeControls` + `GBMapDayIntervalControls` a la vez sobre el mismo mapa.
+
+**Básicos** (`#basics/<componente>`): los componentes del dominio `forms` (botones, campos, fechas...), con la misma ficha que los de la galería.
 
 **Estilos** (`StylesPage.vue`, `#styles/<preset>`): banco de pruebas de `LayerStyle` sobre datos sintéticos (estaciones, ríos y subcuencas).
 
