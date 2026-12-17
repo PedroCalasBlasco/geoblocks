@@ -1778,6 +1778,8 @@ import { provideLocale } from '@pedrocalasblasco/geoblocks'
 const { setLocale } = provideLocale('es') // 'es' | 'en'
 ```
 
+El inglés es británico (`en-GB`: "centre", día antes que mes y reloj de 24 horas) y traduce los términos hidrológicos siempre igual (caudal → *discharge*, aforo → *gauging station*, aviso → *warning*...). El glosario completo está al principio de los textos en inglés, en `src/core/i18n/messages.ts`.
+
 Para otro idioma (catalán, euskera, gallego...), defínelo al proveerlo. Las claves que no traduzcas se muestran en español:
 
 ```ts
