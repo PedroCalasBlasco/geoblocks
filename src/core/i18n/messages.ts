@@ -375,14 +375,47 @@ export type MessageKey = keyof typeof es
 /** Textos de un idioma. */
 export type Messages = Record<MessageKey, string>
 
+/**
+ * Textos en inglés (en-GB: ortografía británica, como "centre" o "colour").
+ *
+ * Glosario: cada término del dominio se traduce siempre igual.
+ *
+ * | Español                   | Inglés                     |
+ * | ------------------------- | -------------------------- |
+ * | aforo, estación de aforo  | gauging station            |
+ * | caudal                    | discharge                  |
+ * | nivel                     | level                      |
+ * | embalse                   | reservoir                  |
+ * | entrada / salida          | inflow / outflow           |
+ * | precipitación             | precipitation              |
+ * | acumulado                 | cumulative                 |
+ * | intensidad                | intensity                  |
+ * | pluviómetro               | rain gauge                 |
+ * | cuenca                    | basin                      |
+ * | aviso                     | warning                    |
+ * | nivel de aviso            | warning level              |
+ * | umbral, superación        | threshold, exceedance      |
+ * | observado / previsión     | observed / forecast        |
+ * | año hidrológico           | hydrological year          |
+ * | mapa base                 | basemap                    |
+ * | capa, leyenda             | layer, legend              |
+ * | elemento (del mapa)       | feature                    |
+ * | mapa de situación         | overview map               |
+ * | cortinilla                | comparison slider          |
+ * | perfil de elevación       | elevation profile          |
+ *
+ * Estilo: mayúscula solo al principio ("Zoom in", no "Zoom In"), imperativo
+ * en las acciones ("Download the chart") y la misma puntuación final que el
+ * español (lo comprueba `messages.spec.ts`).
+ */
 export const en: Messages = {
   'map.loadErrorLeaflet':
     'Leaflet could not be loaded. Install the optional dependency: npm i leaflet',
   'map.loadErrorMaplibre':
     'MapLibre GL JS could not be loaded. Install the optional dependency: npm i maplibre-gl',
 
-  'time.previous': 'Previous step',
-  'time.next': 'Next step',
+  'time.previous': 'Previous time step',
+  'time.next': 'Next time step',
   'time.play': 'Play',
   'time.pause': 'Pause',
   'time.position': 'Position in the timeline',
@@ -467,7 +500,7 @@ export const en: Messages = {
   'addressSearch.kind.street': 'Street',
   'addressSearch.kind.building': 'Building',
   'addressSearch.kind.poi': 'Point of interest',
-  'addressSearch.kind.water': 'Water',
+  'addressSearch.kind.water': 'Body of water',
   'addressSearch.kind.transport': 'Transport',
   'addressSearch.kind.nature': 'Natural area',
   'addressSearch.kind.place': 'Place',
@@ -497,8 +530,8 @@ export const en: Messages = {
   'zoomControls.zoomIn': 'Zoom in',
   'zoomControls.zoomOut': 'Zoom out',
   'zoomControls.home': 'Initial view',
-  'zoomControls.resetNorth': 'Reset to north',
-  'zoomControls.resetNorthFrom': 'Reset to north (current bearing: {bearing}°)',
+  'zoomControls.resetNorth': 'Reset bearing to north',
+  'zoomControls.resetNorthFrom': 'Reset bearing to north (currently {bearing}°)',
   'mapCoordinates.group': 'Coordinates',
   'mapCoordinates.latitude': 'Latitude',
   'mapCoordinates.longitude': 'Longitude',
@@ -516,7 +549,7 @@ export const en: Messages = {
   'elevationProfile.draw': 'Draw an elevation profile',
   'elevationProfile.cancel': 'Cancel the profile drawing',
   'elevationProfile.drawing':
-    'Click the map to add points; double-click or Enter to finish, Esc to cancel',
+    'Click the map to add points; double-click or press Enter to finish, or Esc to cancel',
   'elevationProfile.cancelled': 'Profile drawing cancelled',
   'elevationProfile.panel': 'Elevation profile',
   'elevationProfile.close': 'Close the profile',
@@ -531,7 +564,7 @@ export const en: Messages = {
   'elevationProfile.error': 'The elevations could not be obtained',
   'elevationProfile.noData': 'No elevations on this line',
   'elevationProfile.ready': 'Profile ready. {summary}',
-  'mapSwipe.label': 'Comparison swipe',
+  'mapSwipe.label': 'Comparison slider',
   'mapSwipe.valueVertical': 'Left {start}, right {end}',
   'mapSwipe.valueHorizontal': 'Top {start}, bottom {end}',
   'mapSwipe.valueLabeled': '{left} {start}, {right} {end}',
@@ -571,7 +604,7 @@ export const en: Messages = {
   'locate.following': 'Following your location',
   'locate.accuracy': '± {accuracy}',
   'locate.error.denied': 'Permission to access your location was denied',
-  'locate.error.unavailable': 'Your location could not be found: no signal',
+  'locate.error.unavailable': 'Your location could not be found: no signal available',
   'locate.error.timeout': 'Timed out while finding your location',
   'locate.error.insecure': 'Location is only available on secure pages (HTTPS)',
   'locate.error.unsupported': 'This browser cannot find your location',
@@ -588,7 +621,7 @@ export const en: Messages = {
   'chart.downloadMenu': 'Download the chart',
   'chart.selectAll': 'All',
   'chart.focusThreshold': 'Focus on threshold',
-  'chart.focusedThreshold': 'Focused threshold: {level}. Press for the next one',
+  'chart.focusedThreshold': 'Focused threshold: {level}. Press again for the next one',
   'chart.forecasts': 'Forecasts',
   'chart.showBands': 'Show percentiles',
   'chart.hideBands': 'Hide percentiles',
@@ -710,7 +743,7 @@ export const en: Messages = {
   'detail.level.rojo': 'Red',
   'detail.levelName': '{level} level',
   'detail.alertLatest': 'Latest observed status',
-  'detail.alertMax': 'Status according to forecasts',
+  'detail.alertMax': 'Status according to the forecasts',
   'detail.referenceValue': '{value} · {date}',
   'detail.observedSummary': 'Observed data summary',
   'detail.series': 'Series',
