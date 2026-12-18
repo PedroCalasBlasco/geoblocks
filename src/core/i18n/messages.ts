@@ -382,6 +382,23 @@ export const es = {
   'detail.noThresholds': 'No hay umbrales definidos',
   'detail.thresholdFrom': 'desde {value}',
   'detail.highlightThreshold': 'Resaltar el umbral {level} ({value})',
+
+  // Avisos en consola para el desarrollador (`warnOnce`), no para el usuario final.
+  'warn.chartMaxYAxes': 'GBChart: se admiten hasta {max} ejes Y; se dibujan los {max} primeros.',
+  'warn.iconUnresolved':
+    'GBIcon: el icono «{icon}» no se ha resuelto. Regístralo con provideIcons() o usa un trazado o un componente.',
+  'warn.markerIconNotPath':
+    'El icono «{icon}» del estilo de una capa no se ha podido convertir en un trazado SVG: los marcadores necesitan un trazado (p. ej. de @mdi/js) o un nombre que provideIcons traduzca a { path }.',
+  'warn.autocompleteBlocked':
+    'GBMapAddressSearch: el geocodificador no permite autocompletar (allowsAutocomplete: false), así que solo buscará al enviar.',
+  'warn.maplibreWorker':
+    'GBMap: map-library="maplibre" sin URL del worker de MapLibre. Con un bundler, el worker no arranca y las capas no cargan. Pásala con provideMaplibreWorker(url) o con la prop maplibreWorkerUrl; con Vite: {viteImport}',
+  'warn.engineCss':
+    "GBMap: falta el CSS de {engine} y el mapa se verá descolocado. Impórtalo una vez en la entrada de la app (main.ts): '{importPath}'",
+  'warn.choroplethNoData': 'choropleth necesita `data` o `breaks`; se pinta una sola clase.',
+  'warn.proportionalNoMax': 'proportionalSymbols necesita `max` o `data` con valores positivos.',
+  'warn.tooManyCategories':
+    'styleByCategory tiene {count} categorías; a partir de la {first}.ª van a «Otros».',
 } as const
 
 /** Clave de un texto de la librería. */
@@ -807,4 +824,36 @@ export const en: Messages = {
   'detail.noThresholds': 'No thresholds defined',
   'detail.thresholdFrom': 'from {value}',
   'detail.highlightThreshold': 'Highlight the {level} threshold ({value})',
+
+  'warn.chartMaxYAxes': 'GBChart: up to {max} Y axes are supported; the first {max} are drawn.',
+  'warn.iconUnresolved':
+    'GBIcon: the icon "{icon}" could not be resolved. Register it with provideIcons() or use a path or a component.',
+  'warn.markerIconNotPath':
+    'The icon "{icon}" in a layer style could not be turned into an SVG path: markers need a path (e.g. from @mdi/js) or a name that provideIcons resolves to { path }.',
+  'warn.autocompleteBlocked':
+    'GBMapAddressSearch: the geocoder does not allow autocomplete (allowsAutocomplete: false), so it will only search on submit.',
+  'warn.maplibreWorker':
+    'GBMap: map-library="maplibre" without a URL for the MapLibre worker. With a bundler, the worker does not start and the layers do not load. Pass it with provideMaplibreWorker(url) or the maplibreWorkerUrl prop; with Vite: {viteImport}',
+  'warn.engineCss':
+    "GBMap: the {engine} CSS is missing, so the map will look broken. Import it once in the app entry (main.ts): '{importPath}'",
+  'warn.choroplethNoData': 'choropleth needs `data` or `breaks`; a single class is painted.',
+  'warn.proportionalNoMax': 'proportionalSymbols needs `max` or `data` with positive values.',
+  'warn.tooManyCategories':
+    'styleByCategory has {count} categories; from the {first}th onwards they go to "Other".',
+}
+
+/**
+ * Textos en inglés de Estados Unidos: los de `en` con ortografía americana
+ * ("center", "color"). Fechas, horas y números cambian por su `intl` (`en-US`),
+ * no aquí.
+ */
+export const enUS: Messages = {
+  ...en,
+  'gotoCoords.done': 'Map centered on {lat}, {lng}',
+  'measure.hint.circle': 'Click the center and then the edge.',
+  'measure.addCenter': 'Add the map center',
+  'mapCoordinates.sourceCenter': 'Map center coordinates',
+  'minimap.hint':
+    'Click to center the map there; drag the box to move it. With the keyboard: arrows to move it, + and − to zoom.',
+  'reverse.useCenter': 'Look up the map center',
 }

@@ -81,6 +81,7 @@ import type { DayIntervalEmits, DayIntervalProps } from '@/map/types/DayInterval
  * />
  * ```
  */
+// Siempre 24 h: la etiqueta compacta es "06h" en cualquier idioma (con 12 h saldría "06 AMh").
 const HOUR_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', hourCycle: 'h23' }
 
 interface IntervalView {

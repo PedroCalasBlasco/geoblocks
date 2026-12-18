@@ -1,4 +1,5 @@
 import type { MapLibraryOption } from '@/map/types/map'
+import { warnOnce } from '@/core/utils/warn'
 
 /** Cómo reconocer el CSS de un motor de mapas y qué import lo carga. */
 interface EngineCss {
@@ -13,9 +14,6 @@ export const ENGINE_CSS: Record<MapLibraryOption, EngineCss> = {
   leaflet: { probeClass: 'leaflet-pane', importPath: 'leaflet/dist/leaflet.css' },
   maplibre: { probeClass: 'maplibregl-canvas', importPath: 'maplibre-gl/dist/maplibre-gl.css' },
 }
-
-/** Motores de los que ya se avisó: un aviso por motor y página, no uno por mapa. */
-const warnedEngines = new Set<MapLibraryOption>()
 
 /**
  * Si la página tiene el CSS del motor: mete en `container` un elemento con una
@@ -45,10 +43,6 @@ export function hasEngineCss(container: HTMLElement, engine: MapLibraryOption): 
  * @param engine - Motor del mapa.
  */
 export function warnIfEngineCssMissing(container: HTMLElement, engine: MapLibraryOption): void {
-  if (warnedEngines.has(engine) || hasEngineCss(container, engine)) return
-  warnedEngines.add(engine)
-  console.warn(
-    `[GBMap] Falta el CSS de ${engine}: el mapa se verá descolocado. ` +
-      `Impórtalo una vez en la entrada de la app (main.ts): '${ENGINE_CSS[engine].importPath}'`,
-  )
+  if (hasEngineCss(container, engine)) return
+  warnOnce('warn.engineCss', { engine, importPath: ENGINE_CSS[engine].importPath })
 }

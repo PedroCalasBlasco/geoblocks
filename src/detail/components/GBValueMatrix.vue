@@ -190,6 +190,7 @@ function cell(
   }
 }
 
+/** Cabecera de columna; siempre en 24 h, para que las columnas sean estrechas en cualquier idioma. */
 function header(start: number): string {
   return formatDate(start, {
     day: '2-digit',

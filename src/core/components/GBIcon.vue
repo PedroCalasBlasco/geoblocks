@@ -29,16 +29,12 @@
   <span v-else class="gb-icon" :style="{ width: side, height: side }" aria-hidden="true" />
 </template>
 
-<script lang="ts">
-/** Nombres ya avisados como sin resolver: un aviso por nombre en toda la aplicación. */
-const warned = new Set<string>()
-</script>
-
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { isSvgPath, useIconResolver } from '@/core/composables/useIcons'
 import type { IconComponentValue, IconValue, ResolvedIcon } from '@/core/types/icon'
 import type { IconProps } from '@/core/types/IconProps'
+import { warnOnce } from '@/core/utils/warn'
 
 /**
  * Icono con el color del texto (`currentColor`), venga de donde venga:
@@ -78,12 +74,7 @@ const resolved = computed<ResolvedIcon | null>(() => {
   if (typeof value === 'string') {
     if (isSvgPath(value)) return { path: value }
     const found = resolve?.(value)
-    if (!found && !warned.has(value)) {
-      warned.add(value)
-      console.warn(
-        `[geoblocks] Icono "${value}" sin resolver: regístralo con provideIcons() o usa un trazado o un componente.`,
-      )
-    }
+    if (!found) warnOnce('warn.iconUnresolved', { icon: value })
     return found ?? null
   }
   if (typeof value === 'object' && 'component' in value) {

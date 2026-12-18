@@ -1770,15 +1770,15 @@ Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prior
 
 ## Idioma y formatos
 
-Los textos de los componentes (incluidas las etiquetas para lectores de pantalla) y el formato de números, fechas y unidades siguen el idioma de `provideLocale`. Por defecto es español; también se incluye inglés:
+Los textos de los componentes (incluidas las etiquetas para lectores de pantalla) y el formato de números, fechas y unidades siguen el idioma de `provideLocale`. Por defecto es español; también se incluyen inglés británico e inglés de Estados Unidos:
 
 ```ts
 import { provideLocale } from '@pedrocalasblasco/geoblocks'
 
-const { setLocale } = provideLocale('es') // 'es' | 'en'
+const { setLocale } = provideLocale('es') // 'es' | 'en' | 'en-US'
 ```
 
-El inglés es británico (`en-GB`: "centre", día antes que mes y reloj de 24 horas) y traduce los términos hidrológicos siempre igual (caudal → *discharge*, aforo → *gauging station*, aviso → *warning*...). El glosario completo está al principio de los textos en inglés, en `src/core/i18n/messages.ts`.
+`en` es inglés británico (`en-GB`: "centre", día antes que mes y reloj de 24 horas); `en-US` usa los mismos textos con ortografía americana ("center"), mes antes que día (`10/18/2026`), reloj de 12 horas y semanas que empiezan en domingo. Los dos traducen los términos hidrológicos siempre igual (caudal → *discharge*, aforo → *gauging station*, aviso → *warning*...). El glosario completo está al principio de los textos en inglés, en `src/core/i18n/messages.ts`.
 
 Para otro idioma (catalán, euskera, gallego...), defínelo al proveerlo. Las claves que no traduzcas se muestran en español:
 
@@ -1801,6 +1801,8 @@ t('search.results', { count: 1 }) // "1 resultat"
 ```
 
 Para usar los textos de la librería fuera de un componente, `createTranslator(messages, intl)` devuelve la misma `t` sin Vue (por defecto, en español).
+
+Los avisos de consola para el desarrollador (falta el CSS del motor, un icono sin resolver...) salen una sola vez, con el prefijo `[GeoBlocks]` para poder filtrarlos, y en el idioma del último `provideLocale`. Los errores que lanza la validación de los estilos siguen, de momento, en español.
 
 Los mismos formateadores están disponibles para tu propio código, ligados al idioma activo con `useLocale()` o como funciones puras:
 

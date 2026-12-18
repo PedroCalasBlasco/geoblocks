@@ -145,7 +145,7 @@ export function useChart(
         library,
         packages: ENGINE_PACKAGES[library].join(' '),
       })
-      console.error('[GBChart]', error)
+      console.error('[GeoBlocks] GBChart:', error)
     }
   }
 

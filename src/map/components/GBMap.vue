@@ -785,7 +785,7 @@ async function createMap(): Promise<void> {
   } catch (error) {
     loadError.value =
       props.mapLibrary === 'leaflet' ? t('map.loadErrorLeaflet') : t('map.loadErrorMaplibre')
-    console.error('[GBMap]', error)
+    console.error('[GeoBlocks] GBMap:', error)
   }
 }
 function observeResize(): void {

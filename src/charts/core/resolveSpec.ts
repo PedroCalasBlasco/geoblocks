@@ -2,6 +2,7 @@ import type { ThemeTokens } from '@/core/types/theme'
 import type { LocaleContext } from '@/core/composables/useLocale'
 import { parseColor } from '@/core/utils/contrast'
 import { defined } from '@/core/utils/defined'
+import { warnOnce } from '@/core/utils/warn'
 import { withAlpha } from './color'
 import { extent } from './extent'
 import { PATTERN_KINDS } from '@/core/utils/patterns'
@@ -290,9 +291,7 @@ export function resolveSpec(
   // ── Ejes Y ──
   const axisInputs = props.yAxes?.length ? props.yAxes : [{ id: 'y' }]
   if (axisInputs.length > MAX_Y_AXES) {
-    console.warn(
-      `[GBChart] Se admiten hasta ${MAX_Y_AXES} ejes Y; se dibujan los ${MAX_Y_AXES} primeros.`,
-    )
+    warnOnce('warn.chartMaxYAxes', { max: MAX_Y_AXES })
   }
   const slotsUsed = new Map<string, number>()
   const yAxes: ResolvedYAxis[] = axisInputs.slice(0, MAX_Y_AXES).map((axis, index) => {
