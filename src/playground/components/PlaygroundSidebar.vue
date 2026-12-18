@@ -93,7 +93,7 @@ onMounted(() => {
   position: sticky;
   top: 12px;
   align-self: start;
-  /* 54 px de la barra superior y 12 de margen: cabe entera sin mover la p·gina. */
+  /* 54 px de la barra superior y 12 de margen: cabe entera sin mover la p√°gina. */
   max-height: calc(100vh - 66px);
   box-sizing: border-box;
   overflow-x: hidden;
