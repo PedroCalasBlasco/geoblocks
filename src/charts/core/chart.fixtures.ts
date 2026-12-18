@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { es } from '@/core/i18n/messages'
+import { createTranslator } from '@/core/i18n/translate'
 import { formatDate, formatNumber, formatUnit } from '@/core/utils/format'
 import type { ThemeTokens } from '@/core/types/theme'
 import type { SpecLocale } from './resolveSpec'
@@ -78,10 +78,7 @@ export function fakeTokens(surface = '#ffffff'): ThemeTokens {
 
 /** Idioma de prueba: español de España, como el valor por defecto de la librería. */
 export const fakeLocale: SpecLocale = {
-  t: (key, params) =>
-    es[key].replace(/\{(\w+)\}/g, (match, name: string) =>
-      params && name in params ? String(params[name]) : match,
-    ),
+  t: createTranslator(),
   formatDate: (date, format) => formatDate(date, format),
   formatNumber: (value, options) => formatNumber(value, options),
   formatUnit: (value, unit, options) => formatUnit(value, unit, options),

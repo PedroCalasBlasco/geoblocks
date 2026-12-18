@@ -66,6 +66,28 @@ describe('useLocale', () => {
     expect(child.formatNumber(1234567.8)).toBe('1.234.567,8')
   })
 
+  it('picks the plural form of the active locale and follows setLocale', () => {
+    let context!: LocaleContext
+    withLocale(() => {
+      context = provideLocale('es')
+    })
+    expect(context.t('search.results', { count: 1 })).toBe('1 resultado')
+    expect(context.t('search.results', { count: 12500 })).toBe('12.500 resultados')
+    context.setLocale('en')
+    expect(context.t('search.results', { count: 1 })).toBe('1 result')
+    expect(context.t('search.results', { count: 12500 })).toBe('12,500 results')
+  })
+
+  it('uses the plural forms a project locale defines', () => {
+    const ca: LocaleDefinition = {
+      intl: 'ca-ES',
+      messages: { 'search.results': { one: '{count} resultat', other: '{count} resultats' } },
+    }
+    const { child } = withLocale(() => provideLocale('ca', { locales: { ca } }))
+    expect(child.t('search.results', { count: 1 })).toBe('1 resultat')
+    expect(child.t('search.results', { count: 2 })).toBe('2 resultats')
+  })
+
   it('un idioma no definido cae al español', () => {
     const { child } = withLocale(() => provideLocale('xx'))
     expect(child.t('legend.title')).toBe('Leyenda')

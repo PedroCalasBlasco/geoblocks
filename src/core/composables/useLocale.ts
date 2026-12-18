@@ -2,6 +2,7 @@ import { computed, inject, provide, ref, type InjectionKey, type Ref } from 'vue
 import type { Locale as DateFnsLocale } from 'date-fns'
 import { enGB as dateFnsEnGB, es as dateFnsEs } from 'date-fns/locale'
 import { en, es, type MessageKey, type Messages } from '@/core/i18n/messages'
+import { createTranslator, type MessageParams } from '@/core/i18n/translate'
 import {
   formatArea,
   formatDate,
@@ -48,8 +49,17 @@ export interface LocaleContext {
   dateFnsLocale: Readonly<Ref<DateFnsLocale | undefined>>
   /** Cambia el idioma; uno no definido cae al español. */
   setLocale: (locale: LocaleCode) => void
-  /** Texto de la librería en el idioma activo, con `{parámetros}` sustituidos. */
-  t: (key: MessageKey, params?: Record<string, string | number>) => string
+  /**
+   * Texto de la librería en el idioma activo, con `{parámetros}` sustituidos.
+   * Si el texto tiene formas plurales, `count` elige la que toca con
+   * `Intl.PluralRules`, y un `{count}` numérico sale formateado ("12.500").
+   *
+   * @example
+   * ```ts
+   * t('search.results', { count: 1 }) // "1 resultado"
+   * ```
+   */
+  t: (key: MessageKey, params?: MessageParams) => string
   formatNumber: (
     value: number | null | undefined,
     options?: Omit<FormatNumberOptions, 'locale'>,
@@ -83,6 +93,8 @@ function createLocaleContext(
   const locale = ref<LocaleCode>(initial)
   const definition = computed(() => locales[locale.value] ?? BUILT_IN_LOCALES.es)
   const intlLocale = computed(() => definition.value.intl)
+  // Un traductor por idioma: crear sus reglas de plural en cada t() costaría en listas largas.
+  const translator = computed(() => createTranslator(definition.value.messages, intlLocale.value))
 
   return {
     locale,
@@ -91,14 +103,7 @@ function createLocaleContext(
     setLocale: (next) => {
       locale.value = next
     },
-    t: (key, params) => {
-      const template = definition.value.messages[key] ?? es[key] ?? key
-      return params
-        ? template.replace(/\{(\w+)\}/g, (match, name: string) =>
-            name in params ? String(params[name]) : match,
-          )
-        : template
-    },
+    t: (key, params) => translator.value(key, params),
     formatNumber: (value, options) => formatNumber(value, { ...options, locale: intlLocale.value }),
     formatDate: (date, format, options) =>
       formatDate(date, format, {

@@ -5,7 +5,7 @@ import GBChart from '@/charts/components/GBChart.vue'
 import { resolveSpec, type SpecLocale } from '@/charts/core/resolveSpec'
 import { chartToCsv } from '@/charts/core/data'
 import { readTokens } from '@/core/utils/readTokens'
-import { es } from '@/core/i18n/messages'
+import { createTranslator } from '@/core/i18n/translate'
 import { formatDate, formatNumber, formatUnit } from '@/core/utils/format'
 import type { ChartExposed, ChartLibrary, ChartSeries } from '@/charts/types/chart'
 
@@ -96,8 +96,7 @@ async function run(): Promise<PerfResult> {
   const series = (await measure(timings, 'generar datos', () => makeSeries(1))) as ChartSeries[]
   // El mismo idioma que usa GBChart por defecto (español), con los formateadores puros.
   const locale: SpecLocale = {
-    t: (key, values) =>
-      es[key].replace(/\{(\w+)\}/g, (m, name: string) => String(values?.[name] ?? m)),
+    t: createTranslator(),
     formatDate: (date, format) => formatDate(date, format),
     formatNumber: (value, options) => formatNumber(value, options),
     formatUnit: (value, unit, options) => formatUnit(value, unit, options),

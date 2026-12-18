@@ -20,7 +20,8 @@ export {
   type LocaleContext,
   type LocaleDefinition,
 } from './composables/useLocale'
-export type { MessageKey, Messages } from './i18n/messages'
+export type { Message, MessageKey, Messages, PluralMessage } from './i18n/messages'
+export { createTranslator, type MessageParams, type Translate } from './i18n/translate'
 export {
   formatNumber,
   formatDate,
