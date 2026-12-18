@@ -115,7 +115,7 @@ Los widgets flotantes sobre el mapa comparten las props `position`, `offset` (nu
   Ya van ligados al idioma activo, y fuera de un componente se usan las versiones puras de `src/core/utils/format.ts`.
 - **Idiomas**:
   - `provideLocale(code)` en la raíz de la app. Sin él, español.
-  - `es` y `en` (en-GB) vienen incluidos.
+  - `es`, `en` (en-GB) y `en-US` (los textos de `en` con ortografía americana, en `enUS`) vienen incluidos.
   - ca/eu/gl los define el proyecto con `provideLocale(code, { locales: { ca: { intl, messages, dateFns } } })`. Las claves que falten caen al español.
 - No se usa vue-i18n: la librería necesita pocos textos con interpolación simple, y no debe obligar a cada proyecto a instalar y configurar un plugin.
 
@@ -205,7 +205,7 @@ El código existente se está adaptando a estas normas por fases; cada una pasa 
 - Early returns en vez de `if` anidados.
 - Si una función pasa de unas 30 líneas, divídela.
 - Asíncrono siempre con `async/await` y `try/catch`, nunca con `.then()` encadenados. Excepción: los `import()` dinámicos dentro de una expresión.
-- Nada de `console.log` en el código final (los avisos de la librería usan `console.warn`).
+- Nada de `console.log` en el código final. Los avisos de la librería al desarrollador van con `warnOnce('warn.<clave>', params)` de `@/core/utils/warn` (clave en `es` y `en`, prefijo `[GeoBlocks]`, una vez por clave y parámetros), nunca con `console.warn` a mano.
 - JSDoc en composables y utils públicos: qué hacen, qué reciben y qué devuelven.
 
 ### Componentes Vue
