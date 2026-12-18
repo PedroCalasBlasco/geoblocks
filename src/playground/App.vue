@@ -171,7 +171,7 @@ import type { ThemeMode } from '@/core/types/theme'
 
 const modes: ThemeMode[] = ['light', 'dark', 'auto']
 const MODE_LABELS: Record<ThemeMode, string> = { light: 'Claro', dark: 'Oscuro', auto: 'Auto' }
-const locales: LocaleCode[] = ['es', 'en']
+const locales: LocaleCode[] = ['es', 'en', 'en-US']
 
 /**
  * Alterna entre los dos catálogos (la galería y los componentes básicos), el

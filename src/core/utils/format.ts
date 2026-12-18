@@ -82,24 +82,23 @@ export type DatePreset =
   /** octubre de 2026 */
   | 'monthYear'
 
+// Sin `hourCycle`: el reloj lo decide el idioma (24 h en es-ES y en-GB, 12 h en en-US).
 const DATE_PRESETS: Record<DatePreset, Intl.DateTimeFormatOptions> = {
   date: { day: '2-digit', month: '2-digit', year: 'numeric' },
   dateMedium: { day: 'numeric', month: 'short', year: 'numeric' },
-  time: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+  time: { hour: '2-digit', minute: '2-digit' },
   datetime: {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    hourCycle: 'h23',
   },
   datetimeShort: {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    hourCycle: 'h23',
   },
   dayMonth: { day: '2-digit', month: '2-digit' },
   weekday: { weekday: 'long' },

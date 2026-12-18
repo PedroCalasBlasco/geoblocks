@@ -118,6 +118,7 @@ import { placeKind, placeKindKey, resultTarget, splitPlaceLabel } from '@/map/ut
 import { buildLocationGraphics } from '@/map/utils/geolocation'
 import { flyOptionsFor, resolveAccentColor } from '@/map/utils/widgets'
 import { exposedOf } from '@/core/utils/componentRef'
+import { warnOnce } from '@/core/utils/warn'
 
 /**
  * Buscador de direcciones flotante: un botón abre un panel con la caja de
@@ -175,7 +176,6 @@ const panelId = `${ownerId}-panel`
 const inputId = `${ownerId}-input`
 /** Los resultados de la última búsqueda, para recuperar el elegido por su id. */
 let lastResults: GeocodeResult[] = []
-let hasWarnedAutocomplete = false
 
 /** Prop `theme` o, si no se pasa, el tema de `provideTheme` (ver `useResolvedTheme`). */
 const resolvedTheme = useResolvedTheme(() => props.theme)
@@ -342,11 +342,7 @@ function goTo(result: GeocodeResult): void {
 }
 
 function warnAutocompleteBlocked(isBlocked: boolean): void {
-  if (!isBlocked || hasWarnedAutocomplete) return
-  hasWarnedAutocomplete = true
-  console.warn(
-    '[GBMapAddressSearch] El geocodificador no permite autocompletar (allowsAutocomplete: false): se buscará solo al enviar.',
-  )
+  if (isBlocked) warnOnce('warn.autocompleteBlocked')
 }
 
 function drawMarker(): void {

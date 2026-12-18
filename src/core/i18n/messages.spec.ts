@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { en, es, type Message, type MessageKey } from './messages'
+import { en, enUS, es, type Message, type MessageKey } from './messages'
 
 /** Categorías plurales de `Intl.PluralRules`. */
 const PLURAL_CATEGORIES: readonly string[] = ['zero', 'one', 'two', 'few', 'many', 'other']
@@ -114,6 +114,21 @@ describe('messages', () => {
         formsOf(en[key]).some((text) => text.trim() === '' || text !== text.trim()),
       )
       expect(wrong).toEqual([])
+    })
+  })
+
+  describe('en-US', () => {
+    it('defines the keys of es with the parameters of en', () => {
+      expect(Object.keys(enUS).sort()).toEqual([...keys].sort())
+      const wrong = keys.filter((key) => paramsOf(enUS[key]).join() !== paramsOf(en[key]).join())
+      expect(wrong).toEqual([])
+    })
+
+    it('uses American spelling', () => {
+      const british = keys.filter((key) =>
+        formsOf(enUS[key]).some((text) => /\b(centre|centred|colour)/i.test(text)),
+      )
+      expect(british).toEqual([])
     })
   })
 })

@@ -38,7 +38,7 @@ export function joinSyncGroup(
       try {
         action(other)
       } catch (error) {
-        console.error('[GBChart] syncGroup', error)
+        console.error('[GeoBlocks] GBChart syncGroup:', error)
       }
     }
   }
