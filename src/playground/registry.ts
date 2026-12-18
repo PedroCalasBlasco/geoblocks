@@ -38,6 +38,7 @@ import { LOCATE_SIMULATIONS } from './utils/locateSimulation'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import GBMapButtonToggle from '@/map/components/GBMapButtonToggle.vue'
 import { buildSnippet } from './propTypes'
+import type { LocalizedText } from './types'
 import type { ComponentDoc, EventDoc, LayerOptionField, PropField } from './propTypes'
 import type { DayIntervalAlert } from '@/map/types/DayIntervalProps'
 import type {
@@ -161,16 +162,16 @@ export interface RegistryEntry extends ComponentDoc {
 
 /** Ejemplo de uso de un componente, con su explicación. */
 export interface CodeExample {
-  title: string
+  title: LocalizedText
   /** Qué enseña y lo que hay que saber para adaptarlo. */
-  description?: string
+  description?: LocalizedText
   code: string
 }
 
 /** Cómo aparece una entrada de la galería en el compositor sobre mapa. */
 export interface ComposerConfig {
   /** Texto del selector de widgets del compositor. */
-  label: string
+  label: LocalizedText
   /**
    * Claves de `propsSchema` que no se editan en el compositor, porque ya las
    * decide él (la esquina la fija la colocación del widget).

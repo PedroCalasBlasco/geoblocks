@@ -1,15 +1,15 @@
 <template>
-  <nav ref="rootEl" class="pg-sidebar" aria-label="Selector de componentes">
+  <nav ref="rootEl" class="pg-sidebar" :aria-label="tx(TEXT.picker)">
     <div class="pg-sidebar__brand">
       <strong>@pedrocalasblasco/<wbr />geoblocks</strong>
       <span class="pg-sidebar__version">playground</span>
     </div>
     <div v-for="group in grouped" :key="group.key" class="pg-sidebar__group">
-      <h3 class="pg-sidebar__group-title">{{ group.label }}</h3>
+      <h3 class="pg-sidebar__group-title">{{ tx(group.label) }}</h3>
       <!-- Las categorías sin componentes se listan igual: el catálogo muestra el plan completo. -->
-      <p v-if="group.subgroups.length === 0" class="pg-sidebar__empty">Próximamente</p>
+      <p v-if="group.subgroups.length === 0" class="pg-sidebar__empty">{{ tx(TEXT.soon) }}</p>
       <div v-for="subgroup in group.subgroups" :key="subgroup.key" class="pg-sidebar__subgroup">
-        <h4 v-if="subgroup.label" class="pg-sidebar__subgroup-title">{{ subgroup.label }}</h4>
+        <h4 v-if="subgroup.label" class="pg-sidebar__subgroup-title">{{ tx(subgroup.label) }}</h4>
         <ul class="pg-sidebar__list">
           <li v-for="item in subgroup.items" :key="item.id">
             <button
@@ -33,22 +33,30 @@ import { computed, onMounted, ref } from 'vue'
 import { registry, type RegistryEntry } from '../registry'
 import { COMPONENT_CATEGORIES, type CatalogView } from '../propTypes'
 import type { LayerKind } from '@/map/types/layers'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
 
 /** Subgrupos dentro de la categoría 'layers': vectoriales antes que ráster. */
-const LAYER_KIND_LABELS: Record<LayerKind, string> = {
-  vector: 'Vectoriales',
-  raster: 'Ráster',
+const LAYER_KIND_LABELS: Record<LayerKind, LocalizedText> = {
+  vector: { es: 'Vectoriales', en: 'Vector' },
+  raster: { es: 'Ráster', en: 'Raster' },
 }
+const TEXT = {
+  picker: { es: 'Selector de componentes', en: 'Component picker' },
+  soon: { es: 'Próximamente', en: 'Coming soon' },
+} satisfies Record<string, LocalizedText>
 
 interface Subgroup {
   key: string
   /** `null` = sin subtítulo visible (categorías que no se subdividen). */
-  label: string | null
+  label: LocalizedText | null
   items: RegistryEntry[]
 }
 
 const props = defineProps<{ activeId: string; view: CatalogView }>()
 const emit = defineEmits<{ select: [id: string] }>()
+
+const { tx } = usePlaygroundText()
 
 const rootEl = ref<HTMLElement | null>(null)
 
