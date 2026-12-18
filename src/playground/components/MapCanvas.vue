@@ -36,6 +36,7 @@
 import { ref } from 'vue'
 import GBMap, { type LayerCapabilityName, type BasemapOption } from '@/map/components/GBMap.vue'
 import { getWidgetEntry } from '../utils/widgetRegistry'
+import { usePlaygroundText } from '../utils/text'
 import type { MapLibraryOption, WidgetPlacement } from '@/playground/types'
 import type { FeatureSelectedEvent, LayerConfig, LayerLoadedEvent } from '@/map/types/layers'
 
@@ -79,6 +80,8 @@ const emit = defineEmits<{
   'feature-selected': [event: FeatureSelectedEvent]
 }>()
 
+const { tx } = usePlaygroundText()
+
 /** Centro/zoom reales de este `GBMap` (a diferencia de antes, ya no son fijos: se leen y escriben con `v-model` en el template). */
 const liveCenter = ref<[number, number]>([40.4168, -3.7038])
 const liveZoom = ref(6)
@@ -89,7 +92,7 @@ function resolveListeners(
   const entry = getWidgetEntry(placement.widgetType)
   if (!entry?.bindings) return {}
   return entry.bindings(placement.props, (name, payload) => {
-    emit('log-event', entry.label, name, payload)
+    emit('log-event', tx(entry.label), name, payload)
   })
 }
 

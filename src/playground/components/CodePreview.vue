@@ -1,9 +1,9 @@
 <template>
   <div class="pg-code-preview">
     <div class="pg-code-preview__toolbar">
-      <span>{{ props.title ?? 'Código' }}</span>
+      <span>{{ props.title ?? tx(TEXT.code) }}</span>
       <button type="button" class="pg-code-preview__copy" @click="copyCode">
-        {{ isCopied ? 'Copiado ✓' : 'Copiar' }}
+        {{ tx(isCopied ? TEXT.copied : TEXT.copy) }}
       </button>
     </div>
     <pre class="pg-code-preview__pre"><code>{{ props.code }}</code></pre>
@@ -12,12 +12,22 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
+
+const TEXT = {
+  code: { es: 'Código', en: 'Code' },
+  copy: { es: 'Copiar', en: 'Copy' },
+  copied: { es: 'Copiado ✓', en: 'Copied ✓' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   code: string
   /** Cabecera, p. ej. el nombre del archivo. Por defecto, «Código». */
   title?: string
 }>()
+
+const { tx } = usePlaygroundText()
 
 const isCopied = ref(false)
 

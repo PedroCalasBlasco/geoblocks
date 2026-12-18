@@ -5,6 +5,15 @@ import type { PropField } from './propTypes'
 
 export type { MapLibraryOption }
 
+/** Idiomas de los textos del playground. `en-US` usa los de `en`. */
+export type PlaygroundLanguage = 'es' | 'en'
+
+/**
+ * Texto del playground en sus dos idiomas. Un `string` suelto es un texto
+ * aún sin traducir: se muestra igual en los dos (lo vigila `registry.spec.ts`).
+ */
+export type LocalizedText = string | Record<PlaygroundLanguage, string>
+
 /**
  * Campo editable del compositor de widgets: el mismo de la galería
  * (`PropField`), porque el compositor deriva sus campos de `registry.ts`.
@@ -19,7 +28,7 @@ export interface WidgetRegistryEntry {
   /** Id estable del tipo de widget, usado en `WidgetPlacement.widgetType`. */
   id: string
   /** Nombre legible mostrado en el selector de widgets. */
-  label: string
+  label: LocalizedText
   /** Nombre del componente tal como se importaría (usado al generar el snippet de código). */
   componentName: string
   /** Componente Vue a instanciar sobre el mapa. */
