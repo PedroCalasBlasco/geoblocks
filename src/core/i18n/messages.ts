@@ -2,6 +2,11 @@
  * Textos de interfaz de la librería. Las claves son planas
  * (`'<componente>.<texto>'`) y admiten parámetros `{nombre}`.
  *
+ * Un texto que depende de un número es un objeto con una forma por categoría
+ * plural de `Intl.PluralRules` (`one`, `few`, `other`...; `other` siempre):
+ * `t()` elige la forma con el parámetro `count`, que sale además formateado
+ * en el idioma ("12.500 resultados").
+ *
  * El español es la referencia: define todas las claves, y cualquier clave
  * que falte en otro idioma cae al español.
  */
@@ -289,7 +294,7 @@ export const es = {
   'forms.placeholder': 'Selecciona una opción',
   'forms.noOptions': 'Sin resultados',
   'forms.removeOption': 'Quitar {label}',
-  'forms.moreSelected': '{count} más seleccionadas',
+  'forms.moreSelected': { one: '{count} más seleccionada', other: '{count} más seleccionadas' },
   'forms.options': 'Opciones',
   'treeList.empty': 'Sin elementos',
   'treeList.opacity': 'Opacidad de {label}',
@@ -327,9 +332,13 @@ export const es = {
 
   'search.loading': 'Buscando…',
   'search.noResults': 'Sin resultados para «{query}»',
-  'search.results': '{count} resultados',
+  'search.results': { one: '{count} resultado', other: '{count} resultados' },
+  /** @deprecated Sustituida por el plural de `search.results`; se quitará en la 2.0. */
   'search.oneResult': '1 resultado',
-  'search.minChars': 'Escribe al menos {count} caracteres',
+  'search.minChars': {
+    one: 'Escribe al menos {count} carácter',
+    other: 'Escribe al menos {count} caracteres',
+  },
   'search.error': 'No se pudo completar la búsqueda',
   'search.suggestions': 'Sugerencias',
 
@@ -353,7 +362,13 @@ export const es = {
   'detail.noObserved': 'No hay datos observados',
   'detail.noForecast': 'No hay datos de previsión',
   'detail.thresholdSummary': 'Superación de umbrales',
+  'detail.exceedance': {
+    one: '{series}: nivel {level} superado en {count} intervalo. Último: {when}',
+    other: '{series}: nivel {level} superado en {count} intervalos. Último: {when}',
+  },
+  /** @deprecated Sustituida por el plural de `detail.exceedance`; se quitará en la 2.0. */
   'detail.exceedanceOne': '{series}: nivel {level} superado en 1 intervalo. Último: {when}',
+  /** @deprecated Sustituida por el plural de `detail.exceedance`; se quitará en la 2.0. */
   'detail.exceedanceMany': '{series}: nivel {level} superado en {count} intervalos. Último: {when}',
   'detail.noExceedanceObserved': 'Sin superaciones de umbral en el periodo observado',
   'detail.noExceedanceForecast': 'Sin superaciones de umbral en las previsiones',
@@ -372,8 +387,25 @@ export const es = {
 /** Clave de un texto de la librería. */
 export type MessageKey = keyof typeof es
 
-/** Textos de un idioma. */
-export type Messages = Record<MessageKey, string>
+/**
+ * Texto con una forma por categoría plural de `Intl.PluralRules` del idioma.
+ * `other` es obligatoria: es la que se usa si falta la de la categoría.
+ *
+ * @example
+ * ```ts
+ * { one: '{count} resultat', other: '{count} resultats' }
+ * ```
+ */
+export type PluralMessage = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }
+
+/** Un texto: fijo, o con formas plurales que se eligen con el parámetro `count`. */
+export type Message = string | PluralMessage
+
+/**
+ * Textos de un idioma. Cada clave admite un texto fijo o uno plural, sea
+ * como sea en español: un idioma usa plurales solo donde los necesita.
+ */
+export type Messages = Record<MessageKey, Message>
 
 /**
  * Textos en inglés (en-GB: ortografía británica, como "centre" o "colour").
@@ -728,9 +760,12 @@ export const en: Messages = {
 
   'search.loading': 'Searching…',
   'search.noResults': 'No results for "{query}"',
-  'search.results': '{count} results',
+  'search.results': { one: '{count} result', other: '{count} results' },
   'search.oneResult': '1 result',
-  'search.minChars': 'Type at least {count} characters',
+  'search.minChars': {
+    one: 'Type at least {count} character',
+    other: 'Type at least {count} characters',
+  },
   'search.error': 'The search could not be completed',
   'search.suggestions': 'Suggestions',
 
@@ -754,6 +789,10 @@ export const en: Messages = {
   'detail.noObserved': 'No observed data',
   'detail.noForecast': 'No forecast data',
   'detail.thresholdSummary': 'Threshold exceedances',
+  'detail.exceedance': {
+    one: '{series}: {level} level exceeded in {count} interval. Latest: {when}',
+    other: '{series}: {level} level exceeded in {count} intervals. Latest: {when}',
+  },
   'detail.exceedanceOne': '{series}: {level} level exceeded in 1 interval. Latest: {when}',
   'detail.exceedanceMany': '{series}: {level} level exceeded in {count} intervals. Latest: {when}',
   'detail.noExceedanceObserved': 'No threshold exceedances in the observed period',

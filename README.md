@@ -76,7 +76,7 @@ Cada dominio se importa desde su propio subpath, así que un proyecto solo carga
 
 | Import                         | Contenido                                                                                       |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) y `GBIcon` |
+| `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`, `createTranslator`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) y `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, widgets `GBMap*`, capas (`useLayerManager`, `geoServerLayer`...), leyendas y sus tipos |
 | `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` y `GBPrecipitationChart`, con ECharts o Chart.js (a elegir) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` y sus piezas `GBApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
@@ -1789,6 +1789,18 @@ provideLocale('ca', {
   locales: { ca: { intl: 'ca-ES', dateFns: ca, messages: { 'legend.title': 'Llegenda' } } },
 })
 ```
+
+Los textos que dependen de un número tienen una forma por categoría plural de `Intl.PluralRules` (`one`, `few`, `other`...; `other` siempre), y se elige la del idioma activo con el parámetro `count`, que además sale formateado ("12.500 resultados"). Un texto fijo sigue valiendo, y una categoría sin forma usa `other`:
+
+```ts
+messages: {
+  'search.results': { one: '{count} resultat', other: '{count} resultats' },
+}
+
+t('search.results', { count: 1 }) // "1 resultat"
+```
+
+Para usar los textos de la librería fuera de un componente, `createTranslator(messages, intl)` devuelve la misma `t` sin Vue (por defecto, en español).
 
 Los mismos formateadores están disponibles para tu propio código, ligados al idioma activo con `useLocale()` o como funciones puras:
 

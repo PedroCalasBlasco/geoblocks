@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { es, type MessageKey } from '@/core/i18n/messages'
+import { createTranslator } from '@/core/i18n/translate'
 import type { AppSection } from '@/layout/types/AppShellProps'
 import { hasBadge, orderedSections, sectionLabel, sectionTooltip } from './sections'
 
@@ -19,9 +19,7 @@ describe('hasBadge', () => {
 })
 
 describe('sectionLabel', () => {
-  /** Traductor mínimo sobre los textos de referencia (es), como el de useLocale. */
-  const t = (key: MessageKey, params: Record<string, string | number> = {}) =>
-    es[key].replace(/\{(\w+)\}/g, (_, name: string) => String(params[name]))
+  const t = createTranslator()
 
   it('sin contador ni deshabilitar, el nombre tal cual', () => {
     expect(sectionLabel(base, t)).toBe('Avisos')

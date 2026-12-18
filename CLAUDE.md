@@ -104,6 +104,7 @@ Los widgets flotantes sobre el mapa comparten las props `position`, `offset` (nu
   - Se pide con `const { t } = useLocale()` y `t('<componente>.<texto>', { param })`.
   - Las claves viven en `src/core/i18n/messages.ts`: añade la clave en `es` (la referencia) **y** en `en`.
   - Los textos que vienen de una prop (p. ej. `title`) se resuelven como `props.title ?? t('...')`, sin default en `withDefaults`.
+  - Un texto con un número delante de un sustantivo es plural: `{ one: '{count} resultado', other: '{count} resultados' }`, y se pide con `t(clave, { count })`. Nada de elegir la clave a mano con `count === 1`. Fuera de un componente, `createTranslator()`.
 - **Ningún número, fecha o unidad se formatea a mano**: nada de `toLocaleString`, `Intl.*('es-ES')` ni `format()` de date-fns sin locale. Usa los formateadores de `useLocale()`:
   - `formatNumber`.
   - `formatDate(fecha, preset | opcionesIntl | { pattern })`.

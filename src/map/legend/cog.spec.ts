@@ -3,6 +3,7 @@ import type { COGColorScale, LayerConfig } from '@/map/types/layers'
 import type { LegendContext, LegendItem, LegendRamp } from '@/map/types/legend'
 import type { RasterStyle } from '@/map/types/style'
 import { en } from '@/core/i18n/messages'
+import { createTranslator } from '@/core/i18n/translate'
 import { formatNumber, formatUnit } from '@/core/utils/format'
 import { cogLegendAdapter } from './cog'
 
@@ -17,8 +18,7 @@ function cogLayer(colorScale?: COGColorScale, raster?: RasterStyle): LayerConfig
 }
 
 const ENGLISH: LegendContext = {
-  t: (key, params) =>
-    en[key].replace(/\{(\w+)\}/g, (match, name: string) => String(params?.[name] ?? match)),
+  t: createTranslator(en, 'en-GB'),
   formatNumber: (value, options) => formatNumber(value, { ...options, locale: 'en-GB' }),
   formatUnit: (value, unit, options) => formatUnit(value, unit, { ...options, locale: 'en-GB' }),
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '@/core/i18n/messages'
+import { createTranslator } from '@/core/i18n/translate'
 import { formatNumber, formatUnit } from '@/core/utils/format'
 import type { LayerConfig } from '@/map/types/layers'
 import type { LegendContext, LegendItem } from '@/map/types/legend'
@@ -317,8 +318,7 @@ describe('legendFromStyle', () => {
 
   it('writes its texts with the given locale', () => {
     const context: LegendContext = {
-      t: (key, params) =>
-        en[key].replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? '')),
+      t: createTranslator(en, 'en-GB'),
       formatNumber: (value) => formatNumber(value, { locale: 'en-GB' }),
       formatUnit: (value, unit) => formatUnit(value, unit, { locale: 'en-GB' }),
     }
@@ -550,7 +550,7 @@ describe('legendFromStyle · markers', () => {
 
   it('uses the icon resolver of the context for icon names', () => {
     const context: LegendContext = {
-      t: (key) => en[key],
+      t: createTranslator(en, 'en-GB'),
       formatNumber: (value) => formatNumber(value),
       formatUnit: (value, unit) => formatUnit(value, unit),
       resolveIcon: (icon) => (icon === 'mdi:gauge' ? GAUGE : ''),

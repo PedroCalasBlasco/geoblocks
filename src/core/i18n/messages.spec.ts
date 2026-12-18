@@ -1,14 +1,39 @@
 import { describe, expect, it } from 'vitest'
-import { en, es, type MessageKey } from './messages'
+import { en, es, type Message, type MessageKey } from './messages'
 
-/** Nombres de los parámetros `{nombre}` de un texto, ordenados. */
-function paramsOf(text: string): string[] {
-  return [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? '').sort()
+/** Categorías plurales de `Intl.PluralRules`. */
+const PLURAL_CATEGORIES: readonly string[] = ['zero', 'one', 'two', 'few', 'many', 'other']
+
+/** Todos los textos de un mensaje: el texto fijo o cada forma plural. */
+function formsOf(message: Message): string[] {
+  return typeof message === 'string' ? [message] : Object.values(message)
+}
+
+/** Texto de referencia de un mensaje: el fijo o la forma `other`. */
+function mainForm(message: Message): string {
+  return typeof message === 'string' ? message : message.other
+}
+
+/**
+ * Nombres de los parámetros `{nombre}` de un mensaje, sin repetir y
+ * ordenados. En uno plural, los de todas sus formas: una forma puede no usar
+ * `{count}` ("un resultado").
+ */
+function paramsOf(message: Message): string[] {
+  const names = formsOf(message).flatMap((text) =>
+    [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? ''),
+  )
+  return [...new Set(names)].sort()
 }
 
 /** Puntuación final que cambia la lectura: punto, puntos suspensivos, dos puntos... */
-function endingOf(text: string): string {
-  return text.match(/[.…:!?]$/)?.[0] ?? ''
+function endingOf(message: Message): string {
+  return mainForm(message).match(/[.…:!?]$/)?.[0] ?? ''
+}
+
+/** Claves con formas plurales en un idioma. */
+function pluralKeys(messages: Record<MessageKey, Message>): MessageKey[] {
+  return keys.filter((key) => typeof messages[key] !== 'string')
 }
 
 /**
@@ -40,6 +65,32 @@ const SAME_IN_BOTH: readonly MessageKey[] = [
 const keys = Object.keys(es) as MessageKey[]
 
 describe('messages', () => {
+  describe.each([
+    ['es', es],
+    ['en', en],
+  ] as const)('%s plural messages', (_, messages) => {
+    it('use only Intl.PluralRules categories and always define other', () => {
+      const wrong = pluralKeys(messages).filter((key) => {
+        const message = messages[key]
+        if (typeof message === 'string') return false
+        const categories = Object.keys(message)
+        return (
+          !categories.includes('other') ||
+          categories.some((category) => !PLURAL_CATEGORIES.includes(category))
+        )
+      })
+      expect(wrong).toEqual([])
+    })
+
+    it('use the same parameters in every form', () => {
+      const wrong = pluralKeys(messages).filter((key) => {
+        const forms = formsOf(messages[key]).map((text) => paramsOf(text).join())
+        return new Set(forms).size > 1
+      })
+      expect(wrong).toEqual([])
+    })
+  })
+
   describe('en', () => {
     it('defines exactly the keys of es', () => {
       expect(Object.keys(en).sort()).toEqual([...keys].sort())
@@ -54,12 +105,14 @@ describe('messages', () => {
     })
 
     it('translates every text except the known identical ones', () => {
-      const identical = keys.filter((key) => en[key] === es[key])
+      const identical = keys.filter((key) => JSON.stringify(en[key]) === JSON.stringify(es[key]))
       expect(identical.sort()).toEqual([...SAME_IN_BOTH].sort())
     })
 
     it('has no empty text nor stray whitespace', () => {
-      const wrong = keys.filter((key) => en[key].trim() === '' || en[key] !== en[key].trim())
+      const wrong = keys.filter((key) =>
+        formsOf(en[key]).some((text) => text.trim() === '' || text !== text.trim()),
+      )
       expect(wrong).toEqual([])
     })
   })

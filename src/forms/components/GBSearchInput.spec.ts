@@ -112,6 +112,14 @@ describe('GBSearchInput', () => {
       expect(input(wrapper).attributes('aria-expanded')).toBe('true')
     })
 
+    it('announces a single result in the singular', async () => {
+      const { wrapper } = mountSearch(vi.fn(async () => SUGGESTIONS.slice(0, 1)))
+      await type(wrapper, 'ar')
+      await settle()
+      await flushPromises()
+      expect(status(wrapper)).toBe('1 resultado')
+    })
+
     it('sin resultados lo dice; un error se emite y se anuncia', async () => {
       const { wrapper } = mountSearch(vi.fn(async () => []))
       await type(wrapper, 'zz')

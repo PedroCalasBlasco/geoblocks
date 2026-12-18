@@ -297,7 +297,7 @@ const announcement = computed(() => {
   if (status.value !== 'done') return ''
   const count = suggestions.value.length
   if (!count) return props.noResultsText ?? t('search.noResults', { query: query.value })
-  return count === 1 ? t('search.oneResult') : t('search.results', { count })
+  return t('search.results', { count })
 })
 
 watch(
