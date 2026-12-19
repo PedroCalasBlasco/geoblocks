@@ -60,14 +60,14 @@
         <h2 class="widget-playground__heading">{{ tx(TEXT.sampleLayers) }}</h2>
         <ul class="widget-playground__layer-list">
           <li v-for="example in layerExamples" :key="example.config.id">
-            <label class="widget-playground__layer" :title="example.description">
+            <label class="widget-playground__layer" :title="tx(example.description)">
               <input
                 type="checkbox"
                 :checked="activeLayerIds.has(example.config.id)"
                 @change="toggleLayerExample(example.config.id)"
               />
               <span class="widget-playground__layer-name">
-                {{ LAYER_TYPE_LABELS[example.config.type] }} — {{ example.config.name }}
+                {{ tx(LAYER_TYPE_LABELS[example.config.type]) }} — {{ example.config.name }}
               </span>
               <span
                 v-if="layerStatus[example.config.id]"
