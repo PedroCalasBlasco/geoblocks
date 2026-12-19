@@ -3,19 +3,6 @@ import { COMPONENT_CATEGORIES } from './propTypes'
 import { registry, type RegistryEntry } from './registry'
 import type { LocalizedText } from './types'
 
-/**
- * Entradas cuyos textos siguen solo en español. Se traducen por bloques
- * (queda el de las gráficas); al traducir una, sale de
- * aquí, y el test falla si se queda en la lista ya traducida.
- */
-const PENDING_TRANSLATION: readonly string[] = [
-  // Gráficas (registry.ts).
-  'gb-chart',
-  'gb-hydrograph-chart',
-  'gb-precipitation-chart',
-  'gb-hydrograph-toolbar',
-]
-
 /** Ruta y valor de cada texto de una entrada que se muestra en el playground. */
 function textsOf(entry: RegistryEntry): [path: string, text: LocalizedText][] {
   const texts: [string, LocalizedText | undefined][] = [
@@ -71,9 +58,7 @@ function emptyTranslations(entry: RegistryEntry): string[] {
 }
 
 describe('playground registry texts', () => {
-  const translated = registry.filter((entry) => !PENDING_TRANSLATION.includes(entry.id))
-
-  it.each(translated.map((entry) => [entry.id, entry] as const))(
+  it.each(registry.map((entry) => [entry.id, entry] as const))(
     '%s has every text in Spanish and English',
     (_, entry) => {
       expect(untranslated(entry)).toEqual([])
@@ -86,14 +71,6 @@ describe('playground registry texts', () => {
       expect(emptyTranslations(entry)).toEqual([])
     },
   )
-
-  it('lists as pending only existing entries that still have untranslated texts', () => {
-    const stale = PENDING_TRANSLATION.filter((id) => {
-      const entry = registry.find((candidate) => candidate.id === id)
-      return !entry || untranslated(entry).length === 0
-    })
-    expect(stale).toEqual([])
-  })
 
   it('translates every category label', () => {
     const plain = COMPONENT_CATEGORIES.filter((category) => typeof category.label === 'string')

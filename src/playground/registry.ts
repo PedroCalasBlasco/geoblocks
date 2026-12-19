@@ -508,121 +508,163 @@ function buildLegendDemoLayers(): LayerConfig[] {
 /** Campos comunes a las gráficas: motor, tema y opciones de interacción. */
 const CHART_LIBRARY_FIELD: PropField = {
   key: 'chartLibrary',
-  label: 'Motor de gráficas',
+  label: { es: 'Motor de gráficas', en: 'Chart engine' },
   type: 'select',
   options: ['echarts', 'chartjs'],
   default: 'echarts',
-  description: 'Mismos props con cualquier motor.',
+  description: {
+    es: 'Mismos props con cualquier motor.',
+    en: 'The same props with either engine.',
+  },
 }
 const CHART_THEME_FIELD: PropField = {
   ...THEME_FIELD,
-  description: 'Vacío: hereda el tema global (provideTheme) o el de la página.',
+  description: {
+    es: 'Vacío: hereda el tema global (provideTheme) o el de la página.',
+    en: "Empty: inherits the global theme (provideTheme) or the page's.",
+  },
 }
 const CHART_INTERACTION_FIELDS: PropField[] = [
   {
     key: 'tooltip',
-    label: 'Tooltip',
+    label: { es: 'Tooltip', en: 'Tooltip' },
     type: 'select',
     options: ['true', 'time', 'false'],
     default: 'true',
     docType: "boolean | 'time' | ChartTooltipConfig",
-    description:
-      "true: fecha y valores; 'time': solo la fecha (p. ej. con los valores en la leyenda); false: sin tooltip.",
+    description: {
+      es: "true: fecha y valores; 'time': solo la fecha (p. ej. con los valores en la leyenda); false: sin tooltip.",
+      en: "true: date and values; 'time': only the date (e.g. with the values in the legend); false: no tooltip.",
+    },
   },
   {
     key: 'legend',
-    label: 'Posición de la leyenda',
+    label: { es: 'Posición de la leyenda', en: 'Legend position' },
     type: 'select',
     options: ['top', 'bottom', 'left', 'right'],
     default: 'top',
-    description: 'Para ocultarla, :legend="false".',
+    description: { es: 'Para ocultarla, :legend="false".', en: 'To hide it, :legend="false".' },
   },
   {
     key: 'legendValues',
-    label: 'Valores en la leyenda',
+    label: { es: 'Valores en la leyenda', en: 'Values in the legend' },
     type: 'boolean',
     default: false,
-    description:
-      'Muestra en la leyenda el valor de cada serie bajo el cursor. Desactiva el tooltip para verlos solo ahí.',
+    description: {
+      es: 'Muestra en la leyenda el valor de cada serie bajo el cursor. Desactiva el tooltip para verlos solo ahí.',
+      en: "Shows each series' value under the cursor in the legend. Turn off the tooltip to see them only there.",
+    },
   },
   {
     key: 'zoom',
     label: { es: 'Zoom', en: 'Zoom' },
     type: 'boolean',
     default: false,
-    description: 'Rueda/pellizco para acercar; barra de zoom en ECharts.',
+    description: {
+      es: 'Rueda/pellizco para acercar; barra de zoom en ECharts.',
+      en: 'Wheel/pinch to zoom; zoom bar in ECharts.',
+    },
   },
   {
     key: 'toolbar',
-    label: 'Barra de herramientas',
+    label: { es: 'Barra de herramientas', en: 'Toolbar' },
     type: 'boolean',
     default: true,
-    description:
-      'Iconos para restablecer zoom (con zoom) y pantalla completa, y un menú "Descargar" con PNG, SVG y CSV. Admite elementos propios (toolbar.items): ver "GBHydrographChart: barra a medida". Sin ella, solo aparece "Restablecer zoom" si hay zoom. También desde fuera: exportImage(), exportData() y toggleFullscreen().',
+    description: {
+      es: 'Iconos para restablecer zoom (con zoom) y pantalla completa, y un menú "Descargar" con PNG, SVG y CSV. Admite elementos propios (toolbar.items): ver "GBHydrographChart: barra a medida". Sin ella, solo aparece "Restablecer zoom" si hay zoom. También desde fuera: exportImage(), exportData() y toggleFullscreen().',
+      en: 'Icons to reset the zoom (with zoom) and for fullscreen, and a "Download" menu with PNG, SVG and CSV. It accepts custom items (toolbar.items): see "GBHydrographChart: custom toolbar". Without it, only "Reset zoom" shows when zoomed. Also from outside: exportImage(), exportData() and toggleFullscreen().',
+    },
   },
   {
     key: 'fileName',
-    label: 'Nombre de los archivos',
+    label: { es: 'Nombre de los archivos', en: 'File name' },
     type: 'string',
     default: '',
-    description: 'Sin extensión. Vacío: "grafica".',
+    description: {
+      es: 'Sin extensión. Vacío: "grafica".',
+      en: 'Without extension. Empty: "grafica" ("chart" in English).',
+    },
   },
   {
     key: 'patterns',
-    label: 'Tramas (daltonismo)',
+    label: { es: 'Tramas (daltonismo)', en: 'Patterns (color blindness)' },
     type: 'boolean',
     default: false,
-    description:
-      'Una trama distinta en cada relleno (barras, áreas, bandas), además del color, también en la leyenda y en las imágenes exportadas.',
+    description: {
+      es: 'Una trama distinta en cada relleno (barras, áreas, bandas), además del color, también en la leyenda y en las imágenes exportadas.',
+      en: 'A different pattern in each fill (bars, areas, bands), on top of the color, also in the legend and in exported images.',
+    },
   },
   {
     key: 'dataTable',
-    label: 'Tabla para lectores de pantalla',
+    label: { es: 'Tabla para lectores de pantalla', en: 'Table for screen readers' },
     type: 'boolean',
     default: true,
-    description:
-      'Tabla oculta con todos los datos. Con el foco en la gráfica, las flechas recorren los valores (prueba con Tab y →).',
+    description: {
+      es: 'Tabla oculta con todos los datos. Con el foco en la gráfica, las flechas recorren los valores (prueba con Tab y →).',
+      en: 'Hidden table with all the data. With the focus on the chart, the arrow keys walk through the values (try Tab and →).',
+    },
   },
   {
     key: 'ariaLabel',
-    label: 'Nombre accesible',
+    label: { es: 'Nombre accesible', en: 'Accessible name' },
     type: 'string',
     default: '',
-    description: 'Vacío: se genera ("Gráfica de líneas y barras: Caudal, Nivel, Lluvia").',
+    description: {
+      es: 'Vacío: se genera ("Gráfica de líneas y barras: Caudal, Nivel, Lluvia").',
+      en: 'Empty: it is generated ("Line and bar chart: Flow, Level, Rain").',
+    },
   },
   {
     key: 'description',
-    label: 'Descripción accesible',
+    label: { es: 'Descripción accesible', en: 'Accessible description' },
     type: 'string',
     default: '',
-    description: 'Vacío: se genera con el rango del eje X, mínimos y máximos y umbrales.',
+    description: {
+      es: 'Vacío: se genera con el rango del eje X, mínimos y máximos y umbrales.',
+      en: 'Empty: it is generated with the X axis range, minimums and maximums and thresholds.',
+    },
   },
-  { key: 'animation', label: 'Animación', type: 'boolean', default: true },
+  { key: 'animation', label: { es: 'Animación', en: 'Animation' }, type: 'boolean', default: true },
 ]
 const CHART_EVENTS: EventDoc[] = [
   {
     name: 'point-click',
     payload: '{ seriesId, x, y }',
-    description: 'Click sobre un punto, barra o banda.',
+    description: {
+      es: 'Click sobre un punto, barra o banda.',
+      en: 'Click on a point, bar or band.',
+    },
   },
   {
     name: 'x-click',
     payload: '{ x }',
-    description:
-      'Click sobre el área de la gráfica: el instante bajo el cursor (p. ej. para enlazar con GBMapTimeControls).',
+    description: {
+      es: 'Click sobre el área de la gráfica: el instante bajo el cursor (p. ej. para enlazar con GBMapTimeControls).',
+      en: 'Click on the chart area: the instant under the cursor (e.g. to link with GBMapTimeControls).',
+    },
   },
   {
     name: 'time-select',
     payload: '{ time }',
-    description:
-      'Click en un eje temporal: el instante elegido. También emite update:currentTime (v-model:current-time); aquí mueve la línea del instante actual.',
+    description: {
+      es: 'Click en un eje temporal: el instante elegido. También emite update:currentTime (v-model:current-time); aquí mueve la línea del instante actual.',
+      en: 'Click on a time axis: the chosen instant. It also emits update:currentTime (v-model:current-time); here it moves the current instant line.',
+    },
   },
   {
     name: 'range-change',
     payload: '{ start, end }',
-    description: 'El rango visible cambió por zoom.',
+    description: {
+      es: 'El rango visible cambió por zoom.',
+      en: 'The visible range changed by zooming.',
+    },
   },
-  { name: 'ready', payload: '{ library, instance }', description: 'El motor terminó de dibujar.' },
+  {
+    name: 'ready',
+    payload: '{ library, instance }',
+    description: { es: 'El motor terminó de dibujar.', en: 'The engine finished drawing.' },
+  },
 ]
 /** Los de GBChart más los propios del hidrograma (sus acciones de la barra y sus v-model). */
 const HYDROGRAPH_EVENTS: EventDoc[] = [
@@ -630,27 +672,42 @@ const HYDROGRAPH_EVENTS: EventDoc[] = [
   {
     name: 'update:currentTime',
     payload: 'Date',
-    description: 'Instante elegido en el eje de tiempo (v-model:current-time).',
+    description: {
+      es: 'Instante elegido en el eje de tiempo (v-model:current-time).',
+      en: 'Instant chosen on the time axis (v-model:current-time).',
+    },
   },
   {
     name: 'update:visibleForecasts',
     payload: 'string[]',
-    description: 'El selector de previsiones cambió las visibles (v-model:visible-forecasts).',
+    description: {
+      es: 'El selector de previsiones cambió las visibles (v-model:visible-forecasts).',
+      en: 'The forecast selector changed the visible ones (v-model:visible-forecasts).',
+    },
   },
   {
     name: 'update:bands',
     payload: 'HydroBand[]',
-    description: 'El botón de percentiles los mostró u ocultó (v-model:bands).',
+    description: {
+      es: 'El botón de percentiles los mostró u ocultó (v-model:bands).',
+      en: 'The percentiles button showed or hid them (v-model:bands).',
+    },
   },
   {
     name: 'threshold-focus',
     payload: 'HydroThreshold | null',
-    description: '"Enfocar umbral": el umbral enfocado, o null al volver a todos.',
+    description: {
+      es: '"Enfocar umbral": el umbral enfocado, o null al volver a todos.',
+      en: '"Focus threshold": the focused threshold, or null when going back to all.',
+    },
   },
   {
     name: 'toolbar-action / toolbar-change',
     payload: '{ id, value? }',
-    description: 'Elementos propios del proyecto en la barra (toolbar.items), como en GBChart.',
+    description: {
+      es: 'Elementos propios del proyecto en la barra (toolbar.items), como en GBChart.',
+      en: "The project's own items in the toolbar (toolbar.items), as in GBChart.",
+    },
   },
 ]
 /** Props de GBPrecipitationChart que no se editan en el formulario: solo se documentan. */
@@ -660,53 +717,131 @@ const PRECIPITATION_DOC_FIELDS: PropField[] = (
       'series',
       'PrecipitationSeries[]',
       '',
-      'Series observadas y previstas, cada una con su input, estilo y acumulado.',
+      {
+        es: 'Series observadas y previstas, cada una con su input, estilo y acumulado.',
+        en: 'Observed and forecast series, each with its input, style and accumulation.',
+      },
     ],
-    ['thresholds', 'PrecipitationThreshold[]', '', 'Umbrales de intensidad o de acumulado.'],
-    ['now', 'Date | boolean', 'true', 'Línea "ahora" entre lo observado y lo previsto.'],
-    ['xAxis', "Omit<ChartXAxisConfig, 'type'>", '', 'Eje de tiempo: título, formato y límites.'],
+    [
+      'thresholds',
+      'PrecipitationThreshold[]',
+      '',
+      { es: 'Umbrales de intensidad o de acumulado.', en: 'Intensity or accumulation thresholds.' },
+    ],
+    [
+      'now',
+      'Date | boolean',
+      'true',
+      {
+        es: 'Línea "ahora" entre lo observado y lo previsto.',
+        en: '"Now" line between observed and forecast.',
+      },
+    ],
+    [
+      'xAxis',
+      "Omit<ChartXAxisConfig, 'type'>",
+      '',
+      {
+        es: 'Eje de tiempo: título, formato y límites.',
+        en: 'Time axis: title, format and bounds.',
+      },
+    ],
     [
       'annotations',
       'ChartAnnotations',
       '',
-      'Anotaciones extra (las de Y, en el eje de intensidad).',
+      {
+        es: 'Anotaciones extra (las de Y, en el eje de intensidad).',
+        en: 'Extra annotations (the Y ones, on the intensity axis).',
+      },
     ],
     [
       'seriesOverrides',
       'Record<string, Partial<ChartSeries>>',
       '',
-      "Retoques por id: 'precipitation-<id>' y 'cumulative-<id>'.",
+      {
+        es: "Retoques por id: 'precipitation-<id>' y 'cumulative-<id>'.",
+        en: "Tweaks by id: 'precipitation-<id>' and 'cumulative-<id>'.",
+      },
     ],
     [
       'yAxisOverrides',
       'Record<string, Partial<ChartYAxis>>',
       '',
-      "Retoques de los ejes 'rate' y 'cumulative'.",
+      {
+        es: "Retoques de los ejes 'rate' y 'cumulative'.",
+        en: "Tweaks of the 'rate' and 'cumulative' axes.",
+      },
     ],
-    ['currentTime', 'Date | null', '', 'Instante seleccionado (v-model:current-time).'],
+    [
+      'currentTime',
+      'Date | null',
+      '',
+      {
+        es: 'Instante seleccionado (v-model:current-time).',
+        en: 'Selected instant (v-model:current-time).',
+      },
+    ],
     [
       'syncGroup',
       'string',
       '',
-      'Sincroniza cursor y zoom con otras gráficas (p. ej. el hidrograma).',
+      {
+        es: 'Sincroniza cursor y zoom con otras gráficas (p. ej. el hidrograma).',
+        en: 'Syncs cursor and zoom with other charts (e.g. the hydrograph).',
+      },
     ],
-    ['fileName', 'string', '', 'Nombre de las descargas.'],
-    ['patterns', 'boolean', 'false', 'Tramas en los rellenos (con ellas, sin degradado).'],
-    ['dataTable', 'boolean', 'true', 'Tabla de datos accesible.'],
-    ['ariaLabel / description', 'string', '', 'Nombre y descripción accesibles.'],
-    ['animation', 'boolean', 'true', 'Animación al dibujar.'],
-    ['loading', 'boolean', 'false', 'Estado de carga.'],
-    ['emptyText / error', 'string', '', 'Texto sin datos y mensaje de error.'],
+    ['fileName', 'string', '', { es: 'Nombre de las descargas.', en: 'Name of the downloads.' }],
+    [
+      'patterns',
+      'boolean',
+      'false',
+      {
+        es: 'Tramas en los rellenos (con ellas, sin degradado).',
+        en: 'Patterns in the fills (with them, no gradient).',
+      },
+    ],
+    [
+      'dataTable',
+      'boolean',
+      'true',
+      { es: 'Tabla de datos accesible.', en: 'Accessible data table.' },
+    ],
+    [
+      'ariaLabel / description',
+      'string',
+      '',
+      { es: 'Nombre y descripción accesibles.', en: 'Accessible name and description.' },
+    ],
+    [
+      'animation',
+      'boolean',
+      'true',
+      { es: 'Animación al dibujar.', en: 'Animation when drawing.' },
+    ],
+    ['loading', 'boolean', 'false', { es: 'Estado de carga.', en: 'Loading state.' }],
+    [
+      'emptyText / error',
+      'string',
+      '',
+      {
+        es: 'Texto sin datos y mensaje de error.',
+        en: 'Text when there is no data, and error message.',
+      },
+    ],
     [
       'nativeOptions',
       '(options, library) => unknown',
       '',
-      'Vía de escape: opciones nativas del motor.',
+      {
+        es: 'Vía de escape: opciones nativas del motor.',
+        en: "Escape hatch: the engine's native options.",
+      },
     ],
   ] as const
 ).map(([key, docType, defaultText, description]) => ({
   key,
-  label: key,
+  label: { es: key, en: key },
   type: 'string' as const,
   default: defaultText,
   docType,
@@ -718,37 +853,48 @@ const PRECIPITATION_SCHEMA: PropField[] = [
   CHART_LIBRARY_FIELD,
   {
     key: 'rate',
-    label: 'Eje izquierdo (rate)',
+    label: { es: 'Eje izquierdo (rate)', en: 'Left axis (rate)' },
     type: 'select',
     options: ['intensity', 'depth'],
     default: 'intensity',
-    description: 'Intensidad en mm/h o mm por intervalo: cada serie se convierte desde su input.',
+    description: {
+      es: 'Intensidad en mm/h o mm por intervalo: cada serie se convierte desde su input.',
+      en: 'Intensity in mm/h or mm per interval: each series is converted from its input.',
+    },
   },
   {
     key: 'interval',
-    label: 'Intervalo común (interval, min)',
+    label: { es: 'Intervalo común (interval, min)', en: 'Common interval (interval, min)' },
     type: 'select',
     options: ['', '10', '60', '180', '1440'],
     default: '',
     docType: 'number',
-    description:
-      'Δt del hietograma: las series más finas suman sus mm a él y todas sus columnas miden igual. Vacío: cada serie con su intervalo.',
+    description: {
+      es: 'Δt del hietograma: las series más finas suman sus mm a él y todas sus columnas miden igual. Vacío: cada serie con su intervalo.',
+      en: 'Hyetograph Δt: finer series add up their mm to it and all their columns have the same width. Empty: each series with its own interval.',
+    },
   },
   {
     key: 'showCumulative',
-    label: 'Acumulados (v-model:show-cumulative)',
+    label: {
+      es: 'Acumulados (v-model:show-cumulative)',
+      en: 'Accumulations (v-model:show-cumulative)',
+    },
     type: 'boolean',
     default: true,
-    description: 'También desde el botón de la barra.',
+    description: { es: 'También desde el botón de la barra.', en: 'Also from the toolbar button.' },
   },
   {
     key: 'tooltip',
-    label: 'Tooltip',
+    label: { es: 'Tooltip', en: 'Tooltip' },
     type: 'select',
     options: ['time', 'true', 'false'],
     default: 'time',
     docType: "boolean | 'time' | ChartTooltipConfig",
-    description: 'Por defecto solo la fecha: los valores van en la leyenda.',
+    description: {
+      es: 'Por defecto solo la fecha: los valores van en la leyenda.',
+      en: 'Only the date by default: the values go in the legend.',
+    },
   },
   {
     key: 'legend',
@@ -758,16 +904,23 @@ const PRECIPITATION_SCHEMA: PropField[] = [
     default: 'bottom',
     docType: 'boolean | ChartLegendPosition | ChartLegendConfig',
   },
-  { key: 'legendValues', label: 'Valores en la leyenda', type: 'boolean', default: true },
+  {
+    key: 'legendValues',
+    label: { es: 'Valores en la leyenda', en: 'Values in the legend' },
+    type: 'boolean',
+    default: true,
+  },
   { key: 'zoom', label: { es: 'Zoom', en: 'Zoom' }, type: 'boolean', default: false },
   {
     key: 'toolbar',
-    label: 'Barra de herramientas',
+    label: { es: 'Barra de herramientas', en: 'Toolbar' },
     type: 'boolean',
     default: true,
     docType: 'boolean | PrecipitationToolbarConfig',
-    description:
-      'Descargas, pantalla completa, botón de acumulados y, en el ejemplo, el selector de modelo.',
+    description: {
+      es: 'Descargas, pantalla completa, botón de acumulados y, en el ejemplo, el selector de modelo.',
+      en: 'Downloads, fullscreen, the accumulations button and, in the example, the model selector.',
+    },
   },
   {
     key: 'height',
@@ -3715,11 +3868,18 @@ export const registry: RegistryEntry[] = [
     id: 'gb-chart',
     name: 'GBChart',
     category: 'charts',
-    description:
-      'Gráfica cartesiana genérica con el mismo API para ECharts y Chart.js: de 1 a 4 ejes Y, paneles apilados con el eje X compartido, umbrales e intervalos como anotaciones, línea "ahora", tooltip, leyenda y zoom. Colores, textos y formatos salen de los tokens y del idioma activo.',
+    description: {
+      es: 'Gráfica cartesiana genérica con el mismo API para ECharts y Chart.js: de 1 a 4 ejes Y, paneles apilados con el eje X compartido, umbrales e intervalos como anotaciones, línea "ahora", tooltip, leyenda y zoom. Colores, textos y formatos salen de los tokens y del idioma activo.',
+      en: 'Generic Cartesian chart with the same API for ECharts and Chart.js: 1 to 4 Y axes, stacked panels with a shared X axis, thresholds and intervals as annotations, a "now" line, tooltip, legend and zoom. Colors, texts and formats come from the tokens and the active language.',
+    },
     propsSchema: [
       CHART_LIBRARY_FIELD,
-      { key: 'now', label: 'Línea "ahora"', type: 'boolean', default: true },
+      {
+        key: 'now',
+        label: { es: 'Línea "ahora"', en: '"Now" line' },
+        type: 'boolean',
+        default: true,
+      },
       ...CHART_INTERACTION_FIELDS,
       {
         key: 'height',
@@ -3736,8 +3896,10 @@ export const registry: RegistryEntry[] = [
     events: CHART_EVENTS,
     toProps: chartToProps,
     toSnippet: chartToSnippet,
-    notes:
-      'Cambia el número de ejes Y (1–4) y el nombre, el color y el eje de cada serie: el código de ejemplo se actualiza con los `series` e `yAxes` resultantes. El intervalo sombreado y el umbral son `annotations`.',
+    notes: {
+      es: 'Cambia el número de ejes Y (1–4) y el nombre, el color y el eje de cada serie: el código de ejemplo se actualiza con los `series` e `yAxes` resultantes. El intervalo sombreado y el umbral son `annotations`.',
+      en: 'Change the number of Y axes (1–4) and the name, color and axis of each series: the sample code updates with the resulting `series` and `yAxes`. The shaded interval and the threshold are `annotations`.',
+    },
     component: GBChart,
     bindings: chartBindings,
   },
@@ -3745,38 +3907,47 @@ export const registry: RegistryEntry[] = [
     id: 'gb-hydrograph-chart',
     name: 'GBHydrographChart',
     category: 'charts',
-    description:
-      'Hidrograma: precipitación arriba (barras, eje invertido) y caudal abajo, con el eje temporal compartido. En el panel del caudal admite caudal de entrada y de salida (mismo eje), volumen (hm³) y nivel (m o msnm), cada uno con su eje. Observado sólido, previsto discontinuo con una línea "ahora", varias fuentes de previsión (Harmonie, EPS) con bandas de percentiles, y umbrales de aviso por variable.',
+    description: {
+      es: 'Hidrograma: precipitación arriba (barras, eje invertido) y caudal abajo, con el eje temporal compartido. En el panel del caudal admite caudal de entrada y de salida (mismo eje), volumen (hm³) y nivel (m o msnm), cada uno con su eje. Observado sólido, previsto discontinuo con una línea "ahora", varias fuentes de previsión (Harmonie, EPS) con bandas de percentiles, y umbrales de aviso por variable.',
+      en: 'Hydrograph: precipitation on top (bars, inverted axis) and flow below, with a shared time axis. The flow panel accepts inflow and outflow (same axis), volume (hm³) and level (m or m a.s.l.), each with its own axis. Observed solid, forecast dashed with a "now" line, several forecast sources (Harmonie, EPS) with percentile bands, and alert thresholds per variable.',
+    },
     propsSchema: [
       CHART_LIBRARY_FIELD,
       {
         key: 'magnitude',
-        label: 'Magnitud',
+        label: { es: 'Magnitud', en: 'Quantity' },
         type: 'select',
         options: ['flow', 'level'],
         default: 'flow',
-        description: 'Unidad y título por defecto: caudal (m³/s) o nivel (m).',
+        description: {
+          es: 'Unidad y título por defecto: caudal (m³/s) o nivel (m).',
+          en: 'Default unit and title: flow (m³/s) or level (m).',
+        },
       },
       {
         key: 'precipitationLayout',
-        label: 'Precipitación',
+        label: { es: 'Precipitación', en: 'Precipitation' },
         type: 'select',
         options: ['panel', 'overlay'],
         default: 'panel',
-        description:
-          '"panel": en su propio panel encima del caudal (alineados); "overlay": superpuesta al caudal, con su eje a la derecha.',
+        description: {
+          es: '"panel": en su propio panel encima del caudal (alineados); "overlay": superpuesta al caudal, con su eje a la derecha.',
+          en: '"panel": in its own panel above the flow (aligned); "overlay": over the flow, with its axis on the right.',
+        },
       },
       {
         key: 'precipitationInverted',
-        label: 'Lluvia colgando desde arriba',
+        label: { es: 'Lluvia colgando desde arriba', en: 'Rain hanging from the top' },
         type: 'boolean',
         default: true,
-        description:
-          'Eje de precipitación invertido. Desactívalo para que las barras crezcan desde abajo.',
+        description: {
+          es: 'Eje de precipitación invertido. Desactívalo para que las barras crezcan desde abajo.',
+          en: 'Inverted precipitation axis. Turn it off for the bars to grow from the bottom.',
+        },
       },
       {
         key: 'precipitationWeight',
-        label: 'Alto del panel de lluvia',
+        label: { es: 'Alto del panel de lluvia', en: 'Rain panel height' },
         type: 'number',
         default: 0.35,
         min: 0.1,
@@ -3810,8 +3981,10 @@ export const registry: RegistryEntry[] = [
     ],
     toProps: hydrographToProps,
     toSnippet: hydrographToSnippet,
-    notes:
-      'Datos sintéticos de un episodio de crecida: 48 h observadas y 72 h de previsión (Harmonie determinista; EPS con mediana y percentiles). Desde el formulario se cambian el nombre y el estilo (color, grosor y trazo) de cada serie: `name`/`style` de cada observado y `name`/`style`/`bandStyle` de cada previsión. Cualquier otra serie o eje se retoca con `seriesOverrides` y `yAxisOverrides`.',
+    notes: {
+      es: 'Datos sintéticos de un episodio de crecida: 48 h observadas y 72 h de previsión (Harmonie determinista; EPS con mediana y percentiles). Desde el formulario se cambian el nombre y el estilo (color, grosor y trazo) de cada serie: `name`/`style` de cada observado y `name`/`style`/`bandStyle` de cada previsión. Cualquier otra serie o eje se retoca con `seriesOverrides` y `yAxisOverrides`.',
+      en: 'Synthetic data of a flood event: 48 h observed and 72 h of forecast (deterministic Harmonie; EPS with median and percentiles). The form changes the name and style (color, width and dash) of each series: `name`/`style` of each observed one and `name`/`style`/`bandStyle` of each forecast. Any other series or axis is tweaked with `seriesOverrides` and `yAxisOverrides`.',
+    },
     component: GBHydrographChart,
     bindings: (values, log) => ({
       ...chartBindings(values, log),
@@ -3824,21 +3997,28 @@ export const registry: RegistryEntry[] = [
     id: 'gb-precipitation-chart',
     name: 'GBPrecipitationChart',
     category: 'charts',
-    description:
-      'Precipitación observada y prevista en intensidad (mm/h) o mm por intervalo, con el acumulado de cada serie que lo pida en el eje derecho. Cada serie dice cómo llegan sus valores (input) y la gráfica los convierte; el acumulado de la previsión continúa el observado. Tooltip con solo la fecha y valores en la leyenda, con los acumulados en su propia línea.',
+    description: {
+      es: 'Precipitación observada y prevista en intensidad (mm/h) o mm por intervalo, con el acumulado de cada serie que lo pida en el eje derecho. Cada serie dice cómo llegan sus valores (input) y la gráfica los convierte; el acumulado de la previsión continúa el observado. Tooltip con solo la fecha y valores en la leyenda, con los acumulados en su propia línea.',
+      en: "Observed and forecast precipitation as intensity (mm/h) or mm per interval, with the accumulation of each series that asks for it on the right axis. Each series says how its values arrive (input) and the chart converts them; the forecast's accumulation continues the observed one. Tooltip with only the date, and values in the legend, with the accumulations on their own line.",
+    },
     propsSchema: PRECIPITATION_SCHEMA,
     events: [
       ...CHART_EVENTS,
       {
         name: 'update:showCumulative',
         payload: 'boolean',
-        description:
-          'El botón de la barra mostró u ocultó los acumulados (v-model:show-cumulative).',
+        description: {
+          es: 'El botón de la barra mostró u ocultó los acumulados (v-model:show-cumulative).',
+          en: 'The toolbar button showed or hid the accumulations (v-model:show-cumulative).',
+        },
       },
       {
         name: 'toolbar-change / toolbar-action',
         payload: '{ id, value? }',
-        description: 'Elementos propios de la barra (aquí, el selector de modelo).',
+        description: {
+          es: 'Elementos propios de la barra (aquí, el selector de modelo).',
+          en: 'Custom toolbar items (here, the model selector).',
+        },
       },
     ],
     types: [
@@ -3867,8 +4047,10 @@ export const registry: RegistryEntry[] = [
       now: EXAMPLE_NOW,
     }),
     toSnippet: precipitationSnippet,
-    notes:
-      'Datos sintéticos: dos observados (P. TR en mm/h cada 10 min y P. Areal en mm por hora) y dos previsiones a la vez (WRF horaria a 3 días y ECMWF cada 3 h a 7 días), en columnas. Elige las previsiones desde la barra, pasa el eje a mm por intervalo (rate) y activa o quita acumulados: cada previsión continúa el acumulado observado.',
+    notes: {
+      es: 'Datos sintéticos: dos observados (P. TR en mm/h cada 10 min y P. Areal en mm por hora) y dos previsiones a la vez (WRF horaria a 3 días y ECMWF cada 3 h a 7 días), en columnas. Elige las previsiones desde la barra, pasa el eje a mm por intervalo (rate) y activa o quita acumulados: cada previsión continúa el acumulado observado.',
+      en: 'Synthetic data: two observed series (P. TR in mm/h every 10 min and P. Areal in mm per hour) and two forecasts at once (hourly WRF for 3 days and ECMWF every 3 h for 7 days), as columns. Pick the forecasts from the toolbar, switch the axis to mm per interval (rate) and turn accumulations on or off: each forecast continues the observed accumulation.',
+    },
     component: GBPrecipitationChart,
     bindings: (values, log) => ({
       ...chartBindings(values, log),
@@ -4818,17 +5000,26 @@ export const registry: RegistryEntry[] = [
   {
     id: 'gb-hydrograph-toolbar',
     name: 'GBHydrographChart: barra a medida',
+    title: {
+      es: 'GBHydrographChart: barra a medida',
+      en: 'GBHydrographChart: custom toolbar',
+    },
     category: 'charts',
-    description:
-      'El hidrograma con la barra de un visor de embalses: simulación elegida, datos de la avenida, fuente de la lluvia, y sus acciones propias (previsiones, percentiles y enfocar umbral) más las descargas.',
+    description: {
+      es: 'El hidrograma con la barra de un visor de embalses: simulación elegida, datos de la avenida, fuente de la lluvia, y sus acciones propias (previsiones, percentiles y enfocar umbral) más las descargas.',
+      en: 'The hydrograph with the toolbar of a reservoir viewer: chosen simulation, flood data, rain source, and its own actions (forecasts, percentiles and focus threshold) plus the downloads.',
+    },
     propsSchema: [
       {
         key: 'chartLibrary',
-        label: 'Motor',
+        label: { es: 'Motor', en: 'Engine' },
         type: 'select',
         options: ['echarts', 'chartjs'],
         default: 'echarts',
-        description: 'La barra es la misma con los dos motores: es HTML de la librería.',
+        description: {
+          es: 'La barra es la misma con los dos motores: es HTML de la librería.',
+          en: "The toolbar is the same with both engines: it is the library's HTML.",
+        },
       },
       THEME_FIELD,
     ],
@@ -4836,31 +5027,49 @@ export const registry: RegistryEntry[] = [
       {
         name: 'toolbar-action',
         payload: '{ id, itemId? }',
-        description: 'Botón propio pulsado u opción de un menú propio.',
+        description: {
+          es: 'Botón propio pulsado u opción de un menú propio.',
+          en: 'A custom button was pressed or a custom menu option chosen.',
+        },
       },
       {
         name: 'toolbar-change',
         payload: '{ id, value }',
-        description: 'Valor nuevo de un selector propio (aquí, la lluvia).',
+        description: {
+          es: 'Valor nuevo de un selector propio (aquí, la lluvia).',
+          en: 'New value of a custom selector (here, the rain).',
+        },
       },
       {
         name: 'update:visibleForecasts',
         payload: 'string[]',
-        description: 'Selector de previsiones del hidrograma.',
+        description: {
+          es: 'Selector de previsiones del hidrograma.',
+          en: "The hydrograph's forecast selector.",
+        },
       },
-      { name: 'update:bands', payload: 'HydroBand[]', description: 'Botón de percentiles.' },
+      {
+        name: 'update:bands',
+        payload: 'HydroBand[]',
+        description: { es: 'Botón de percentiles.', en: 'Percentiles button.' },
+      },
       {
         name: 'threshold-focus',
         payload: 'HydroThreshold | null',
-        description: 'Enfocar umbral: el enfocado, o null al volver a todos.',
+        description: {
+          es: 'Enfocar umbral: el enfocado, o null al volver a todos.',
+          en: 'Focus threshold: the focused one, or null when going back to all.',
+        },
       },
     ],
     toProps: (values) =>
       Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '')),
     toSnippet: () => hydrographToolbarExample.code,
     examples: [hydrographToolbarExample],
-    notes:
-      'Prueba: cambia de simulación (el chip), elige la lluvia (los datos de la avenida se recalculan), oculta una previsión (las demás no cambian de color), oculta los percentiles y pulsa "Enfocar umbral" varias veces. Todo se maneja con el teclado: Tab hasta un botón, ↓ abre los menús.',
+    notes: {
+      es: 'Prueba: cambia de simulación (el chip), elige la lluvia (los datos de la avenida se recalculan), oculta una previsión (las demás no cambian de color), oculta los percentiles y pulsa "Enfocar umbral" varias veces. Todo se maneja con el teclado: Tab hasta un botón, ↓ abre los menús.',
+      en: 'Try it: change the simulation (the chip), pick the rain (the flood data is recomputed), hide a forecast (the others keep their color), hide the percentiles and press "Focus threshold" several times. Everything works with the keyboard: Tab to a button, ↓ opens the menus.',
+    },
     component: HydrographToolbarDemo,
     bindings: (_values, log) => ({
       onToolbarAction: (event) => log('toolbar-action', event),
