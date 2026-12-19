@@ -27,6 +27,7 @@ import {
 import { DEMO_TREE, layersPanelExample } from './utils/treeListExample'
 import type { EventDoc, PropField } from './propTypes'
 import type { RegistryEntry } from './registry'
+import type { LocalizedText } from './types'
 import {
   DEMO_CUSTOM_PRESET,
   DEMO_SOURCES,
@@ -45,20 +46,26 @@ import {
 /** Tema de las primitivas: sin prop ni provideTheme heredan el del contenedor. */
 const THEME_FIELD: PropField = {
   key: 'theme',
-  label: 'Tema',
+  label: { es: 'Tema', en: 'Theme' },
   type: 'select',
   options: ['', 'dark', 'light'],
   default: '',
-  description: 'Vacío: hereda el tema global (provideTheme) o, sin él, el del contenedor.',
+  description: {
+    es: 'Vacío: hereda el tema global (provideTheme) o, sin él, el del contenedor.',
+    en: "Empty: inherits the global theme (provideTheme) or, without one, the container's.",
+  },
 }
 
 const SIZE_FIELD: PropField = {
   key: 'size',
-  label: 'Tamaño',
+  label: { es: 'Tamaño', en: 'Size' },
   type: 'select',
   options: ['sm', 'md', 'lg'],
   default: 'md',
-  description: 'Alto de 28, 36 o 44 px (--gb-control-height-*).',
+  description: {
+    es: 'Alto de 28, 36 o 44 px (--gb-control-height-*).',
+    en: 'Height of 28, 36 or 44 px (--gb-control-height-*).',
+  },
 }
 
 const VARIANT_OPTIONS = ['primary', 'secondary', 'ghost', 'danger']
@@ -66,23 +73,42 @@ const VARIANT_OPTIONS = ['primary', 'secondary', 'ghost', 'danger']
 /** Etiqueta, ayuda, error, obligatorio, deshabilitado, tamaño y tema: comunes a los campos. */
 function fieldFields(label: string): PropField[] {
   return [
-    { key: 'label', label: 'Etiqueta', type: 'string', default: label },
-    { key: 'hint', label: 'Ayuda', type: 'string', default: '' },
+    { key: 'label', label: { es: 'Etiqueta', en: 'Label' }, type: 'string', default: label },
+    { key: 'hint', label: { es: 'Ayuda', en: 'Hint' }, type: 'string', default: '' },
     {
       key: 'error',
-      label: 'Error',
+      label: { es: 'Error', en: 'Error' },
       type: 'string',
       default: '',
-      description: 'Texto bajo el campo y aria-invalid.',
+      description: {
+        es: 'Texto bajo el campo y aria-invalid.',
+        en: 'Text below the field, plus aria-invalid.',
+      },
     },
-    { key: 'required', label: 'Obligatorio', type: 'boolean', default: false },
-    { key: 'disabled', label: 'Deshabilitado', type: 'boolean', default: false },
+    {
+      key: 'required',
+      label: { es: 'Obligatorio', en: 'Required' },
+      type: 'boolean',
+      default: false,
+    },
+    {
+      key: 'disabled',
+      label: { es: 'Deshabilitado', en: 'Disabled' },
+      type: 'boolean',
+      default: false,
+    },
     SIZE_FIELD,
     THEME_FIELD,
   ]
 }
 
-function MODEL_EVENT(payload: string, description = 'Nuevo valor (para v-model).'): EventDoc {
+function MODEL_EVENT(
+  payload: string,
+  description: LocalizedText = {
+    es: 'Nuevo valor (para v-model).',
+    en: 'New value (for v-model).',
+  },
+): EventDoc {
   return {
     name: 'update:modelValue',
     payload,
@@ -104,32 +130,45 @@ function modelBindings(eventName = 'update:modelValue', key = 'modelValue') {
 const BUTTON_SCHEMA: PropField[] = [
   {
     key: 'variant',
-    label: 'Variante',
+    label: { es: 'Variante', en: 'Variant' },
     type: 'select',
     options: VARIANT_OPTIONS,
     default: 'primary',
   },
   SIZE_FIELD,
-  iconField('icon', 'Icono', 'guardar'),
+  iconField('icon', { es: 'Icono', en: 'Icon' }, 'guardar'),
   {
     key: 'iconPosition',
-    label: 'Lado del icono',
+    label: { es: 'Lado del icono', en: 'Icon side' },
     type: 'select',
     options: ['start', 'end'],
     default: 'start',
   },
   {
     key: 'loading',
-    label: 'Cargando',
+    label: { es: 'Cargando', en: 'Loading' },
     type: 'boolean',
     default: false,
-    description: 'Indicador de carga, aria-busy y no emite click.',
+    description: {
+      es: 'Indicador de carga, aria-busy y no emite click.',
+      en: 'Loading indicator, aria-busy, and no click is emitted.',
+    },
   },
-  { key: 'disabled', label: 'Deshabilitado', type: 'boolean', default: false },
-  { key: 'block', label: 'Ancho completo', type: 'boolean', default: false },
+  {
+    key: 'disabled',
+    label: { es: 'Deshabilitado', en: 'Disabled' },
+    type: 'boolean',
+    default: false,
+  },
+  {
+    key: 'block',
+    label: { es: 'Ancho completo', en: 'Full width' },
+    type: 'boolean',
+    default: false,
+  },
   {
     key: 'type',
-    label: 'Tipo nativo',
+    label: { es: 'Tipo nativo', en: 'Native type' },
     type: 'select',
     options: ['button', 'submit', 'reset'],
     default: 'button',
@@ -138,60 +177,98 @@ const BUTTON_SCHEMA: PropField[] = [
 ]
 
 const ICON_BUTTON_SCHEMA: PropField[] = [
-  iconField('icon', 'Icono', 'filtro'),
+  iconField('icon', { es: 'Icono', en: 'Icon' }, 'filtro'),
   {
     key: 'label',
-    label: 'Nombre accesible',
+    label: { es: 'Nombre accesible', en: 'Accessible name' },
     type: 'string',
     default: 'Filtros',
-    description: 'Obligatorio: aria-label y tooltip.',
+    description: {
+      es: 'Obligatorio: aria-label y tooltip.',
+      en: 'Required: aria-label and tooltip.',
+    },
   },
-  { key: 'variant', label: 'Variante', type: 'select', options: VARIANT_OPTIONS, default: 'ghost' },
+  {
+    key: 'variant',
+    label: { es: 'Variante', en: 'Variant' },
+    type: 'select',
+    options: VARIANT_OPTIONS,
+    default: 'ghost',
+  },
   SIZE_FIELD,
   {
     key: 'pressed',
-    label: 'Interruptor (v-model:pressed)',
+    label: { es: 'Interruptor (v-model:pressed)', en: 'Toggle (v-model:pressed)' },
     type: 'select',
     options: ['', 'false', 'true'],
     default: 'false',
-    description: 'Vacío: botón normal, sin aria-pressed.',
+    description: {
+      es: 'Vacío: botón normal, sin aria-pressed.',
+      en: 'Empty: a plain button, without aria-pressed.',
+    },
   },
-  { key: 'loading', label: 'Cargando', type: 'boolean', default: false },
-  { key: 'disabled', label: 'Deshabilitado', type: 'boolean', default: false },
+  { key: 'loading', label: { es: 'Cargando', en: 'Loading' }, type: 'boolean', default: false },
+  {
+    key: 'disabled',
+    label: { es: 'Deshabilitado', en: 'Disabled' },
+    type: 'boolean',
+    default: false,
+  },
   THEME_FIELD,
 ]
 
 const INPUT_SCHEMA: PropField[] = [
   {
     key: 'modelValue',
-    label: 'Valor (v-model)',
+    label: { es: 'Valor (v-model)', en: 'Value (v-model)' },
     type: 'string',
     default: '',
-    description: 'Con type="number" se emite un número.',
+    description: {
+      es: 'Con type="number" se emite un número.',
+      en: 'With type="number" a number is emitted.',
+    },
   },
   {
     key: 'type',
-    label: 'Tipo',
+    label: { es: 'Tipo', en: 'Type' },
     type: 'select',
     options: ['text', 'number', 'email', 'password', 'tel', 'url', 'search'],
     default: 'text',
   },
   ...fieldFields('Nombre de la estación'),
-  { key: 'placeholder', label: 'Placeholder', type: 'string', default: 'p. ej. Aranjuez' },
+  {
+    key: 'placeholder',
+    label: { es: 'Placeholder', en: 'Placeholder' },
+    type: 'string',
+    default: 'p. ej. Aranjuez',
+  },
   {
     key: 'unit',
-    label: 'Unidad',
+    label: { es: 'Unidad', en: 'Unit' },
     type: 'string',
     default: '',
-    description: 'Texto a la derecha, anunciado con el campo (m³/s, mm...).',
+    description: {
+      es: 'Texto a la derecha, anunciado con el campo (m³/s, mm...).',
+      en: 'Text on the right, announced with the field (m³/s, mm...).',
+    },
   },
-  iconField('prefixIcon', 'Icono a la izquierda', 'estacion'),
-  iconField('suffixIcon', 'Icono a la derecha'),
-  { key: 'clearable', label: 'Botón de borrar', type: 'boolean', default: true },
-  { key: 'readonly', label: 'Solo lectura', type: 'boolean', default: false },
+  iconField('prefixIcon', { es: 'Icono a la izquierda', en: 'Left icon' }, 'estacion'),
+  iconField('suffixIcon', { es: 'Icono a la derecha', en: 'Right icon' }),
+  {
+    key: 'clearable',
+    label: { es: 'Botón de borrar', en: 'Clear button' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'readonly',
+    label: { es: 'Solo lectura', en: 'Read-only' },
+    type: 'boolean',
+    default: false,
+  },
   {
     key: 'step',
-    label: 'Paso de ↑/↓ (number)',
+    label: { es: 'Paso de ↑/↓ (number)', en: '↑/↓ step (number)' },
     type: 'number',
     default: 1,
     min: 0.01,
@@ -201,46 +278,94 @@ const INPUT_SCHEMA: PropField[] = [
 
 const SELECT_SCHEMA: PropField[] = [
   ...fieldFields('Estación'),
-  { key: 'multiple', label: 'Selección múltiple', type: 'boolean', default: false },
+  {
+    key: 'multiple',
+    label: { es: 'Selección múltiple', en: 'Multiple selection' },
+    type: 'boolean',
+    default: false,
+  },
   {
     key: 'searchable',
-    label: 'Búsqueda',
+    label: { es: 'Búsqueda', en: 'Search' },
     type: 'boolean',
     default: true,
-    description: 'Sin ella, escribir salta a la opción que empieza por esas letras.',
+    description: {
+      es: 'Sin ella, escribir salta a la opción que empieza por esas letras.',
+      en: 'Without it, typing jumps to the option that starts with those letters.',
+    },
   },
-  { key: 'clearable', label: 'Botón de borrar', type: 'boolean', default: true },
-  { key: 'placeholder', label: 'Placeholder', type: 'string', default: '' },
+  {
+    key: 'clearable',
+    label: { es: 'Botón de borrar', en: 'Clear button' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'placeholder',
+    label: { es: 'Placeholder', en: 'Placeholder' },
+    type: 'string',
+    default: '',
+  },
   {
     key: 'maxChips',
-    label: 'Chips visibles (múltiple)',
+    label: { es: 'Chips visibles (múltiple)', en: 'Visible chips (multiple)' },
     type: 'number',
     default: 0,
     min: 0,
     max: 10,
-    description: '0: todos.',
+    description: { es: '0: todos.', en: '0: all of them.' },
   },
-  { key: 'noOptionsText', label: 'Texto sin resultados', type: 'string', default: '' },
+  {
+    key: 'noOptionsText',
+    label: { es: 'Texto sin resultados', en: 'No-results text' },
+    type: 'string',
+    default: '',
+  },
 ]
 
 const CHECKBOX_SCHEMA: PropField[] = [
-  { key: 'modelValue', label: 'Marcado (v-model)', type: 'boolean', default: true },
-  { key: 'indeterminate', label: 'Indeterminado', type: 'boolean', default: false },
+  {
+    key: 'modelValue',
+    label: { es: 'Marcado (v-model)', en: 'Checked (v-model)' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'indeterminate',
+    label: { es: 'Indeterminado', en: 'Indeterminate' },
+    type: 'boolean',
+    default: false,
+  },
   ...fieldFields('Solo estaciones con aviso activo'),
 ]
 
 const SWITCH_SCHEMA: PropField[] = [
-  { key: 'modelValue', label: 'Encendido (v-model)', type: 'boolean', default: true },
-  { key: 'label', label: 'Etiqueta', type: 'string', default: 'Actualizar cada 5 minutos' },
-  { key: 'hint', label: 'Ayuda', type: 'string', default: '' },
+  {
+    key: 'modelValue',
+    label: { es: 'Encendido (v-model)', en: 'On (v-model)' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'label',
+    label: { es: 'Etiqueta', en: 'Label' },
+    type: 'string',
+    default: 'Actualizar cada 5 minutos',
+  },
+  { key: 'hint', label: { es: 'Ayuda', en: 'Hint' }, type: 'string', default: '' },
   {
     key: 'labelPosition',
-    label: 'Lado de la etiqueta',
+    label: { es: 'Lado de la etiqueta', en: 'Label side' },
     type: 'select',
     options: ['end', 'start'],
     default: 'end',
   },
-  { key: 'disabled', label: 'Deshabilitado', type: 'boolean', default: false },
+  {
+    key: 'disabled',
+    label: { es: 'Deshabilitado', en: 'Disabled' },
+    type: 'boolean',
+    default: false,
+  },
   SIZE_FIELD,
   THEME_FIELD,
 ]
@@ -248,7 +373,7 @@ const SWITCH_SCHEMA: PropField[] = [
 const RADIO_SCHEMA: PropField[] = [
   {
     key: 'modelValue',
-    label: 'Valor (v-model)',
+    label: { es: 'Valor (v-model)', en: 'Value (v-model)' },
     type: 'select',
     options: ['', ...DEMO_SOURCES.map((option) => String(option.value))],
     default: 'observado',
@@ -256,7 +381,7 @@ const RADIO_SCHEMA: PropField[] = [
   ...fieldFields('Fuente de datos'),
   {
     key: 'orientation',
-    label: 'Disposición',
+    label: { es: 'Disposición', en: 'Orientation' },
     type: 'select',
     options: ['vertical', 'horizontal'],
     default: 'vertical',
@@ -267,23 +392,34 @@ const FORM_FIELD_SCHEMA: PropField[] = [
   ...fieldFields('Opacidad de la capa'),
   {
     key: 'as',
-    label: 'Elemento raíz',
+    label: { es: 'Elemento raíz', en: 'Root element' },
     type: 'select',
     options: ['div', 'fieldset'],
     default: 'div',
-    description: 'fieldset + legend para agrupar varios controles.',
+    description: {
+      es: 'fieldset + legend para agrupar varios controles.',
+      en: 'fieldset + legend to group several controls.',
+    },
   },
 ]
 
 /** Límites de ejemplo de los selectores de fecha (campo solo del playground). */
 const LIMIT_FIELD: PropField = {
   key: 'limit',
-  label: 'Límites (min/max)',
+  label: { es: 'Límites (min/max)', en: 'Limits (min/max)' },
   type: 'select',
   options: ['sin límites', 'hasta hoy', 'desde hoy'],
+  optionLabels: {
+    'sin límites': { es: 'sin límites', en: 'no limits' },
+    'hasta hoy': { es: 'hasta hoy', en: 'up to today' },
+    'desde hoy': { es: 'desde hoy', en: 'from today' },
+  },
   default: 'sin límites',
   playgroundOnly: true,
-  description: '"Hasta hoy" fija max = ahora; "desde hoy", min = hoy.',
+  description: {
+    es: '"Hasta hoy" fija max = ahora; "desde hoy", min = hoy.',
+    en: '"Up to today" sets max = now; "from today", min = today.',
+  },
 }
 
 function limitProps(limit: unknown): Record<string, unknown> {
@@ -300,17 +436,27 @@ function startOfToday(): Date {
 
 const DATE_PICKER_SCHEMA: PropField[] = [
   ...fieldFields('Fecha del informe'),
-  { key: 'withTime', label: 'Con hora', type: 'boolean', default: false },
+  { key: 'withTime', label: { es: 'Con hora', en: 'With time' }, type: 'boolean', default: false },
   {
     key: 'minuteStep',
-    label: 'Paso de los minutos',
+    label: { es: 'Paso de los minutos', en: 'Minute step' },
     type: 'number',
     default: 5,
     min: 1,
     max: 30,
   },
-  { key: 'clearable', label: 'Botón de borrar', type: 'boolean', default: true },
-  { key: 'placeholder', label: 'Placeholder', type: 'string', default: '' },
+  {
+    key: 'clearable',
+    label: { es: 'Botón de borrar', en: 'Clear button' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'placeholder',
+    label: { es: 'Placeholder', en: 'Placeholder' },
+    type: 'string',
+    default: '',
+  },
   LIMIT_FIELD,
 ]
 
@@ -330,47 +476,87 @@ const PRESET_SNIPPETS: Record<string, string> = {
 
 const DATE_RANGE_SCHEMA: PropField[] = [
   ...fieldFields('Periodo'),
-  { key: 'withTime', label: 'Con hora', type: 'boolean', default: false },
+  { key: 'withTime', label: { es: 'Con hora', en: 'With time' }, type: 'boolean', default: false },
   {
     key: 'presetSet',
-    label: 'Periodos predefinidos',
+    label: { es: 'Periodos predefinidos', en: 'Preset periods' },
     type: 'select',
     options: Object.keys(PRESET_SETS),
+    optionLabels: {
+      'por defecto': { es: 'por defecto', en: 'default' },
+      todos: { es: 'todos', en: 'all' },
+      'con uno propio': { es: 'con uno propio', en: 'with a custom one' },
+      ninguno: { es: 'ninguno', en: 'none' },
+    },
     default: 'por defecto',
     playgroundOnly: true,
   },
-  { key: 'clearable', label: 'Botón de borrar', type: 'boolean', default: true },
-  { key: 'placeholder', label: 'Placeholder', type: 'string', default: '' },
+  {
+    key: 'clearable',
+    label: { es: 'Botón de borrar', en: 'Clear button' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'placeholder',
+    label: { es: 'Placeholder', en: 'Placeholder' },
+    type: 'string',
+    default: '',
+  },
   LIMIT_FIELD,
 ]
 
 const SEARCH_SCHEMA: PropField[] = [
   ...fieldFields('Buscar estación o municipio'),
-  { key: 'placeholder', label: 'Placeholder', type: 'string', default: 'p. ej. Aranjuez' },
+  {
+    key: 'placeholder',
+    label: { es: 'Placeholder', en: 'Placeholder' },
+    type: 'string',
+    default: 'p. ej. Aranjuez',
+  },
   {
     key: 'searchOn',
-    label: 'Buscar',
+    label: { es: 'Buscar', en: 'Search on' },
     type: 'select',
     options: ['input', 'submit'],
     default: 'input',
-    description:
-      'input: mientras se escribe. submit: solo con Intro (servicios sin autocompletar).',
+    description: {
+      es: 'input: mientras se escribe. submit: solo con Intro (servicios sin autocompletar).',
+      en: 'input: while typing. submit: only on Enter (services without autocomplete).',
+    },
   },
   {
     key: 'debounce',
-    label: 'Debounce (ms)',
+    label: { es: 'Debounce (ms)', en: 'Debounce (ms)' },
     type: 'number',
     default: 300,
     min: 0,
     max: 2000,
     step: 50,
   },
-  { key: 'minChars', label: 'Caracteres mínimos', type: 'number', default: 2, min: 1, max: 5 },
-  { key: 'clearable', label: 'Botón de borrar', type: 'boolean', default: true },
-  { key: 'noResultsText', label: 'Texto sin resultados', type: 'string', default: '' },
+  {
+    key: 'minChars',
+    label: { es: 'Caracteres mínimos', en: 'Minimum characters' },
+    type: 'number',
+    default: 2,
+    min: 1,
+    max: 5,
+  },
+  {
+    key: 'clearable',
+    label: { es: 'Botón de borrar', en: 'Clear button' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'noResultsText',
+    label: { es: 'Texto sin resultados', en: 'No-results text' },
+    type: 'string',
+    default: '',
+  },
   {
     key: 'latency',
-    label: 'Latencia simulada (ms)',
+    label: { es: 'Latencia simulada (ms)', en: 'Simulated latency (ms)' },
     type: 'number',
     default: 400,
     min: 0,
@@ -380,7 +566,7 @@ const SEARCH_SCHEMA: PropField[] = [
   },
   {
     key: 'fail',
-    label: 'Simular error del servidor',
+    label: { es: 'Simular error del servidor', en: 'Simulate a server error' },
     type: 'boolean',
     default: false,
     playgroundOnly: true,
@@ -402,30 +588,53 @@ function demoMenuItems(): MenuEntry[] {
 }
 
 const MENU_SCHEMA: PropField[] = [
-  { key: 'label', label: 'Texto / nombre accesible', type: 'string', default: 'Previsiones' },
-  iconField('icon', 'Icono', 'filtro'),
-  { key: 'iconOnly', label: 'Solo icono', type: 'boolean', default: false },
+  {
+    key: 'label',
+    label: { es: 'Texto / nombre accesible', en: 'Text / accessible name' },
+    type: 'string',
+    default: 'Previsiones',
+  },
+  iconField('icon', { es: 'Icono', en: 'Icon' }, 'filtro'),
+  {
+    key: 'iconOnly',
+    label: { es: 'Solo icono', en: 'Icon only' },
+    type: 'boolean',
+    default: false,
+  },
   {
     key: 'badge',
-    label: 'Contador',
+    label: { es: 'Contador', en: 'Badge' },
     type: 'string',
     default: '',
-    description: 'Vacío: se calcula aquí con las casillas marcadas.',
+    description: {
+      es: 'Vacío: se calcula aquí con las casillas marcadas.',
+      en: 'Empty: computed here from the checked boxes.',
+    },
   },
   {
     key: 'variant',
-    label: 'Variante',
+    label: { es: 'Variante', en: 'Variant' },
     type: 'select',
     options: VARIANT_OPTIONS,
     default: 'secondary',
   },
   SIZE_FIELD,
-  { key: 'active', label: 'Activo', type: 'boolean', default: false },
-  { key: 'disabled', label: 'Deshabilitado', type: 'boolean', default: false },
-  { key: 'disabledReason', label: 'Motivo (deshabilitado)', type: 'string', default: '' },
+  { key: 'active', label: { es: 'Activo', en: 'Active' }, type: 'boolean', default: false },
+  {
+    key: 'disabled',
+    label: { es: 'Deshabilitado', en: 'Disabled' },
+    type: 'boolean',
+    default: false,
+  },
+  {
+    key: 'disabledReason',
+    label: { es: 'Motivo (deshabilitado)', en: 'Reason (disabled)' },
+    type: 'string',
+    default: '',
+  },
   {
     key: 'align',
-    label: 'Alineación del menú',
+    label: { es: 'Alineación del menú', en: 'Menu alignment' },
     type: 'select',
     options: ['start', 'end'],
     default: 'start',
@@ -440,89 +649,173 @@ const SLIDER_FORMATS: Record<string, (value: number) => string> = {
 }
 
 const SLIDER_SCHEMA: PropField[] = [
-  { key: 'modelValue', label: 'Valor (v-model)', type: 'number', default: 60 },
-  { key: 'min', label: 'Mínimo', type: 'number', default: 0 },
-  { key: 'max', label: 'Máximo', type: 'number', default: 100 },
-  { key: 'step', label: 'Paso', type: 'number', default: 5, min: 0.1, step: 0.1 },
-  { key: 'label', label: 'Etiqueta', type: 'string', default: 'Opacidad' },
+  {
+    key: 'modelValue',
+    label: { es: 'Valor (v-model)', en: 'Value (v-model)' },
+    type: 'number',
+    default: 60,
+  },
+  { key: 'min', label: { es: 'Mínimo', en: 'Minimum' }, type: 'number', default: 0 },
+  { key: 'max', label: { es: 'Máximo', en: 'Maximum' }, type: 'number', default: 100 },
+  {
+    key: 'step',
+    label: { es: 'Paso', en: 'Step' },
+    type: 'number',
+    default: 5,
+    min: 0.1,
+    step: 0.1,
+  },
+  { key: 'label', label: { es: 'Etiqueta', en: 'Label' }, type: 'string', default: 'Opacidad' },
   {
     key: 'formatKind',
-    label: 'Formato del valor',
+    label: { es: 'Formato del valor', en: 'Value format' },
     type: 'select',
     options: ['', 'porcentaje', 'caudal'],
+    optionLabels: {
+      porcentaje: { es: 'porcentaje', en: 'percentage' },
+      caudal: { es: 'caudal', en: 'discharge' },
+    },
     default: 'porcentaje',
     playgroundOnly: true,
-    description:
-      'Ejemplos de la prop format: (value) => string. Vacío: el número en el idioma activo.',
+    description: {
+      es: 'Ejemplos de la prop format: (value) => string. Vacío: el número en el idioma activo.',
+      en: 'Examples of the format prop: (value) => string. Empty: the number in the active language.',
+    },
   },
   {
     key: 'hideLabel',
-    label: 'Ocultar etiqueta',
+    label: { es: 'Ocultar etiqueta', en: 'Hide label' },
     type: 'boolean',
     default: false,
-    description: 'Solo a la vista: los lectores de pantalla la siguen leyendo.',
+    description: {
+      es: 'Solo a la vista: los lectores de pantalla la siguen leyendo.',
+      en: 'Only visually: screen readers still read it.',
+    },
   },
-  { key: 'showValue', label: 'Mostrar valor', type: 'boolean', default: true },
-  { key: 'hint', label: 'Ayuda', type: 'string', default: '' },
-  { key: 'disabled', label: 'Deshabilitado', type: 'boolean', default: false },
+  {
+    key: 'showValue',
+    label: { es: 'Mostrar valor', en: 'Show value' },
+    type: 'boolean',
+    default: true,
+  },
+  { key: 'hint', label: { es: 'Ayuda', en: 'Hint' }, type: 'string', default: '' },
+  {
+    key: 'disabled',
+    label: { es: 'Deshabilitado', en: 'Disabled' },
+    type: 'boolean',
+    default: false,
+  },
   THEME_FIELD,
 ]
 
 const COLLAPSIBLE_SCHEMA: PropField[] = [
-  { key: 'title', label: 'Título', type: 'string', default: 'Aforos' },
-  { key: 'open', label: 'Abierta (v-model:open)', type: 'boolean', default: true },
-  { key: 'badge', label: 'Contador', type: 'string', default: '3', docType: 'number | string' },
+  { key: 'title', label: { es: 'Título', en: 'Title' }, type: 'string', default: 'Aforos' },
+  {
+    key: 'open',
+    label: { es: 'Abierta (v-model:open)', en: 'Open (v-model:open)' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'badge',
+    label: { es: 'Contador', en: 'Badge' },
+    type: 'string',
+    default: '3',
+    docType: 'number | string',
+  },
   {
     key: 'headingLevel',
-    label: 'Nivel del encabezado',
+    label: { es: 'Nivel del encabezado', en: 'Heading level' },
     type: 'select',
     options: ['2', '3', '4', '5', '6'],
     default: '3',
     docType: '2 | 3 | 4 | 5 | 6',
   },
-  { key: 'flat', label: 'Plana (sin borde)', type: 'boolean', default: false },
-  { key: 'disabled', label: 'Deshabilitada', type: 'boolean', default: false },
+  {
+    key: 'flat',
+    label: { es: 'Plana (sin borde)', en: 'Flat (no border)' },
+    type: 'boolean',
+    default: false,
+  },
+  {
+    key: 'disabled',
+    label: { es: 'Deshabilitada', en: 'Disabled' },
+    type: 'boolean',
+    default: false,
+  },
   THEME_FIELD,
 ]
 
 const TREE_SCHEMA: PropField[] = [
   {
     key: 'items',
-    label: 'Nodos (JSON)',
+    label: { es: 'Nodos (JSON)', en: 'Nodes (JSON)' },
     type: 'json',
     default: DEMO_TREE,
     docType: 'TreeNode[]',
     snippetVar: 'capas',
-    description: 'Edítalos: grupos con children, opacity, badge, disabled, actions...',
+    description: {
+      es: 'Edítalos: grupos con children, opacity, badge, disabled, actions...',
+      en: 'Edit them: groups with children, opacity, badge, disabled, actions...',
+    },
   },
   {
     key: 'modelValue',
-    label: 'Seleccionadas (v-model, JSON)',
+    label: { es: 'Seleccionadas (v-model, JSON)', en: 'Selected (v-model, JSON)' },
     type: 'json',
     default: ['AR', 'E'],
     docType: 'string[]',
-    description: 'Ids de las hojas. Cambia al marcar en el árbol.',
+    description: {
+      es: 'Ids de las hojas. Cambia al marcar en el árbol.',
+      en: 'Leaf ids. Changes as you check items in the tree.',
+    },
   },
   {
     key: 'opacities',
-    label: 'Opacidades (v-model:opacities, JSON)',
+    label: {
+      es: 'Opacidades (v-model:opacities, JSON)',
+      en: 'Opacities (v-model:opacities, JSON)',
+    },
     type: 'json',
     default: { E: 0.7 },
     docType: 'Record<string, number>',
-    description: 'De 0 a 1, de las hojas con opacity: true.',
+    description: {
+      es: 'De 0 a 1, de las hojas con opacity: true.',
+      en: 'From 0 to 1, for the leaves with opacity: true.',
+    },
   },
   {
     key: 'selection',
-    label: 'Selección',
+    label: { es: 'Selección', en: 'Selection' },
     type: 'select',
     options: ['multiple', 'single', 'none'],
     default: 'multiple',
   },
-  { key: 'deselectable', label: "Deseleccionar en 'single'", type: 'boolean', default: true },
-  { key: 'label', label: 'Nombre accesible', type: 'string', default: 'Capas' },
-  { key: 'emptyText', label: 'Texto sin nodos', type: 'string', default: '' },
-  { key: 'loading', label: 'Cargando', type: 'boolean', default: false },
-  { key: 'dense', label: 'Filas compactas', type: 'boolean', default: false },
+  {
+    key: 'deselectable',
+    label: { es: "Deseleccionar en 'single'", en: "Deselect in 'single'" },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'label',
+    label: { es: 'Nombre accesible', en: 'Accessible name' },
+    type: 'string',
+    default: 'Capas',
+  },
+  {
+    key: 'emptyText',
+    label: { es: 'Texto sin nodos', en: 'Empty text' },
+    type: 'string',
+    default: '',
+  },
+  { key: 'loading', label: { es: 'Cargando', en: 'Loading' }, type: 'boolean', default: false },
+  {
+    key: 'dense',
+    label: { es: 'Filas compactas', en: 'Dense rows' },
+    type: 'boolean',
+    default: false,
+  },
   THEME_FIELD,
 ]
 
@@ -530,17 +823,32 @@ export const formsEntries: RegistryEntry[] = [
   {
     id: 'gb-forms-demo',
     name: 'Formulario de ejemplo',
+    title: { es: 'Formulario de ejemplo', en: 'Example form' },
     category: 'forms',
-    description:
-      'Todas las primitivas juntas en un filtro de estaciones, para ver cómo casan en claro y oscuro y en cada tamaño. Al enviar, valida la cuenca y el umbral.',
+    description: {
+      es: 'Todas las primitivas juntas en un filtro de estaciones, para ver cómo casan en claro y oscuro y en cada tamaño. Al enviar, valida la cuenca y el umbral.',
+      en: 'All the primitives together in a station filter, to see how they fit in light and dark and at each size. On submit it validates the basin and the threshold.',
+    },
     propsSchema: [
       SIZE_FIELD,
-      { key: 'disabled', label: 'Todo deshabilitado', type: 'boolean', default: false },
+      {
+        key: 'disabled',
+        label: { es: 'Todo deshabilitado', en: 'All disabled' },
+        type: 'boolean',
+        default: false,
+      },
       THEME_FIELD,
     ],
     events: [
-      { name: 'submit', payload: 'filtro', description: 'El formulario es válido y se envió.' },
-      { name: 'reset', description: 'Se pulsó "Restablecer".' },
+      {
+        name: 'submit',
+        payload: 'filtro',
+        description: {
+          es: 'El formulario es válido y se envió.',
+          en: 'The form is valid and was submitted.',
+        },
+      },
+      { name: 'reset', description: { es: 'Se pulsó "Restablecer".', en: '"Reset" was pressed.' } },
     ],
     toProps: formsToProps([], false),
     toSnippet: () =>
@@ -555,8 +863,10 @@ export const formsEntries: RegistryEntry[] = [
         '  <GBButton type="submit" variant="primary" :icon="mdiFilter">Aplicar filtro</GBButton>',
         '</form>',
       ].join('\n'),
-    notes:
-      'Prueba a recorrerlo solo con el teclado: Tab entre campos, flechas en los selects y los radios, Espacio en el checkbox y el interruptor, Intro para enviar. Envía con la cuenca vacía para ver los errores.',
+    notes: {
+      es: 'Prueba a recorrerlo solo con el teclado: Tab entre campos, flechas en los selects y los radios, Espacio en el checkbox y el interruptor, Intro para enviar. Envía con la cuenca vacía para ver los errores.',
+      en: 'Try it with the keyboard only: Tab between fields, arrows in the selects and radios, Space on the checkbox and the switch, Enter to submit. Submit with an empty basin to see the errors.',
+    },
     component: FormsDemo,
     bindings: (_values, log) => ({
       onSubmit: (filter) => log('submit', filter),
@@ -567,14 +877,19 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-button',
     name: 'GBButton',
     category: 'forms',
-    description:
-      'Botón con variantes primary / secondary / ghost / danger, tres tamaños, icono y estado de carga. Colores desde los tokens.',
+    description: {
+      es: 'Botón con variantes primary / secondary / ghost / danger, tres tamaños, icono y estado de carga. Colores desde los tokens.',
+      en: 'Button with primary / secondary / ghost / danger variants, three sizes, an icon and a loading state. Colors come from the tokens.',
+    },
     propsSchema: BUTTON_SCHEMA,
     events: [
       {
         name: 'click',
         payload: 'MouseEvent',
-        description: 'Pulsado. No se emite si está deshabilitado o cargando.',
+        description: {
+          es: 'Pulsado. No se emite si está deshabilitado o cargando.',
+          en: 'Pressed. Not emitted while disabled or loading.',
+        },
       },
     ],
     slotDefault: 'Guardar',
@@ -584,8 +899,10 @@ export const formsEntries: RegistryEntry[] = [
       extra: ['@click="guardar"'],
       slot: () => 'Guardar',
     }),
-    notes:
-      'Una sola acción primary por vista. Mientras carga mantiene el foco y el ancho. Sin texto y con icono se vuelve cuadrado, pero para eso usa GBIconButton, que exige el nombre accesible.',
+    notes: {
+      es: 'Una sola acción primary por vista. Mientras carga mantiene el foco y el ancho. Sin texto y con icono se vuelve cuadrado, pero para eso usa GBIconButton, que exige el nombre accesible.',
+      en: 'One primary action per view. While loading it keeps focus and width. With an icon and no text it turns square, but use GBIconButton for that: it requires an accessible name.',
+    },
     component: GBButton,
     bindings: (_values, log) => ({ onClick: () => log('click') }),
   },
@@ -593,15 +910,20 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-icon-button',
     name: 'GBIconButton',
     category: 'forms',
-    description:
-      'Botón cuadrado solo con icono. Su label es obligatorio (nombre accesible y tooltip). Con pressed actúa de interruptor.',
+    description: {
+      es: 'Botón cuadrado solo con icono. Su label es obligatorio (nombre accesible y tooltip). Con pressed actúa de interruptor.',
+      en: 'Square icon-only button. Its label is required (accessible name and tooltip). With pressed it acts as a toggle.',
+    },
     propsSchema: ICON_BUTTON_SCHEMA,
     events: [
-      { name: 'click', payload: 'MouseEvent', description: 'Pulsado.' },
+      { name: 'click', payload: 'MouseEvent', description: { es: 'Pulsado.', en: 'Pressed.' } },
       {
         name: 'update:pressed',
         payload: 'boolean',
-        description: 'Nuevo estado, solo si se pasa pressed (para v-model:pressed).',
+        description: {
+          es: 'Nuevo estado, solo si se pasa pressed (para v-model:pressed).',
+          en: 'New state, only when pressed is passed (for v-model:pressed).',
+        },
       },
     ],
     toProps: (values) => {
@@ -632,22 +954,43 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-input',
     name: 'GBInput',
     category: 'forms',
-    description:
-      'Campo de texto con etiqueta, ayuda, error, iconos, unidad y botón de borrar. Con type="number" emite números y admite coma decimal.',
+    description: {
+      es: 'Campo de texto con etiqueta, ayuda, error, iconos, unidad y botón de borrar. Con type="number" emite números y admite coma decimal.',
+      en: 'Text field with label, hint, error, icons, unit and clear button. With type="number" it emits numbers and accepts a decimal comma.',
+    },
     propsSchema: INPUT_SCHEMA,
     events: [
-      MODEL_EVENT('string | number | null', 'Al escribir. Con type="number", number o null.'),
-      { name: 'focus', payload: 'FocusEvent', description: 'El campo recibe el foco.' },
-      { name: 'blur', payload: 'FocusEvent', description: 'El campo pierde el foco.' },
-      { name: 'clear', description: 'Se vació con el botón de borrar.' },
+      MODEL_EVENT('string | number | null', {
+        es: 'Al escribir. Con type="number", number o null.',
+        en: 'On typing. With type="number", a number or null.',
+      }),
+      {
+        name: 'focus',
+        payload: 'FocusEvent',
+        description: { es: 'El campo recibe el foco.', en: 'The field gets focus.' },
+      },
+      {
+        name: 'blur',
+        payload: 'FocusEvent',
+        description: { es: 'El campo pierde el foco.', en: 'The field loses focus.' },
+      },
+      {
+        name: 'clear',
+        description: {
+          es: 'Se vació con el botón de borrar.',
+          en: 'Cleared with the clear button.',
+        },
+      },
     ],
     toProps: formsToProps(['prefixIcon', 'suffixIcon']),
     toSnippet: formsToSnippet('GBInput', INPUT_SCHEMA, {
       iconKeys: ['prefixIcon', 'suffixIcon'],
       extra: ['v-model="valor"'],
     }),
-    notes:
-      'Pon type="number" y unit="m³/s", y escribe "12,5": se emite 12.5. Con ↑/↓ suma o resta el paso. Los atributos que no son props (name, maxlength...) van al <input>.',
+    notes: {
+      es: 'Pon type="number" y unit="m³/s", y escribe "12,5": se emite 12.5. Con ↑/↓ suma o resta el paso. Los atributos que no son props (name, maxlength...) van al <input>.',
+      en: 'Set type="number" and unit="m³/s" and type "12,5": 12.5 is emitted. ↑/↓ add or subtract the step. Attributes that are not props (name, maxlength...) go to the <input>.',
+    },
     component: GBInput,
     bindings: (values, log) => ({
       ...modelBindings()(values, log),
@@ -660,14 +1003,20 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-select',
     name: 'GBSelect',
     category: 'forms',
-    description:
-      'Desplegable con búsqueda, selección múltiple con chips, opciones agrupadas y teclado completo (patrón combobox de WAI-ARIA).',
+    description: {
+      es: 'Desplegable con búsqueda, selección múltiple con chips, opciones agrupadas y teclado completo (patrón combobox de WAI-ARIA).',
+      en: 'Dropdown with search, multiple selection with chips, grouped options and full keyboard support (WAI-ARIA combobox pattern).',
+    },
     propsSchema: SELECT_SCHEMA,
     events: [
       MODEL_EVENT('SelectValue | SelectValue[] | null'),
-      { name: 'search', payload: 'string', description: 'Texto de búsqueda al escribir.' },
-      { name: 'open', description: 'Se abrió la lista.' },
-      { name: 'close', description: 'Se cerró la lista.' },
+      {
+        name: 'search',
+        payload: 'string',
+        description: { es: 'Texto de búsqueda al escribir.', en: 'Search text while typing.' },
+      },
+      { name: 'open', description: { es: 'Se abrió la lista.', en: 'The list opened.' } },
+      { name: 'close', description: { es: 'Se cerró la lista.', en: 'The list closed.' } },
     ],
     staticProps: { options: DEMO_STATIONS, modelValue: null },
     toProps: (values) => {
@@ -685,8 +1034,10 @@ export const formsEntries: RegistryEntry[] = [
         SELECT_SCHEMA.filter((field) => field.key !== 'maxChips' || values.maxChips),
         { extra: ['v-model="estacion"', ':options="estaciones"'] },
       )(values),
-    notes:
-      'Teclado: ↓/↑ abren y recorren (saltan Trillo, deshabilitada), Inicio/Fin, RePág/AvPág, Intro elige, Escape cierra, Retroceso quita el último chip. Sin búsqueda, escribe "to" para saltar a Toledo. La lista se abre hacia arriba si no cabe debajo.',
+    notes: {
+      es: 'Teclado: ↓/↑ abren y recorren (saltan Trillo, deshabilitada), Inicio/Fin, RePág/AvPág, Intro elige, Escape cierra, Retroceso quita el último chip. Sin búsqueda, escribe "to" para saltar a Toledo. La lista se abre hacia arriba si no cabe debajo.',
+      en: 'Keyboard: ↓/↑ open and move (skipping Trillo, which is disabled), Home/End, PageUp/PageDown, Enter picks, Escape closes, Backspace removes the last chip. Without search, type "to" to jump to Toledo. The list opens upwards if it does not fit below.',
+    },
     component: GBSelect,
     bindings: (values, log) => ({
       ...modelBindings()(values, log),
@@ -699,14 +1050,18 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-checkbox',
     name: 'GBCheckbox',
     category: 'forms',
-    description:
-      'Casilla de verificación: booleana o parte de un grupo (v-model con array y value), con estado indeterminado.',
+    description: {
+      es: 'Casilla de verificación: booleana o parte de un grupo (v-model con array y value), con estado indeterminado.',
+      en: 'Checkbox: a boolean or part of a group (v-model with an array and value), with an indeterminate state.',
+    },
     propsSchema: CHECKBOX_SCHEMA,
     events: [MODEL_EVENT('boolean | SelectValue[]')],
     toProps: formsToProps([], false),
     toSnippet: formsToSnippet('GBCheckbox', CHECKBOX_SCHEMA, { extra: ['v-model="soloAvisos"'] }),
-    notes:
-      'En grupo: <GBCheckbox v-model="tipos" value="aforo" label="Aforos" /> por cada opción, todas con el mismo array.',
+    notes: {
+      es: 'En grupo: <GBCheckbox v-model="tipos" value="aforo" label="Aforos" /> por cada opción, todas con el mismo array.',
+      en: 'In a group: <GBCheckbox v-model="types" value="gauge" label="Gauges" /> for each option, all with the same array.',
+    },
     component: GBCheckbox,
     bindings: modelBindings(),
   },
@@ -714,8 +1069,10 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-switch',
     name: 'GBSwitch',
     category: 'forms',
-    description:
-      'Interruptor con efecto inmediato (role="switch"). Para opciones que se confirman al enviar un formulario, mejor GBCheckbox.',
+    description: {
+      es: 'Interruptor con efecto inmediato (role="switch"). Para opciones que se confirman al enviar un formulario, mejor GBCheckbox.',
+      en: 'Switch with an immediate effect (role="switch"). For options confirmed when a form is submitted, use GBCheckbox instead.',
+    },
     propsSchema: SWITCH_SCHEMA,
     events: [MODEL_EVENT('boolean')],
     toProps: formsToProps([], false),
@@ -727,8 +1084,10 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-radio-group',
     name: 'GBRadioGroup',
     category: 'forms',
-    description:
-      'Opciones de selección única: radios nativos en un fieldset. Un solo punto de tabulación; las flechas cambian la opción.',
+    description: {
+      es: 'Opciones de selección única: radios nativos en un fieldset. Un solo punto de tabulación; las flechas cambian la opción.',
+      en: 'Single-choice options: native radios in a fieldset. A single tab stop; the arrows change the option.',
+    },
     propsSchema: RADIO_SCHEMA,
     events: [MODEL_EVENT('SelectValue')],
     staticProps: { options: DEMO_SOURCES },
@@ -743,17 +1102,22 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-menu',
     name: 'GBMenu',
     category: 'forms',
-    description:
-      'Botón que despliega un menú de acciones, casillas (el menú sigue abierto) y radios (cierra el menú). Patrón "menu button" de WAI-ARIA.',
+    description: {
+      es: 'Botón que despliega un menú de acciones, casillas (el menú sigue abierto) y radios (cierra el menú). Patrón "menu button" de WAI-ARIA.',
+      en: 'Button that opens a menu of actions, checkboxes (the menu stays open) and radios (they close it). WAI-ARIA "menu button" pattern.',
+    },
     propsSchema: MENU_SCHEMA,
     events: [
       {
         name: 'select',
         payload: 'MenuItem',
-        description: 'Opción elegida; el padre actualiza su checked.',
+        description: {
+          es: 'Opción elegida; el padre actualiza su checked.',
+          en: 'Chosen item; the parent updates its checked.',
+        },
       },
-      { name: 'open', description: 'Se abrió el menú.' },
-      { name: 'close', description: 'Se cerró el menú.' },
+      { name: 'open', description: { es: 'Se abrió el menú.', en: 'The menu opened.' } },
+      { name: 'close', description: { es: 'Se cerró el menú.', en: 'The menu closed.' } },
     ],
     staticProps: { items: demoMenuItems() },
     toProps: (values) => {
@@ -768,8 +1132,10 @@ export const formsEntries: RegistryEntry[] = [
       iconKeys: ['icon'],
       extra: [':items="opciones"', '@select="elegir"'],
     }),
-    notes:
-      'Las casillas y los radios son controlados: el ejemplo actualiza su checked al recibir select. Teclado: ↓/↑ abren y recorren (saltan LISFLOOD, deshabilitada), Inicio/Fin, una letra salta a la opción, Intro o Espacio eligen, Escape cierra.',
+    notes: {
+      es: 'Las casillas y los radios son controlados: el ejemplo actualiza su checked al recibir select. Teclado: ↓/↑ abren y recorren (saltan LISFLOOD, deshabilitada), Inicio/Fin, una letra salta a la opción, Intro o Espacio eligen, Escape cierra.',
+      en: 'Checkboxes and radios are controlled: the example updates their checked on select. Keyboard: ↓/↑ open and move (skipping LISFLOOD, which is disabled), Home/End, a letter jumps to the item, Enter or Space pick, Escape closes.',
+    },
     component: GBMenu,
     bindings: (values, log) => ({
       onSelect: (selected) => {
@@ -796,8 +1162,10 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-form-field',
     name: 'GBFormField',
     category: 'forms',
-    description:
-      'Etiqueta, ayuda y error enlazados a un control propio del proyecto (aquí, un <input type="range"> nativo). Es la base de GBInput y GBSelect.',
+    description: {
+      es: 'Etiqueta, ayuda y error enlazados a un control propio del proyecto (aquí, un <input type="range"> nativo). Es la base de GBInput y GBSelect.',
+      en: 'Label, hint and error linked to a control of the project\'s own (here, a native <input type="range">). It is the base of GBInput and GBSelect.',
+    },
     propsSchema: FORM_FIELD_SCHEMA,
     events: [],
     toProps: formsToProps(),
@@ -813,11 +1181,16 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-date-picker',
     name: 'GBDatePicker',
     category: 'forms',
-    description:
-      'Fecha (y hora opcional) que se escribe con el formato corto del idioma o se elige en un calendario accesible, con min/max.',
+    description: {
+      es: 'Fecha (y hora opcional) que se escribe con el formato corto del idioma o se elige en un calendario accesible, con min/max.',
+      en: "A date (and optional time) typed in the language's short format or picked in an accessible calendar, with min/max.",
+    },
     propsSchema: DATE_PICKER_SCHEMA,
     events: [
-      MODEL_EVENT('Date | null', 'Fecha elegida o confirmada (Intro o al salir del campo).'),
+      MODEL_EVENT('Date | null', {
+        es: 'Fecha elegida o confirmada (Intro o al salir del campo).',
+        en: 'Date picked or confirmed (Enter or on leaving the field).',
+      }),
     ],
     staticProps: { modelValue: null },
     toProps: (values) => {
@@ -827,8 +1200,10 @@ export const formsEntries: RegistryEntry[] = [
     toSnippet: formsToSnippet('GBDatePicker', DATE_PICKER_SCHEMA, {
       extra: ['v-model="fecha"'],
     }),
-    notes:
-      'Escribe "5/10/2026" e Intro, o abre el calendario (Alt+↓ desde el campo). En la rejilla: flechas, Inicio/Fin, RePág/AvPág (con Mayús, año), Intro elige y Escape cierra. Cambia el idioma a EN para ver el formato y la semana de en-GB.',
+    notes: {
+      es: 'Escribe "5/10/2026" e Intro, o abre el calendario (Alt+↓ desde el campo). En la rejilla: flechas, Inicio/Fin, RePág/AvPág (con Mayús, año), Intro elige y Escape cierra. Cambia el idioma a EN para ver el formato y la semana de en-GB.',
+      en: 'Type "5/10/2026" and Enter, or open the calendar (Alt+↓ from the field). In the grid: arrows, Home/End, PageUp/PageDown (with Shift, by year), Enter picks and Escape closes. Switch the language to EN-US to see the US format and week.',
+    },
     component: GBDatePicker,
     bindings: modelBindings(),
   },
@@ -836,15 +1211,20 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-date-range-picker',
     name: 'GBDateRangePicker',
     category: 'forms',
-    description:
-      'Periodo con atajos ("Últimas 24 h", "Últimos 7 días", "Año hidrológico actual"...) y calendario para marcar inicio y fin.',
+    description: {
+      es: 'Periodo con atajos ("Últimas 24 h", "Últimos 7 días", "Año hidrológico actual"...) y calendario para marcar inicio y fin.',
+      en: 'Period with shortcuts ("Last 24 h", "Last 7 days", "Current hydrological year"...) and a calendar to mark the start and end.',
+    },
     propsSchema: DATE_RANGE_SCHEMA,
     events: [
       MODEL_EVENT('{ start: Date, end: Date } | null'),
       {
         name: 'preset-selected',
         payload: 'string',
-        description: 'Id del periodo predefinido aplicado.',
+        description: {
+          es: 'Id del periodo predefinido aplicado.',
+          en: 'Id of the preset period applied.',
+        },
       },
     ],
     staticProps: { modelValue: null },
@@ -864,8 +1244,10 @@ export const formsEntries: RegistryEntry[] = [
             : [`:presets="${PRESET_SNIPPETS[values.presetSet as string]}"`]),
         ],
       })(values),
-    notes:
-      'Un periodo predefinido se aplica al pulsarlo. En el calendario, el primer clic marca el inicio y el segundo el fin (en cualquier orden); "Aplicar" lo confirma. El año hidrológico empieza el 1 de octubre.',
+    notes: {
+      es: 'Un periodo predefinido se aplica al pulsarlo. En el calendario, el primer clic marca el inicio y el segundo el fin (en cualquier orden); "Aplicar" lo confirma. El año hidrológico empieza el 1 de octubre.',
+      en: 'A preset period applies when clicked. In the calendar, the first click marks the start and the second the end (in any order); "Apply" confirms it. The hydrological year starts on 1 October.',
+    },
     component: GBDateRangePicker,
     bindings: (values, log) => ({
       ...modelBindings()(values, log),
@@ -876,18 +1258,34 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-search-input',
     name: 'GBSearchInput',
     category: 'forms',
-    description:
-      'Buscador con sugerencias asíncronas de una función fetchSuggestions que aporta el proyecto: debounce, cancelación, grupos y resaltado.',
+    description: {
+      es: 'Buscador con sugerencias asíncronas de una función fetchSuggestions que aporta el proyecto: debounce, cancelación, grupos y resaltado.',
+      en: 'Search box with asynchronous suggestions from a fetchSuggestions function supplied by the project: debounce, cancellation, groups and highlighting.',
+    },
     propsSchema: SEARCH_SCHEMA,
     events: [
-      MODEL_EVENT('string', 'Texto al escribir, al elegir una sugerencia o al vaciar.'),
-      { name: 'select', payload: 'SearchSuggestion', description: 'Sugerencia elegida.' },
+      MODEL_EVENT('string', {
+        es: 'Texto al escribir, al elegir una sugerencia o al vaciar.',
+        en: 'Text on typing, on picking a suggestion or on clearing.',
+      }),
+      {
+        name: 'select',
+        payload: 'SearchSuggestion',
+        description: { es: 'Sugerencia elegida.', en: 'Chosen suggestion.' },
+      },
       {
         name: 'submit',
         payload: 'string',
-        description: "Intro sin sugerencia activa (con searchOn 'submit', además busca).",
+        description: {
+          es: "Intro sin sugerencia activa (con searchOn 'submit', además busca).",
+          en: "Enter with no active suggestion (with searchOn 'submit', it also searches).",
+        },
       },
-      { name: 'error', payload: 'unknown', description: 'fetchSuggestions falló.' },
+      {
+        name: 'error',
+        payload: 'unknown',
+        description: { es: 'fetchSuggestions falló.', en: 'fetchSuggestions failed.' },
+      },
     ],
     staticProps: { modelValue: '' },
     toProps: (values) => {
@@ -905,8 +1303,10 @@ export const formsEntries: RegistryEntry[] = [
         '@select="centrarEn($event.data)"',
       ],
     }),
-    notes:
-      'Escribe "ara" o "tal": el ejemplo busca en estaciones y municipios con una latencia simulada. Si escribes rápido, la búsqueda anterior se cancela. ↓/↑ recorren, Intro elige (o emite submit sin sugerencia activa), Escape cierra y después vacía.',
+    notes: {
+      es: 'Escribe "ara" o "tal": el ejemplo busca en estaciones y municipios con una latencia simulada. Si escribes rápido, la búsqueda anterior se cancela. ↓/↑ recorren, Intro elige (o emite submit sin sugerencia activa), Escape cierra y después vacía.',
+      en: 'Type "ara" or "tal": the example searches stations and municipalities with a simulated latency. If you type fast, the previous search is cancelled. ↓/↑ move, Enter picks (or emits submit with no active suggestion), Escape closes and then clears.',
+    },
     component: GBSearchInput,
     bindings: (values, log) => ({
       ...modelBindings()(values, log),
@@ -919,12 +1319,21 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-slider',
     name: 'GBSlider',
     category: 'forms',
-    description:
-      'Slider: un <input type="range"> nativo con estilo propio. Anuncia el valor formateado (aria-valuetext) y responde a flechas, Re Pág/Av Pág e Inicio/Fin.',
+    description: {
+      es: 'Slider: un <input type="range"> nativo con estilo propio. Anuncia el valor formateado (aria-valuetext) y responde a flechas, Re Pág/Av Pág e Inicio/Fin.',
+      en: 'Slider: a native <input type="range"> with its own style. It announces the formatted value (aria-valuetext) and responds to the arrows, PageUp/PageDown and Home/End.',
+    },
     propsSchema: SLIDER_SCHEMA,
     events: [
-      MODEL_EVENT('number', 'Cada movimiento (para v-model).'),
-      { name: 'change', payload: 'number', description: 'Valor definitivo, al soltar.' },
+      MODEL_EVENT('number', {
+        es: 'Cada movimiento (para v-model).',
+        en: 'Every move (for v-model).',
+      }),
+      {
+        name: 'change',
+        payload: 'number',
+        description: { es: 'Valor definitivo, al soltar.', en: 'Final value, on release.' },
+      },
     ],
     toProps: (values) => {
       const { formatKind, ...rest } = formsToProps()(values)
@@ -951,14 +1360,19 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-collapsible',
     name: 'GBCollapsible',
     category: 'forms',
-    description:
-      'Sección plegable (patrón disclosure): cabecera con título, contador y acciones, y un contenido que se pliega con transición. Cerrada, sigue montada pero inerte.',
+    description: {
+      es: 'Sección plegable (patrón disclosure): cabecera con título, contador y acciones, y un contenido que se pliega con transición. Cerrada, sigue montada pero inerte.',
+      en: 'Collapsible section (disclosure pattern): a header with title, badge and actions, and content that collapses with a transition. When closed it stays mounted but inert.',
+    },
     propsSchema: COLLAPSIBLE_SCHEMA,
     events: [
       {
         name: 'update:open',
         payload: 'boolean',
-        description: 'Se abrió o se cerró (v-model:open).',
+        description: {
+          es: 'Se abrió o se cerró (v-model:open).',
+          en: 'Opened or closed (v-model:open).',
+        },
       },
     ],
     toProps: (values) => {
@@ -969,8 +1383,10 @@ export const formsEntries: RegistryEntry[] = [
       slot: () =>
         '\n  <template #actions><GBButton variant="ghost" size="sm">Ver todo</GBButton></template>\n  <GBTreeList v-model="aforos" :items="estaciones" label="Aforos" />\n',
     }),
-    notes:
-      'Slots: default (contenido) y #actions (botones en la cabecera, fuera del botón que pliega). Sin v-model:open guarda su estado, que empieza en defaultOpen.',
+    notes: {
+      es: 'Slots: default (contenido) y #actions (botones en la cabecera, fuera del botón que pliega). Sin v-model:open guarda su estado, que empieza en defaultOpen.',
+      en: 'Slots: default (content) and #actions (buttons in the header, outside the toggle button). Without v-model:open it keeps its own state, starting at defaultOpen.',
+    },
     component: CollapsibleDemo,
     bindings: (values, log) => ({
       'onUpdate:open': (open) => {
@@ -984,35 +1400,52 @@ export const formsEntries: RegistryEntry[] = [
     id: 'gb-tree-list',
     name: 'GBTreeList',
     category: 'forms',
-    description:
-      'Árbol con selección para capas, estaciones o escenarios: grupos que se despliegan, casillas con estado intermedio, selección única o ninguna, contador, muestra de color, acciones por fila y slider de opacidad.',
+    description: {
+      es: 'Árbol con selección para capas, estaciones o escenarios: grupos que se despliegan, casillas con estado intermedio, selección única o ninguna, contador, muestra de color, acciones por fila y slider de opacidad.',
+      en: 'Selectable tree for layers, stations or scenarios: expandable groups, checkboxes with a mixed state, single or no selection, badge, color swatch, row actions and opacity slider.',
+    },
     propsSchema: TREE_SCHEMA,
     events: [
-      MODEL_EVENT('string[]', 'Ids de las hojas seleccionadas (v-model).'),
+      MODEL_EVENT('string[]', {
+        es: 'Ids de las hojas seleccionadas (v-model).',
+        en: 'Ids of the selected leaves (v-model).',
+      }),
       {
         name: 'update:expanded',
         payload: 'string[]',
-        description: 'Grupos desplegados (v-model:expanded).',
+        description: {
+          es: 'Grupos desplegados (v-model:expanded).',
+          en: 'Expanded groups (v-model:expanded).',
+        },
       },
       {
         name: 'update:opacities',
         payload: 'Record<string, number>',
-        description: 'Opacidades de 0 a 1 (v-model:opacities).',
+        description: {
+          es: 'Opacidades de 0 a 1 (v-model:opacities).',
+          en: 'Opacities from 0 to 1 (v-model:opacities).',
+        },
       },
       {
         name: 'expand',
         payload: 'TreeNode',
-        description: 'Se desplegó un grupo (p. ej. para cargar sus hijos).',
+        description: {
+          es: 'Se desplegó un grupo (p. ej. para cargar sus hijos).',
+          en: 'A group was expanded (e.g. to load its children).',
+        },
       },
       {
         name: 'node-click',
         payload: 'TreeNode',
-        description: 'Se activó una hoja (en cualquier modo).',
+        description: {
+          es: 'Se activó una hoja (en cualquier modo).',
+          en: 'A leaf was activated (in any mode).',
+        },
       },
       {
         name: 'node-action',
         payload: '{ node: TreeNode; action: string }',
-        description: 'Se pulsó un botón de una fila.',
+        description: { es: 'Se pulsó un botón de una fila.', en: 'A row button was pressed.' },
       },
     ],
     types: [TREE_NODE_DOC, TREE_NODE_ACTION_DOC, TREE_SELECTION_DOC, TREE_SLOT_DOC, ICON_VALUE_DOC],
@@ -1025,8 +1458,10 @@ export const formsEntries: RegistryEntry[] = [
         extra: ['v-model="seleccion"', 'v-model:opacities="opacidades"', '@node-action="onAccion"'],
       },
     ),
-    notes:
-      'Teclado: ↑/↓ entre filas, → despliega o entra, ← pliega o sube, Inicio/Fin, Espacio selecciona e Intro despliega un grupo. Tab pasa al slider y a los botones de la fila enfocada. También exporta las funciones puras leafIds, checkState, toggleNode, findNode e isGroup.',
+    notes: {
+      es: 'Teclado: ↑/↓ entre filas, → despliega o entra, ← pliega o sube, Inicio/Fin, Espacio selecciona e Intro despliega un grupo. Tab pasa al slider y a los botones de la fila enfocada. También exporta las funciones puras leafIds, checkState, toggleNode, findNode e isGroup.',
+      en: 'Keyboard: ↑/↓ between rows, → expands or enters, ← collapses or goes up, Home/End, Space selects and Enter expands a group. Tab moves to the slider and buttons of the focused row. It also exports the pure functions leafIds, checkState, toggleNode, findNode and isGroup.',
+    },
     component: GBTreeList,
     bindings: (values, log) => ({
       'onUpdate:modelValue': (ids) => {
@@ -1046,20 +1481,36 @@ export const formsEntries: RegistryEntry[] = [
   {
     id: 'layers-panel-example',
     name: 'Panel de capas (ejemplo)',
+    title: { es: 'Panel de capas (ejemplo)', en: 'Layers panel (example)' },
     category: 'layout',
-    description:
-      'GBCollapsible + GBTreeList en un panel lateral, como el de una sección de GBAppShell: zonas excluyentes (selección única), estaciones con opacidad y escenarios que se cargan al desplegarlos y se pueden borrar. Las capas del mapa siguen al árbol.',
+    description: {
+      es: 'GBCollapsible + GBTreeList en un panel lateral, como el de una sección de GBAppShell: zonas excluyentes (selección única), estaciones con opacidad y escenarios que se cargan al desplegarlos y se pueden borrar. Las capas del mapa siguen al árbol.',
+      en: 'GBCollapsible + GBTreeList in a side panel, like a GBAppShell section: mutually exclusive zones (single selection), stations with opacity, and scenarios that load when expanded and can be deleted. The map layers follow the tree.',
+    },
     propsSchema: [
-      { key: 'dense', label: 'Filas compactas', type: 'boolean', default: false },
+      {
+        key: 'dense',
+        label: { es: 'Filas compactas', en: 'Dense rows' },
+        type: 'boolean',
+        default: false,
+      },
       THEME_FIELD,
     ],
     events: [
-      { name: 'zonas / estaciones', payload: 'string[]', description: 'Selección de cada árbol.' },
-      { name: 'opacidades', payload: 'Record<string, number>', description: 'Slider de una capa.' },
+      {
+        name: 'zonas / estaciones',
+        payload: 'string[]',
+        description: { es: 'Selección de cada árbol.', en: 'Selection of each tree.' },
+      },
+      {
+        name: 'opacidades',
+        payload: 'Record<string, number>',
+        description: { es: 'Slider de una capa.', en: "A layer's slider." },
+      },
       {
         name: 'expand / node-action',
         payload: 'string',
-        description: 'Escenarios: carga y borrado.',
+        description: { es: 'Escenarios: carga y borrado.', en: 'Scenarios: loading and deletion.' },
       },
     ],
     types: [TREE_NODE_DOC, TREE_SELECTION_DOC],

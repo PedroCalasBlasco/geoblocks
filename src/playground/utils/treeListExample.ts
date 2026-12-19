@@ -214,9 +214,11 @@ export function panelLayers(
 
 /** Cómo se conecta el árbol con `GBMap` (y con un store) en un proyecto. */
 export const layersPanelExample: CodeExample = {
-  title: 'Panel de capas con GBMap',
-  description:
-    'El árbol no sabe nada del mapa: v-model son los ids de las capas visibles y v-model:opacities sus opacidades. Las LayerConfig se derivan de ahí. Con un store (Pinia), el v-model va en el get/set de un computed, y ahí va también la lógica propia (p. ej. que zonas y avisos se excluyan entre sí).',
+  title: { es: 'Panel de capas con GBMap', en: 'Layers panel with GBMap' },
+  description: {
+    es: 'El árbol no sabe nada del mapa: v-model son los ids de las capas visibles y v-model:opacities sus opacidades. Las LayerConfig se derivan de ahí. Con un store (Pinia), el v-model va en el get/set de un computed, y ahí va también la lógica propia (p. ej. que zonas y avisos se excluyan entre sí).',
+    en: 'The tree knows nothing about the map: v-model holds the ids of the visible layers and v-model:opacities their opacities. The LayerConfig objects are derived from them. With a store (Pinia), v-model goes in the get/set of a computed, and so does any custom logic (e.g. zones and alerts excluding each other).',
+  },
   code: `<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { GBCollapsible, GBTreeList, leafIds, type TreeNode } from '@pedrocalasblasco/geoblocks/forms'

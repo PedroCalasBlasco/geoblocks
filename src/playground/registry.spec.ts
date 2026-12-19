@@ -5,49 +5,10 @@ import type { LocalizedText } from './types'
 
 /**
  * Entradas cuyos textos siguen solo en español. Se traducen por bloques
- * (forms/layout/detail, mapa y capas, gráficas); al traducir una, sale de
+ * (mapa y capas, gráficas); al traducir una, sale de
  * aquí, y el test falla si se queda en la lista ya traducida.
  */
 const PENDING_TRANSLATION: readonly string[] = [
-  // Formularios, layout y detalle (registryForms, registryLayout, registryDetail).
-  'gb-forms-demo',
-  'gb-button',
-  'gb-icon-button',
-  'gb-input',
-  'gb-select',
-  'gb-checkbox',
-  'gb-switch',
-  'gb-radio-group',
-  'gb-menu',
-  'gb-form-field',
-  'gb-date-picker',
-  'gb-date-range-picker',
-  'gb-search-input',
-  'gb-slider',
-  'gb-collapsible',
-  'gb-tree-list',
-  'layers-panel-example',
-  'gb-icon',
-  'gb-app-shell',
-  'gb-app-brand',
-  'gb-app-search',
-  'gb-app-user-menu',
-  'gb-app-top-bar',
-  'gb-app-rail',
-  'gb-app-drawer',
-  'gb-app-detail-panel',
-  'gb-app-bottom-sheet',
-  'gb-app-mobile-menu',
-  'gb-app-panel-header',
-  'gb-station-detail-demo',
-  'gb-detail-header',
-  'gb-card',
-  'gb-status-badge',
-  'gb-alert-status',
-  'gb-observed-summary',
-  'gb-threshold-summary',
-  'gb-value-matrix',
-  'gb-threshold-legend',
   // Mapa, controles y capas (registry.ts).
   'gb-map',
   'gb-map-terrain',
@@ -93,12 +54,19 @@ const PENDING_TRANSLATION: readonly string[] = [
 /** Ruta y valor de cada texto de una entrada que se muestra en el playground. */
 function textsOf(entry: RegistryEntry): [path: string, text: LocalizedText][] {
   const texts: [string, LocalizedText | undefined][] = [
+    ['title', entry.title],
     ['description', entry.description],
     ['notes', entry.notes],
     ['composer.label', entry.composer?.label],
     ...entry.propsSchema.flatMap((field): [string, LocalizedText | undefined][] => [
       [`props.${field.key}.label`, field.label],
       [`props.${field.key}.description`, field.description],
+      ...Object.entries(field.optionLabels ?? {}).map(
+        ([option, label]): [string, LocalizedText] => [
+          `props.${field.key}.options.${option}`,
+          label,
+        ],
+      ),
     ]),
     ...entry.events.map((event): [string, LocalizedText] => [
       `events.${event.name}`,
