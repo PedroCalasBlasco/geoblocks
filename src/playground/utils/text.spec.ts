@@ -28,6 +28,16 @@ describe('localize', () => {
   it('shows an untranslated text the same in both languages', () => {
     expect(localize('Leyenda', 'en')).toBe('Leyenda')
   })
+
+  it('fills the {key} params of the chosen language', () => {
+    const text = { es: 'Quitar la parada {n} de {label}', en: 'Remove {label} stop {n}' }
+    expect(localize(text, 'es', { n: 2, label: 'Radio' })).toBe('Quitar la parada 2 de Radio')
+    expect(localize(text, 'en', { n: 2, label: 'Radius' })).toBe('Remove Radius stop 2')
+  })
+
+  it('leaves a {key} without a value as it is', () => {
+    expect(localize('Parada {n} de {total}', 'es', { n: 1 })).toBe('Parada 1 de {total}')
+  })
 })
 
 describe('usePlaygroundText', () => {
