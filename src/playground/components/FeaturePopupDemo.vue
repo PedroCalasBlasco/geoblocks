@@ -13,13 +13,16 @@
         <header>
           <p class="feature-popup-demo__title">{{ properties.name }}</p>
           <p class="feature-popup-demo__meta">
-            Río {{ properties.river }} · {{ formatUnit(Number(properties.volume), 'hm³') }}
+            {{ tx(TEXT.river) }} {{ properties.river }} ·
+            {{ formatUnit(Number(properties.volume), 'hm³') }}
           </p>
         </header>
         <GBStatusBadge
           :level="properties.spilling ? 'naranja' : 'normal'"
           :label="
-            properties.spilling ? 'Aliviando' : `${formatUnit(Number(properties.fill), '%')} lleno`
+            properties.spilling
+              ? tx(TEXT.spilling)
+              : `${formatUnit(Number(properties.fill), '%')} ${tx(TEXT.full)}`
           "
           size="sm"
         />
@@ -38,15 +41,15 @@
             :icon="ICONS.crosshairsGps"
             @click="centerOn(coordinates)"
           >
-            Centrar aquí
+            {{ tx(TEXT.center) }}
           </GBButton>
-          <GBButton size="sm" @click="close">Hecho</GBButton>
+          <GBButton size="sm" @click="close">{{ tx(TEXT.done) }}</GBButton>
         </footer>
       </article>
       <div v-else-if="layer.id === 'rivers'" class="feature-popup-demo__card">
         <p class="feature-popup-demo__title">{{ properties.name }}</p>
         <p class="feature-popup-demo__meta">
-          Caudal {{ formatUnit(Number(properties.flow), 'm³/s') }} ·
+          {{ tx(TEXT.flow) }} {{ formatUnit(Number(properties.flow), 'm³/s') }} ·
           {{ formatUnit(Number(properties.length), 'km') }}
         </p>
       </div>
@@ -67,6 +70,8 @@ import type { MapLibraryOption } from '@/playground/types'
 import { ICONS } from '@/core/icons/icons'
 import { featureInfoLayers } from '@/playground/utils/featureInfoExample'
 import { reservoirHistory } from '@/playground/utils/featurePopupExample'
+import { usePlaygroundText } from '../utils/text'
+import type { LocalizedText } from '../types'
 
 /**
  * El slot `#popup` de `GBMap` sobre embalses, ríos y una cuenca sintéticos.
@@ -82,6 +87,14 @@ const INITIAL_ZOOM = 10
 const VOLUME_AXIS: ChartYAxis[] = [{ id: 'volume', decimals: 0 }]
 /** Una serie por embalse, siempre la misma: el popup se repinta al moverse y la gráfica no. */
 const histories = new Map<string, ChartSeries[]>()
+const TEXT = {
+  river: { es: 'Río', en: 'River' },
+  spilling: { es: 'Aliviando', en: 'Spilling' },
+  full: { es: 'lleno', en: 'full' },
+  center: { es: 'Centrar aquí', en: 'Center here' },
+  done: { es: 'Hecho', en: 'Done' },
+  flow: { es: 'Caudal', en: 'Flow' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   mapLibrary: MapLibraryOption
@@ -89,6 +102,7 @@ const props = defineProps<{
 }>()
 
 const { formatUnit } = useLocale()
+const { tx } = usePlaygroundText()
 
 const mapRef = ref<InstanceType<typeof GBMap> | null>(null)
 
