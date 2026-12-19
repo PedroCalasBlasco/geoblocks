@@ -1,7 +1,12 @@
 import type { VectorFieldGrid, VectorFieldOptions } from '@/map/types/layers'
 import { PARTICLE_SPEED_PROPERTY } from '@/map/layers/style/particles'
 import { parseVectorField, vectorFieldSettings } from '@/map/utils/vectorField'
-import type { StyleControlField, StylePropertySummary, StyleValueMode } from '../types'
+import type {
+  LocalizedText,
+  StyleControlField,
+  StylePropertySummary,
+  StyleValueMode,
+} from '../types'
 import {
   categoricalToken,
   initialZoomStops,
@@ -45,12 +50,12 @@ export interface InterpolateValue {
 }
 
 /** Texto de cada modo en el selector. */
-export const VALUE_MODE_LABELS: Record<StyleValueMode, string> = {
-  fixed: 'Fijo',
-  zoom: 'Por zoom',
-  match: 'Por categorías',
-  steps: 'Por clases',
-  interpolate: 'Rampa continua',
+export const VALUE_MODE_LABELS: Record<StyleValueMode, LocalizedText> = {
+  fixed: { es: 'Fijo', en: 'Fixed' },
+  zoom: { es: 'Por zoom', en: 'By zoom' },
+  match: { es: 'Por categorías', en: 'By category' },
+  steps: { es: 'Por clases', en: 'By class' },
+  interpolate: { es: 'Rampa continua', en: 'Continuous ramp' },
 }
 
 /** Categorías como máximo de un `match`: las de la paleta categórica, sin ciclar. */

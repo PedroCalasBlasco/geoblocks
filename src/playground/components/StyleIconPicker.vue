@@ -12,10 +12,10 @@
         class="st-icon__button"
         :aria-expanded="isOpen"
         :aria-controls="panelId"
-        :aria-label="`${props.label}: elegir icono`"
+        :aria-label="tx(TEXT.chooseOf, { label: props.label })"
         @click="isOpen ? close() : open()"
       >
-        Elegir…
+        {{ tx(TEXT.choose) }}
       </button>
       <button
         v-if="props.unsetLabel && props.value !== undefined"
@@ -35,10 +35,10 @@
         v-model="query"
         type="search"
         class="st-icon__search"
-        placeholder="Buscar en MDI (p. ej. water)"
-        :aria-label="`${props.label}: buscar icono`"
+        :placeholder="tx(TEXT.searchPlaceholder)"
+        :aria-label="tx(TEXT.searchOf, { label: props.label })"
       />
-      <p v-if="results === null" class="st-icon__status">Cargando iconos…</p>
+      <p v-if="results === null" class="st-icon__status">{{ tx(TEXT.loading) }}</p>
       <template v-else>
         <ul class="st-icon__grid">
           <li v-for="name in results.shown" :key="name">
@@ -64,8 +64,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
-import type { StyleControlOption } from '../types'
+import type { LocalizedText, StyleControlOption } from '../types'
 import { mdiIconNames, mdiNameOfPath } from '../utils/icons'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Buscador de iconos de MDI para un estilo: enseña el icono actual con su
@@ -83,6 +84,24 @@ const PREFIX = 'mdi:'
 const MAX_RESULTS = 60
 /** Textos más largos que esto son trazados SVG: no se enseñan enteros. */
 const MAX_NAME_LENGTH = 40
+const TEXT = {
+  choose: { es: 'Elegir…', en: 'Choose…' },
+  chooseOf: { es: '{label}: elegir icono', en: '{label}: choose icon' },
+  searchPlaceholder: { es: 'Buscar en MDI (p. ej. water)', en: 'Search MDI (e.g. water)' },
+  searchOf: { es: '{label}: buscar icono', en: '{label}: search icon' },
+  loading: { es: 'Cargando iconos…', en: 'Loading icons…' },
+  ownPath: { es: 'Trazado propio', en: 'Custom path' },
+  suggested: {
+    es: 'Sugeridos. Escribe para buscar entre todos los iconos de MDI.',
+    en: 'Suggested. Type to search all MDI icons.',
+  },
+  noMatch: { es: 'Ningún icono con ese nombre.', en: 'No icon with that name.' },
+  partial: {
+    es: '{total} iconos; se ven {shown}: afina la búsqueda.',
+    en: '{total} icons; {shown} shown: refine the search.',
+  },
+  all: { es: '{total} iconos.', en: '{total} icons.' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   /** Id del botón que abre el panel, para una `<label>` externa. */
@@ -97,6 +116,8 @@ const props = defineProps<{
   unsetLabel?: string
 }>()
 const emit = defineEmits<{ change: [value: string | undefined] }>()
+
+const { tx } = usePlaygroundText()
 
 const panelId = useId()
 
@@ -117,7 +138,7 @@ const currentLabel = computed(() => {
   const { value } = props
   if (typeof value !== 'string') return props.unsetLabel ?? '—'
   if (currentName.value) return currentName.value
-  return value.length > MAX_NAME_LENGTH ? 'Trazado propio' : value
+  return value.length > MAX_NAME_LENGTH ? tx(TEXT.ownPath) : value
 })
 const results = computed(() => {
   const names = mdiIconNames.value
@@ -136,12 +157,12 @@ const results = computed(() => {
 const statusText = computed(() => {
   const found = results.value
   if (!found) return ''
-  if (found.isSuggestion) return 'Sugeridos. Escribe para buscar entre todos los iconos de MDI.'
-  if (found.total === 0) return 'Ningún icono con ese nombre.'
+  if (found.isSuggestion) return tx(TEXT.suggested)
+  if (found.total === 0) return tx(TEXT.noMatch)
   const hidden = found.total - found.shown.length
   return hidden > 0
-    ? `${found.total} iconos; se ven ${found.shown.length}: afina la búsqueda.`
-    : `${found.total} iconos.`
+    ? tx(TEXT.partial, { total: found.total, shown: found.shown.length })
+    : tx(TEXT.all, { total: found.total })
 })
 
 async function open(): Promise<void> {

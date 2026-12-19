@@ -6,7 +6,7 @@
         <select
           class="st-stops__key"
           :value="stop[0]"
-          :aria-label="`${props.field.label}: zoom de la parada ${index + 1}`"
+          :aria-label="tx(TEXT.stopZoomOf, { label, n: index + 1 })"
           @change="handleStopChange(index, [Number(selectValue($event)), stop[1]])"
         >
           <option
@@ -19,7 +19,7 @@
           </option>
         </select>
         <StyleSliderInput
-          :label="`${props.field.label} en zoom ${stop[0]}`"
+          :label="tx(TEXT.atZoomOf, { label, zoom: stop[0] })"
           :field="props.field"
           :value="stop[1]"
           @change="handleStopChange(index, [stop[0], $event])"
@@ -28,7 +28,7 @@
           type="button"
           class="st-stops__button"
           :disabled="props.stops.length <= 2"
-          :aria-label="`Quitar la parada de zoom ${stop[0]}`"
+          :aria-label="tx(TEXT.removeStop, { zoom: stop[0] })"
           @click="emit('change', removeStop(props.stops, index))"
         >
           ×
@@ -41,7 +41,7 @@
       :disabled="isAtMaxZoom"
       @click="emit('change', addZoomStop(props.stops))"
     >
-      Añadir parada
+      {{ tx(TEXT.addStop) }}
     </button>
   </div>
 </template>
@@ -49,7 +49,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import StyleSliderInput from './StyleSliderInput.vue'
-import type { StyleControlField } from '../types'
+import type { LocalizedText, StyleControlField } from '../types'
 import {
   MAX_STOP_ZOOM,
   addZoomStop,
@@ -57,6 +57,7 @@ import {
   updateStop,
   type ZoomStop,
 } from '../utils/styleControls'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Paradas `[zoom, valor]` de un número que cambia con el zoom: cada una con
@@ -68,9 +69,19 @@ import {
  */
 
 const ZOOM_LEVELS = Array.from({ length: MAX_STOP_ZOOM + 1 }, (_, zoom) => zoom)
+const TEXT = {
+  stopZoomOf: { es: '{label}: zoom de la parada {n}', en: '{label}: zoom of stop {n}' },
+  atZoomOf: { es: '{label} en zoom {zoom}', en: '{label} at zoom {zoom}' },
+  removeStop: { es: 'Quitar la parada de zoom {zoom}', en: 'Remove the zoom {zoom} stop' },
+  addStop: { es: 'Añadir parada', en: 'Add stop' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{ field: StyleControlField; stops: ZoomStop[] }>()
 const emit = defineEmits<{ change: [stops: ZoomStop[]] }>()
+
+const { tx } = usePlaygroundText()
+
+const label = computed(() => tx(props.field.label))
 
 const usedZooms = computed(() => new Set(props.stops.map(([zoom]) => zoom)))
 const isAtMaxZoom = computed(() => (props.stops.at(-1)?.[0] ?? 0) >= MAX_STOP_ZOOM)

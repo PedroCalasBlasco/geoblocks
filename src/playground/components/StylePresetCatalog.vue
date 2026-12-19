@@ -1,7 +1,7 @@
 <template>
-  <nav class="st-catalog" aria-label="Catálogo de estilos">
+  <nav class="st-catalog" :aria-label="tx(TEXT.catalog)">
     <section v-for="group in STYLE_PRESETS_BY_GROUP" :key="group.group" class="st-catalog__group">
-      <h2 class="st-catalog__heading">{{ group.label }}</h2>
+      <h2 class="st-catalog__heading">{{ tx(group.label) }}</h2>
       <ul class="st-catalog__list">
         <li v-for="preset in group.presets" :key="preset.id">
           <button
@@ -13,8 +13,8 @@
           >
             <StyleThumbnail :style-value="preset.style" :dataset="preset.dataset" />
             <span class="st-catalog__text">
-              <span class="st-catalog__name">{{ preset.name }}</span>
-              <span class="st-catalog__data">{{ TESTBED_DATASET_LABELS[preset.dataset] }}</span>
+              <span class="st-catalog__name">{{ tx(preset.name) }}</span>
+              <span class="st-catalog__data">{{ tx(TESTBED_DATASET_LABELS[preset.dataset]) }}</span>
             </span>
           </button>
         </li>
@@ -25,8 +25,10 @@
 
 <script setup lang="ts">
 import StyleThumbnail from './StyleThumbnail.vue'
+import type { LocalizedText } from '../types'
 import { STYLE_PRESETS_BY_GROUP } from '../utils/stylePresets'
 import { TESTBED_DATASET_LABELS } from '../utils/styleTestbedData'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Catálogo del banco de estilos: los presets agrupados por lo que enseñan,
@@ -37,6 +39,10 @@ import { TESTBED_DATASET_LABELS } from '../utils/styleTestbedData'
  * <StylePresetCatalog :active-id="presetId" @select="selectPreset" />
  * ```
  */
+const TEXT = {
+  catalog: { es: 'Catálogo de estilos', en: 'Style catalog' },
+} satisfies Record<string, LocalizedText>
+
 const props = defineProps<{
   /** Preset seleccionado. */
   activeId: string
@@ -46,6 +52,8 @@ const emit = defineEmits<{
   /** El usuario ha elegido un preset. */
   select: [id: string]
 }>()
+
+const { tx } = usePlaygroundText()
 </script>
 
 <style scoped lang="scss">

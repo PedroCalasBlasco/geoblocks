@@ -1,17 +1,17 @@
 <template>
   <div v-if="props.field.kind === 'dash'" class="st-row">
-    <label class="st-row__label" :for="props.id">{{ props.field.label }}</label>
+    <label class="st-row__label" :for="props.id">{{ label }}</label>
     <select :id="props.id" class="st-row__select" :value="dashIndex" @change="handleDashChange">
-      <option v-for="(option, index) in DASH_OPTIONS" :key="option.label" :value="index">
-        {{ option.label }}
+      <option v-for="(option, index) in DASH_OPTIONS" :key="index" :value="index">
+        {{ tx(option.label) }}
       </option>
-      <option v-if="dashIndex === -1" :value="-1" disabled>Otro (en el JSON)</option>
+      <option v-if="dashIndex === -1" :value="-1" disabled>{{ tx(TEXT.otherDash) }}</option>
     </select>
   </div>
   <StyleTextInput
     v-else-if="props.field.kind === 'text'"
     :id="props.id"
-    :label="props.field.label"
+    :label="label"
     :value="props.value"
     :properties="props.properties"
     @change="emit('change', $event)"
@@ -19,14 +19,14 @@
   <StyleGlowInput
     v-else-if="props.field.kind === 'glow'"
     :id="props.id"
-    :label="props.field.label"
+    :label="label"
     :value="props.value"
-    :unset-label="props.field.unsetLabel"
+    :unset-label="props.field.unsetLabel && tx(props.field.unsetLabel)"
     @change="emit('change', $event)"
   />
   <label v-else-if="props.field.kind === 'boolean'" class="st-row__check">
     <input :id="props.id" type="checkbox" :checked="isChecked" @change="handleCheck" />
-    {{ props.field.label }}
+    {{ label }}
   </label>
   <StyleAggregateEditor
     v-else-if="props.field.kind === 'aggregate'"
@@ -47,7 +47,7 @@
       :properties="props.properties"
       @change="handleDonutChange"
     />
-    <p v-else class="st-row__note">No editable aquí: edítalo en el JSON.</p>
+    <p v-else class="st-row__note">{{ tx(TEXT.notEditable) }}</p>
   </template>
   <StyleValueControl
     v-else
@@ -67,9 +67,10 @@ import StyleGlowInput from './StyleGlowInput.vue'
 import StyleGradientStops from './StyleGradientStops.vue'
 import StyleTextInput from './StyleTextInput.vue'
 import StyleValueControl from './StyleValueControl.vue'
-import type { StyleControlField, StylePropertySummary } from '../types'
+import type { LocalizedText, StyleControlField, StylePropertySummary } from '../types'
 import { DASH_OPTIONS, dashOptionIndex, isGradientValue } from '../utils/styleControls'
 import { donutAsMatch, isMatchValue, matchAsDonut } from '../utils/styleDataControls'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Una fila de los controles de estilo: elige el editor según el tipo del
@@ -83,9 +84,16 @@ import { donutAsMatch, isMatchValue, matchAsDonut } from '../utils/styleDataCont
 /** El anillo se edita como un `match` de colores. */
 const DONUT_FIELD: StyleControlField = {
   path: ['cluster', 'donut'],
-  label: 'Color',
+  label: { es: 'Color', en: 'Color' },
   kind: 'color',
 }
+const TEXT = {
+  otherDash: { es: 'Otro (en el JSON)', en: 'Other (in the JSON)' },
+  notEditable: {
+    es: 'No editable aquí: edítalo en el JSON.',
+    en: 'Not editable here: edit it in the JSON.',
+  },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   /** Id del editor principal, para su `<label>`. */
@@ -98,6 +106,10 @@ const props = defineProps<{
   properties: StylePropertySummary[]
 }>()
 const emit = defineEmits<{ change: [value: unknown] }>()
+
+const { tx } = usePlaygroundText()
+
+const label = computed(() => tx(props.field.label))
 
 const dashIndex = computed(() => dashOptionIndex(props.value))
 const isChecked = computed(() =>

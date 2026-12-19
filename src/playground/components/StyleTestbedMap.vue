@@ -32,7 +32,7 @@
     <figcaption class="st-map__caption">
       <strong>{{ LIBRARY_LABELS[props.mapLibrary] }}</strong>
       <span v-if="loadTime !== null">
-        · {{ isFirstLoad ? 'mapa y capa cargados' : 'capa cargada' }} en {{ loadTime }} ms
+        · {{ tx(isFirstLoad ? TEXT.mapLoaded : TEXT.layerLoaded, { ms: loadTime }) }}
       </span>
       <span v-if="error" class="st-map__error" role="alert"> · {{ error }}</span>
     </figcaption>
@@ -47,6 +47,8 @@ import GBMapTimeControls from '@/map/components/GBMapTimeControls.vue'
 import StyleSelectionBridge from './StyleSelectionBridge.vue'
 import type { FeatureSelectedEvent, LayerConfig, VectorFieldOptions } from '@/map/types/layers'
 import type { MapLibraryOption } from '@/map/types/map'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Un mapa del banco de estilos: `GBMap` con la capa de prueba, su leyenda y la
@@ -69,6 +71,14 @@ const LIBRARY_LABELS: Record<MapLibraryOption, string> = {
   leaflet: 'Leaflet',
   maplibre: 'MapLibre',
 }
+const TEXT = {
+  mapLoaded: { es: 'mapa y capa cargados en {ms} ms', en: 'map and layer loaded in {ms} ms' },
+  layerLoaded: { es: 'capa cargada en {ms} ms', en: 'layer loaded in {ms} ms' },
+  layerError: {
+    es: 'no ha podido pintar la capa: {message}',
+    en: 'could not draw the layer: {message}',
+  },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   mapLibrary: MapLibraryOption
@@ -89,6 +99,8 @@ const emit = defineEmits<{
   /** Elemento seleccionado en el mapa, o `null` al hacer clic en vacío. */
   select: [event: FeatureSelectedEvent | null]
 }>()
+
+const { tx } = usePlaygroundText()
 
 /** Momento en que empezó la última carga de la capa. */
 let loadStart = performance.now()
@@ -147,7 +159,7 @@ function handleLayerLoaded(): void {
 }
 
 function handleLayerError(event: { error: Error }): void {
-  error.value = `no ha podido pintar la capa: ${event.error.message}`
+  error.value = tx(TEXT.layerError, { message: event.error.message })
 }
 </script>
 
