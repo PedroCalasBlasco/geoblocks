@@ -3,16 +3,16 @@
     ref="root"
     class="tk-panel"
     :class="props.scheme === 'dark' ? 'gb-dark' : 'gb-light'"
-    :aria-label="`Tokens en tema ${props.scheme === 'dark' ? 'oscuro' : 'claro'}`"
+    :aria-label="tx(props.scheme === 'dark' ? TEXT.darkTokens : TEXT.lightTokens)"
   >
     <h2 class="tk-panel__title">
-      {{ props.scheme === 'dark' ? 'Oscuro' : 'Claro' }}
+      {{ tx(props.scheme === 'dark' ? TEXT.dark : TEXT.light) }}
       <code class="tk-panel__surface">surface {{ toHex(tokens?.colorSurface ?? '') }}</code>
     </h2>
 
     <template v-if="tokens">
-      <h3 class="tk-panel__heading">Interfaz</h3>
-      <p class="tk-panel__note">Textos ≥ 4.5:1 contra la superficie.</p>
+      <h3 class="tk-panel__heading">{{ tx(TEXT.interface) }}</h3>
+      <p class="tk-panel__note">{{ tx(TEXT.interfaceNote) }}</p>
       <ul class="tk-list">
         <li v-for="color in interfaceColors" :key="color.name" class="tk-row">
           <span class="tk-swatch" :style="{ background: color.value }" />
@@ -28,8 +28,8 @@
         </li>
       </ul>
 
-      <h3 class="tk-panel__heading">Datos · categórica</h3>
-      <p class="tk-panel__note">Identidad de series, en este orden y sin ciclar. Marcas ≥ 3:1.</p>
+      <h3 class="tk-panel__heading">{{ tx(TEXT.categorical) }}</h3>
+      <p class="tk-panel__note">{{ tx(TEXT.categoricalNote) }}</p>
       <ol class="tk-categorical">
         <li v-for="(color, i) in tokens.data.categorical" :key="i" class="tk-categorical__item">
           <span class="tk-categorical__swatch" :style="{ background: color }">{{ i + 1 }}</span>
@@ -43,8 +43,8 @@
         </li>
       </ol>
 
-      <h3 class="tk-panel__heading">Datos · secuencial</h3>
-      <p class="tk-panel__note">Magnitud: 100 ≈ cero (se funde con la superficie) → 700 máximo.</p>
+      <h3 class="tk-panel__heading">{{ tx(TEXT.sequential) }}</h3>
+      <p class="tk-panel__note">{{ tx(TEXT.sequentialNote) }}</p>
       <div class="tk-ramp">
         <div
           v-for="(color, i) in tokens.data.sequential"
@@ -60,28 +60,25 @@
         <span>700</span>
       </div>
 
-      <h3 class="tk-panel__heading">Datos · divergente</h3>
-      <p class="tk-panel__note">Polaridad respecto a una referencia: frío ↔ neutro ↔ cálido.</p>
+      <h3 class="tk-panel__heading">{{ tx(TEXT.diverging) }}</h3>
+      <p class="tk-panel__note">{{ tx(TEXT.divergingNote) }}</p>
       <div class="tk-ramp">
         <div
           v-for="(color, i) in tokens.data.diverging"
           :key="i"
           class="tk-ramp__step"
           :style="{ background: color }"
-          :title="`${divergingLabels[i]} ${toHex(color)}`"
+          :title="`${tx(divergingLabels[i] ?? '')} ${toHex(color)}`"
         />
       </div>
       <div class="tk-ramp__labels">
-        <span>frío</span>
-        <span>neutro</span>
-        <span>cálido</span>
+        <span>{{ tx(TEXT.cold) }}</span>
+        <span>{{ tx(TEXT.neutral) }}</span>
+        <span>{{ tx(TEXT.warm) }}</span>
       </div>
 
-      <h3 class="tk-panel__heading">Niveles de aviso</h3>
-      <p class="tk-panel__note">
-        Relleno con su texto (≥ 4.5:1) y variante <code>strong</code> para líneas sobre la
-        superficie (≥ 3:1). Siempre con texto o icono, nunca solo color.
-      </p>
+      <h3 class="tk-panel__heading">{{ tx(TEXT.alerts) }}</h3>
+      <p class="tk-panel__note"><CodeText :text="tx(TEXT.alertsNote)" /></p>
       <ul class="tk-list">
         <li v-for="level in alertLevels" :key="level" class="tk-row">
           <span
@@ -105,7 +102,7 @@
         </li>
       </ul>
 
-      <h3 class="tk-panel__heading">Rejilla, eje y sombras</h3>
+      <h3 class="tk-panel__heading">{{ tx(TEXT.chrome) }}</h3>
       <div class="tk-chrome">
         <div
           class="tk-chrome__plot"
@@ -129,9 +126,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue'
+import CodeText from './CodeText.vue'
 import { readTokens } from '@/core/utils/readTokens'
 import { contrastRatio, parseColor } from '@/core/utils/contrast'
 import type { AlertLevel, ThemeTokens } from '@/core/types/theme'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Muestra los tokens de color de un tema concreto (forzado con `.gb-light` /
@@ -140,9 +140,54 @@ import type { AlertLevel, ThemeTokens } from '@/core/types/theme'
  */
 const alertLevels: AlertLevel[] = ['normal', 'amarillo', 'naranja', 'rojo']
 const sequentialLabels = Array.from({ length: 13 }, (_, i) => 100 + i * 50)
-const divergingLabels = ['frío 3', 'frío 2', 'frío 1', 'neutro', 'cálido 1', 'cálido 2', 'cálido 3']
+const divergingLabels: LocalizedText[] = [
+  { es: 'frío 3', en: 'cold 3' },
+  { es: 'frío 2', en: 'cold 2' },
+  { es: 'frío 1', en: 'cold 1' },
+  { es: 'neutro', en: 'neutral' },
+  { es: 'cálido 1', en: 'warm 1' },
+  { es: 'cálido 2', en: 'warm 2' },
+  { es: 'cálido 3', en: 'warm 3' },
+]
+const TEXT = {
+  lightTokens: { es: 'Tokens en tema claro', en: 'Tokens in light theme' },
+  darkTokens: { es: 'Tokens en tema oscuro', en: 'Tokens in dark theme' },
+  light: { es: 'Claro', en: 'Light' },
+  dark: { es: 'Oscuro', en: 'Dark' },
+  interface: { es: 'Interfaz', en: 'Interface' },
+  interfaceNote: {
+    es: 'Textos ≥ 4.5:1 contra la superficie.',
+    en: 'Text ≥ 4.5:1 against the surface.',
+  },
+  categorical: { es: 'Datos · categórica', en: 'Data · categorical' },
+  categoricalNote: {
+    es: 'Identidad de series, en este orden y sin ciclar. Marcas ≥ 3:1.',
+    en: 'Series identity, in this order and without cycling. Marks ≥ 3:1.',
+  },
+  sequential: { es: 'Datos · secuencial', en: 'Data · sequential' },
+  sequentialNote: {
+    es: 'Magnitud: 100 ≈ cero (se funde con la superficie) → 700 máximo.',
+    en: 'Magnitude: 100 ≈ zero (blends into the surface) → 700 maximum.',
+  },
+  diverging: { es: 'Datos · divergente', en: 'Data · diverging' },
+  divergingNote: {
+    es: 'Polaridad respecto a una referencia: frío ↔ neutro ↔ cálido.',
+    en: 'Polarity around a reference: cold ↔ neutral ↔ warm.',
+  },
+  cold: { es: 'frío', en: 'cold' },
+  neutral: { es: 'neutro', en: 'neutral' },
+  warm: { es: 'cálido', en: 'warm' },
+  alerts: { es: 'Niveles de aviso', en: 'Alert levels' },
+  alertsNote: {
+    es: 'Relleno con su texto (≥ 4.5:1) y variante `strong` para líneas sobre la superficie (≥ 3:1). Siempre con texto o icono, nunca solo color.',
+    en: 'Fill with its text (≥ 4.5:1) and a `strong` variant for lines on the surface (≥ 3:1). Always with text or an icon, never color alone.',
+  },
+  chrome: { es: 'Rejilla, eje y sombras', en: 'Grid, axis and shadows' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{ scheme: 'light' | 'dark' }>()
+
+const { tx } = usePlaygroundText()
 
 const root = ref<HTMLElement | null>(null)
 const tokens = shallowRef<ThemeTokens | null>(null)

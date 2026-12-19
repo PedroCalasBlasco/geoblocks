@@ -1,22 +1,15 @@
 <template>
   <div ref="root" class="tk-page">
     <header class="tk-page__header">
-      <h1 class="tk-page__title">Tokens de diseño</h1>
-      <p class="tk-page__intro">
-        Un token es una variable CSS con nombre. Los componentes no llevan escrito «azul #2563eb»,
-        sino <code>var(--gb-color-primary)</code>: si cambias la variable en tu aplicación, cambian
-        todos a la vez. Si no quieres cambiar nada, no tienes que hacer nada.
-      </p>
+      <h1 class="tk-page__title">{{ tx(TEXT.title) }}</h1>
+      <p class="tk-page__intro"><CodeText :text="tx(TEXT.intro)" /></p>
     </header>
 
     <ThemeGuide />
 
     <header class="tk-page__header">
-      <h2 class="tk-page__subtitle">Todos los tokens</h2>
-      <p class="tk-page__intro">
-        Los valores por defecto, para consultar nombres. El contraste se mide contra
-        <code>--gb-color-surface</code> de cada tema; en rojo, lo que no llega al mínimo WCAG AA.
-      </p>
+      <h2 class="tk-page__subtitle">{{ tx(TEXT.all) }}</h2>
+      <p class="tk-page__intro"><CodeText :text="tx(TEXT.allIntro)" /></p>
     </header>
 
     <div class="tk-page__themes">
@@ -24,9 +17,9 @@
       <TokenPanel scheme="dark" />
     </div>
 
-    <section v-if="tokens" class="tk-page__shared" aria-label="Tokens comunes a ambos temas">
+    <section v-if="tokens" class="tk-page__shared" :aria-label="tx(TEXT.shared)">
       <div class="tk-block">
-        <h2 class="tk-block__title">Tipografía</h2>
+        <h2 class="tk-block__title">{{ tx(TEXT.typography) }}</h2>
         <p
           v-for="size in fontSizes"
           :key="size"
@@ -34,7 +27,7 @@
           :style="{ fontSize: tokens.fontSize[size] }"
         >
           <code class="tk-type__name">{{ size }} · {{ tokens.fontSize[size] }}</code>
-          Caudal 12,4 m³/s
+          {{ tx(TEXT.sample) }}
         </p>
         <p class="tk-type" :style="{ fontFamily: tokens.fontFamilyMono }">
           <code class="tk-type__name">mono</code> 2026-10-18T06:00Z
@@ -42,7 +35,7 @@
       </div>
 
       <div class="tk-block">
-        <h2 class="tk-block__title">Espaciado</h2>
+        <h2 class="tk-block__title">{{ tx(TEXT.spacing) }}</h2>
         <div v-for="step in spaces" :key="step" class="tk-space">
           <code class="tk-type__name">space-{{ step }} · {{ tokens.space[step] }}</code>
           <span class="tk-space__bar" :style="{ width: tokens.space[step] }" />
@@ -50,7 +43,7 @@
       </div>
 
       <div class="tk-block">
-        <h2 class="tk-block__title">Radios</h2>
+        <h2 class="tk-block__title">{{ tx(TEXT.radii) }}</h2>
         <div class="tk-radii">
           <div
             v-for="radius in radii"
@@ -61,7 +54,7 @@
             {{ radius }}
           </div>
         </div>
-        <h2 class="tk-block__title">Capas (z-index)</h2>
+        <h2 class="tk-block__title">{{ tx(TEXT.layers) }}</h2>
         <ul class="tk-z">
           <li v-for="layer in zLayers" :key="layer">
             <code>{{ layer }}</code> <span>{{ tokens.zIndex[layer] }}</span>
@@ -74,10 +67,13 @@
 
 <script setup lang="ts">
 import { onMounted, ref, shallowRef } from 'vue'
+import CodeText from './CodeText.vue'
 import ThemeGuide from './ThemeGuide.vue'
 import TokenPanel from './TokenPanel.vue'
 import { readTokens } from '@/core/utils/readTokens'
 import type { FontSizeToken, SpaceToken, ThemeTokens, ZIndexLayer } from '@/core/types/theme'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Página "Tokens" del playground: cómo usarlos en una aplicación (con un
@@ -85,6 +81,24 @@ import type { FontSizeToken, SpaceToken, ThemeTokens, ZIndexLayer } from '@/core
  * otro (cada panel fuerza el suyo), y debajo los tokens que no dependen del
  * tema (tipografía, espaciado, radios, capas).
  */
+const TEXT = {
+  title: { es: 'Tokens de diseño', en: 'Design tokens' },
+  intro: {
+    es: 'Un token es una variable CSS con nombre. Los componentes no llevan escrito «azul #2563eb», sino `var(--gb-color-primary)`: si cambias la variable en tu aplicación, cambian todos a la vez. Si no quieres cambiar nada, no tienes que hacer nada.',
+    en: 'A token is a named CSS variable. Components do not have “blue #2563eb” written into them, but `var(--gb-color-primary)`: if you change the variable in your app, they all change at once. If you do not want to change anything, you do not have to do anything.',
+  },
+  all: { es: 'Todos los tokens', en: 'All tokens' },
+  allIntro: {
+    es: 'Los valores por defecto, para consultar nombres. El contraste se mide contra `--gb-color-surface` de cada tema; en rojo, lo que no llega al mínimo WCAG AA.',
+    en: "The default values, to look up names. Contrast is measured against each theme's `--gb-color-surface`; in red, whatever falls short of the WCAG AA minimum.",
+  },
+  shared: { es: 'Tokens comunes a ambos temas', en: 'Tokens shared by both themes' },
+  typography: { es: 'Tipografía', en: 'Typography' },
+  sample: { es: 'Caudal 12,4 m³/s', en: 'Flow 12.4 m³/s' },
+  spacing: { es: 'Espaciado', en: 'Spacing' },
+  radii: { es: 'Radios', en: 'Radii' },
+  layers: { es: 'Capas (z-index)', en: 'Layers (z-index)' },
+} satisfies Record<string, LocalizedText>
 const fontSizes: FontSizeToken[] = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']
 const spaces: SpaceToken[] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16]
 const radii = ['sm', 'md', 'lg', 'full'] as const
@@ -98,6 +112,8 @@ const zLayers: ZIndexLayer[] = [
   'toast',
   'tooltip',
 ]
+
+const { tx } = usePlaygroundText()
 
 const tokens = shallowRef<ThemeTokens | null>(null)
 const root = ref<HTMLElement | null>(null)

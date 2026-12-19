@@ -3,16 +3,16 @@
     class="tk-preview"
     :class="`gb-${props.scheme}`"
     :style="previewStyle"
-    :aria-label="`Vista previa en tema ${schemeLabel}`"
+    :aria-label="tx(props.scheme === 'dark' ? TEXT.darkPreview : TEXT.lightPreview)"
   >
-    <h4 class="tk-preview__title">{{ props.scheme === 'dark' ? 'Oscuro' : 'Claro' }}</h4>
+    <h4 class="tk-preview__title">{{ tx(props.scheme === 'dark' ? TEXT.dark : TEXT.light) }}</h4>
     <div class="tk-preview__row">
-      <GBButton variant="primary" :theme="props.scheme">Guardar</GBButton>
-      <GBButton :theme="props.scheme">Cancelar</GBButton>
-      <GBSwitch v-model="isOn" label="Avisos" :theme="props.scheme" />
+      <GBButton variant="primary" :theme="props.scheme">{{ tx(TEXT.save) }}</GBButton>
+      <GBButton :theme="props.scheme">{{ tx(TEXT.cancel) }}</GBButton>
+      <GBSwitch v-model="isOn" :label="tx(TEXT.alerts)" :theme="props.scheme" />
     </div>
-    <GBInput v-model="station" label="Estación" :theme="props.scheme" />
-    <GBSlider v-model="opacity" label="Opacidad" :theme="props.scheme" />
+    <GBInput v-model="station" :label="tx(TEXT.station)" :theme="props.scheme" />
+    <GBSlider v-model="opacity" :label="tx(TEXT.opacity)" :theme="props.scheme" />
     <div class="tk-preview__map">
       <GBMapTimeRangeControls
         v-model:current-range="range"
@@ -31,7 +31,9 @@ import GBInput from '@/forms/components/GBInput.vue'
 import GBSlider from '@/forms/components/GBSlider.vue'
 import GBSwitch from '@/forms/components/GBSwitch.vue'
 import GBMapTimeRangeControls from '@/map/components/GBMapTimeRangeControls.vue'
+import type { LocalizedText } from '../types'
 import type { ResolvedThemeMode } from '../utils/themeBuilder'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Unos cuantos componentes con los tokens del editor aplicados, en un tema
@@ -40,12 +42,25 @@ import type { ResolvedThemeMode } from '../utils/themeBuilder'
  */
 const TIMELINE_STEPS = 12
 const HOUR_MS = 3_600_000
+const TEXT = {
+  lightPreview: { es: 'Vista previa en tema claro', en: 'Preview in light theme' },
+  darkPreview: { es: 'Vista previa en tema oscuro', en: 'Preview in dark theme' },
+  light: { es: 'Claro', en: 'Light' },
+  dark: { es: 'Oscuro', en: 'Dark' },
+  save: { es: 'Guardar', en: 'Save' },
+  cancel: { es: 'Cancelar', en: 'Cancel' },
+  alerts: { es: 'Avisos', en: 'Alerts' },
+  station: { es: 'Estación', en: 'Station' },
+  opacity: { es: 'Opacidad', en: 'Opacity' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   scheme: ResolvedThemeMode
   /** Tokens sobreescritos (nombre → valor). */
   tokens: Record<string, string>
 }>()
+
+const { tx } = usePlaygroundText()
 
 const isOn = ref(true)
 const station = ref<string | number | null>('Ebro en Zaragoza')
@@ -56,7 +71,6 @@ const timeline = Array.from(
   (_, index) => new Date(new Date().setHours(0, 0, 0, 0) + index * HOUR_MS),
 )
 
-const schemeLabel = computed(() => (props.scheme === 'dark' ? 'oscuro' : 'claro'))
 const previewStyle = computed(() => ({
   // tokens.css lo calcula en :root con el color de allí: aquí hay que repetirlo.
   '--gb-focus-ring': '0 0 0 2px var(--gb-color-primary)',
