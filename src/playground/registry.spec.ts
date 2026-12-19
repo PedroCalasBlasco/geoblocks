@@ -5,45 +5,10 @@ import type { LocalizedText } from './types'
 
 /**
  * Entradas cuyos textos siguen solo en español. Se traducen por bloques
- * (mapa y capas, gráficas); al traducir una, sale de
+ * (queda el de las gráficas); al traducir una, sale de
  * aquí, y el test falla si se queda en la lista ya traducida.
  */
 const PENDING_TRANSLATION: readonly string[] = [
-  // Mapa, controles y capas (registry.ts).
-  'gb-map',
-  'gb-map-terrain',
-  'time-controls',
-  'time-range-controls',
-  'day-interval-controls',
-  'basemaps-selector',
-  'scale',
-  'legend',
-  'button-toggle',
-  'locate-button',
-  'goto-coordinates',
-  'reverse-geocode',
-  'address-search',
-  'measure',
-  'zoom-controls',
-  'coordinates',
-  'fullscreen-button',
-  'feature-info',
-  'map-popup',
-  'swipe',
-  'minimap',
-  'export',
-  'elevation-profile',
-  'layer-geojson',
-  'layer-topojson',
-  'layer-kml',
-  'layer-mvt',
-  'layer-tiles',
-  'layer-wmts',
-  'layer-cog',
-  'layer-vectorfield',
-  'layer-frames',
-  'layer-wms',
-  'layer-wfs',
   // Gráficas (registry.ts).
   'gb-chart',
   'gb-hydrograph-chart',
