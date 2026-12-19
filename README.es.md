@@ -4,6 +4,8 @@
 [![CI](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
+[English](https://github.com/PedroCalasBlasco/geoblocks/blob/main/README.md) · **Español**
+
 **GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts o Chart.js), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas.
 
 **[Demo y documentación interactiva](https://pedrocalasblasco.github.io/geoblocks/)**: todos los componentes con sus props editables en vivo, un compositor de widgets sobre el mapa y un banco de estilos de capas.
@@ -1933,11 +1935,12 @@ Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workf
 - Cada componente vive en su dominio (`src/<dominio>/components/`), con las props tipadas en una interfaz de `src/<dominio>/types/` (p. ej. `TimelineProps`), reutilizada por `defineProps<T>()` en el propio `.vue`.
 - Eventos declarados con `defineEmits<T>()` (tipo exportado junto a las props) y documentados con JSDoc.
 - JSDoc en la interfaz de props y en el bloque `<script setup>` explicando el propósito del widget y, si aplica, un `@example`.
-- Estilos `scoped` y **autocontenidos** (sin componentes base compartidos): iconos como SVG inline, botones como `<button>` nativo estilizado con `var(--gb-*, <fallback>)` para heredar el tema sin depender de que se importe `tokens.css`.
+- Estilos `scoped` y **autocontenidos** (sin componentes base compartidos): iconos con `GBIcon`, botones como `<button>` nativo estilizado con `var(--gb-*, <fallback>)` para heredar el tema sin depender de que se importe `tokens.css`.
 - Sin dependencias externas pesadas. Los motores de mapas y gráficas son `peerDependencies` opcionales (ver [Motores opcionales](#motores-opcionales)) y se cargan con `import()` dinámico — nunca como dependencia obligatoria del bundle (ver `vite.config.ts` → `rollupOptions.external`).
 - Accesibilidad: roles/aria correctos, soporte de teclado y foco visible.
 - Controlado y agnóstico de cualquier store: recibe datos ya resueltos por props y emite eventos `update:*`/`*-changed`, nunca lee un store directamente.
 - Tema: prop `theme` opcional resuelta con `useResolvedTheme(() => props.theme)`, para heredar `provideTheme` cuando no se pasa.
+- Textos con `t()` y la clave en `es` y `en`, y números, fechas y unidades con los formateadores de `useLocale()`.
 - Añade el componente al `index.ts` de su dominio y regístralo en `src/playground/registry.ts`. Si se puede colocar sobre el mapa, añade además `composer` a su entrada para que aparezca en el compositor (`utils/widgetRegistry.ts` se deriva de ahí).
 
 ## Licencia
