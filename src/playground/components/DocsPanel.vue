@@ -1,21 +1,21 @@
 <template>
   <div class="pg-docs">
     <span v-if="props.entry.layerKind" class="pg-docs__kind-badge">
-      {{ props.entry.layerKind === 'vector' ? 'Vectorial' : 'Ráster' }}
+      {{ tx(props.entry.layerKind === 'vector' ? TEXT.vector : TEXT.raster) }}
     </span>
 
-    <p class="pg-docs__description">{{ props.entry.description }}</p>
+    <p class="pg-docs__description">{{ tx(props.entry.description) }}</p>
 
-    <p v-if="props.entry.notes" class="pg-docs__note">ℹ️ {{ props.entry.notes }}</p>
+    <p v-if="props.entry.notes" class="pg-docs__note">ℹ️ {{ tx(props.entry.notes) }}</p>
 
     <h3 class="pg-docs__heading">Props</h3>
     <table v-if="componentProps.length" class="pg-docs__table">
       <thead>
         <tr>
           <th>Prop</th>
-          <th>Tipo / valores</th>
+          <th>{{ tx(TEXT.typeValues) }}</th>
           <th>Default</th>
-          <th>Descripción</th>
+          <th>{{ tx(TEXT.description) }}</th>
         </tr>
       </thead>
       <tbody>
@@ -34,26 +34,26 @@
           <td>
             <code>{{ defaultOf(field) }}</code>
           </td>
-          <td>{{ field.description ?? '' }}</td>
+          <td>{{ field.description ? tx(field.description) : '' }}</td>
         </tr>
       </tbody>
     </table>
-    <p v-else class="pg-docs__empty">Sin props editables en este playground.</p>
+    <p v-else class="pg-docs__empty">{{ tx(TEXT.noProps) }}</p>
 
     <template v-if="props.entry.types?.length">
-      <h3 class="pg-docs__heading">Tipos</h3>
+      <h3 class="pg-docs__heading">{{ tx(TEXT.types) }}</h3>
       <section v-for="type in props.entry.types" :key="type.name" class="pg-docs__type-doc">
         <h4 class="pg-docs__type-name">
           <code>{{ type.name }}</code>
         </h4>
-        <p class="pg-docs__type-description">{{ type.description }}</p>
+        <p class="pg-docs__type-description">{{ tx(type.description) }}</p>
         <table class="pg-docs__table">
           <thead>
             <tr>
-              <th>{{ type.union ? 'Forma' : 'Campo' }}</th>
-              <th>Tipo</th>
+              <th>{{ tx(type.union ? TEXT.shape : TEXT.field) }}</th>
+              <th>{{ tx(TEXT.type) }}</th>
               <th v-if="!type.union">Default</th>
-              <th>Descripción</th>
+              <th>{{ tx(TEXT.description) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -67,7 +67,7 @@
               <td v-if="!type.union">
                 <code>{{ field.default ?? '—' }}</code>
               </td>
-              <td>{{ field.description }}</td>
+              <td>{{ tx(field.description) }}</td>
             </tr>
           </tbody>
         </table>
@@ -75,13 +75,13 @@
     </template>
 
     <template v-if="props.entry.layerOptionsSchema">
-      <h3 class="pg-docs__heading">Opciones de la capa (<code>options</code>)</h3>
+      <h3 class="pg-docs__heading">{{ tx(TEXT.layerOptions) }} (<code>options</code>)</h3>
       <table class="pg-docs__table">
         <thead>
           <tr>
-            <th>Campo</th>
-            <th>Tipo</th>
-            <th>Descripción</th>
+            <th>{{ tx(TEXT.field) }}</th>
+            <th>{{ tx(TEXT.type) }}</th>
+            <th>{{ tx(TEXT.description) }}</th>
           </tr>
         </thead>
         <tbody>
@@ -92,29 +92,29 @@
             <td>
               <code>{{ field.type }}</code>
             </td>
-            <td>{{ field.description }}</td>
+            <td>{{ tx(field.description) }}</td>
           </tr>
         </tbody>
       </table>
     </template>
 
     <template v-if="props.entry.layerCapabilities">
-      <h3 class="pg-docs__heading">Capacidades detectadas en este ejemplo</h3>
+      <h3 class="pg-docs__heading">{{ tx(TEXT.capabilities) }}</h3>
       <ul class="pg-docs__capabilities">
         <li v-for="[key, value] in Object.entries(props.entry.layerCapabilities)" :key="key">
           <code>{{ key }}</code
-          >: {{ typeof value === 'boolean' ? (value ? 'sí' : 'no') : JSON.stringify(value) }}
+          >: {{ capabilityValue(value) }}
         </li>
       </ul>
     </template>
 
-    <h3 class="pg-docs__heading">Eventos</h3>
+    <h3 class="pg-docs__heading">{{ tx(TEXT.events) }}</h3>
     <table v-if="props.entry.events.length" class="pg-docs__table">
       <thead>
         <tr>
-          <th>Evento</th>
+          <th>{{ tx(TEXT.event) }}</th>
           <th>Payload</th>
-          <th>Descripción</th>
+          <th>{{ tx(TEXT.description) }}</th>
         </tr>
       </thead>
       <tbody>
@@ -125,11 +125,11 @@
           <td>
             <code>{{ event.payload ?? '—' }}</code>
           </td>
-          <td>{{ event.description }}</td>
+          <td>{{ tx(event.description) }}</td>
         </tr>
       </tbody>
     </table>
-    <p v-else class="pg-docs__empty">Este componente no emite eventos propios.</p>
+    <p v-else class="pg-docs__empty">{{ tx(TEXT.noEvents) }}</p>
   </div>
 </template>
 
@@ -137,8 +137,40 @@
 import { computed } from 'vue'
 import type { PropField } from '../propTypes'
 import type { RegistryEntry } from '../registry'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
+
+const TEXT = {
+  vector: { es: 'Vectorial', en: 'Vector' },
+  raster: { es: 'Ráster', en: 'Raster' },
+  typeValues: { es: 'Tipo / valores', en: 'Type / values' },
+  description: { es: 'Descripción', en: 'Description' },
+  noProps: {
+    es: 'Sin props editables en este playground.',
+    en: 'No editable props in this playground.',
+  },
+  types: { es: 'Tipos', en: 'Types' },
+  shape: { es: 'Forma', en: 'Shape' },
+  field: { es: 'Campo', en: 'Field' },
+  type: { es: 'Tipo', en: 'Type' },
+  layerOptions: { es: 'Opciones de la capa', en: 'Layer options' },
+  capabilities: {
+    es: 'Capacidades detectadas en este ejemplo',
+    en: 'Capabilities detected in this example',
+  },
+  yes: { es: 'sí', en: 'yes' },
+  no: { es: 'no', en: 'no' },
+  events: { es: 'Eventos', en: 'Events' },
+  event: { es: 'Evento', en: 'Event' },
+  noEvents: {
+    es: 'Este componente no emite eventos propios.',
+    en: 'This component emits no events of its own.',
+  },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{ entry: RegistryEntry }>()
+
+const { tx } = usePlaygroundText()
 
 /** Props reales del componente (sin los controles que solo existen en el playground). */
 const componentProps = computed(() =>
@@ -160,6 +192,12 @@ function typeParts(field: PropField): string[] {
       .map((option) => (/^-?\d+(\.\d+)?$/.test(option) ? option : `'${option}'`))
   }
   return [field.type]
+}
+
+/** Valor de una capacidad: sí/no en el idioma activo, o el JSON tal cual. */
+function capabilityValue(value: unknown): string {
+  if (typeof value !== 'boolean') return JSON.stringify(value)
+  return tx(value ? TEXT.yes : TEXT.no)
 }
 
 /** Los arrays y objetos (props JSON) son datos de ejemplo del editor, no un valor por defecto. */

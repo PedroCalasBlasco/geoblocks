@@ -1,9 +1,9 @@
 <template>
-  <aside class="widget-panel" aria-label="Panel de widgets colocados">
+  <aside class="widget-panel" :aria-label="tx(TEXT.panel)">
     <section class="widget-panel__section">
-      <h2 class="widget-panel__heading">Widgets en el mapa</h2>
+      <h2 class="widget-panel__heading">{{ tx(TEXT.onMap) }}</h2>
       <p v-if="props.placements.length === 0" class="widget-panel__empty">
-        Añade un widget desde el panel izquierdo para empezar a componer.
+        {{ tx(TEXT.empty) }}
       </p>
       <ul v-else class="widget-panel__list">
         <li v-for="placement in props.placements" :key="placement.instanceId">
@@ -13,13 +13,13 @@
             :class="{ 'widget-panel__item--active': placement.instanceId === props.selectedId }"
             @click="emit('select', placement.instanceId)"
           >
-            <span>{{ getWidgetEntry(placement.widgetType)?.label ?? placement.widgetType }}</span>
+            <span>{{ widgetLabel(placement) }}</span>
             <span class="widget-panel__item-position">{{ placement.position }}</span>
           </button>
           <button
             type="button"
             class="widget-panel__remove"
-            :aria-label="`Eliminar ${getWidgetEntry(placement.widgetType)?.label ?? placement.widgetType}`"
+            :aria-label="`${tx(TEXT.remove)} ${widgetLabel(placement)}`"
             @click="emit('remove', placement.instanceId)"
           >
             ✕
@@ -30,7 +30,7 @@
 
     <template v-if="selectedPlacement && selectedEntry">
       <section class="widget-panel__section">
-        <h2 class="widget-panel__heading">Props — {{ selectedEntry.label }}</h2>
+        <h2 class="widget-panel__heading">Props — {{ tx(selectedEntry.label) }}</h2>
         <PropsEditor
           :schema="selectedEntry.propsSchema"
           :values="editableProps"
@@ -39,17 +39,17 @@
       </section>
 
       <section class="widget-panel__section">
-        <h2 class="widget-panel__heading">Código</h2>
+        <h2 class="widget-panel__heading">{{ tx(TEXT.code) }}</h2>
         <CodePreview :code="code" />
       </section>
 
       <section class="widget-panel__section">
-        <h2 class="widget-panel__heading">Eventos emitidos</h2>
+        <h2 class="widget-panel__heading">{{ tx(TEXT.events) }}</h2>
         <EventLog :entries="props.eventLog" />
       </section>
     </template>
     <p v-else class="widget-panel__empty">
-      Selecciona un widget del mapa o de la lista para editarlo.
+      {{ tx(TEXT.select) }}
     </p>
   </aside>
 </template>
@@ -61,7 +61,24 @@ import CodePreview from './CodePreview.vue'
 import EventLog, { type LogEntry } from './EventLog.vue'
 import { getWidgetEntry } from '../utils/widgetRegistry'
 import { buildSnippet } from '../propTypes'
-import type { WidgetPlacement } from '@/playground/types'
+import type { LocalizedText, WidgetPlacement } from '@/playground/types'
+import { usePlaygroundText } from '../utils/text'
+
+const TEXT = {
+  panel: { es: 'Panel de widgets colocados', en: 'Placed widgets panel' },
+  onMap: { es: 'Widgets en el mapa', en: 'Widgets on the map' },
+  empty: {
+    es: 'Añade un widget desde el panel izquierdo para empezar a componer.',
+    en: 'Add a widget from the left panel to start composing.',
+  },
+  remove: { es: 'Eliminar', en: 'Remove' },
+  code: { es: 'Código', en: 'Code' },
+  events: { es: 'Eventos emitidos', en: 'Emitted events' },
+  select: {
+    es: 'Selecciona un widget del mapa o de la lista para editarlo.',
+    en: 'Select a widget on the map or in the list to edit it.',
+  },
+} satisfies Record<string, LocalizedText>
 
 /**
  * Panel derecho del compositor: lista los widgets colocados sobre el mapa
@@ -79,6 +96,8 @@ const emit = defineEmits<{
   remove: [instanceId: string]
   'update-prop': [instanceId: string, key: string, value: unknown]
 }>()
+
+const { tx } = usePlaygroundText()
 
 const selectedPlacement = computed(
   () => props.placements.find((placement) => placement.instanceId === props.selectedId) ?? null,
@@ -100,6 +119,12 @@ const code = computed(() => {
     editableProps.value,
   )
 })
+
+/** Nombre del widget colocado en el idioma activo (o su id, si ya no está registrado). */
+function widgetLabel(placement: WidgetPlacement): string {
+  const entry = getWidgetEntry(placement.widgetType)
+  return entry ? tx(entry.label) : placement.widgetType
+}
 
 function handleUpdateField(key: string, value: unknown): void {
   if (!selectedPlacement.value) return
