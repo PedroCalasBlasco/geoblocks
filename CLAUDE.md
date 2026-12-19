@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), publicada en npm (solo ESM; el playground, en GitHub Pages). Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. **Idiomas del repo**: nombres de código (variables, funciones, tipos, componentes) en **inglés**; JSDoc, comentarios, README y documentación en **español**; commits y nombres de test en **inglés**.
+**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), publicada en npm (solo ESM; el playground, en GitHub Pages). Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. **Idiomas del repo**: nombres de código (variables, funciones, tipos, componentes) en **inglés**; JSDoc, comentarios y documentación en **español**; commits y nombres de test en **inglés**. El README va en los dos: `README.md` en **inglés** (el que muestran GitHub y npm) y `README.es.md` en **español**, con el mismo contenido y la misma estructura.
 
 ## Arquitectura
 
@@ -287,5 +287,5 @@ Una tarea no está terminada hasta que se cumple todo esto:
 - [ ] Entrada en `src/playground/registry.ts` (con `composer` si va sobre el mapa) con todas sus props y eventos nuevos.
 - [ ] Funciona en tema claro y oscuro (por prop y heredado de `provideTheme`) y se puede manejar con teclado.
 - [ ] Sin textos ni formatos escritos a mano: `t()` con la clave en `es` y `en`, y los formateadores de `useLocale()`.
-- [ ] README actualizado (lista de componentes y la sección que corresponda).
+- [ ] README actualizado en los dos idiomas, `README.md` (inglés) y `README.es.md` (español): lista de componentes y la sección que corresponda.
 - [ ] Changeset creado (`npx changeset`) con el tipo de bump correcto.
