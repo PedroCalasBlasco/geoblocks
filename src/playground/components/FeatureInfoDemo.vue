@@ -10,7 +10,7 @@
     <GBMapFeatureInfo v-bind="$attrs">
       <template #actions="{ feature }">
         <GBButton variant="ghost" size="sm" :icon="ICONS.crosshairsGps" @click="centerOn(feature)">
-          Centrar aquí
+          {{ tx(TEXT.center) }}
         </GBButton>
       </template>
     </GBMapFeatureInfo>
@@ -26,6 +26,8 @@ import type { FeatureSelectedEvent } from '@/map/types/layers'
 import type { MapLibraryOption } from '@/playground/types'
 import { ICONS } from '@/core/icons/icons'
 import { featureInfoLayers } from '@/playground/utils/featureInfoExample'
+import { usePlaygroundText } from '../utils/text'
+import type { LocalizedText } from '../types'
 
 /**
  * `GBMapFeatureInfo` sobre un `GBMap` con embalses, ríos y una cuenca
@@ -38,10 +40,15 @@ defineOptions({ inheritAttrs: false })
  *  nuevo en cada render y GBMap lo tomaría por un centro cambiado. */
 const INITIAL_CENTER: [number, number] = [40.77, -3.72]
 const INITIAL_ZOOM = 10
+const TEXT = {
+  center: { es: 'Centrar aquí', en: 'Center here' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   mapLibrary: MapLibraryOption
 }>()
+
+const { tx } = usePlaygroundText()
 
 const mapRef = ref<InstanceType<typeof GBMap> | null>(null)
 

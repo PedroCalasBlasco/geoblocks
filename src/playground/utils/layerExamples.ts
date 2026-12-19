@@ -2,26 +2,27 @@ import type { GeoJsonFeatureCollection, LayerConfig, LayerType } from '@/map/typ
 import { geoServerLayer } from '@/map/layers'
 import { createWindField } from './windField'
 import { createRadarFrames, createRadarLegend } from './radarFrames'
+import type { LocalizedText } from '../types'
 
 /** Etiqueta legible por tipo de capa, para los controles del compositor. */
-export const LAYER_TYPE_LABELS: Record<LayerType, string> = {
+export const LAYER_TYPE_LABELS: Record<LayerType, LocalizedText> = {
   geojson: 'GeoJSON',
   topojson: 'TopoJSON',
   kml: 'KML',
   wms: 'WMS',
   wfs: 'WFS',
-  tiles: 'Teselas',
+  tiles: { es: 'Teselas', en: 'Tiles' },
   wmts: 'WMTS',
   cog: 'COG',
   mvt: 'MVT',
-  vectorfield: 'Campo de vectores',
-  frames: 'Fotogramas',
+  vectorfield: { es: 'Campo de vectores', en: 'Vector field' },
+  frames: { es: 'Fotogramas', en: 'Frames' },
 }
 
 export interface LayerExample {
   config: LayerConfig
   /** Explicación corta de qué demuestra este ejemplo, para mostrar en el panel. */
-  description: string
+  description: LocalizedText
 }
 
 /** GeoJSON local (sin red): un punto, una línea y un polígono cerca de Madrid. */
@@ -107,7 +108,10 @@ const madridKml = `<?xml version="1.0" encoding="UTF-8"?>
  */
 export const layerExamples: LayerExample[] = [
   {
-    description: 'Datos locales (sin red): un punto, una línea y un polígono cerca de Madrid.',
+    description: {
+      es: 'Datos locales (sin red): un punto, una línea y un polígono cerca de Madrid.',
+      en: 'Local data (no network): a point, a line and a polygon near Madrid.',
+    },
     config: {
       id: 'demo-geojson-madrid',
       name: 'GeoJSON: Madrid centro',
@@ -117,8 +121,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description:
-      'Topología pública (jsdelivr/world-atlas): las masas de tierra del mundo, convertidas a GeoJSON con `topojson-client` al vuelo.',
+    description: {
+      es: 'Topología pública (jsdelivr/world-atlas): las masas de tierra del mundo, convertidas a GeoJSON con `topojson-client` al vuelo.',
+      en: "Public topology (jsdelivr/world-atlas): the world's land masses, converted to GeoJSON on the fly with `topojson-client`.",
+    },
     config: {
       id: 'demo-topojson-land',
       name: 'TopoJSON: masas de tierra',
@@ -132,8 +138,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description:
-      'Datos locales (sin red), mismo contenido que el ejemplo GeoJSON pero en formato KML.',
+    description: {
+      es: 'Datos locales (sin red), mismo contenido que el ejemplo GeoJSON pero en formato KML.',
+      en: 'Local data (no network), the same content as the GeoJSON example but in KML format.',
+    },
     config: {
       id: 'demo-kml-madrid',
       name: 'KML: Madrid centro',
@@ -143,7 +151,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description: 'Teselas ráster de un servidor XYZ público distinto del mapa base (OpenTopoMap).',
+    description: {
+      es: 'Teselas ráster de un servidor XYZ público distinto del mapa base (OpenTopoMap).',
+      en: 'Raster tiles from a public XYZ server other than the basemap (OpenTopoMap).',
+    },
     config: {
       id: 'demo-tiles-opentopo',
       name: 'Tiles: OpenTopoMap',
@@ -158,7 +169,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description: 'WMS público de demostración (terrestris.de) sirviendo el propio OpenStreetMap.',
+    description: {
+      es: 'WMS público de demostración (terrestris.de) sirviendo el propio OpenStreetMap.',
+      en: 'Public demo WMS (terrestris.de) serving OpenStreetMap itself.',
+    },
     config: {
       id: 'demo-wms-osm',
       name: 'WMS: OSM (terrestris)',
@@ -175,8 +189,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description:
-      'WMTS público (IGN España): Mapa Topográfico Nacional servido como teselas OGC. `url` es solo el endpoint base — `buildWmtsTileUrl` (en `src/map/layers/wmts.ts`) construye la petición `GetTile` (KVP) con `layer`/`tileMatrixSet`/`format`.',
+    description: {
+      es: 'WMTS público (IGN España): Mapa Topográfico Nacional servido como teselas OGC. `url` es solo el endpoint base — `buildWmtsTileUrl` (en `src/map/layers/wmts.ts`) construye la petición `GetTile` (KVP) con `layer`/`tileMatrixSet`/`format`.',
+      en: 'Public WMTS (IGN Spain): the Mapa Topográfico Nacional served as OGC tiles. `url` is just the base endpoint — `buildWmtsTileUrl` (in `src/map/layers/wmts.ts`) builds the `GetTile` request (KVP) with `layer`/`tileMatrixSet`/`format`.',
+    },
     config: {
       id: 'demo-wmts-ign-mtn',
       name: 'WMTS: IGN Mapa Topográfico Nacional',
@@ -191,8 +207,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description:
-      "COG público de ejemplo (el mismo que usa la documentación de `@geomatico/maplibre-cog-protocol` para su rampa de color): un ráster de una sola banda (interpolación kriging) cerca de Lleida, con la rampa con nombre `'temperatura'` (de azul a rojo) entre 1.7 y 1.8.",
+    description: {
+      es: "COG público de ejemplo (el mismo que usa la documentación de `@geomatico/maplibre-cog-protocol` para su rampa de color): un ráster de una sola banda (interpolación kriging) cerca de Lleida, con la rampa con nombre `'temperatura'` (de azul a rojo) entre 1.7 y 1.8.",
+      en: "Public sample COG (the same one the `@geomatico/maplibre-cog-protocol` docs use for their color ramp): a single-band raster (kriging interpolation) near Lleida, with the named ramp `'temperatura'` (blue to red) between 1.7 and 1.8.",
+    },
     config: {
       id: 'demo-cog-kriging',
       name: 'COG: interpolación kriging (Lleida)',
@@ -205,8 +223,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description:
-      'Teselas vectoriales (MVT) públicas: el propio dataset de demostración de MapLibre GL JS (países del mundo), servido por teselas en vez de como un único GeoJSON — solo se pide lo que hace falta según el viewport/zoom.',
+    description: {
+      es: 'Teselas vectoriales (MVT) públicas: el propio dataset de demostración de MapLibre GL JS (países del mundo), servido por teselas en vez de como un único GeoJSON — solo se pide lo que hace falta según el viewport/zoom.',
+      en: "Public vector tiles (MVT): MapLibre GL JS's own demo dataset (the world's countries), served as tiles instead of a single GeoJSON — only what the viewport/zoom needs is requested.",
+    },
     config: {
       id: 'demo-mvt-countries',
       name: 'MVT: países (demo MapLibre)',
@@ -220,8 +240,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description:
-      'Campo de vectores sintético (sin red): cierzo por el valle del Ebro y un remolino al sur. Las partículas siguen el viento y dejan estela; su color sale de la velocidad con `style.particles.color`. `data` admite también la URL de un JSON, los registros de grib2json o un PNG codificado.',
+    description: {
+      es: 'Campo de vectores sintético (sin red): cierzo por el valle del Ebro y un remolino al sur. Las partículas siguen el viento y dejan estela; su color sale de la velocidad con `style.particles.color`. `data` admite también la URL de un JSON, los registros de grib2json o un PNG codificado.',
+      en: 'Synthetic vector field (no network): the cierzo down the Ebro valley and an eddy to the south. The particles follow the wind and leave a trail; their color comes from the speed with `style.particles.color`. `data` also accepts the URL of a JSON, the grib2json records or an encoded PNG.',
+    },
     config: {
       id: 'demo-vectorfield-wind',
       name: 'Campo de vectores: viento',
@@ -242,8 +264,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description:
-      'Radar sintético (sin red): 12 imágenes cada 10 minutos de una línea de tormentas que cruza el valle del Ebro. La capa enseña `options.current`; en la galería, `GBMapTimeControls` lo cambia y la capa funde un fotograma con el siguiente sin recargarse.',
+    description: {
+      es: 'Radar sintético (sin red): 12 imágenes cada 10 minutos de una línea de tormentas que cruza el valle del Ebro. La capa enseña `options.current`; en la galería, `GBMapTimeControls` lo cambia y la capa funde un fotograma con el siguiente sin recargarse.',
+      en: 'Synthetic radar (no network): 12 images every 10 minutes of a line of storms crossing the Ebro valley. The layer shows `options.current`; in the gallery, `GBMapTimeControls` changes it and the layer fades one frame into the next without reloading.',
+    },
     config: {
       id: 'demo-frames-radar',
       name: 'Fotogramas: radar',
@@ -260,8 +284,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description:
-      'WFS público de demostración (GeoServer de ahocevar.com): polígonos de estados de EE. UU.',
+    description: {
+      es: 'WFS público de demostración (GeoServer de ahocevar.com): polígonos de estados de EE. UU.',
+      en: "Public demo WFS (ahocevar.com's GeoServer): polygons of US states.",
+    },
     config: {
       id: 'demo-wfs-states',
       name: 'WFS: topp:states',
@@ -275,8 +301,10 @@ export const layerExamples: LayerExample[] = [
     },
   },
   {
-    description:
-      'Mismo servidor que el ejemplo WFS, pero construido con el helper `geoServerLayer()` (workspace + layer + mode) en vez de la URL/typeName completos.',
+    description: {
+      es: 'Mismo servidor que el ejemplo WFS, pero construido con el helper `geoServerLayer()` (workspace + layer + mode) en vez de la URL/typeName completos.',
+      en: 'The same server as the WFS example, but built with the `geoServerLayer()` helper (workspace + layer + mode) instead of the full URL/typeName.',
+    },
     config: geoServerLayer({
       id: 'demo-geoserver-states',
       name: 'GeoServer: topp:states (vía geoServerLayer)',
