@@ -148,7 +148,7 @@ Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-grafic
   - `preview: 'map'`: escenario de los widgets de mapa.
   - `preview: 'canvas'`: lienzo neutro a todo el ancho, redimensionable y con presets Móvil/Tableta/Escritorio, para comprobar el responsive de gráficas, tablas, etc.
 - **Tema e idioma del playground** son globales, en la barra superior: `provideTheme` y `provideLocale` en `App.vue`.
-- **Bilingüe**: los textos del playground (descripciones, etiquetas y ayudas del registro, títulos de ejemplos, la interfaz) son `LocalizedText`: `{ es, en }`. Se pintan con `tx()` de `usePlaygroundText()` (`utils/text.ts`), que sigue al idioma de la barra superior. Una entrada nueva va traducida desde el principio: `registry.spec.ts` lo comprueba, salvo las de `PENDING_TRANSLATION`, que se van traduciendo por bloques.
+- **Bilingüe**: los textos del playground (descripciones, etiquetas y ayudas del registro, títulos de ejemplos, la interfaz) son `LocalizedText`: `{ es, en }`. Se pintan con `tx()` de `usePlaygroundText()` (`utils/text.ts`), que sigue al idioma de la barra superior. Toda entrada va traducida (`registry.spec.ts` lo comprueba), y su nombre visible, si no es el del componente, va en `title`. Los datos de ejemplo (estaciones, capas, series) y los snippets de código se quedan en español.
 - Los datos de ejemplo son sintéticos y autónomos (sin backend), en `src/playground/utils/`.
 
 ## Tests
