@@ -2,9 +2,11 @@ import type { CodeExample } from '../registry'
 
 /** Ejemplo de código de la barra a medida del hidrograma (ver `HydrographToolbarDemo.vue`). */
 export const hydrographToolbarExample: CodeExample = {
-  title: 'Barra a medida en el hidrograma',
-  description:
-    'Los elementos propios van en `toolbar.items` y son controlados: la barra emite toolbar-action (botones y menús) y toolbar-change (selectores), y el proyecto actualiza su estado y vuelve a calcular los items. Las acciones propias del hidrograma (previsiones, percentiles, enfocar umbral) ya vienen con `toolbar` y funcionan solas; usa v-model:visible-forecasts y v-model:bands si quieres su estado.',
+  title: { es: 'Barra a medida en el hidrograma', en: 'Custom toolbar in the hydrograph' },
+  description: {
+    es: 'Los elementos propios van en `toolbar.items` y son controlados: la barra emite toolbar-action (botones y menús) y toolbar-change (selectores), y el proyecto actualiza su estado y vuelve a calcular los items. Las acciones propias del hidrograma (previsiones, percentiles, enfocar umbral) ya vienen con `toolbar` y funcionan solas; usa v-model:visible-forecasts y v-model:bands si quieres su estado.',
+    en: "Custom items go in `toolbar.items` and are controlled: the toolbar emits toolbar-action (buttons and menus) and toolbar-change (selectors), and the project updates its state and recomputes the items. The hydrograph's own actions (forecasts, percentiles, focus threshold) already come with `toolbar` and work on their own; use v-model:visible-forecasts and v-model:bands if you want their state.",
+  },
   code: `<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { mdiCalendarClock, mdiCloudOutline } from '@mdi/js'

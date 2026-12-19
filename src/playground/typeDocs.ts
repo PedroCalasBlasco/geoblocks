@@ -490,351 +490,522 @@ export const TREE_SLOT_DOC: TypeDoc = {
 
 export const HYDRO_VARIABLE_DOC: TypeDoc = {
   name: 'HydroVariable',
-  description:
-    'Una variable del hidrograma (discharge, inflow, outflow, volume, level o precipitation): sus series observadas y sus previsiones, cada una con su nombre y su estilo.',
+  description: {
+    es: 'Una variable del hidrograma (discharge, inflow, outflow, volume, level o precipitation): sus series observadas y sus previsiones, cada una con su nombre y su estilo.',
+    en: 'A hydrograph variable (discharge, inflow, outflow, volume, level or precipitation): its observed series and its forecasts, each with its name and style.',
+  },
   fields: [
     {
       key: 'observed',
       type: 'HydroObserved[]',
-      description:
-        'Series observadas (una o varias, p. ej. SAIH y aforos manuales), cada una con su id, nombre, valores y estilo.',
+      description: {
+        es: 'Series observadas (una o varias, p. ej. SAIH y aforos manuales), cada una con su id, nombre, valores y estilo.',
+        en: 'Observed series (one or several, e.g. SAIH and manual gaugings), each with its id, name, values and style.',
+      },
     },
     {
       key: 'forecasts',
       type: 'HydroForecast[]',
-      description: 'Previsiones: discontinuas por defecto, con bandas de percentiles.',
+      description: {
+        es: 'Previsiones: discontinuas por defecto, con bandas de percentiles.',
+        en: 'Forecasts: dashed by default, with percentile bands.',
+      },
     },
     {
       key: 'unit',
       type: 'string',
       default: "'m³/s', 'hm³', 'm', 'mm'",
-      description:
-        "Unidad del eje ('msnm' para cotas; 'mm/h' para intensidad de lluvia). Entrada y salida usan la del caudal.",
+      description: {
+        es: "Unidad del eje ('msnm' para cotas; 'mm/h' para intensidad de lluvia). Entrada y salida usan la del caudal.",
+        en: "Axis unit ('msnm' for elevations; 'mm/h' for rain intensity). Inflow and outflow use the flow's.",
+      },
     },
-    { key: 'label', type: 'string', description: 'Título del eje y nombre de la variable.' },
+    {
+      key: 'label',
+      type: 'string',
+      description: {
+        es: 'Título del eje y nombre de la variable.',
+        en: 'Axis title and variable name.',
+      },
+    },
   ],
 }
 
 export const HYDRO_OBSERVED_DOC: TypeDoc = {
   name: 'HydroObserved',
-  description:
-    'Una serie observada de una variable. Su serie es <variable>-observed-<id> (para seriesOverrides).',
+  description: {
+    es: 'Una serie observada de una variable. Su serie es <variable>-observed-<id> (para seriesOverrides).',
+    en: 'An observed series of a variable. Its series is <variable>-observed-<id> (for seriesOverrides).',
+  },
   fields: [
     {
       key: 'id',
       type: 'string',
       required: true,
-      description: "Id estable dentro de la variable (p. ej. 'saih').",
+      description: {
+        es: "Id estable dentro de la variable (p. ej. 'saih').",
+        en: "Stable id within the variable (e.g. 'saih').",
+      },
     },
     {
       key: 'name',
       type: 'string',
       required: true,
-      description: 'Nombre en la leyenda, el tooltip, la tabla y el CSV.',
+      description: {
+        es: 'Nombre en la leyenda, el tooltip, la tabla y el CSV.',
+        en: 'Name in the legend, the tooltip, the table and the CSV.',
+      },
     },
     {
       key: 'values',
       type: 'HydroPoint[]',
       required: true,
-      description: 'Puntos [instante, valor]; null deja un hueco.',
+      description: {
+        es: 'Puntos [instante, valor]; null deja un hueco.',
+        en: 'Points [instant, value]; null leaves a gap.',
+      },
     },
     {
       key: 'style',
       type: 'HydroLineStyle',
       default: "{ width: 2, type: 'solid' }",
-      description:
-        'Color, grosor y trazo. El 1.º observado lleva el color de la variable; los siguientes, otros de la paleta (mejor darles color). En la lluvia, solo el color.',
+      description: {
+        es: 'Color, grosor y trazo. El 1.º observado lleva el color de la variable; los siguientes, otros de la paleta (mejor darles color). En la lluvia, solo el color.',
+        en: "Color, width and dash. The 1st observed series takes the variable's color; the following ones, others from the palette (better give them a color). For rain, only the color.",
+      },
     },
   ],
 }
 
 export const HYDRO_FORECAST_DOC: TypeDoc = {
   name: 'HydroForecast',
-  description:
-    'Una fuente de previsión (Harmonie, EPS...). El mismo id en varias variables es la misma fuente (selector de previsiones).',
+  description: {
+    es: 'Una fuente de previsión (Harmonie, EPS...). El mismo id en varias variables es la misma fuente (selector de previsiones).',
+    en: 'A forecast source (Harmonie, EPS...). The same id in several variables is the same source (forecast selector).',
+  },
   fields: [
-    { key: 'id', type: 'string', required: true, description: 'Id estable de la fuente.' },
+    {
+      key: 'id',
+      type: 'string',
+      required: true,
+      description: { es: 'Id estable de la fuente.', en: 'Stable id of the source.' },
+    },
     {
       key: 'name',
       type: 'string',
       required: true,
-      description: 'Nombre visible. Fuera del caudal, "Variable · Fuente".',
+      description: {
+        es: 'Nombre visible. Fuera del caudal, "Variable · Fuente".',
+        en: 'Visible name. Outside the flow, "Variable · Source".',
+      },
     },
     {
       key: 'style',
       type: 'HydroLineStyle',
       default: "{ width: 2, type: 'dashed' }",
-      description:
-        'Color, grosor y trazo de su línea; el color también tiñe sus bandas y sus barras de lluvia. Color por defecto: en caudal y lluvia, por fuente; en el resto, el de la variable.',
+      description: {
+        es: 'Color, grosor y trazo de su línea; el color también tiñe sus bandas y sus barras de lluvia. Color por defecto: en caudal y lluvia, por fuente; en el resto, el de la variable.',
+        en: "Color, width and dash of its line; the color also tints its bands and its rain bars. Default color: for flow and rain, by source; for the rest, the variable's.",
+      },
     },
-    { key: 'values', type: 'HydroPoint[]', description: 'Serie determinista o mediana (p50).' },
+    {
+      key: 'values',
+      type: 'HydroPoint[]',
+      description: {
+        es: 'Serie determinista o mediana (p50).',
+        en: 'Deterministic or median series (p50).',
+      },
+    },
     {
       key: 'percentiles',
       type: '{ p10?, p25?, p75?, p90?: HydroPoint[] }',
-      description:
-        'Datos de las bandas de incertidumbre: p10 y p90 forman la banda p10–p90; p25 y p75, la p25–p75. Cada par en los mismos instantes. Cuáles se dibujan lo decide la prop bands (o su botón de la barra).',
+      description: {
+        es: 'Datos de las bandas de incertidumbre: p10 y p90 forman la banda p10–p90; p25 y p75, la p25–p75. Cada par en los mismos instantes. Cuáles se dibujan lo decide la prop bands (o su botón de la barra).',
+        en: 'Data for the uncertainty bands: p10 and p90 make the p10–p90 band; p25 and p75, the p25–p75 one. Each pair at the same instants. Which ones are drawn is decided by the bands prop (or its toolbar button).',
+      },
     },
     {
       key: 'bandStyle',
       type: "Partial<Record<'p10-p90' | 'p25-p75', HydroBandStyle>>",
-      description:
-        'Aspecto de cada banda: color, opacidad, nombre y si sale en la leyenda. Por defecto, el color de la previsión, opacidad 0,15 / 0,3 y en la leyenda.',
+      description: {
+        es: 'Aspecto de cada banda: color, opacidad, nombre y si sale en la leyenda. Por defecto, el color de la previsión, opacidad 0,15 / 0,3 y en la leyenda.',
+        en: "Look of each band: color, opacity, name and whether it shows in the legend. By default, the forecast's color, opacity 0.15 / 0.3 and in the legend.",
+      },
     },
   ],
 }
 
 export const HYDRO_THRESHOLD_DOC: TypeDoc = {
   name: 'HydroThreshold',
-  description: 'Umbral de aviso: una línea horizontal en el eje de su variable.',
+  description: {
+    es: 'Umbral de aviso: una línea horizontal en el eje de su variable.',
+    en: "Alert threshold: a horizontal line on its variable's axis.",
+  },
   fields: [
-    { key: 'value', type: 'number', required: true, description: 'Valor, en la unidad de su eje.' },
+    {
+      key: 'value',
+      type: 'number',
+      required: true,
+      description: { es: 'Valor, en la unidad de su eje.', en: "Value, in its axis' unit." },
+    },
     {
       key: 'level',
       type: "'normal' | 'amarillo' | 'naranja' | 'rojo' | string",
       required: true,
-      description: 'Nivel de aviso: da el color.',
+      description: { es: 'Nivel de aviso: da el color.', en: 'Alert level: it sets the color.' },
     },
-    { key: 'label', type: 'string', default: "'Umbral <nivel>'", description: 'Etiqueta.' },
+    {
+      key: 'label',
+      type: 'string',
+      default: "'Umbral <nivel>'",
+      description: { es: 'Etiqueta.', en: 'Label.' },
+    },
     {
       key: 'variable',
       type: "'discharge' | 'volume' | 'level'",
       default: "'discharge'",
-      description: 'Eje del umbral. Si esa variable no está, va al eje principal.',
+      description: {
+        es: 'Eje del umbral. Si esa variable no está, va al eje principal.',
+        en: 'Axis of the threshold. If that variable is missing, it goes to the main axis.',
+      },
     },
   ],
 }
 
 export const HYDROGRAPH_TOOLBAR_DOC: TypeDoc = {
   name: 'HydrographToolbarConfig',
-  description: 'La barra de GBChart (png, svg, csv, items...) más tres acciones propias.',
+  description: {
+    es: 'La barra de GBChart (png, svg, csv, items...) más tres acciones propias.',
+    en: "GBChart's toolbar (png, svg, csv, items...) plus three actions of its own.",
+  },
   fields: [
     {
       key: 'forecastSelector',
       type: 'boolean',
       default: 'true',
-      description: 'Selector de previsiones visibles (todas las variables).',
+      description: {
+        es: 'Selector de previsiones visibles (todas las variables).',
+        en: 'Selector of visible forecasts (all variables).',
+      },
     },
     {
       key: 'bandsToggle',
       type: 'boolean',
       default: 'true',
-      description: 'Muestra u oculta los percentiles.',
+      description: {
+        es: 'Muestra u oculta los percentiles.',
+        en: 'Shows or hides the percentiles.',
+      },
     },
     {
       key: 'focusThreshold',
       type: 'boolean',
       default: 'true',
-      description: 'Enfoca los umbrales uno a uno.',
+      description: {
+        es: 'Enfoca los umbrales uno a uno.',
+        en: 'Focuses the thresholds one by one.',
+      },
     },
   ],
 }
 
 export const HYDRO_LINE_STYLE_DOC: TypeDoc = {
   name: 'HydroLineStyle',
-  description:
-    'Estilo de una serie del hidrograma: el style de cada observado y el de cada previsión.',
+  description: {
+    es: 'Estilo de una serie del hidrograma: el style de cada observado y el de cada previsión.',
+    en: 'Style of a hydrograph series: the style of each observed series and of each forecast.',
+  },
   fields: [
     {
       key: 'color',
       type: 'string',
-      description:
-        "Color CSS, o 'var(--gb-data-cat-N)' para un color del tema que respete claro y oscuro.",
+      description: {
+        es: "Color CSS, o 'var(--gb-data-cat-N)' para un color del tema que respete claro y oscuro.",
+        en: "CSS color, or 'var(--gb-data-cat-N)' for a theme color that respects light and dark.",
+      },
     },
     {
       key: 'width',
       type: 'number',
       default: '2',
-      description: 'Grosor de la línea en px (no se usa en las barras de lluvia).',
+      description: {
+        es: 'Grosor de la línea en px (no se usa en las barras de lluvia).',
+        en: 'Line width in px (not used in rain bars).',
+      },
     },
     {
       key: 'type',
       type: "'solid' | 'dashed' | 'dotted' | 'dashdot'",
       default: "'solid' / 'dashed'",
-      description:
-        'Trazo: continua, discontinua, puntos o punto y raya. Por defecto, continua en el observado y discontinua en las previsiones.',
+      description: {
+        es: 'Trazo: continua, discontinua, puntos o punto y raya. Por defecto, continua en el observado y discontinua en las previsiones.',
+        en: 'Dash: solid, dashed, dotted or dash-dot. By default, solid for observed and dashed for forecasts.',
+      },
     },
   ],
 }
 
 export const HYDRO_BAND_STYLE_DOC: TypeDoc = {
   name: 'HydroBandStyle',
-  description:
-    "Aspecto de una banda de percentiles, en bandStyle de la previsión: { 'p10-p90': {...}, 'p25-p75': {...} }.",
+  description: {
+    es: "Aspecto de una banda de percentiles, en bandStyle de la previsión: { 'p10-p90': {...}, 'p25-p75': {...} }.",
+    en: "Look of a percentile band, in the forecast's bandStyle: { 'p10-p90': {...}, 'p25-p75': {...} }.",
+  },
   fields: [
     {
       key: 'color',
       type: 'string',
       default: 'el de la previsión',
-      description: 'Color del relleno.',
+      description: { es: 'Color del relleno.', en: 'Fill color.' },
     },
     {
       key: 'opacity',
       type: 'number',
       default: '0.15 / 0.3',
-      description: 'Opacidad del relleno (0–1): 0,15 en p10–p90 y 0,3 en p25–p75.',
+      description: {
+        es: 'Opacidad del relleno (0–1): 0,15 en p10–p90 y 0,3 en p25–p75.',
+        en: 'Fill opacity (0–1): 0.15 for p10–p90 and 0.3 for p25–p75.',
+      },
     },
     {
       key: 'name',
       type: 'string',
       default: "'<previsión> p10–p90'",
-      description: 'Nombre en la leyenda, el tooltip, la tabla y el CSV.',
+      description: {
+        es: 'Nombre en la leyenda, el tooltip, la tabla y el CSV.',
+        en: 'Name in the legend, the tooltip, the table and the CSV.',
+      },
     },
-    { key: 'legend', type: 'boolean', default: 'true', description: 'Aparece en la leyenda.' },
+    {
+      key: 'legend',
+      type: 'boolean',
+      default: 'true',
+      description: { es: 'Aparece en la leyenda.', en: 'Shows in the legend.' },
+    },
   ],
 }
 
 export const PRECIPITATION_SERIES_DOC: TypeDoc = {
   name: 'PrecipitationSeries',
-  description:
-    'Una serie de precipitación: observada (telemetría, P. areal...) o prevista (WRF, ECMWF...).',
+  description: {
+    es: 'Una serie de precipitación: observada (telemetría, P. areal...) o prevista (WRF, ECMWF...).',
+    en: 'A precipitation series: observed (telemetry, areal P...) or forecast (WRF, ECMWF...).',
+  },
   fields: [
     {
       key: 'id',
       type: 'string',
       required: true,
-      description: "Id estable: sus series son 'precipitation-<id>' y 'cumulative-<id>'.",
+      description: {
+        es: "Id estable: sus series son 'precipitation-<id>' y 'cumulative-<id>'.",
+        en: "Stable id: its series are 'precipitation-<id>' and 'cumulative-<id>'.",
+      },
     },
     {
       key: 'name',
       type: 'string',
       required: true,
-      description: 'Nombre en la leyenda, el tooltip, la tabla y el CSV.',
+      description: {
+        es: 'Nombre en la leyenda, el tooltip, la tabla y el CSV.',
+        en: 'Name in the legend, the tooltip, the table and the CSV.',
+      },
     },
     {
       key: 'values',
       type: 'HydroPoint[]',
       required: true,
-      description: 'Puntos [instante, valor]; null deja un hueco. Se ordenan por fecha.',
+      description: {
+        es: 'Puntos [instante, valor]; null deja un hueco. Se ordenan por fecha.',
+        en: 'Points [instant, value]; null leaves a gap. They are sorted by date.',
+      },
     },
     {
       key: 'input',
       type: "'depth' | 'intensity'",
       default: "'depth'",
-      description:
-        "Cómo llegan: mm caídos en el intervalo que termina en cada instante ('depth') o mm/h ('intensity'). Se convierten a lo que muestra rate.",
+      description: {
+        es: "Cómo llegan: mm caídos en el intervalo que termina en cada instante ('depth') o mm/h ('intensity'). Se convierten a lo que muestra rate.",
+        en: "How they arrive: mm fallen in the interval ending at each instant ('depth') or mm/h ('intensity'). They are converted to what rate shows.",
+      },
     },
     {
       key: 'intervalMinutes',
       type: 'number',
-      description:
-        'Duración fija de cada intervalo (sin ella, la distancia al punto anterior; el primero, la mediana).',
+      description: {
+        es: 'Duración fija de cada intervalo (sin ella, la distancia al punto anterior; el primero, la mediana).',
+        en: 'Fixed duration of each interval (without it, the distance to the previous point; for the first one, the median).',
+      },
     },
     {
       key: 'kind',
       type: "'observed' | 'forecast'",
       default: "'observed'",
-      description: 'Cambia el dibujo por defecto y de qué serie continúa el acumulado.',
+      description: {
+        es: 'Cambia el dibujo por defecto y de qué serie continúa el acumulado.',
+        en: 'Changes the default drawing and which series the accumulation continues.',
+      },
     },
     {
       key: 'display',
       type: "'line' | 'area' | 'bar'",
       default: "'bar'",
-      description:
-        'En columnas que ocupan su intervalo (cada serie con su ancho), en línea o en área.',
+      description: {
+        es: 'En columnas que ocupan su intervalo (cada serie con su ancho), en línea o en área.',
+        en: 'As columns that fill their interval (each series with its width), as a line or as an area.',
+      },
     },
     {
       key: 'style',
       type: 'HydroLineStyle',
       default: "{ width: 2, type: 'solid' / 'dashed' }",
-      description: 'Color, grosor y trazo.',
+      description: { es: 'Color, grosor y trazo.', en: 'Color, width and dash.' },
     },
     {
       key: 'opacity',
       type: 'number',
       default: '0.85 / 0.5',
-      description: 'Opacidad del relleno: observadas casi opacas y previstas semitransparentes.',
+      description: {
+        es: 'Opacidad del relleno: observadas casi opacas y previstas semitransparentes.',
+        en: 'Fill opacity: observed almost opaque and forecast semi-transparent.',
+      },
     },
     {
       key: 'gradient',
       type: 'boolean | ChartGradient',
       default: 'true en previsto',
-      description: 'Relleno en degradado (solo en área).',
+      description: { es: 'Relleno en degradado (solo en área).', en: 'Gradient fill (area only).' },
     },
     {
       key: 'cumulative',
       type: 'boolean | PrecipitationCumulative',
-      description: 'Su acumulado en el eje derecho (mm). Sin él, no tiene.',
+      description: {
+        es: 'Su acumulado en el eje derecho (mm). Sin él, no tiene.',
+        en: 'Its accumulation on the right axis (mm). Without it, it has none.',
+      },
     },
   ],
 }
 
 export const PRECIPITATION_CUMULATIVE_DOC: TypeDoc = {
   name: 'PrecipitationCumulative',
-  description:
-    'Acumulado de una serie: una línea en el eje derecho (mm), en la línea "Acumulado" de la leyenda.',
+  description: {
+    es: 'Acumulado de una serie: una línea en el eje derecho (mm), en la línea "Acumulado" de la leyenda.',
+    en: 'Accumulation of a series: a line on the right axis (mm), in the "Accumulated" line of the legend.',
+  },
   fields: [
     {
       key: 'name',
       type: 'string',
       default: "'<serie> (acumulado)'",
-      description: 'Nombre en el tooltip, la tabla y el CSV.',
+      description: {
+        es: 'Nombre en el tooltip, la tabla y el CSV.',
+        en: 'Name in the tooltip, the table and the CSV.',
+      },
     },
     {
       key: 'style',
       type: 'HydroLineStyle',
       default: 'color de su serie, 3 px',
-      description: 'Continuo en observado y discontinuo en previsto, por defecto.',
+      description: {
+        es: 'Continuo en observado y discontinuo en previsto, por defecto.',
+        en: 'Solid for observed and dashed for forecast, by default.',
+      },
     },
     {
       key: 'from',
       type: 'Date',
       default: 'el primer punto',
-      description: 'Empieza a sumar en este instante.',
+      description: {
+        es: 'Empieza a sumar en este instante.',
+        en: 'Starts adding up at this instant.',
+      },
     },
     {
       key: 'continueFrom',
       type: 'string | false',
       default: 'en previsto, el primer observado con acumulado',
-      description:
-        'Id de la serie cuyo total continúa (el total del episodio en una sola curva); false, desde 0.',
+      description: {
+        es: 'Id de la serie cuyo total continúa (el total del episodio en una sola curva); false, desde 0.',
+        en: 'Id of the series whose total it continues (the event total in a single curve); false, from 0.',
+      },
     },
   ],
 }
 
 export const PRECIPITATION_THRESHOLD_DOC: TypeDoc = {
   name: 'PrecipitationThreshold',
-  description: 'Umbral de intensidad (eje izquierdo) o de acumulado (derecho).',
+  description: {
+    es: 'Umbral de intensidad (eje izquierdo) o de acumulado (derecho).',
+    en: 'Intensity threshold (left axis) or accumulation threshold (right).',
+  },
   fields: [
-    { key: 'value', type: 'number', required: true, description: 'Valor, en la unidad de su eje.' },
+    {
+      key: 'value',
+      type: 'number',
+      required: true,
+      description: { es: 'Valor, en la unidad de su eje.', en: "Value, in its axis' unit." },
+    },
     {
       key: 'level',
       type: "'normal' | 'amarillo' | 'naranja' | 'rojo' | string",
       required: true,
-      description: 'Nivel de aviso: da el color.',
+      description: { es: 'Nivel de aviso: da el color.', en: 'Alert level: it sets the color.' },
     },
-    { key: 'label', type: 'string', default: "'Umbral <nivel>'", description: 'Etiqueta.' },
+    {
+      key: 'label',
+      type: 'string',
+      default: "'Umbral <nivel>'",
+      description: { es: 'Etiqueta.', en: 'Label.' },
+    },
     {
       key: 'axis',
       type: "'rate' | 'cumulative'",
       default: "'rate'",
-      description: 'Eje del umbral (el de acumulado, solo si hay acumulados).',
+      description: {
+        es: 'Eje del umbral (el de acumulado, solo si hay acumulados).',
+        en: 'Axis of the threshold (the accumulation one, only if there are accumulations).',
+      },
     },
   ],
 }
 
 export const CHART_GRADIENT_DOC: TypeDoc = {
   name: 'ChartGradient',
-  description: 'Degradado vertical del relleno de un área (gradient), igual en los dos motores.',
+  description: {
+    es: 'Degradado vertical del relleno de un área (gradient), igual en los dos motores.',
+    en: 'Vertical gradient of an area fill (gradient), the same on both engines.',
+  },
   fields: [
     {
       key: 'from',
       type: 'number',
       default: 'la opacidad de la serie o 0,5',
-      description: 'Opacidad junto a la línea.',
+      description: { es: 'Opacidad junto a la línea.', en: 'Opacity next to the line.' },
     },
-    { key: 'to', type: 'number', default: '0.05', description: 'Opacidad en la base del área.' },
+    {
+      key: 'to',
+      type: 'number',
+      default: '0.05',
+      description: { es: 'Opacidad en la base del área.', en: 'Opacity at the base of the area.' },
+    },
   ],
 }
 
 export const PRECIPITATION_TOOLBAR_DOC: TypeDoc = {
   name: 'PrecipitationToolbarConfig',
-  description: 'La barra de GBChart (png, svg, csv, items...) más el botón de los acumulados.',
+  description: {
+    es: 'La barra de GBChart (png, svg, csv, items...) más el botón de los acumulados.',
+    en: "GBChart's toolbar (png, svg, csv, items...) plus the accumulations button.",
+  },
   fields: [
     {
       key: 'cumulativeToggle',
       type: 'boolean',
       default: 'true',
-      description: 'Muestra u oculta todos los acumulados (solo si alguna serie lo tiene).',
+      description: {
+        es: 'Muestra u oculta todos los acumulados (solo si alguna serie lo tiene).',
+        en: 'Shows or hides all accumulations (only if some series has one).',
+      },
     },
   ],
 }
