@@ -7,12 +7,7 @@
     <main class="st-page__main">
       <header class="st-page__header">
         <h1 class="st-page__title">{{ tx(activePreset.name) }}</h1>
-        <p class="st-page__intro">
-          <template v-for="(chunk, index) in descriptionChunks" :key="index">
-            <code v-if="index % 2 === 1">{{ chunk }}</code>
-            <template v-else>{{ chunk }}</template>
-          </template>
-        </p>
+        <p class="st-page__intro"><CodeText :text="tx(activePreset.description)" /></p>
       </header>
 
       <div class="st-toolbar">
@@ -108,6 +103,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import CodePreview from './CodePreview.vue'
+import CodeText from './CodeText.vue'
 import JsonField from './JsonField.vue'
 import StyleControls from './StyleControls.vue'
 import StylePresetCatalog from './StylePresetCatalog.vue'
@@ -218,7 +214,6 @@ const isRaster = computed(() => isRasterDataset(dataset.value))
 const imageLayer = computed(() =>
   isRasterDataset(dataset.value) ? TESTBED_IMAGE_LAYERS[dataset.value] : null,
 )
-/** La descripción partida por las comillas invertidas: los trozos impares son código. */
 // Cada grupo de presets enseña sus controles; los que no tienen se editan en el JSON.
 const controlSections = computed(
   () => STYLE_CONTROL_SECTIONS_BY_GROUP[activePreset.value.group] ?? [],
@@ -230,7 +225,6 @@ const dataProperties = computed(() => {
   if (isRasterDataset(dataset.value)) return []
   return summarizeProperties(TESTBED_DATA[dataset.value].features)
 })
-const descriptionChunks = computed(() => tx(activePreset.value.description).split('`'))
 const selectedProperties = computed(() => JSON.stringify(selected.value?.properties ?? {}, null, 2))
 
 /** El ayudante del preset, mientras el estilo sea el que devuelve (sin editar). */
