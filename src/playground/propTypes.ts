@@ -16,6 +16,11 @@ export interface PropField {
   /** Opciones disponibles, solo para `type: 'select'`. */
   options?: string[]
   /**
+   * Texto de cada opción en el editor, si no es el propio valor (opciones
+   * solo del playground, como "sin límites"). Las que falten se ven tal cual.
+   */
+  optionLabels?: Record<string, LocalizedText>
+  /**
    * Opciones calculadas con los valores actuales (p. ej. la sección abierta,
    * a partir de las secciones que haya en el editor JSON). Tiene prioridad sobre `options`.
    */
@@ -140,7 +145,13 @@ export function getCategory(key: ComponentCategory): CategoryInfo {
 
 export interface ComponentDoc {
   id: string
+  /** Nombre del componente, tal como se escribe en el código (`GBButton`). */
   name: string
+  /**
+   * Título en la barra lateral y la cabecera cuando la entrada es un ejemplo y
+   * no un componente ("Formulario de ejemplo"). Sin él, `name`.
+   */
+  title?: LocalizedText
   category: ComponentCategory
   description: LocalizedText
   propsSchema: PropField[]
