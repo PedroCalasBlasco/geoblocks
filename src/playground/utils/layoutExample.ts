@@ -61,9 +61,11 @@ export function appSearchSuggestions(latency = 300) {
 
 /** El layout montado pieza a pieza. */
 export const manualLayoutExample: CodeExample = {
-  title: 'Layout montado pieza a pieza',
-  description:
-    'Lo normal es usar GBAppShell, que coordina las piezas (reapertura al cambiar de sección, Escape, móvil). Si un proyecto necesita otra estructura, las mismas piezas se montan a mano. Aquí, la versión de escritorio: barra con marca, buscador y usuario; barra de iconos; panel de sección que empuja el mapa; y el detalle por la derecha.',
+  title: { es: 'Layout montado pieza a pieza', en: 'Layout assembled piece by piece' },
+  description: {
+    es: 'Lo normal es usar GBAppShell, que coordina las piezas (reapertura al cambiar de sección, Escape, móvil). Si un proyecto necesita otra estructura, las mismas piezas se montan a mano. Aquí, la versión de escritorio: barra con marca, buscador y usuario; barra de iconos; panel de sección que empuja el mapa; y el detalle por la derecha.',
+    en: 'The usual way is GBAppShell, which coordinates the pieces (reopening when switching sections, Escape, mobile). If a project needs another structure, the same pieces can be assembled by hand. Here, the desktop version: a bar with brand, search and user; an icon bar; a section panel that pushes the map; and the detail on the right.',
+  },
   code: `<script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
@@ -125,9 +127,11 @@ const alternar = (id: string) => (seccion.value = seccion.value === id ? null : 
 
 /** Cómo declarar las secciones de un proyecto, con iconos de tres orígenes. */
 export const sectionsExample: CodeExample = {
-  title: 'Secciones propias (AppSection[])',
-  description:
-    "Cada proyecto decide cuántas secciones hay, su orden, si van arriba o abajo de la barra (position) y su icono: un trazado de @mdi/js, un componente de cualquier librería o un nombre ('mdi:alert') que traduce provideIcons. badge, disabled y hidden pueden salir del estado (avisos activos, rol del usuario...).",
+  title: { es: 'Secciones propias (AppSection[])', en: 'Custom sections (AppSection[])' },
+  description: {
+    es: "Cada proyecto decide cuántas secciones hay, su orden, si van arriba o abajo de la barra (position) y su icono: un trazado de @mdi/js, un componente de cualquier librería o un nombre ('mdi:alert') que traduce provideIcons. badge, disabled y hidden pueden salir del estado (avisos activos, rol del usuario...).",
+    en: "Each project decides how many sections there are, their order, whether they go at the top or bottom of the bar (position) and their icon: an @mdi/js path, a component from any library or a name ('mdi:alert') that provideIcons translates. badge, disabled and hidden can come from state (active alerts, user role...).",
+  },
   code: `<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { mdiLayers, mdiCog } from '@mdi/js'
@@ -162,9 +166,14 @@ const seccion = ref<string | null>(null)
 /** Cómo registrar `provideIcons` en un proyecto, según de dónde salgan sus iconos. */
 export const iconResolverExamples: CodeExample[] = [
   {
-    title: 'Sin registrar nada: trazados y componentes',
-    description:
-      'Un trazado de @mdi/js o un componente de cualquier librería funcionan sin configurar nada. Con @mdi/js, cada icono se importa por su nombre y el bundle solo lleva los que se usan.',
+    title: {
+      es: 'Sin registrar nada: trazados y componentes',
+      en: 'Nothing registered: paths and components',
+    },
+    description: {
+      es: 'Un trazado de @mdi/js o un componente de cualquier librería funcionan sin configurar nada. Con @mdi/js, cada icono se importa por su nombre y el bundle solo lleva los que se usan.',
+      en: 'An @mdi/js path or a component from any library works with no setup. With @mdi/js, each icon is imported by name and the bundle only carries the ones used.',
+    },
     code: `<script setup lang="ts">
 import { mdiLayers } from '@mdi/js'
 import { Map } from 'lucide-vue-next'
@@ -177,9 +186,14 @@ import { GBButton } from '@pedrocalasblasco/geoblocks/forms'
 </template>`,
   },
   {
-    title: 'Por nombre con Iconify (cualquier colección)',
-    description:
-      "provideIcons se llama una vez en la raíz (App.vue). A partir de ahí, cualquier icono se escribe como 'colección:nombre' ('mdi:layers', 'tabler:map', 'lucide:map'...). Iconify descarga cada icono de su API la primera vez; sin conexión a internet, registra las colecciones con addCollection.",
+    title: {
+      es: 'Por nombre con Iconify (cualquier colección)',
+      en: 'By name with Iconify (any collection)',
+    },
+    description: {
+      es: "provideIcons se llama una vez en la raíz (App.vue). A partir de ahí, cualquier icono se escribe como 'colección:nombre' ('mdi:layers', 'tabler:map', 'lucide:map'...). Iconify descarga cada icono de su API la primera vez; sin conexión a internet, registra las colecciones con addCollection.",
+      en: "provideIcons is called once at the root (App.vue). From then on, any icon is written as 'collection:name' ('mdi:layers', 'tabler:map', 'lucide:map'...). Iconify downloads each icon from its API the first time; without an internet connection, register the collections with addCollection.",
+    },
     code: `<script setup lang="ts">
 // App.vue
 import { Icon } from '@iconify/vue'
@@ -194,9 +208,14 @@ provideIcons((name) =>
 <GBButton icon="mdi:layers">Capas</GBButton>`,
   },
   {
-    title: 'Por nombre con la fuente @mdi/font (como en Vuetify)',
-    description:
-      "Para proyectos que ya cargan la fuente de Material Design Icons: los nombres 'mdi-…' se pintan con sus clases.",
+    title: {
+      es: 'Por nombre con la fuente @mdi/font (como en Vuetify)',
+      en: 'By name with the @mdi/font font (as in Vuetify)',
+    },
+    description: {
+      es: "Para proyectos que ya cargan la fuente de Material Design Icons: los nombres 'mdi-…' se pintan con sus clases.",
+      en: "For projects that already load the Material Design Icons font: 'mdi-…' names are drawn with its classes.",
+    },
     code: `// main.ts
 import '@mdi/font/css/materialdesignicons.css'
 
@@ -207,9 +226,14 @@ provideIcons((name) => (name.startsWith('mdi-') ? { class: \`mdi \${name}\` } : 
 // <GBButton icon="mdi-layers">Capas</GBButton>`,
   },
   {
-    title: 'Por nombre con un mapa propio (solo los iconos que usa el proyecto)',
-    description:
-      'Sin dependencias en tiempo de ejecución ni descargas: un objeto con los trazados de @mdi/js que necesita la aplicación.',
+    title: {
+      es: 'Por nombre con un mapa propio (solo los iconos que usa el proyecto)',
+      en: 'By name with a custom map (only the icons the project uses)',
+    },
+    description: {
+      es: 'Sin dependencias en tiempo de ejecución ni descargas: un objeto con los trazados de @mdi/js que necesita la aplicación.',
+      en: 'No runtime dependencies or downloads: an object with the @mdi/js paths the application needs.',
+    },
     code: `import { mdiAlert, mdiLayers, mdiMap } from '@mdi/js'
 import { provideIcons } from '@pedrocalasblasco/geoblocks'
 

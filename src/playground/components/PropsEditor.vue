@@ -16,7 +16,7 @@
         @change="handleInput(field, $event)"
       >
         <option v-for="option in optionsOf(field)" :key="option" :value="option">
-          {{ option === '' ? tx(TEXT.noValue) : option }}
+          {{ optionLabel(field, option) }}
         </option>
       </select>
 
@@ -122,6 +122,13 @@ const editable = computed(() => props.schema.filter((field) => !field.docOnly))
 /** Opciones de un select: las calculadas con los valores actuales, si las hay. */
 function optionsOf(field: PropField): string[] {
   return field.optionsFrom?.(props.values) ?? field.options ?? []
+}
+
+/** Texto de una opción: "sin valor" la vacía, su etiqueta si la tiene, o el propio valor. */
+function optionLabel(field: PropField, option: string): string {
+  if (option === '') return tx(TEXT.noValue)
+  const label = field.optionLabels?.[option]
+  return label ? tx(label) : option
 }
 
 function handleInput(field: PropField, event: Event): void {

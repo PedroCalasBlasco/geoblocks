@@ -190,11 +190,14 @@ export interface ComposerConfig {
 /** Campo `theme` común: vacío = sin prop, el widget hereda el tema global del playground. */
 const THEME_FIELD: PropField = {
   key: 'theme',
-  label: 'Tema',
+  label: { es: 'Tema', en: 'Theme' },
   type: 'select',
   options: ['', 'dark', 'light'],
   default: '',
-  description: 'Vacío: hereda el tema global (provideTheme). Si no hay ninguno, "dark".',
+  description: {
+    es: 'Vacío: hereda el tema global (provideTheme). Si no hay ninguno, "dark".',
+    en: 'Empty: inherits the global theme (provideTheme). If there is none, "dark".',
+  },
 }
 
 /** Campo `size`, común a los widgets del mapa que son botones. */
@@ -3789,41 +3792,51 @@ export const registry: RegistryEntry[] = [
     id: 'gb-app-shell',
     name: 'GBAppShell',
     category: 'layout',
-    description:
-      'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa) y panel de detalle que entra por la derecha. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo. Usa los presets Móvil/Tableta/Escritorio para verlo.',
+    description: {
+      es: 'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa) y panel de detalle que entra por la derecha. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo. Usa los presets Móvil/Tableta/Escritorio para verlo.',
+      en: "Map application layout: a corporate bar, an icon bar that opens each section's panel (pushing the map) and a detail panel that comes in from the right. On mobile, the bar goes to the bottom, and sections come from its menu and rise from the bottom. Use the Mobile/Tablet/Desktop presets to see it.",
+    },
     propsSchema: [
       SECTIONS_FIELD,
       {
         key: 'activeSection',
-        label: 'Sección abierta (v-model)',
+        label: { es: 'Sección abierta (v-model)', en: 'Open section (v-model)' },
         type: 'select',
         options: [''],
         optionsFrom: sectionOptions,
         docType: 'string | null',
         default: '',
-        description:
-          'Vacío: panel cerrado. Pulsar otra sección cierra el panel y lo reabre con ella.',
+        description: {
+          es: 'Vacío: panel cerrado. Pulsar otra sección cierra el panel y lo reabre con ella.',
+          en: 'Empty: panel closed. Clicking another section closes the panel and reopens it with that one.',
+        },
       },
       {
         key: 'detailOpen',
-        label: 'Detalle abierto (v-model)',
+        label: { es: 'Detalle abierto (v-model)', en: 'Detail open (v-model)' },
         type: 'boolean',
         default: false,
-        description: 'También se abre al hacer clic en el mapa del ejemplo.',
+        description: {
+          es: 'También se abre al hacer clic en el mapa del ejemplo.',
+          en: "It also opens when clicking the example's map.",
+        },
       },
       {
         key: 'breakpoint',
-        label: 'Ancho para móvil (px)',
+        label: { es: 'Ancho para móvil (px)', en: 'Mobile width (px)' },
         type: 'number',
         default: 960,
         min: 320,
         max: 1600,
         step: 20,
-        description: 'Se mide sobre el propio layout, no sobre la ventana.',
+        description: {
+          es: 'Se mide sobre el propio layout, no sobre la ventana.',
+          en: 'Measured on the layout itself, not on the window.',
+        },
       },
       {
         key: 'railWidth',
-        label: 'Ancho de la barra de iconos',
+        label: { es: 'Ancho de la barra de iconos', en: 'Icon bar width' },
         type: 'number',
         default: 56,
         min: 40,
@@ -3832,7 +3845,7 @@ export const registry: RegistryEntry[] = [
       },
       {
         key: 'drawerWidth',
-        label: 'Ancho del panel lateral',
+        label: { es: 'Ancho del panel lateral', en: 'Side panel width' },
         type: 'number',
         default: 320,
         min: 240,
@@ -3841,17 +3854,22 @@ export const registry: RegistryEntry[] = [
       },
       {
         key: 'drawerMode',
-        label: 'Panel lateral',
+        label: { es: 'Panel lateral', en: 'Side panel' },
         type: 'select',
         options: ['push', 'overlay'],
         docType: "'push' | 'overlay'",
         default: 'push',
-        description:
-          'push: empuja el mapa (se estrecha). overlay: entra encima y el mapa no se mueve.',
+        description: {
+          es: 'push: empuja el mapa (se estrecha). overlay: entra encima y el mapa no se mueve.',
+          en: 'push: pushes the map (it narrows). overlay: comes in on top and the map does not move.',
+        },
       },
       {
         key: 'switchDelay',
-        label: 'Reapertura al cambiar de sección (ms)',
+        label: {
+          es: 'Reapertura al cambiar de sección (ms)',
+          en: 'Reopening when switching sections (ms)',
+        },
         type: 'number',
         default: 280,
         min: 0,
@@ -3860,66 +3878,85 @@ export const registry: RegistryEntry[] = [
       },
       {
         key: 'detailCloseButton',
-        label: 'Botón de cerrar el detalle',
+        label: { es: 'Botón de cerrar el detalle', en: 'Detail close button' },
         type: 'boolean',
         default: true,
       },
       {
         key: 'detailWidth',
-        label: 'Ancho del detalle (v-model)',
+        label: { es: 'Ancho del detalle (v-model)', en: 'Detail width (v-model)' },
         type: 'number',
         default: 0,
         min: 0,
         max: 1200,
         step: 20,
         docType: 'number | undefined',
-        description:
-          '0 = sin prop: ocupa todo desde los menús. Con ancho, el mapa se ve a su izquierda.',
+        description: {
+          es: '0 = sin prop: ocupa todo desde los menús. Con ancho, el mapa se ve a su izquierda.',
+          en: '0 = no prop: fills everything from the menus. With a width, the map shows on its left.',
+        },
       },
       {
         key: 'detailResizable',
-        label: 'Detalle redimensionable',
+        label: { es: 'Detalle redimensionable', en: 'Resizable detail' },
         type: 'boolean',
         default: false,
-        description:
-          'Asa en su borde izquierdo: arrastrar o flechas; doble clic o Inicio lo ocupa todo.',
+        description: {
+          es: 'Asa en su borde izquierdo: arrastrar o flechas; doble clic o Inicio lo ocupa todo.',
+          en: 'Handle on its left edge: drag or use the arrows; double-click or Home fills everything.',
+        },
       },
       {
         key: 'detailMinWidth',
-        label: 'Ancho mínimo del detalle',
+        label: { es: 'Ancho mínimo del detalle', en: 'Detail minimum width' },
         type: 'number',
         default: 320,
         min: 200,
         max: 600,
         step: 20,
       },
-      { key: 'height', label: 'Alto (CSS)', type: 'string', default: '640px' },
+      {
+        key: 'height',
+        label: { es: 'Alto (CSS)', en: 'Height (CSS)' },
+        type: 'string',
+        default: '640px',
+      },
       THEME_FIELD,
     ],
     events: [
       {
         name: 'update:activeSection',
         payload: 'string | null',
-        description: 'Se pulsó una sección (o se cerró el panel): para v-model:active-section.',
+        description: {
+          es: 'Se pulsó una sección (o se cerró el panel): para v-model:active-section.',
+          en: 'A section was clicked (or the panel closed): for v-model:active-section.',
+        },
       },
       {
         name: 'update:detailOpen',
         payload: 'boolean',
-        description: 'Se cerró el detalle (botón o Escape): para v-model:detail-open.',
+        description: {
+          es: 'Se cerró el detalle (botón o Escape): para v-model:detail-open.',
+          en: 'The detail closed (button or Escape): for v-model:detail-open.',
+        },
       },
       {
         name: 'update:detailWidth',
         payload: 'number | undefined',
-        description:
-          'Se arrastró el asa del detalle (o undefined al ocuparlo todo): para v-model:detail-width.',
+        description: {
+          es: 'Se arrastró el asa del detalle (o undefined al ocuparlo todo): para v-model:detail-width.',
+          en: 'The detail handle was dragged (or undefined when filling everything): for v-model:detail-width.',
+        },
       },
     ],
     types: [APP_SECTION_DOC, ICON_VALUE_DOC],
     examples: [sectionsExample, manualLayoutExample],
     toProps: appShellToProps,
     toSnippet: appShellToSnippet,
-    notes:
-      'Las secciones, el buscador, el usuario y los paneles son contenidos de ejemplo (slots). Prueba: abrir una sección, pulsar otra (se cierra y se reabre), hacer clic en el mapa con el panel abierto, y cambiar al preset Móvil. Escape cierra lo que esté encima.',
+    notes: {
+      es: 'Las secciones, el buscador, el usuario y los paneles son contenidos de ejemplo (slots). Prueba: abrir una sección, pulsar otra (se cierra y se reabre), hacer clic en el mapa con el panel abierto, y cambiar al preset Móvil. Escape cierra lo que esté encima.',
+      en: 'The sections, search box, user and panels are sample content (slots). Try: opening a section, clicking another one (it closes and reopens), clicking the map with the panel open, and switching to the Mobile preset. Escape closes whatever is on top.',
+    },
     component: AppShellDemo,
     bindings: (values, log) => ({
       'onUpdate:activeSection': (section) => {

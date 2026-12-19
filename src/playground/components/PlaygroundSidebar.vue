@@ -19,7 +19,7 @@
               :aria-current="item.id === props.activeId ? 'true' : undefined"
               @click="emit('select', item.id)"
             >
-              {{ item.name }}
+              {{ tx(item.title ?? item.name) }}
             </button>
           </li>
         </ul>

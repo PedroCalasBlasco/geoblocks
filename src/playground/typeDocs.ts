@@ -9,281 +9,482 @@ import type { TypeDoc } from './propTypes'
 export const ICON_VALUE_DOC: TypeDoc = {
   name: 'IconValue',
   union: true,
-  description:
-    'Lo que acepta cualquier prop de icono de la librería: un trazado SVG, un componente de cualquier librería o un nombre que traduce el resolvedor de provideIcons.',
+  description: {
+    es: 'Lo que acepta cualquier prop de icono de la librería: un trazado SVG, un componente de cualquier librería o un nombre que traduce el resolvedor de provideIcons.',
+    en: 'What any icon prop of the library accepts: an SVG path, a component from any library or a name that the provideIcons resolver translates.',
+  },
   fields: [
     {
       key: 'string (trazado)',
       type: 'string',
-      description: "Atributo d de un <path> de 24 × 24, p. ej. mdiLayers de '@mdi/js'.",
+      description: {
+        es: "Atributo d de un <path> de 24 × 24, p. ej. mdiLayers de '@mdi/js'.",
+        en: "The d attribute of a 24 × 24 <path>, e.g. mdiLayers from '@mdi/js'.",
+      },
     },
     {
       key: 'string (nombre)',
       type: 'string',
-      description:
-        "Cualquier otro texto ('mdi:layers', 'tabler:map', 'mdi-layers'): lo traduce provideIcons a un trazado, un componente o las clases de una fuente.",
+      description: {
+        es: "Cualquier otro texto ('mdi:layers', 'tabler:map', 'mdi-layers'): lo traduce provideIcons a un trazado, un componente o las clases de una fuente.",
+        en: "Any other text ('mdi:layers', 'tabler:map', 'mdi-layers'): provideIcons translates it to a path, a component or the classes of an icon font.",
+      },
     },
     {
       key: 'Component',
       type: 'Component',
-      description:
-        'Un componente de icono (Lucide, Font Awesome, Heroicons...): recibe width y height.',
+      description: {
+        es: 'Un componente de icono (Lucide, Font Awesome, Heroicons...): recibe width y height.',
+        en: 'An icon component (Lucide, Font Awesome, Heroicons...): it receives width and height.',
+      },
     },
     {
       key: '{ component, props }',
       type: 'IconComponentValue',
-      description:
-        "Un componente con sus props, p. ej. { component: Icon, props: { icon: 'mdi:map' } } de Iconify.",
+      description: {
+        es: "Un componente con sus props, p. ej. { component: Icon, props: { icon: 'mdi:map' } } de Iconify.",
+        en: "A component with its props, e.g. { component: Icon, props: { icon: 'mdi:map' } } from Iconify.",
+      },
     },
   ],
 }
 
 export const APP_SECTION_DOC: TypeDoc = {
   name: 'AppSection',
-  description:
-    'Una sección de la aplicación: un icono en la barra lateral (y una línea del menú en móvil) que abre su panel. Las define cada proyecto: cuántas, cuáles y en qué orden.',
+  description: {
+    es: 'Una sección de la aplicación: un icono en la barra lateral (y una línea del menú en móvil) que abre su panel. Las define cada proyecto: cuántas, cuáles y en qué orden.',
+    en: 'A section of the application: an icon in the side bar (and a line of the mobile menu) that opens its panel. Each project defines them: how many, which ones and in what order.',
+  },
   fields: [
     {
       key: 'id',
       type: 'string',
       required: true,
-      description: 'Id estable. Es el valor de v-model:active-section.',
+      description: {
+        es: 'Id estable. Es el valor de v-model:active-section.',
+        en: 'Stable id. It is the value of v-model:active-section.',
+      },
     },
     {
       key: 'label',
       type: 'string',
       required: true,
-      description: 'Nombre accesible, tooltip y texto del menú en móvil.',
+      description: {
+        es: 'Nombre accesible, tooltip y texto del menú en móvil.',
+        en: 'Accessible name, tooltip and mobile menu text.',
+      },
     },
     {
       key: 'icon',
       type: 'IconValue',
       required: true,
-      description: 'Trazado, componente o nombre (ver IconValue).',
+      description: {
+        es: 'Trazado, componente o nombre (ver IconValue).',
+        en: 'Path, component or name (see IconValue).',
+      },
     },
     {
       key: 'position',
       type: "'top' | 'bottom'",
       default: "'top'",
-      description:
-        'Grupo de la barra: arriba o abajo del todo. En el menú móvil, las de abajo van al final.',
+      description: {
+        es: 'Grupo de la barra: arriba o abajo del todo. En el menú móvil, las de abajo van al final.',
+        en: 'Group in the bar: at the very top or bottom. In the mobile menu, the bottom ones go last.',
+      },
     },
     {
       key: 'hidden',
       type: 'boolean',
       default: 'false',
-      description: 'Oculta la sección (p. ej. según el rol).',
+      description: {
+        es: 'Oculta la sección (p. ej. según el rol).',
+        en: 'Hides the section (e.g. depending on the role).',
+      },
     },
     {
       key: 'badge',
       type: 'number | string',
-      description: 'Contador sobre el icono (p. ej. avisos activos). 0 o vacío no se muestra.',
+      description: {
+        es: 'Contador sobre el icono (p. ej. avisos activos). 0 o vacío no se muestra.',
+        en: 'Badge over the icon (e.g. active alerts). 0 or empty is not shown.',
+      },
     },
     {
       key: 'disabled',
       type: 'boolean',
       default: 'false',
-      description: 'Se ve pero no se puede abrir (sigue enfocable, con aria-disabled).',
+      description: {
+        es: 'Se ve pero no se puede abrir (sigue enfocable, con aria-disabled).',
+        en: 'Visible but cannot be opened (still focusable, with aria-disabled).',
+      },
     },
     {
       key: 'disabledReason',
       type: 'string',
-      description: 'Por qué está deshabilitada: va al tooltip y al nombre accesible.',
+      description: {
+        es: 'Por qué está deshabilitada: va al tooltip y al nombre accesible.',
+        en: 'Why it is disabled: it goes to the tooltip and the accessible name.',
+      },
     },
-    { key: 'tooltip', type: 'string', default: 'label', description: 'Tooltip propio.' },
+    {
+      key: 'tooltip',
+      type: 'string',
+      default: 'label',
+      description: { es: 'Tooltip propio.', en: 'Custom tooltip.' },
+    },
   ],
 }
 
 export const APP_LOGO_DOC: TypeDoc = {
   name: 'AppLogo',
-  description: 'Un logo de la barra.',
+  description: { es: 'Un logo de la barra.', en: 'A logo in the bar.' },
   fields: [
-    { key: 'src', type: 'string', required: true, description: 'URL de la imagen.' },
+    {
+      key: 'src',
+      type: 'string',
+      required: true,
+      description: { es: 'URL de la imagen.', en: 'Image URL.' },
+    },
     {
       key: 'alt',
       type: 'string',
       required: true,
-      description: "Texto alternativo; '' si es decorativo.",
+      description: {
+        es: "Texto alternativo; '' si es decorativo.",
+        en: "Alternative text; '' if decorative.",
+      },
     },
-    { key: 'href', type: 'string', description: 'Enlace al pulsarlo (p. ej. la portada).' },
+    {
+      key: 'href',
+      type: 'string',
+      description: {
+        es: 'Enlace al pulsarlo (p. ej. la portada).',
+        en: 'Link when clicked (e.g. the home page).',
+      },
+    },
     {
       key: 'height',
       type: 'number',
       default: '40',
-      description: 'Alto en px; el ancho sigue la proporción.',
+      description: {
+        es: 'Alto en px; el ancho sigue la proporción.',
+        en: 'Height in px; the width keeps the aspect ratio.',
+      },
     },
-    { key: 'mobileHeight', type: 'number', default: '32', description: 'Alto en móvil.' },
-    { key: 'hideOnMobile', type: 'boolean', default: 'false', description: 'Se oculta en móvil.' },
+    {
+      key: 'mobileHeight',
+      type: 'number',
+      default: '32',
+      description: { es: 'Alto en móvil.', en: 'Height on mobile.' },
+    },
+    {
+      key: 'hideOnMobile',
+      type: 'boolean',
+      default: 'false',
+      description: { es: 'Se oculta en móvil.', en: 'Hidden on mobile.' },
+    },
   ],
 }
 
 export const APP_USER_DOC: TypeDoc = {
   name: 'AppUser',
-  description: 'Usuario de la sesión.',
+  description: { es: 'Usuario de la sesión.', en: "The session's user." },
   fields: [
-    { key: 'name', type: 'string', description: 'Nombre completo.' },
-    { key: 'email', type: 'string', description: 'Correo.' },
-    { key: 'avatar', type: 'string', description: 'URL de la foto. Sin ella, las iniciales.' },
+    { key: 'name', type: 'string', description: { es: 'Nombre completo.', en: 'Full name.' } },
+    { key: 'email', type: 'string', description: { es: 'Correo.', en: 'Email.' } },
+    {
+      key: 'avatar',
+      type: 'string',
+      description: {
+        es: 'URL de la foto. Sin ella, las iniciales.',
+        en: 'Photo URL. Without it, the initials.',
+      },
+    },
   ],
 }
 
 export const APP_LANGUAGE_DOC: TypeDoc = {
   name: 'AppLanguage',
-  description: 'Idioma que ofrece el menú de usuario.',
+  description: {
+    es: 'Idioma que ofrece el menú de usuario.',
+    en: 'A language offered by the user menu.',
+  },
   fields: [
     {
       key: 'code',
       type: 'string',
       required: true,
-      description: "Código de provideLocale ('es', 'en', 'ca'...).",
+      description: {
+        es: "Código de provideLocale ('es', 'en', 'ca'...).",
+        en: "provideLocale code ('es', 'en', 'ca'...).",
+      },
     },
     {
       key: 'label',
       type: 'string',
       required: true,
-      description: 'Nombre en su propio idioma ("Català").',
+      description: {
+        es: 'Nombre en su propio idioma ("Català").',
+        en: 'Name in its own language ("Català").',
+      },
     },
   ],
 }
 
 export const RESOLVED_ICON_DOC: TypeDoc = {
   name: 'ResolvedIcon',
-  description:
-    'Lo que devuelve el resolvedor de provideIcons para un nombre (o undefined si no lo conoce: se pinta un hueco y avisa una vez en consola).',
+  description: {
+    es: 'Lo que devuelve el resolvedor de provideIcons para un nombre (o undefined si no lo conoce: se pinta un hueco y avisa una vez en consola).',
+    en: 'What the provideIcons resolver returns for a name (or undefined if it does not know it: an empty slot is drawn and a console warning is shown once).',
+  },
   union: true,
   fields: [
-    { key: '{ path }', type: '{ path: string }', description: 'Un trazado SVG de 24 × 24.' },
+    {
+      key: '{ path }',
+      type: '{ path: string }',
+      description: { es: 'Un trazado SVG de 24 × 24.', en: 'A 24 × 24 SVG path.' },
+    },
     {
       key: '{ component, props? }',
       type: '{ component: Component; props?: object }',
-      description: 'Un componente, p. ej. { component: Icon, props: { icon: name } } de Iconify.',
+      description: {
+        es: 'Un componente, p. ej. { component: Icon, props: { icon: name } } de Iconify.',
+        en: 'A component, e.g. { component: Icon, props: { icon: name } } from Iconify.',
+      },
     },
     {
       key: '{ class }',
       type: '{ class: string }',
-      description:
-        "Clases de una fuente de iconos, p. ej. { class: 'mdi mdi-layers' } de @mdi/font.",
+      description: {
+        es: "Clases de una fuente de iconos, p. ej. { class: 'mdi mdi-layers' } de @mdi/font.",
+        en: "Classes of an icon font, e.g. { class: 'mdi mdi-layers' } from @mdi/font.",
+      },
     },
   ],
 }
 
 export const TREE_NODE_DOC: TypeDoc = {
   name: 'TreeNode',
-  description:
-    'Un nodo de GBTreeList: una hoja (lo que se selecciona: una capa, una estación...) o un grupo, si tiene children.',
+  description: {
+    es: 'Un nodo de GBTreeList: una hoja (lo que se selecciona: una capa, una estación...) o un grupo, si tiene children.',
+    en: 'A GBTreeList node: a leaf (what gets selected: a layer, a station...) or a group, if it has children.',
+  },
   fields: [
     {
       key: 'id',
       type: 'string',
       required: true,
-      description: 'Único en todo el árbol. En las hojas, es lo que va en v-model.',
+      description: {
+        es: 'Único en todo el árbol. En las hojas, es lo que va en v-model.',
+        en: 'Unique across the whole tree. For leaves, it is what goes in v-model.',
+      },
     },
     {
       key: 'label',
       type: 'string',
       required: true,
-      description: 'Texto de la fila y su nombre accesible.',
+      description: {
+        es: 'Texto de la fila y su nombre accesible.',
+        en: 'Row text and its accessible name.',
+      },
     },
-    { key: 'description', type: 'string', description: 'Segunda línea, más pequeña.' },
-    { key: 'icon', type: 'IconValue', description: 'Icono delante del texto.' },
-    { key: 'swatch', type: 'string', description: 'Muestra de color (CSS), como en una leyenda.' },
+    {
+      key: 'description',
+      type: 'string',
+      description: { es: 'Segunda línea, más pequeña.', en: 'Second, smaller line.' },
+    },
+    {
+      key: 'icon',
+      type: 'IconValue',
+      description: { es: 'Icono delante del texto.', en: 'Icon before the text.' },
+    },
+    {
+      key: 'swatch',
+      type: 'string',
+      description: {
+        es: 'Muestra de color (CSS), como en una leyenda.',
+        en: 'Color swatch (CSS), as in a legend.',
+      },
+    },
     {
       key: 'children',
       type: 'TreeNode[]',
-      description: 'Lo convierte en grupo. [] = grupo vacío.',
+      description: {
+        es: 'Lo convierte en grupo. [] = grupo vacío.',
+        en: 'Makes it a group. [] = empty group.',
+      },
     },
-    { key: 'emptyText', type: 'string', description: 'Texto de un grupo vacío al desplegarlo.' },
+    {
+      key: 'emptyText',
+      type: 'string',
+      description: {
+        es: 'Texto de un grupo vacío al desplegarlo.',
+        en: 'Text of an empty group when expanded.',
+      },
+    },
     {
       key: 'defaultExpanded',
       type: 'boolean',
       default: 'false',
-      description: 'Desplegado al montar (si expanded no se controla).',
+      description: {
+        es: 'Desplegado al montar (si expanded no se controla).',
+        en: 'Expanded on mount (if expanded is not controlled).',
+      },
     },
     {
       key: 'disabled',
       type: 'boolean',
       default: 'false',
-      description: 'Se ve y se enfoca, pero no se selecciona.',
+      description: {
+        es: 'Se ve y se enfoca, pero no se selecciona.',
+        en: 'Visible and focusable, but not selectable.',
+      },
     },
     {
       key: 'disabledReason',
       type: 'string',
-      description: 'Motivo: tooltip, segunda línea y se anuncia.',
+      description: {
+        es: 'Motivo: tooltip, segunda línea y se anuncia.',
+        en: 'Reason: tooltip, second line, and it is announced.',
+      },
     },
     {
       key: 'badge',
       type: 'number | string',
-      description: 'Contador al final de la fila. 0 o vacío no se muestra.',
+      description: {
+        es: 'Contador al final de la fila. 0 o vacío no se muestra.',
+        en: 'Badge at the end of the row. 0 or empty is not shown.',
+      },
     },
     {
       key: 'loading',
       type: 'boolean',
       default: 'false',
-      description: 'Indicador de carga en lugar de la casilla; no se selecciona.',
+      description: {
+        es: 'Indicador de carga en lugar de la casilla; no se selecciona.',
+        en: 'Loading indicator instead of the checkbox; not selectable.',
+      },
     },
     {
       key: 'opacity',
       type: 'boolean',
       default: 'false',
-      description: 'Slider de opacidad bajo la hoja mientras está seleccionada.',
+      description: {
+        es: 'Slider de opacidad bajo la hoja mientras está seleccionada.',
+        en: 'Opacity slider under the leaf while it is selected.',
+      },
     },
     {
       key: 'actions',
       type: 'TreeNodeAction[]',
-      description: 'Botones de la fila: emiten node-action.',
+      description: {
+        es: 'Botones de la fila: emiten node-action.',
+        en: 'Row buttons: they emit node-action.',
+      },
     },
   ],
 }
 
 export const TREE_NODE_ACTION_DOC: TypeDoc = {
   name: 'TreeNodeAction',
-  description: 'Botón de una fila de GBTreeList (borrar, zoom a la capa, descargar...).',
+  description: {
+    es: 'Botón de una fila de GBTreeList (borrar, zoom a la capa, descargar...).',
+    en: 'A GBTreeList row button (delete, zoom to layer, download...).',
+  },
   fields: [
-    { key: 'id', type: 'string', required: true, description: 'Llega en node-action.' },
-    { key: 'label', type: 'string', required: true, description: 'Nombre accesible y tooltip.' },
-    { key: 'icon', type: 'IconValue', required: true, description: 'Icono del botón.' },
+    {
+      key: 'id',
+      type: 'string',
+      required: true,
+      description: { es: 'Llega en node-action.', en: 'Arrives in node-action.' },
+    },
+    {
+      key: 'label',
+      type: 'string',
+      required: true,
+      description: { es: 'Nombre accesible y tooltip.', en: 'Accessible name and tooltip.' },
+    },
+    {
+      key: 'icon',
+      type: 'IconValue',
+      required: true,
+      description: { es: 'Icono del botón.', en: 'Button icon.' },
+    },
     {
       key: 'danger',
       type: 'boolean',
       default: 'false',
-      description: 'Acción destructiva: color de peligro.',
+      description: {
+        es: 'Acción destructiva: color de peligro.',
+        en: 'Destructive action: danger color.',
+      },
     },
   ],
 }
 
 export const TREE_SELECTION_DOC: TypeDoc = {
   name: 'TreeSelection',
-  description: 'Modo de selección de GBTreeList.',
+  description: { es: 'Modo de selección de GBTreeList.', en: 'GBTreeList selection mode.' },
   union: true,
   fields: [
     {
       key: "'multiple'",
       type: 'string',
-      description:
-        'Casillas. La de un grupo marca o desmarca sus hojas y queda a medias (mixed) si solo hay algunas.',
+      description: {
+        es: 'Casillas. La de un grupo marca o desmarca sus hojas y queda a medias (mixed) si solo hay algunas.',
+        en: "Checkboxes. A group's box checks or unchecks its leaves and is half-checked (mixed) if only some are.",
+      },
     },
     {
       key: "'single'",
       type: 'string',
-      description: 'Una hoja a la vez (radios). Los grupos solo se despliegan.',
+      description: {
+        es: 'Una hoja a la vez (radios). Los grupos solo se despliegan.',
+        en: 'One leaf at a time (radios). Groups only expand.',
+      },
     },
-    { key: "'none'", type: 'string', description: 'Solo lista: las hojas emiten node-click.' },
+    {
+      key: "'none'",
+      type: 'string',
+      description: {
+        es: 'Solo lista: las hojas emiten node-click.',
+        en: 'List only: leaves emit node-click.',
+      },
+    },
   ],
 }
 
 export const TREE_SLOT_DOC: TypeDoc = {
   name: 'TreeNodeSlotProps',
-  description: 'Props del slot #node de GBTreeList (el texto de cada fila).',
+  description: {
+    es: 'Props del slot #node de GBTreeList (el texto de cada fila).',
+    en: 'Props of the GBTreeList #node slot (the text of each row).',
+  },
   fields: [
-    { key: 'node', type: 'TreeNode', required: true, description: 'El nodo.' },
-    { key: 'level', type: 'number', required: true, description: 'Profundidad, desde 1.' },
+    {
+      key: 'node',
+      type: 'TreeNode',
+      required: true,
+      description: { es: 'El nodo.', en: 'The node.' },
+    },
+    {
+      key: 'level',
+      type: 'number',
+      required: true,
+      description: { es: 'Profundidad, desde 1.', en: 'Depth, from 1.' },
+    },
     {
       key: 'state',
       type: "'checked' | 'unchecked' | 'mixed'",
       required: true,
-      description: 'Estado de su casilla.',
+      description: { es: 'Estado de su casilla.', en: 'State of its checkbox.' },
     },
-    { key: 'expanded', type: 'boolean', required: true, description: 'Si es un grupo desplegado.' },
+    {
+      key: 'expanded',
+      type: 'boolean',
+      required: true,
+      description: { es: 'Si es un grupo desplegado.', en: 'Whether it is an expanded group.' },
+    },
   ],
 }
 

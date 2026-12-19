@@ -25,13 +25,15 @@ export const DEMO_SECTIONS: AppSection[] = [
 /** Campo JSON de `sections` (el array lo decide cada proyecto: cuántas, cuáles y dónde). */
 export const SECTIONS_FIELD: PropField = {
   key: 'sections',
-  label: 'Secciones (JSON)',
+  label: { es: 'Secciones (JSON)', en: 'Sections (JSON)' },
   type: 'json',
   default: DEMO_SECTIONS,
   docType: 'AppSection[]',
   snippetVar: 'secciones',
-  description:
-    "Edítalas: añade o quita, position 'top' | 'bottom', badge, disabled... Iconos: trazado o nombre ('mdi:…', 'tabler:…').",
+  description: {
+    es: "Edítalas: añade o quita, position 'top' | 'bottom', badge, disabled... Iconos: trazado o nombre ('mdi:…', 'tabler:…').",
+    en: "Edit them: add or remove, position 'top' | 'bottom', badge, disabled... Icons: a path or a name ('mdi:…', 'tabler:…').",
+  },
 }
 
 /** Ids de las secciones visibles que haya en el editor, para elegir la abierta. */

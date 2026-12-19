@@ -55,7 +55,7 @@
         <main class="pg-main">
           <header class="pg-main__header">
             <div>
-              <h1 class="pg-main__title">{{ entry.name }}</h1>
+              <h1 class="pg-main__title">{{ tx(entry.title ?? entry.name) }}</h1>
               <p class="pg-main__category">{{ tx(category.label) }}</p>
             </div>
           </header>

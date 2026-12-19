@@ -35,13 +35,16 @@ function withoutEmpty(values: Values): Values {
 
 const SECTION_FIELD: PropField = {
   key: 'activeSection',
-  label: 'Sección abierta',
+  label: { es: 'Sección abierta', en: 'Open section' },
   type: 'select',
   options: [''],
   optionsFrom: sectionOptions,
   default: 'capas',
   docType: 'string | null',
-  description: 'Se elige entre las secciones del JSON.',
+  description: {
+    es: 'Se elige entre las secciones del JSON.',
+    en: 'Chosen from the sections in the JSON.',
+  },
 }
 
 /** Nombre del listener de Vue para un evento: `update:x` → `onUpdate:x`; `a-b` → `onAB`. */
@@ -72,28 +75,48 @@ function logBindings(
 }
 
 const BRAND_SCHEMA: PropField[] = [
-  { key: 'title', label: 'Nombre de la app', type: 'string', default: 'Visor' },
-  { key: 'subtitle', label: 'Subtítulo', type: 'string', default: 'Preproducción' },
+  {
+    key: 'title',
+    label: { es: 'Nombre de la app', en: 'App name' },
+    type: 'string',
+    default: 'Visor',
+  },
+  {
+    key: 'subtitle',
+    label: { es: 'Subtítulo', en: 'Subtitle' },
+    type: 'string',
+    default: 'Preproducción',
+  },
   {
     key: 'compact',
-    label: 'Reducido (móvil)',
+    label: { es: 'Reducido (móvil)', en: 'Compact (mobile)' },
     type: 'boolean',
     default: false,
-    description: 'Dentro de GBAppShell se activa solo en móvil.',
+    description: {
+      es: 'Dentro de GBAppShell se activa solo en móvil.',
+      en: 'Inside GBAppShell it turns on by itself on mobile.',
+    },
   },
 ]
 
 const SEARCH_SCHEMA: PropField[] = [
   {
     key: 'placeholder',
-    label: 'Placeholder',
+    label: { es: 'Placeholder', en: 'Placeholder' },
     type: 'string',
     default: 'Estación, municipio o código',
   },
-  { key: 'minChars', label: 'Caracteres mínimos', type: 'number', default: 2, min: 1, max: 5 },
+  {
+    key: 'minChars',
+    label: { es: 'Caracteres mínimos', en: 'Minimum characters' },
+    type: 'number',
+    default: 2,
+    min: 1,
+    max: 5,
+  },
   {
     key: 'debounce',
-    label: 'Debounce (ms)',
+    label: { es: 'Debounce (ms)', en: 'Debounce (ms)' },
     type: 'number',
     default: 300,
     min: 0,
@@ -105,88 +128,143 @@ const SEARCH_SCHEMA: PropField[] = [
 const USER_MENU_SCHEMA: PropField[] = [
   {
     key: 'userName',
-    label: 'Nombre del usuario',
+    label: { es: 'Nombre del usuario', en: 'User name' },
     type: 'string',
     default: defined(DEMO_USER.name),
     playgroundOnly: true,
   },
   {
     key: 'userEmail',
-    label: 'Correo del usuario',
+    label: { es: 'Correo del usuario', en: 'User email' },
     type: 'string',
     default: defined(DEMO_USER.email),
     playgroundOnly: true,
   },
   {
     key: 'showTheme',
-    label: 'Interruptor de tema',
+    label: { es: 'Interruptor de tema', en: 'Theme switch' },
     type: 'boolean',
     default: true,
-    description: 'Sin v-model:theme, cambia el tema del playground (provideTheme).',
+    description: {
+      es: 'Sin v-model:theme, cambia el tema del playground (provideTheme).',
+      en: 'Without v-model:theme, it changes the playground theme (provideTheme).',
+    },
   },
   {
     key: 'showLocale',
-    label: 'Selector de idioma',
+    label: { es: 'Selector de idioma', en: 'Language picker' },
     type: 'boolean',
     default: true,
-    description: 'Sin v-model:locale, cambia el idioma del playground (provideLocale).',
+    description: {
+      es: 'Sin v-model:locale, cambia el idioma del playground (provideLocale).',
+      en: 'Without v-model:locale, it changes the playground language (provideLocale).',
+    },
   },
-  { key: 'showLogout', label: '"Cerrar sesión"', type: 'boolean', default: true },
-  { key: 'label', label: 'Nombre accesible', type: 'string', default: '' },
+  {
+    key: 'showLogout',
+    label: { es: '"Cerrar sesión"', en: '"Sign out"' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'label',
+    label: { es: 'Nombre accesible', en: 'Accessible name' },
+    type: 'string',
+    default: '',
+  },
 ]
 
 const DRAWER_SCHEMA: PropField[] = [
-  { key: 'open', label: 'Abierto', type: 'boolean', default: true },
-  { key: 'width', label: 'Ancho (px)', type: 'number', default: 320, min: 200, max: 480, step: 20 },
+  { key: 'open', label: { es: 'Abierto', en: 'Open' }, type: 'boolean', default: true },
+  {
+    key: 'width',
+    label: { es: 'Ancho (px)', en: 'Width (px)' },
+    type: 'number',
+    default: 320,
+    min: 200,
+    max: 480,
+    step: 20,
+  },
   {
     key: 'mode',
-    label: 'Modo',
+    label: { es: 'Modo', en: 'Mode' },
     type: 'select',
     options: ['push', 'overlay'],
     docType: "'push' | 'overlay'",
     default: 'push',
-    description: 'push: empuja el contenido. overlay: lo tapa sin moverlo.',
+    description: {
+      es: 'push: empuja el contenido. overlay: lo tapa sin moverlo.',
+      en: 'push: pushes the content. overlay: covers it without moving it.',
+    },
   },
-  { key: 'label', label: 'Nombre accesible', type: 'string', default: 'Capas' },
+  {
+    key: 'label',
+    label: { es: 'Nombre accesible', en: 'Accessible name' },
+    type: 'string',
+    default: 'Capas',
+  },
 ]
 
 const DETAIL_SCHEMA: PropField[] = [
-  { key: 'open', label: 'Abierto', type: 'boolean', default: true },
+  { key: 'open', label: { es: 'Abierto', en: 'Open' }, type: 'boolean', default: true },
   {
     key: 'offset',
-    label: 'Desde la izquierda (px)',
+    label: { es: 'Desde la izquierda (px)', en: 'From the left (px)' },
     type: 'number',
     default: 120,
     min: 0,
     max: 600,
     step: 20,
-    description: 'En GBAppShell, el borde de los menús.',
+    description: {
+      es: 'En GBAppShell, el borde de los menús.',
+      en: 'In GBAppShell, the edge of the menus.',
+    },
   },
-  { key: 'closeButton', label: 'Botón de cerrar', type: 'boolean', default: true },
-  { key: 'label', label: 'Nombre accesible', type: 'string', default: '' },
-  { key: 'closeLabel', label: 'Nombre del botón de cerrar', type: 'string', default: '' },
+  {
+    key: 'closeButton',
+    label: { es: 'Botón de cerrar', en: 'Close button' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'label',
+    label: { es: 'Nombre accesible', en: 'Accessible name' },
+    type: 'string',
+    default: '',
+  },
+  {
+    key: 'closeLabel',
+    label: { es: 'Nombre del botón de cerrar', en: 'Close button name' },
+    type: 'string',
+    default: '',
+  },
   {
     key: 'width',
-    label: 'Ancho (v-model)',
+    label: { es: 'Ancho (v-model)', en: 'Width (v-model)' },
     type: 'number',
     default: 0,
     min: 0,
     max: 900,
     step: 20,
     docType: 'number | undefined',
-    description: '0 = sin prop: ocupa todo desde offset.',
+    description: {
+      es: '0 = sin prop: ocupa todo desde offset.',
+      en: '0 = no prop: fills everything from offset.',
+    },
   },
   {
     key: 'resizable',
-    label: 'Redimensionable',
+    label: { es: 'Redimensionable', en: 'Resizable' },
     type: 'boolean',
     default: false,
-    description:
-      'Asa en el borde izquierdo: arrastrar o flechas; doble clic o Inicio lo ocupa todo.',
+    description: {
+      es: 'Asa en el borde izquierdo: arrastrar o flechas; doble clic o Inicio lo ocupa todo.',
+      en: 'Handle on the left edge: drag or use the arrows; double-click or Home fills everything.',
+    },
   },
   {
     key: 'minWidth',
-    label: 'Ancho mínimo',
+    label: { es: 'Ancho mínimo', en: 'Minimum width' },
     type: 'number',
     default: 320,
     min: 200,
@@ -196,65 +274,123 @@ const DETAIL_SCHEMA: PropField[] = [
 ]
 
 const SHEET_SCHEMA: PropField[] = [
-  { key: 'open', label: 'Abierto', type: 'boolean', default: true },
-  { key: 'expanded', label: 'Ampliado (v-model)', type: 'boolean', default: false },
-  { key: 'height', label: 'Altura sin ampliar', type: 'string', default: '60%' },
-  { key: 'label', label: 'Nombre accesible', type: 'string', default: 'Capas' },
+  { key: 'open', label: { es: 'Abierto', en: 'Open' }, type: 'boolean', default: true },
+  {
+    key: 'expanded',
+    label: { es: 'Ampliado (v-model)', en: 'Expanded (v-model)' },
+    type: 'boolean',
+    default: false,
+  },
+  {
+    key: 'height',
+    label: { es: 'Altura sin ampliar', en: 'Collapsed height' },
+    type: 'string',
+    default: '60%',
+  },
+  {
+    key: 'label',
+    label: { es: 'Nombre accesible', en: 'Accessible name' },
+    type: 'string',
+    default: 'Capas',
+  },
 ]
 
 const MOBILE_MENU_SCHEMA: PropField[] = [
   SECTIONS_FIELD,
-  { key: 'open', label: 'Desplegado (v-model)', type: 'boolean', default: true },
+  {
+    key: 'open',
+    label: { es: 'Desplegado (v-model)', en: 'Open (v-model)' },
+    type: 'boolean',
+    default: true,
+  },
   SECTION_FIELD,
 ]
 
 const TOP_BAR_SCHEMA: PropField[] = [
   {
     key: 'position',
-    label: 'Posición',
+    label: { es: 'Posición', en: 'Position' },
     type: 'select',
     options: ['top', 'bottom'],
     default: 'top',
   },
-  { key: 'height', label: 'Alto (px)', type: 'number', default: 64, min: 48, max: 96, step: 4 },
+  {
+    key: 'height',
+    label: { es: 'Alto (px)', en: 'Height (px)' },
+    type: 'number',
+    default: 64,
+    min: 48,
+    max: 96,
+    step: 4,
+  },
 ]
 
 const RAIL_SCHEMA: PropField[] = [
   SECTIONS_FIELD,
   SECTION_FIELD,
-  { key: 'width', label: 'Ancho (px)', type: 'number', default: 56, min: 40, max: 96, step: 4 },
+  {
+    key: 'width',
+    label: { es: 'Ancho (px)', en: 'Width (px)' },
+    type: 'number',
+    default: 56,
+    min: 40,
+    max: 96,
+    step: 4,
+  },
 ]
 
 const ICON_SCHEMA: PropField[] = [
   {
     key: 'icon',
-    label: 'Icono',
+    label: { es: 'Icono', en: 'Icon' },
     type: 'string',
     default: 'mdi:layers',
     docType: 'IconValue',
-    description: "Prueba 'tabler:map', 'mdi-map' o pega un trazado SVG.",
+    description: {
+      es: "Prueba 'tabler:map', 'mdi-map' o pega un trazado SVG.",
+      en: "Try 'tabler:map', 'mdi-map' or paste an SVG path.",
+    },
   },
-  { key: 'size', label: 'Tamaño (px)', type: 'number', default: 24, min: 12, max: 96, step: 4 },
+  {
+    key: 'size',
+    label: { es: 'Tamaño (px)', en: 'Size (px)' },
+    type: 'number',
+    default: 24,
+    min: 12,
+    max: 96,
+    step: 4,
+  },
   {
     key: 'label',
-    label: 'Nombre accesible',
+    label: { es: 'Nombre accesible', en: 'Accessible name' },
     type: 'string',
     default: '',
-    description: 'Sin él, el icono es decorativo (aria-hidden).',
+    description: {
+      es: 'Sin él, el icono es decorativo (aria-hidden).',
+      en: 'Without it, the icon is decorative (aria-hidden).',
+    },
   },
 ]
 
 const PANEL_HEADER_SCHEMA: PropField[] = [
-  { key: 'title', label: 'Título', type: 'string', default: 'Capas' },
+  { key: 'title', label: { es: 'Título', en: 'Title' }, type: 'string', default: 'Capas' },
   {
     key: 'direction',
-    label: 'Flecha',
+    label: { es: 'Flecha', en: 'Arrow' },
     type: 'select',
     options: ['left', 'down'],
     default: 'left',
-    description: 'left en escritorio (el panel sale por la izquierda), down en móvil.',
+    description: {
+      es: 'left en escritorio (el panel sale por la izquierda), down en móvil.',
+      en: 'left on desktop (the panel comes from the left), down on mobile.',
+    },
   },
-  { key: 'closeLabel', label: 'Nombre del botón', type: 'string', default: '' },
+  {
+    key: 'closeLabel',
+    label: { es: 'Nombre del botón', en: 'Button name' },
+    type: 'string',
+    default: '',
+  },
 ]
 
 /**
@@ -284,33 +420,53 @@ export const layoutEntries: RegistryEntry[] = [
     id: 'gb-app-brand',
     name: 'GBAppBrand',
     piece: 'brand',
-    description:
-      'Logos, nombre y subtítulo de la aplicación en la barra. Dentro de GBAppShell en móvil se reduce sola.',
+    description: {
+      es: 'Logos, nombre y subtítulo de la aplicación en la barra. Dentro de GBAppShell en móvil se reduce sola.',
+      en: 'Logos, name and subtitle of the application in the bar. Inside GBAppShell it shrinks by itself on mobile.',
+    },
     propsSchema: BRAND_SCHEMA,
     events: [],
     staticProps: { logos: DEMO_LOGOS },
     types: [APP_LOGO_DOC],
     toSnippet: formsToSnippet('GBAppBrand', BRAND_SCHEMA, { extra: [':logos="logos"'] }),
-    notes:
-      'Cada logo: { src, alt, href?, height?, mobileHeight?, hideOnMobile? }. Con "Reducido" se ve como en móvil: sin el logo del ministerio (hideOnMobile) ni el subtítulo.',
+    notes: {
+      es: 'Cada logo: { src, alt, href?, height?, mobileHeight?, hideOnMobile? }. Con "Reducido" se ve como en móvil: sin el logo del ministerio (hideOnMobile) ni el subtítulo.',
+      en: 'Each logo: { src, alt, href?, height?, mobileHeight?, hideOnMobile? }. With "Compact" it looks as on mobile: without the ministry logo (hideOnMobile) or the subtitle.',
+    },
   }),
   pieceEntry({
     id: 'gb-app-search',
     name: 'GBAppSearch',
     piece: 'search',
-    description:
-      'Buscador de la barra: GBSearchInput en forma de píldora, con etiquetas, acciones y avisos de no disponible por sugerencia.',
+    description: {
+      es: 'Buscador de la barra: GBSearchInput en forma de píldora, con etiquetas, acciones y avisos de no disponible por sugerencia.',
+      en: "The bar's search box: a pill-shaped GBSearchInput, with tags, actions and unavailability notices per suggestion.",
+    },
     propsSchema: SEARCH_SCHEMA,
     events: [
-      { name: 'update:modelValue', payload: 'string', description: 'Texto del campo.' },
-      { name: 'select', payload: 'SearchSuggestion', description: 'Sugerencia elegida.' },
+      {
+        name: 'update:modelValue',
+        payload: 'string',
+        description: { es: 'Texto del campo.', en: 'Field text.' },
+      },
+      {
+        name: 'select',
+        payload: 'SearchSuggestion',
+        description: { es: 'Sugerencia elegida.', en: 'Chosen suggestion.' },
+      },
       {
         name: 'suggestion-action',
         payload: '{ actionId, suggestion }',
-        description:
-          'Acción de una sugerencia (aquí, "Centrar en el mapa"). Con el teclado, Mayús + Intro.',
+        description: {
+          es: 'Acción de una sugerencia (aquí, "Centrar en el mapa"). Con el teclado, Mayús + Intro.',
+          en: 'A suggestion\'s action (here, "Centrar en el mapa"). With the keyboard, Shift + Enter.',
+        },
       },
-      { name: 'submit', payload: 'string', description: 'Intro sin sugerencia activa.' },
+      {
+        name: 'submit',
+        payload: 'string',
+        description: { es: 'Intro sin sugerencia activa.', en: 'Enter with no active suggestion.' },
+      },
     ],
     staticProps: { fetchSuggestions: appSearchSuggestions() },
     toSnippet: formsToSnippet('GBAppSearch', SEARCH_SCHEMA, {
@@ -320,8 +476,10 @@ export const layoutEntries: RegistryEntry[] = [
         '@suggestion-action="centrar"',
       ],
     }),
-    notes:
-      'Escribe "ara" o "emb": las estaciones traen su tipo (Aforo, Embalse) y su origen como etiquetas, un botón "Centrar en el mapa", y el Embalse de San Juan sale como no visible en el mapa.',
+    notes: {
+      es: 'Escribe "ara" o "emb": las estaciones traen su tipo (Aforo, Embalse) y su origen como etiquetas, un botón "Centrar en el mapa", y el Embalse de San Juan sale como no visible en el mapa.',
+      en: 'Type "ara" or "emb": stations come with their type (Aforo, Embalse) and source as tags and a "Centrar en el mapa" button, and Embalse de San Juan shows as not visible on the map.',
+    },
     bindings: logBindings(['update:modelValue', 'select', 'suggestion-action', 'submit']),
   }),
   pieceEntry({
@@ -332,29 +490,53 @@ export const layoutEntries: RegistryEntry[] = [
       ...props,
       user: { name: userName, email: userEmail },
     }),
-    description:
-      'Avatar con el menú del usuario: nombre y correo, tema oscuro, idioma, opciones propias y cerrar sesión.',
+    description: {
+      es: 'Avatar con el menú del usuario: nombre y correo, tema oscuro, idioma, opciones propias y cerrar sesión.',
+      en: 'Avatar with the user menu: name and email, dark theme, language, custom items and sign out.',
+    },
     propsSchema: USER_MENU_SCHEMA,
     types: [APP_USER_DOC, APP_LANGUAGE_DOC],
     events: [
-      { name: 'update:theme', payload: "'light' | 'dark'", description: 'Interruptor de tema.' },
-      { name: 'update:locale', payload: 'string', description: 'Idioma elegido.' },
-      { name: 'select', payload: 'MenuItem', description: 'Opción propia (items).' },
-      { name: 'logout', description: 'Cerrar sesión: el proyecto borra la sesión y redirige.' },
+      {
+        name: 'update:theme',
+        payload: "'light' | 'dark'",
+        description: { es: 'Interruptor de tema.', en: 'Theme switch.' },
+      },
+      {
+        name: 'update:locale',
+        payload: 'string',
+        description: { es: 'Idioma elegido.', en: 'Chosen language.' },
+      },
+      {
+        name: 'select',
+        payload: 'MenuItem',
+        description: { es: 'Opción propia (items).', en: 'Custom item (items).' },
+      },
+      {
+        name: 'logout',
+        description: {
+          es: 'Cerrar sesión: el proyecto borra la sesión y redirige.',
+          en: 'Sign out: the project clears the session and redirects.',
+        },
+      },
     ],
     toSnippet: formsToSnippet('GBAppUserMenu', USER_MENU_SCHEMA, {
       extra: [':user="{ name, email }"', '@logout="cerrarSesion"'],
     }),
-    notes:
-      'Sin v-model, el tema y el idioma cambian los del playground: pruébalo. Se maneja con el teclado como GBMenu.',
+    notes: {
+      es: 'Sin v-model, el tema y el idioma cambian los del playground: pruébalo. Se maneja con el teclado como GBMenu.',
+      en: "Without v-model, the theme and language change the playground's: try it. It is keyboard-operated like GBMenu.",
+    },
     bindings: logBindings(['update:theme', 'update:locale', 'select', 'logout']),
   }),
   pieceEntry({
     id: 'gb-app-top-bar',
     name: 'GBAppTopBar',
     piece: 'top-bar',
-    description:
-      'Barra corporativa: marco con los slots brand, search y actions (y start). GBAppShell la pone arriba en escritorio y abajo en móvil.',
+    description: {
+      es: 'Barra corporativa: marco con los slots brand, search y actions (y start). GBAppShell la pone arriba en escritorio y abajo en móvil.',
+      en: 'Corporate bar: a frame with the brand, search and actions slots (and start). GBAppShell puts it at the top on desktop and at the bottom on mobile.',
+    },
     propsSchema: TOP_BAR_SCHEMA,
     events: [],
     toSnippet: formsToSnippet('GBAppTopBar', TOP_BAR_SCHEMA, {
@@ -366,9 +548,18 @@ export const layoutEntries: RegistryEntry[] = [
     id: 'gb-app-rail',
     name: 'GBAppRail',
     piece: 'rail',
-    description: 'Barra vertical de iconos de sección.',
+    description: {
+      es: 'Barra vertical de iconos de sección.',
+      en: 'Vertical bar of section icons.',
+    },
     propsSchema: RAIL_SCHEMA,
-    events: [{ name: 'toggle', payload: 'string', description: 'Sección pulsada.' }],
+    events: [
+      {
+        name: 'toggle',
+        payload: 'string',
+        description: { es: 'Sección pulsada.', en: 'Section pressed.' },
+      },
+    ],
     types: [APP_SECTION_DOC, ICON_VALUE_DOC],
     examples: [sectionsExample],
     toSnippet: formsToSnippet('GBAppRail', RAIL_SCHEMA, { extra: ['@toggle="alternar"'] }),
@@ -383,24 +574,36 @@ export const layoutEntries: RegistryEntry[] = [
     id: 'gb-app-drawer',
     name: 'GBAppDrawer',
     piece: 'drawer',
-    description: 'Panel de sección de escritorio: se abre ensanchándose y empuja el contenido.',
+    description: {
+      es: 'Panel de sección de escritorio: se abre ensanchándose y empuja el contenido.',
+      en: 'Desktop section panel: it opens by widening and pushes the content.',
+    },
     propsSchema: DRAWER_SCHEMA,
     events: [],
     toSnippet: formsToSnippet('GBAppDrawer', DRAWER_SCHEMA, { slot: () => '<PanelCapas />' }),
-    notes: 'Cerrado mide 0 y es inerte, pero conserva su contenido mientras sale.',
+    notes: {
+      es: 'Cerrado mide 0 y es inerte, pero conserva su contenido mientras sale.',
+      en: 'Closed it measures 0 and is inert, but it keeps its content while leaving.',
+    },
   }),
   pieceEntry({
     id: 'gb-app-detail-panel',
     name: 'GBAppDetailPanel',
     piece: 'detail',
-    description: 'Panel de detalle: entra por la derecha y tapa el contenido desde offset.',
+    description: {
+      es: 'Panel de detalle: entra por la derecha y tapa el contenido desde offset.',
+      en: 'Detail panel: it comes in from the right and covers the content from offset.',
+    },
     propsSchema: DETAIL_SCHEMA,
     events: [
-      { name: 'close', description: 'Botón de cerrar.' },
+      { name: 'close', description: { es: 'Botón de cerrar.', en: 'Close button.' } },
       {
         name: 'update:width',
         payload: 'number | undefined',
-        description: 'Se arrastró el asa (o undefined al ocuparlo todo): para v-model:width.',
+        description: {
+          es: 'Se arrastró el asa (o undefined al ocuparlo todo): para v-model:width.',
+          en: 'The handle was dragged (or undefined when filling everything): for v-model:width.',
+        },
       },
     ],
     map: (values) => ({ ...values, width: values.width || undefined }),
@@ -423,13 +626,19 @@ export const layoutEntries: RegistryEntry[] = [
     id: 'gb-app-bottom-sheet',
     name: 'GBAppBottomSheet',
     piece: 'sheet',
-    description: 'Panel móvil que sube desde abajo, con un asa para ampliarlo a toda la altura.',
+    description: {
+      es: 'Panel móvil que sube desde abajo, con un asa para ampliarlo a toda la altura.',
+      en: 'Mobile panel that rises from the bottom, with a handle to expand it to full height.',
+    },
     propsSchema: SHEET_SCHEMA,
     events: [
       {
         name: 'update:expanded',
         payload: 'boolean',
-        description: 'Asa pulsada (v-model:expanded).',
+        description: {
+          es: 'Asa pulsada (v-model:expanded).',
+          en: 'Handle pressed (v-model:expanded).',
+        },
       },
     ],
     toSnippet: formsToSnippet('GBAppBottomSheet', SHEET_SCHEMA, { slot: () => '<PanelCapas />' }),
@@ -439,12 +648,22 @@ export const layoutEntries: RegistryEntry[] = [
     id: 'gb-app-mobile-menu',
     name: 'GBAppMobileMenu',
     piece: 'mobile-menu',
-    description:
-      'Menú de secciones del móvil: sube encima de la barra, con un fondo que lo cierra al tocar fuera.',
+    description: {
+      es: 'Menú de secciones del móvil: sube encima de la barra, con un fondo que lo cierra al tocar fuera.',
+      en: 'Mobile section menu: it rises above the bar, with a backdrop that closes it when tapping outside.',
+    },
     propsSchema: MOBILE_MENU_SCHEMA,
     events: [
-      { name: 'update:open', payload: 'boolean', description: 'Se cerró tocando fuera.' },
-      { name: 'select', payload: 'string', description: 'Sección elegida.' },
+      {
+        name: 'update:open',
+        payload: 'boolean',
+        description: { es: 'Se cerró tocando fuera.', en: 'Closed by tapping outside.' },
+      },
+      {
+        name: 'select',
+        payload: 'string',
+        description: { es: 'Sección elegida.', en: 'Chosen section.' },
+      },
     ],
     types: [APP_SECTION_DOC, ICON_VALUE_DOC],
     toSnippet: formsToSnippet('GBAppMobileMenu', MOBILE_MENU_SCHEMA, {
@@ -459,14 +678,20 @@ export const layoutEntries: RegistryEntry[] = [
     id: 'gb-app-panel-header',
     name: 'GBAppPanelHeader',
     piece: 'panel-header',
-    description: 'Cabecera de un panel de sección: título y botón de cerrar con flecha.',
+    description: {
+      es: 'Cabecera de un panel de sección: título y botón de cerrar con flecha.',
+      en: 'Header of a section panel: title and a close button with an arrow.',
+    },
     propsSchema: PANEL_HEADER_SCHEMA,
     events: [
-      { name: 'close', description: 'Botón de cerrar.' },
+      { name: 'close', description: { es: 'Botón de cerrar.', en: 'Close button.' } },
       {
         name: 'update:width',
         payload: 'number | undefined',
-        description: 'Se arrastró el asa (o undefined al ocuparlo todo): para v-model:width.',
+        description: {
+          es: 'Se arrastró el asa (o undefined al ocuparlo todo): para v-model:width.',
+          en: 'The handle was dragged (or undefined when filling everything): for v-model:width.',
+        },
       },
     ],
     map: (values) => ({ ...values, width: values.width || undefined }),
@@ -479,8 +704,10 @@ export const layoutEntries: RegistryEntry[] = [
     id: 'gb-icon',
     name: 'GBIcon',
     category: 'layout',
-    description:
-      'Iconos de cualquier librería. Todas las props de icono (secciones, botones, menús, sugerencias...) aceptan lo mismo: un trazado de @mdi/js, un componente (Lucide, Font Awesome...) o un nombre que traduce provideIcons (Iconify, una fuente de iconos o un mapa propio). Abajo, la misma barra con cada origen.',
+    description: {
+      es: 'Iconos de cualquier librería. Todas las props de icono (secciones, botones, menús, sugerencias...) aceptan lo mismo: un trazado de @mdi/js, un componente (Lucide, Font Awesome...) o un nombre que traduce provideIcons (Iconify, una fuente de iconos o un mapa propio). Abajo, la misma barra con cada origen.',
+      en: 'Icons from any library. Every icon prop (sections, buttons, menus, suggestions...) accepts the same: an @mdi/js path, a component (Lucide, Font Awesome...) or a name that provideIcons translates (Iconify, an icon font or a custom map). Below, the same bar with each source.',
+    },
     propsSchema: ICON_SCHEMA,
     events: [],
     types: [ICON_VALUE_DOC, RESOLVED_ICON_DOC],
@@ -489,7 +716,9 @@ export const layoutEntries: RegistryEntry[] = [
     component: defineAsyncComponent(() => import('./components/IconsDemo.vue')),
     toProps: withoutEmpty,
     toSnippet: formsToSnippet('GBIcon', ICON_SCHEMA),
-    notes:
-      "El playground registra provideIcons con: 'mdi:…' → @mdi/js, 'mdi-…' → @mdi/font y cualquier otro 'prefijo:nombre' → Iconify (tabler incluido sin conexión). Escribe otro nombre en icon para probarlo.",
+    notes: {
+      es: "El playground registra provideIcons con: 'mdi:…' → @mdi/js, 'mdi-…' → @mdi/font y cualquier otro 'prefijo:nombre' → Iconify (tabler incluido sin conexión). Escribe otro nombre en icon para probarlo.",
+      en: "The playground registers provideIcons with: 'mdi:…' → @mdi/js, 'mdi-…' → @mdi/font and any other 'prefix:name' → Iconify (tabler bundled for offline use). Type another name in icon to try it.",
+    },
   },
 ]
