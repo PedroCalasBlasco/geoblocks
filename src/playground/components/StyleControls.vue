@@ -1,14 +1,14 @@
 <template>
   <div class="st-controls">
     <fieldset v-for="section in sections" :key="section.id" class="st-controls__section">
-      <legend class="st-controls__legend">{{ section.title }}</legend>
+      <legend class="st-controls__legend">{{ tx(section.title) }}</legend>
       <label v-if="section.toggle" class="st-controls__toggle">
         <input
           type="checkbox"
           :checked="section.isOn"
           @change="handleToggle(section.toggle, $event)"
         />
-        {{ section.toggle.label }}
+        {{ tx(section.toggle.label) }}
       </label>
       <template v-if="section.isOn">
         <StyleFieldRow
@@ -44,6 +44,7 @@ import {
   setToggle,
 } from '../utils/styleControls'
 import { clusterProperties } from '../utils/styleDataControls'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Controles de formulario para jugar con un `LayerStyle` sin escribir JSON:
@@ -68,6 +69,8 @@ const props = defineProps<{
   properties: StylePropertySummary[]
 }>()
 const emit = defineEmits<{ change: [style: LayerStyle] }>()
+
+const { tx } = usePlaygroundText()
 
 // Los grupos de puntos tienen sus propias propiedades: `point_count` y sus resúmenes.
 const groupProperties = computed(() =>

@@ -8,7 +8,7 @@
   >
     <option v-if="props.unsetLabel" :value="UNSET">{{ props.unsetLabel }}</option>
     <option v-for="option in props.options" :key="option.value" :value="option.value">
-      {{ option.label }}
+      {{ tx(option.label) }}
     </option>
     <option v-if="otherLabel" :value="props.value">{{ otherLabel }}</option>
   </select>
@@ -16,7 +16,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { StyleControlOption } from '../types'
+import type { LocalizedText, StyleControlOption } from '../types'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Selector de una opción de estilo de una lista cerrada (extremos de línea,
@@ -31,6 +32,10 @@ import type { StyleControlOption } from '../types'
 const UNSET = ''
 /** Textos más largos que esto son trazados SVG: no se enseñan enteros. */
 const MAX_OTHER_LABEL = 40
+const TEXT = {
+  ownPath: { es: 'Trazado propio', en: 'Custom path' },
+  other: { es: 'Otro: {value}', en: 'Other: {value}' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   /** Id del selector, para una `<label>` externa. Sin él, `label` va en `aria-label`. */
@@ -46,12 +51,14 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [value: string | undefined] }>()
 
+const { tx } = usePlaygroundText()
+
 // Un valor de fuera de la lista: un nombre se enseña tal cual; un trazado, no.
 const otherLabel = computed(() => {
   const { value, options } = props
   if (typeof value !== 'string' || value === UNSET) return null
   if (options.some((option) => option.value === value)) return null
-  return value.length > MAX_OTHER_LABEL ? 'Trazado propio' : `Otro: ${value}`
+  return value.length > MAX_OTHER_LABEL ? tx(TEXT.ownPath) : tx(TEXT.other, { value })
 })
 
 function handleChange(event: Event): void {

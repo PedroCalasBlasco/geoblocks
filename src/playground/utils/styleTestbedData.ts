@@ -6,6 +6,7 @@ import type {
   TilesOptions,
   VectorFieldOptions,
 } from '@/map/types/layers'
+import type { LocalizedText } from '../types'
 import { createWindField } from './windField'
 import { LAND, createCoastWavesField, createCurrentsField } from './coastFields'
 import { createAquiferField } from './aquiferField'
@@ -510,22 +511,31 @@ export const TESTBED_DATA: Record<VectorDataset, GeoJsonFeatureCollection> = {
 }
 
 /** Nombre legible de cada conjunto, para el selector del banco de pruebas. */
-export const TESTBED_DATASET_LABELS: Record<TestbedDataset, string> = {
-  stations: 'Estaciones (puntos)',
-  rivers: 'Ríos (líneas)',
-  basins: 'Subcuencas (polígonos)',
-  mixed: 'Todo en una capa',
-  stress: '10 000 puntos (rendimiento)',
-  raster: 'Teselas ráster (OpenTopoMap)',
-  wind: 'Viento (campo de vectores)',
-  currents: 'Corrientes, solo en el mar',
-  coastWaves: 'Oleaje: dirección en grados, franja de costa',
-  surf: 'Oleaje en el delta del Ebro (crestas)',
-  flood: 'Inundación (calado y velocidad)',
-  aquifer: 'Acuífero (gradiente de la piezometría)',
-  cloudFront: 'Frente nuboso (cobertura y viento)',
-  dust: 'Calima (polvo y viento)',
-  rainStorm: 'Tormenta (precipitación, temperatura y viento)',
-  frontRun: 'Pasada del frente (9 instantes cada 3 h)',
-  storm: 'Radar (fotogramas)',
+export const TESTBED_DATASET_LABELS: Record<TestbedDataset, LocalizedText> = {
+  stations: { es: 'Estaciones (puntos)', en: 'Stations (points)' },
+  rivers: { es: 'Ríos (líneas)', en: 'Rivers (lines)' },
+  basins: { es: 'Subcuencas (polígonos)', en: 'Sub-basins (polygons)' },
+  mixed: { es: 'Todo en una capa', en: 'Everything in one layer' },
+  stress: { es: '10 000 puntos (rendimiento)', en: '10,000 points (performance)' },
+  raster: { es: 'Teselas ráster (OpenTopoMap)', en: 'Raster tiles (OpenTopoMap)' },
+  wind: { es: 'Viento (campo de vectores)', en: 'Wind (vector field)' },
+  currents: { es: 'Corrientes, solo en el mar', en: 'Currents, at sea only' },
+  coastWaves: {
+    es: 'Oleaje: dirección en grados, franja de costa',
+    en: 'Swell: direction in degrees, coastal strip',
+  },
+  surf: { es: 'Oleaje en el delta del Ebro (crestas)', en: 'Swell at the Ebro delta (crests)' },
+  flood: { es: 'Inundación (calado y velocidad)', en: 'Flood (depth and velocity)' },
+  aquifer: { es: 'Acuífero (gradiente de la piezometría)', en: 'Aquifer (water-table gradient)' },
+  cloudFront: { es: 'Frente nuboso (cobertura y viento)', en: 'Cloud front (cover and wind)' },
+  dust: { es: 'Calima (polvo y viento)', en: 'Dust haze (dust and wind)' },
+  rainStorm: {
+    es: 'Tormenta (precipitación, temperatura y viento)',
+    en: 'Storm (precipitation, temperature and wind)',
+  },
+  frontRun: {
+    es: 'Pasada del frente (9 instantes cada 3 h)',
+    en: 'Front run (9 instants every 3 h)',
+  },
+  storm: { es: 'Radar (fotogramas)', en: 'Radar (frames)' },
 }

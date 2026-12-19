@@ -111,7 +111,7 @@ describe('isHexColor', () => {
 
 describe('dashOptionIndex', () => {
   it('maps a missing dash to the solid option and known patterns to theirs', () => {
-    expect(DASH_OPTIONS[dashOptionIndex(undefined)]?.label).toBe('Continua')
+    expect(DASH_OPTIONS[dashOptionIndex(undefined)]?.label).toEqual({ es: 'Continua', en: 'Solid' })
     expect(DASH_OPTIONS[dashOptionIndex([4, 2])]?.value).toEqual([4, 2])
   })
 
@@ -136,8 +136,8 @@ describe('STYLE_CONTROL_SECTIONS', () => {
       expect(field.min).toBeTypeOf('number')
       expect(field.max).toBeGreaterThan(field.min ?? 0)
       if (field.unsetText) continue
-      expect(Number(field.fallback), field.label).toBeGreaterThanOrEqual(field.min ?? 0)
-      expect(Number(field.fallback), field.label).toBeLessThanOrEqual(field.max ?? 0)
+      expect(Number(field.fallback), field.path.join('.')).toBeGreaterThanOrEqual(field.min ?? 0)
+      expect(Number(field.fallback), field.path.join('.')).toBeLessThanOrEqual(field.max ?? 0)
     }
   })
 })
@@ -429,7 +429,7 @@ describe('STATE_CONTROL_SECTIONS', () => {
     expect(fieldOf('hover', 'grow')?.fallback).toBe(1)
     expect(fieldOf('selected', 'grow')?.fallback).toBe(2)
     expect(fieldOf('dimmed', 'opacity')?.fallback).toBe(0.35)
-    expect(fieldOf('dimmed', 'strokeWidth')?.unsetText).toBe('el suyo')
+    expect(fieldOf('dimmed', 'strokeWidth')?.unsetText).toEqual({ es: 'el suyo', en: 'its own' })
   })
 
   it('offers only fixed values, since states take no expressions', () => {
@@ -536,7 +536,7 @@ describe('vector field and frames controls', () => {
     const flow = SYMBOL_CONTROL_SECTIONS.find((section) => section.id === 'streamlines-flow')
     expect(flow?.toggle).toEqual({
       path: ['streamlines', 'flow'],
-      label: 'En movimiento',
+      label: { es: 'En movimiento', en: 'Moving' },
       value: true,
     })
     const speed = flow?.fields.find((field) => field.path.join('.') === 'streamlines.flow.speed')
@@ -596,7 +596,7 @@ describe('animation controls', () => {
     for (const field of sliders) {
       expect(
         () => resolveEffects(setStyleValue({}, field.path, field[end])),
-        field.label,
+        field.path.join('.'),
       ).not.toThrow()
     }
   })

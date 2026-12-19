@@ -263,9 +263,10 @@ describe('presets with controls', () => {
     (_id, preset, sections) => {
       for (const field of sections.flatMap((section) => section.fields)) {
         if (!['color', 'range', 'choice'].includes(field.kind)) continue
-        expect(valueModeOf(getStyleValue(preset.style, field.path), field), field.label).not.toBe(
-          null,
-        )
+        expect(
+          valueModeOf(getStyleValue(preset.style, field.path), field),
+          field.path.join('.'),
+        ).not.toBe(null)
       }
     },
   )
