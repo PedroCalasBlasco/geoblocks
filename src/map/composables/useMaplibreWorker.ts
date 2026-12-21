@@ -1,4 +1,5 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
+import { warnOnce } from '@/core/utils/warn'
 
 const MAPLIBRE_WORKER_KEY: InjectionKey<string> = Symbol('gb-maplibre-worker')
 
@@ -41,8 +42,8 @@ export function useMaplibreWorker(
   return computed(() => explicit() || provided || undefined)
 }
 
-/** Ya se avisó de la falta de worker: un aviso por página, no uno por mapa. */
-let hasWarnedMissingWorker = false
+/** Cómo importar la URL del worker con Vite, para el aviso. */
+const VITE_WORKER_IMPORT = "import url from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'"
 
 /**
  * Avisa una vez en consola de que un `GBMap` usa MapLibre sin URL de worker.
@@ -50,11 +51,5 @@ let hasWarnedMissingWorker = false
  * sin ningún error visible que lo explique.
  */
 export function warnMissingMaplibreWorker(): void {
-  if (hasWarnedMissingWorker) return
-  hasWarnedMissingWorker = true
-  console.warn(
-    '[GBMap] map-library="maplibre" sin URL del worker de MapLibre. Con un bundler, el worker no ' +
-      'arranca y las capas no cargan. Pásala con provideMaplibreWorker(url) o la prop ' +
-      "maplibreWorkerUrl; con Vite: import url from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'.",
-  )
+  warnOnce('warn.maplibreWorker', { viteImport: VITE_WORKER_IMPORT })
 }

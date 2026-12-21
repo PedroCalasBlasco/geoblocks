@@ -1,4 +1,5 @@
 import { defined } from '@/core/utils/defined'
+import type { LocalizedText } from './types'
 
 /** Tipo de control de formulario a renderizar en el editor de props en vivo. */
 export type PropFieldType = 'string' | 'number' | 'boolean' | 'select' | 'color' | 'json'
@@ -8,12 +9,17 @@ export interface PropField {
   /** Nombre de la prop (camelCase, como en el componente Vue). */
   key: string
   /** Etiqueta legible mostrada en el formulario. */
-  label: string
+  label: LocalizedText
   type: PropFieldType
   /** Valor inicial con el que se precarga el editor (un array u objeto en `type: 'json'`). */
   default: string | number | boolean | object
   /** Opciones disponibles, solo para `type: 'select'`. */
   options?: string[]
+  /**
+   * Texto de cada opción en el editor, si no es el propio valor (opciones
+   * solo del playground, como "sin límites"). Las que falten se ven tal cual.
+   */
+  optionLabels?: Record<string, LocalizedText>
   /**
    * Opciones calculadas con los valores actuales (p. ej. la sección abierta,
    * a partir de las secciones que haya en el editor JSON). Tiene prioridad sobre `options`.
@@ -28,7 +34,7 @@ export interface PropField {
   max?: number
   step?: number
   /** Explicación corta de qué hace la prop (se muestra como ayuda inline). */
-  description?: string
+  description?: LocalizedText
   /**
    * Tipo de la prop tal como lo declara el componente (`'[number, number]'`,
    * `'Date | null'`...), para la tabla de documentación, cuando el control
@@ -57,7 +63,7 @@ export interface TypeFieldDoc {
   required?: boolean
   /** Valor por defecto, como código (`"'top'"`, `'false'`). */
   default?: string
-  description: string
+  description: LocalizedText
 }
 
 /**
@@ -67,7 +73,7 @@ export interface TypeFieldDoc {
  */
 export interface TypeDoc {
   name: string
-  description: string
+  description: LocalizedText
   /** Es una unión: `fields` son sus formas posibles, no campos de un objeto. */
   union?: boolean
   fields: TypeFieldDoc[]
@@ -76,7 +82,7 @@ export interface TypeDoc {
 /** Documentación de un evento emitido por el componente. */
 export interface EventDoc {
   name: string
-  description: string
+  description: LocalizedText
   payload?: string
 }
 
@@ -92,7 +98,7 @@ export interface LayerOptionField {
   /** Tipo, como texto libre (p. ej. `'string'`, `'GeoJsonFeatureCollection | string'`). */
   type: string
   required?: boolean
-  description: string
+  description: LocalizedText
 }
 
 /** Categoría del catálogo: una por dominio de la librería (los de mapa, divididos en tres). */
@@ -107,7 +113,7 @@ export interface CategoryInfo {
   /** Vista en cuya barra lateral sale. */
   view: CatalogView
   /** Título en la barra lateral. */
-  label: string
+  label: LocalizedText
   /**
    * Cómo se previsualizan sus componentes: `'map'`, en el escenario de los
    * widgets de mapa (se anclan con position absolute); `'canvas'`, en un
@@ -118,14 +124,19 @@ export interface CategoryInfo {
 
 /** Categorías del catálogo, en el orden de la barra lateral. */
 export const COMPONENT_CATEGORIES: CategoryInfo[] = [
-  { key: 'mapping', view: 'gallery', label: 'Mapa', preview: 'map' },
-  { key: 'controls', view: 'gallery', label: 'Controles de mapa', preview: 'map' },
-  { key: 'layers', view: 'gallery', label: 'Capas', preview: 'map' },
-  { key: 'charts', view: 'gallery', label: 'Gráficas', preview: 'canvas' },
-  { key: 'tables', view: 'gallery', label: 'Tablas', preview: 'canvas' },
-  { key: 'detail', view: 'gallery', label: 'Detalle', preview: 'canvas' },
-  { key: 'layout', view: 'gallery', label: 'Layout', preview: 'canvas' },
-  { key: 'forms', view: 'basics', label: 'Formularios', preview: 'canvas' },
+  { key: 'mapping', view: 'gallery', label: { es: 'Mapa', en: 'Map' }, preview: 'map' },
+  {
+    key: 'controls',
+    view: 'gallery',
+    label: { es: 'Controles de mapa', en: 'Map controls' },
+    preview: 'map',
+  },
+  { key: 'layers', view: 'gallery', label: { es: 'Capas', en: 'Layers' }, preview: 'map' },
+  { key: 'charts', view: 'gallery', label: { es: 'Gráficas', en: 'Charts' }, preview: 'canvas' },
+  { key: 'tables', view: 'gallery', label: { es: 'Tablas', en: 'Tables' }, preview: 'canvas' },
+  { key: 'detail', view: 'gallery', label: { es: 'Detalle', en: 'Detail' }, preview: 'canvas' },
+  { key: 'layout', view: 'gallery', label: { es: 'Layout', en: 'Layout' }, preview: 'canvas' },
+  { key: 'forms', view: 'basics', label: { es: 'Formularios', en: 'Forms' }, preview: 'canvas' },
 ]
 
 export function getCategory(key: ComponentCategory): CategoryInfo {
@@ -134,16 +145,22 @@ export function getCategory(key: ComponentCategory): CategoryInfo {
 
 export interface ComponentDoc {
   id: string
+  /** Nombre del componente, tal como se escribe en el código (`GBButton`). */
   name: string
+  /**
+   * Título en la barra lateral y la cabecera cuando la entrada es un ejemplo y
+   * no un componente ("Formulario de ejemplo"). Sin él, `name`.
+   */
+  title?: LocalizedText
   category: ComponentCategory
-  description: string
+  description: LocalizedText
   propsSchema: PropField[]
   events: EventDoc[]
   /** Contenido de slot por defecto (texto), si el componente admite slot. */
   slotDefault?: string
   /** Tipos auxiliares de sus props complejas (sección "Tipos" de la documentación). */
   types?: TypeDoc[]
-  notes?: string
+  notes?: LocalizedText
 }
 
 function kebabCase(value: string): string {

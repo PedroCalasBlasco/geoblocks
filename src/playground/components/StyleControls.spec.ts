@@ -1,5 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
+import { provideLocale } from '@/core/composables/useLocale'
 import type { LayerStyle } from '@/map/types/style'
 import {
   ANIMATION_CONTROL_SECTIONS,
@@ -44,6 +46,27 @@ describe('StyleControls', () => {
         .findAll('legend')
         .map((legend) => legend.text())
       expect(legends).toEqual(['General', 'Puntos', 'Líneas', 'Polígonos'])
+    })
+
+    it('shows the sections, labels and options in English with an English locale', () => {
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            provideLocale('en')
+            return () =>
+              h(StyleControls, {
+                styleValue: FIXED,
+                sections: STYLE_CONTROL_SECTIONS,
+                properties: PROPERTIES,
+              })
+          },
+        }),
+      )
+      const legends = wrapper.findAll('legend').map((legend) => legend.text())
+      expect(legends).toEqual(['General', 'Points', 'Lines', 'Polygons'])
+      expect(wrapper.find('label[for="st-control-point-radius"]').text()).toBe('Radius (px)')
+      expect(wrapper.find('#st-control-color optgroup').attributes('label')).toBe('Theme')
+      expect(wrapper.text()).toContain('Fixed')
     })
 
     it('reflects the current values of the style', () => {

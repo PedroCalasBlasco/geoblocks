@@ -3,6 +3,7 @@ import { defined } from '@/core/utils/defined'
 import type { AlertThresholds, MeasureSeries, TimePoint } from '@/detail/types/hydro'
 import type { DetailTag } from '@/detail/types/DetailHeaderProps'
 import { exampleDischarge, exampleFlowPoints, exampleThresholds } from './chartExamples'
+import type { LocalizedText } from '../types'
 
 /**
  * Datos de ejemplo de las tarjetas de detalle: los mismos del hidrograma del
@@ -93,4 +94,17 @@ export const DATASETS: Record<string, { series: MeasureSeries[]; thresholds?: Al
   'embalse (entrada, salida, volumen)': { series: DEMO_RESERVOIR, thresholds: DEMO_THRESHOLDS },
   'sin umbrales': { series: [DEMO_OBSERVED] },
   'sin datos': { series: [{ id: 'vacia', label: 'Observado', unit: 'm³/s', data: [] }] },
+}
+
+/** Nombre de cada conjunto de {@link DATASETS} en el editor, en los dos idiomas. */
+export const DATASET_LABELS: Record<string, LocalizedText> = {
+  'observado (con aviso)': { es: 'observado (con aviso)', en: 'observed (with an alert)' },
+  previsiones: { es: 'previsiones', en: 'forecasts' },
+  'previsiones + percentiles': { es: 'previsiones + percentiles', en: 'forecasts + percentiles' },
+  'embalse (entrada, salida, volumen)': {
+    es: 'embalse (entrada, salida, volumen)',
+    en: 'reservoir (inflow, outflow, volume)',
+  },
+  'sin umbrales': { es: 'sin umbrales', en: 'no thresholds' },
+  'sin datos': { es: 'sin datos', en: 'no data' },
 }

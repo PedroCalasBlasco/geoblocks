@@ -1,16 +1,16 @@
 <template>
   <div class="pg-canvas">
-    <div class="pg-canvas__toolbar" role="group" aria-label="Ancho del lienzo">
+    <div class="pg-canvas__toolbar" role="group" :aria-label="tx(TEXT.width)">
       <button
         v-for="preset in PRESETS"
-        :key="preset.label"
+        :key="preset.width"
         type="button"
         class="pg-canvas__preset"
         :class="{ 'pg-canvas__preset--active': width === preset.width }"
         :aria-pressed="width === preset.width"
         @click="applyPreset(preset.width)"
       >
-        {{ preset.label }}
+        {{ tx(preset.label) }}
       </button>
       <span class="pg-canvas__width" aria-live="polite">{{ measuredWidth }} px</span>
     </div>
@@ -19,12 +19,14 @@
         <slot />
       </div>
     </div>
-    <p class="pg-canvas__hint">Arrastra la esquina inferior derecha para cambiar el ancho.</p>
+    <p class="pg-canvas__hint">{{ tx(TEXT.hint) }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Lienzo neutro para previsualizar componentes que no van sobre un mapa
@@ -34,12 +36,21 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
  */
 let observer: ResizeObserver | undefined
 
-const PRESETS = [
-  { label: 'Móvil', width: '375px' },
-  { label: 'Tableta', width: '768px' },
-  { label: 'Escritorio', width: '1280px' },
-  { label: 'Completo', width: '100%' },
-] as const
+const PRESETS: { label: LocalizedText; width: string }[] = [
+  { label: { es: 'Móvil', en: 'Mobile' }, width: '375px' },
+  { label: { es: 'Tableta', en: 'Tablet' }, width: '768px' },
+  { label: { es: 'Escritorio', en: 'Desktop' }, width: '1280px' },
+  { label: { es: 'Completo', en: 'Full' }, width: '100%' },
+]
+const TEXT = {
+  width: { es: 'Ancho del lienzo', en: 'Canvas width' },
+  hint: {
+    es: 'Arrastra la esquina inferior derecha para cambiar el ancho.',
+    en: 'Drag the bottom right corner to change the width.',
+  },
+} satisfies Record<string, LocalizedText>
+
+const { tx } = usePlaygroundText()
 
 const frame = ref<HTMLElement | null>(null)
 const width = ref<string>('100%')

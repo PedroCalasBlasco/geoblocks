@@ -62,6 +62,7 @@ import {
   isRasterDataset,
   type VectorDataset,
 } from './styleTestbedData'
+import { localize } from './text'
 
 type VectorPreset = StylePreset & { dataset: VectorDataset }
 
@@ -104,7 +105,7 @@ describe('STYLE_PRESETS', () => {
     it('builds a legend with a label on every row', () => {
       const data = TESTBED_DATA[preset.dataset]
       const items = legendFromStyle(preset.style, {
-        label: preset.name,
+        label: localize(preset.name, 'es'),
         geometries: featureGeometries(data.features),
       })
       expect(items.length).toBeGreaterThan(0)
@@ -199,7 +200,7 @@ describe('particle presets', () => {
   it.each(PARTICLE_PRESETS)('$id builds a legend with a label on every row', async (preset) => {
     const items = await vectorFieldLegendAdapter.generateLegend({
       id: 'testbed',
-      name: preset.name,
+      name: localize(preset.name, 'es'),
       type: 'vectorfield',
       visible: true,
       options: fieldOptionsOf(preset),
@@ -224,7 +225,7 @@ describe('crest presets', () => {
   it.each(CREST_PRESETS)('$id builds a legend with a label on every row', async (preset) => {
     const items = await vectorFieldLegendAdapter.generateLegend({
       id: 'testbed',
-      name: preset.name,
+      name: localize(preset.name, 'es'),
       type: 'vectorfield',
       visible: true,
       options: fieldOptionsOf(preset),
@@ -283,7 +284,7 @@ describe('static symbol presets', () => {
   it.each(SYMBOL_PRESETS)('$id builds a legend with a label on every row', async (preset) => {
     const items = await vectorFieldLegendAdapter.generateLegend({
       id: 'testbed',
-      name: preset.name,
+      name: localize(preset.name, 'es'),
       type: 'vectorfield',
       visible: true,
       options: fieldOptionsOf(preset),
@@ -329,7 +330,7 @@ describe('cloud presets', () => {
   it.each(CLOUD_PRESETS)('$id builds a legend with a label on every row', async (preset) => {
     const items = await vectorFieldLegendAdapter.generateLegend({
       id: 'testbed',
-      name: preset.name,
+      name: localize(preset.name, 'es'),
       type: 'vectorfield',
       visible: true,
       options: fieldOptionsOf(preset),
@@ -390,7 +391,7 @@ describe('precipitation presets', () => {
     async (preset) => {
       const items = await vectorFieldLegendAdapter.generateLegend({
         id: 'testbed',
-        name: preset.name,
+        name: localize(preset.name, 'es'),
         type: 'vectorfield',
         visible: true,
         options: fieldOptionsOf(preset),

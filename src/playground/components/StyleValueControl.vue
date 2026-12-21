@@ -1,54 +1,52 @@
 <template>
   <div class="st-value">
     <div class="st-value__head">
-      <label class="st-value__label" :for="props.id">{{ props.field.label }}</label>
+      <label class="st-value__label" :for="props.id">{{ label }}</label>
       <select
         v-if="hasModeChoice"
         :id="mode === 'fixed' ? undefined : props.id"
         class="st-value__mode"
         :value="mode ?? EXPRESSION"
-        :aria-label="`${props.field.label}: modo`"
+        :aria-label="tx(TEXT.modeOf, { label })"
         @change="handleModeChange"
       >
-        <option v-if="mode === null" :value="EXPRESSION" disabled>Expresión</option>
+        <option v-if="mode === null" :value="EXPRESSION" disabled>{{ tx(TEXT.expression) }}</option>
         <option
           v-for="option in modeOptions"
           :key="option.mode"
           :value="option.mode"
           :disabled="option.isDisabled"
         >
-          {{ option.label }}
+          {{ tx(option.label) }}
         </option>
       </select>
     </div>
 
-    <p v-if="mode === null" class="st-value__note">
-      Calculado con una expresión que estos controles no editan: edítalo en el JSON.
-    </p>
+    <p v-if="mode === null" class="st-value__note">{{ tx(TEXT.expressionNote) }}</p>
 
     <template v-else-if="mode === 'fixed'">
       <StyleColorInput
         v-if="props.field.kind === 'color'"
         :id="props.id"
-        :label="props.field.label"
+        :label="label"
         :value="props.value"
-        :unset-label="props.field.fallback === undefined ? 'Heredado' : 'Por defecto'"
+        :unset-label="tx(props.field.fallback === undefined ? TEXT.inherited : TEXT.byDefault)"
         :fallback="props.field.fallback"
         @change="emit('change', $event)"
       />
       <StyleIconPicker
         v-else-if="props.field.kind === 'icon'"
         :id="props.id"
-        :label="props.field.label"
+        :label="label"
         :value="props.value"
         :suggestions="props.field.options"
-        :unset-label="props.field.unsetLabel"
+        :unset-label="props.field.unsetLabel && tx(props.field.unsetLabel)"
         @change="emit('change', $event)"
       />
       <StyleChoiceInput
         v-else-if="props.field.kind === 'choice'"
         :id="props.id"
-        :label="props.field.label"
+        :label="label"
         :options="props.field.options ?? []"
         :value="props.value"
         :unset-label="unsetChoiceLabel"
@@ -57,18 +55,18 @@
       <div v-else class="st-value__fixed">
         <StyleSliderInput
           :id="props.id"
-          :label="props.field.label"
+          :label="label"
           :field="props.field"
           :value="fixedNumber"
-          :display="props.value === undefined ? props.field.unsetText : undefined"
+          :display="props.value === undefined ? unsetText : undefined"
           @change="emit('change', $event)"
         />
         <button
           type="button"
           class="st-value__reset"
           :disabled="props.value === undefined || props.field.isRequired"
-          :aria-label="`${props.field.label}: volver al valor por defecto`"
-          title="Volver al valor por defecto"
+          :aria-label="tx(TEXT.resetOf, { label })"
+          :title="tx(TEXT.reset)"
           @click="emit('change', undefined)"
         >
           ↺
@@ -101,7 +99,12 @@ import StyleDataControl from './StyleDataControl.vue'
 import StyleIconPicker from './StyleIconPicker.vue'
 import StyleSliderInput from './StyleSliderInput.vue'
 import StyleZoomStops from './StyleZoomStops.vue'
-import type { StyleControlField, StylePropertySummary, StyleValueMode } from '../types'
+import type {
+  LocalizedText,
+  StyleControlField,
+  StylePropertySummary,
+  StyleValueMode,
+} from '../types'
 import { isNumberZoomValue } from '../utils/styleControls'
 import {
   VALUE_MODE_LABELS,
@@ -113,6 +116,7 @@ import {
   switchValueMode,
   valueModeOf,
 } from '../utils/styleDataControls'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Control de una propiedad de `LayerStyle` que puede ser fija o calculada:
@@ -127,6 +131,19 @@ import {
 
 const EXPRESSION = 'expression'
 const DATA_MODES: StyleValueMode[] = ['match', 'steps', 'interpolate']
+const TEXT = {
+  modeOf: { es: '{label}: modo', en: '{label}: mode' },
+  expression: { es: 'Expresión', en: 'Expression' },
+  expressionNote: {
+    es: 'Calculado con una expresión que estos controles no editan: edítalo en el JSON.',
+    en: 'Computed with an expression these controls cannot edit: edit it in the JSON.',
+  },
+  inherited: { es: 'Heredado', en: 'Inherited' },
+  byDefault: { es: 'Por defecto', en: 'Default' },
+  byDefaultOf: { es: 'Por defecto ({option})', en: 'Default ({option})' },
+  reset: { es: 'Volver al valor por defecto', en: 'Back to the default value' },
+  resetOf: { es: '{label}: volver al valor por defecto', en: '{label}: back to the default value' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   /** Id del editor principal, para la `<label>`. */
@@ -140,6 +157,10 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [value: unknown] }>()
 
+const { tx } = usePlaygroundText()
+
+const label = computed(() => tx(props.field.label))
+const unsetText = computed(() => props.field.unsetText && tx(props.field.unsetText))
 const mode = computed(() => valueModeOf(props.value, props.field))
 // Un modo de datos sin ninguna propiedad que le sirva no se puede elegir.
 const modeOptions = computed(() =>
@@ -158,9 +179,10 @@ const hasModeChoice = computed(() => modeOptions.value.length > 1 || mode.value 
 // enseña cuál es la de la librería.
 const unsetChoiceLabel = computed(() => {
   if (props.field.isRequired) return undefined
-  if (props.field.unsetLabel) return props.field.unsetLabel
+  if (props.field.unsetLabel) return tx(props.field.unsetLabel)
   const fallback = props.field.options?.find((option) => option.value === props.field.fallback)
-  return fallback ? `Por defecto (${fallback.label.toLowerCase()})` : 'Por defecto'
+  if (!fallback) return tx(TEXT.byDefault)
+  return tx(TEXT.byDefaultOf, { option: tx(fallback.label).toLowerCase() })
 })
 const fixedNumber = computed(() =>
   typeof props.value === 'number' ? props.value : Number(props.field.fallback ?? 0),

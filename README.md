@@ -2,46 +2,50 @@
 
 [![npm](https://img.shields.io/npm/v/@pedrocalasblasco/geoblocks)](https://www.npmjs.com/package/@pedrocalasblasco/geoblocks)
 [![CI](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PedroCalasBlasco/geoblocks/actions/workflows/ci.yml)
-[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts o Chart.js), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas.
+**English** · [Español](https://github.com/PedroCalasBlasco/geoblocks/blob/main/README.es.md)
 
-**[Demo y documentación interactiva](https://pedrocalasblasco.github.io/geoblocks/)**: todos los componentes con sus props editables en vivo, un compositor de widgets sobre el mapa y un banco de estilos de capas.
+**GeoBlocks**: **Vue 3 + TypeScript** components for building map viewers and hydrological data viewers. It includes the **maps** domain (engine-agnostic: Leaflet or MapLibre), **charts** (ECharts or Chart.js), **layout**, **forms** and **detail** (station sheets), and it will grow with tables.
 
-## Instalación
+**[Demo and interactive docs](https://pedrocalasblasco.github.io/geoblocks/)**: every component with its props editable live, a composer for widgets over the map and a layer style testbed.
+
+The library speaks Spanish (Spain) by default and ships English (`en`, British, and `en-US`): see [Language and formats](#language-and-formats).
+
+## Installation
 
 ```bash
 npm install @pedrocalasblasco/geoblocks
 ```
 
-Instala la librería y `date-fns`; `vue` (3.4 o posterior) lo pone el proyecto. El paquete es solo ESM y no usa sintaxis propia de ningún bundler, así que no hace falta configurar Vite ni otro. De los motores de mapas y gráficas, instala solo los que uses; el CSS del motor de mapas lo importa la app (ver [Primeros pasos](#primeros-pasos)).
+This installs the library and `date-fns`; the project provides `vue` (3.4 or later). The package is ESM only and uses no bundler-specific syntax, so there is no need to configure Vite or any other bundler. Of the map and chart engines, install only the ones you use; the app imports the map engine's CSS (see [Getting started](#getting-started)).
 
-### Motores opcionales
+### Optional engines
 
-Los motores de mapas y gráficas **no se instalan solos**: añade solo los que uses, en estas versiones.
+Map and chart engines **are not installed automatically**: add only the ones you use, in these versions.
 
-| Para usar                                                       | Instala                                                                                          |
+| To use                                                          | Install                                                                                          |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `GBMap` con Leaflet                                             | `leaflet@^1.9`                                                                                   |
-| `GBMap` con MapLibre                                            | `maplibre-gl@^6`                                                                                 |
-| Capas MVT en Leaflet                                            | `leaflet.vectorgrid@^1.3`                                                                        |
-| Grupos de puntos (`style.cluster`) en Leaflet                   | `supercluster@^9.1`                                                                              |
-| Capas COG                                                       | Leaflet: `georaster@^1.6 georaster-layer-for-leaflet@^4.1` · MapLibre: `@geomatico/maplibre-cog-protocol@^0.9` |
-| Capas TopoJSON / KML / KMZ                                      | `topojson-client@^3.1` / `@tmcw/togeojson@^7.1` / además `fflate@^0.8`                           |
-| Gráficas con ECharts (por defecto)                              | `echarts@^6`                                                                                     |
-| Gráficas con Chart.js                                           | `chart.js@^4.4 chartjs-plugin-annotation@^3 chartjs-plugin-zoom@^2 chartjs-adapter-date-fns@^3`  |
+| `GBMap` with Leaflet                                            | `leaflet@^1.9`                                                                                   |
+| `GBMap` with MapLibre                                           | `maplibre-gl@^6`                                                                                 |
+| MVT layers in Leaflet                                           | `leaflet.vectorgrid@^1.3`                                                                        |
+| Point clusters (`style.cluster`) in Leaflet                     | `supercluster@^9.1`                                                                              |
+| COG layers                                                      | Leaflet: `georaster@^1.6 georaster-layer-for-leaflet@^4.1` · MapLibre: `@geomatico/maplibre-cog-protocol@^0.9` |
+| TopoJSON / KML / KMZ layers                                     | `topojson-client@^3.1` / `@tmcw/togeojson@^7.1` / plus `fflate@^0.8`                             |
+| Charts with ECharts (default)                                   | `echarts@^6`                                                                                     |
+| Charts with Chart.js                                            | `chart.js@^4.4 chartjs-plugin-annotation@^3 chartjs-plugin-zoom@^2 chartjs-adapter-date-fns@^3`  |
 
-Son `peerDependencies` opcionales (`peerDependenciesMeta`): npm no las instala, pero avisa si instalas una versión incompatible. Se cargan con `import()` dinámico solo cuando se usan, y si falta alguna, el componente que la necesita muestra un error legible en su lugar.
+They are optional `peerDependencies` (`peerDependenciesMeta`): npm does not install them, but it warns if you install an incompatible version. They are loaded with dynamic `import()` only when used, and if one is missing, the component that needs it shows a readable error in its place.
 
-**TypeScript**: el evento `map-ready` y `mapInstanceRef` de `GBMap` dan el mapa nativo, tipado como `L.Map | MapLibreMap`. Si compilas sin `skipLibCheck` (la plantilla de `create-vue` lo activa), instala los tipos de los dos motores aunque solo uses uno: `@types/leaflet` y `maplibre-gl`, que trae los suyos.
+**TypeScript**: the `map-ready` event and `GBMap`'s `mapInstanceRef` give the native map, typed as `L.Map | MapLibreMap`. If you compile without `skipLibCheck` (the `create-vue` template turns it on), install the types of both engines even if you only use one: `@types/leaflet` and `maplibre-gl`, which ships its own.
 
-### Primeros pasos
+### Getting started
 
 ```ts
 // main.ts
-import '@pedrocalasblasco/geoblocks/style.css' // tokens de tema y estilos de los componentes
-import 'leaflet/dist/leaflet.css' // si usas map-library="leaflet"
-import 'maplibre-gl/dist/maplibre-gl.css' // si usas map-library="maplibre"
+import '@pedrocalasblasco/geoblocks/style.css' // theme tokens and component styles
+import 'leaflet/dist/leaflet.css' // if you use map-library="leaflet"
+import 'maplibre-gl/dist/maplibre-gl.css' // if you use map-library="maplibre"
 ```
 
 ```vue
@@ -68,117 +72,117 @@ const playing = ref(false)
 </template>
 ```
 
-`GBMap` no importa el CSS de su motor: lo importa la app, solo el del motor que use. Si falta, el mapa se pinta descolocado, y `GBMap` avisa una vez en consola con la línea que hay que añadir. Con MapLibre, además, la app le da la URL de su worker (ver [El worker de MapLibre](#el-worker-de-maplibre)).
+`GBMap` does not import its engine's CSS: the app imports it, only for the engine it uses. If it is missing, the map renders out of place, and `GBMap` warns once in the console with the line to add. With MapLibre, the app also gives it its worker's URL (see [The MapLibre worker](#the-maplibre-worker)).
 
-## Dominios y entry points
+## Domains and entry points
 
-Cada dominio se importa desde su propio subpath, así que un proyecto solo carga lo que usa:
+Each domain is imported from its own subpath, so a project only loads what it uses:
 
-| Import                         | Contenido                                                                                       |
+| Import                         | Contents                                                                                        |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) y `GBIcon` |
-| `@pedrocalasblasco/geoblocks/map`       | `GBMap`, widgets `GBMap*`, capas (`useLayerManager`, `geoServerLayer`...), leyendas y sus tipos |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` y `GBPrecipitationChart`, con ECharts o Chart.js (a elegir) |
-| `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` y sus piezas `GBApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
-| `@pedrocalasblasco/geoblocks/forms`     | Primitivas de formulario: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, y para paneles `GBCollapsible` y `GBTreeList` |
-| `@pedrocalasblasco/geoblocks/detail`    | Ficha de una estación: `GBDetailHeader`, `GBCard`, `GBStatusBadge` y tarjetas hidrológicas (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
-| `@pedrocalasblasco/geoblocks/style.css` | Tokens de tema y estilos de todos los componentes                                               |
+| `@pedrocalasblasco/geoblocks`           | `core`: theme and tokens (`provideTheme`, `readTokens`...), language (`provideLocale`, `useLocale`, `createTranslator`), formatters (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) and `GBIcon` |
+| `@pedrocalasblasco/geoblocks/map`       | `GBMap`, the `GBMap*` widgets, layers (`useLayerManager`, `geoServerLayer`...), legends and their types |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` and `GBPrecipitationChart`, with ECharts or Chart.js (your choice) |
+| `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` and its `GBApp*` pieces (bar, brand, search, user menu, icon rail, panels): the structure of map applications |
+| `@pedrocalasblasco/geoblocks/forms`     | Form primitives: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, and for panels `GBCollapsible` and `GBTreeList` |
+| `@pedrocalasblasco/geoblocks/detail`    | A station sheet: `GBDetailHeader`, `GBCard`, `GBStatusBadge` and hydrological cards (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
+| `@pedrocalasblasco/geoblocks/style.css` | Theme tokens and the styles of every component                                                 |
 
-Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o MapLibre. Medido en un proyecto de prueba, añade ~1 kB al bundle frente a una app que solo usa Vue.
+Importing only the root loads nothing map-related: neither Leaflet or MapLibre code nor their types. Measured in a test project, it adds ~1 kB to the bundle compared with an app that only uses Vue.
 
-## Componentes
+## Components
 
-| Componente                                                              | Import    | Qué es                                                                       | Depende de                          |
+| Component                                                               | Import    | What it is                                                                   | Depends on                          |
 | ----------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------- | ----------------------------------- |
-| [`GBMap`](src/map/components/GBMap.vue)                                 | `/map`    | Contenedor de mapa con capas y mapas base                                    | `leaflet` o `maplibre-gl` (a elegir) |
-| [`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)         | `/map`    | Reproducción de una línea de tiempo (play/pause, paso a paso, slider)        | —                                   |
-| [`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue) | `/map`  | Selección de un rango de tiempo con dos manejadores                          | —                                   |
-| [`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue) | `/map` | Intervalos horarios por día, coloreados por aviso                         | —                                   |
-| [`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue) | `/map`    | Selector de mapa base con miniaturas                                         | —                                   |
-| [`GBMapScale`](src/map/components/GBMapScale.vue)                       | `/map`    | Escala del mapa (regla graduada o razón numérica)                            | —                                   |
-| [`GBMapLegend`](src/map/components/GBMapLegend.vue)                     | `/map`    | Leyenda de las capas dinámicas                                               | —                                   |
-| [`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)         | `/map`    | Grupo de botones de selección única                                          | —                                   |
-| [`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)         | `/map`    | Ir a mi ubicación (con círculo de precisión) y seguirla                      | —                                   |
-| [`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)   | `/map`    | Ir a una latitud y una longitud escritas (decimal o grados) y dejar un marcador | —                                   |
-| [`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)     | `/map`    | ¿Qué hay aquí? Clic en el mapa y dirección, con copiar e ir al punto         | —                                   |
-| [`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)       | `/map`    | Buscar una dirección: resultados con nombre y tipo, vuelo y marcador         | —                                   |
-| [`GBMapMeasure`](src/map/components/GBMapMeasure.vue)                   | `/map`    | Medir: línea, polígono, rectángulo y círculo, con la medida en vivo          | —                                   |
-| [`GBMapZoomControls`](src/map/components/GBMapZoomControls.vue)         | `/map`    | Acercar, alejar, vista inicial y brújula con el estilo de la librería        | —                                   |
-| [`GBMapCoordinates`](src/map/components/GBMapCoordinates.vue)           | `/map`    | Coordenadas del cursor y zoom en vivo; clic para fijarlas y copiarlas        | —                                   |
-| [`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue) | `/map`    | Pone el mapa, con sus widgets, a pantalla completa                           | —                                   |
-| [`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue) | `/map`    | Tarjeta con los atributos del elemento clicado, con plantilla por slot       | —                                   |
-| [`GBMapSwipe`](src/map/components/GBMapSwipe.vue)                       | `/map`    | Cortinilla para comparar capas (antes y después de una crecida)              | —                                   |
-| [`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue) | `/map`    | Perfil de elevación de una línea dibujada, con alturas que aporta el proyecto | —                                   |
-| [`GBMapExport`](src/map/components/GBMapExport.vue)                     | `/map`    | Descarga la vista del mapa como PNG, con leyenda, escala y atribución        | —                                   |
-| [`GBMapMinimap`](src/map/components/GBMapMinimap.vue)                   | `/map`    | Mapa de situación con el recuadro de la vista; clic y arrastre para moverla  | —                                   |
-| [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts` o `chart.js` (a elegir) |
-| [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
-| [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
-| [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Layout de aplicación de mapa: barra, iconos, panel de sección y de detalle; escritorio y móvil | —                  |
-| [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Barra superior corporativa (marca, buscador, acciones)                       | —                                   |
-| [`GBAppRail`](src/layout/components/GBAppRail.vue)                      | `/layout` | Barra vertical de iconos de sección                                          | —                                   |
-| [`GBAppPanelHeader`](src/layout/components/GBAppPanelHeader.vue)        | `/layout` | Cabecera de panel: título y botón de cerrar con flecha                       | —                                   |
-| [`GBAppBrand`](src/layout/components/GBAppBrand.vue)                    | `/layout` | Logos, nombre y subtítulo de la aplicación en la barra                       | —                                   |
-| [`GBAppSearch`](src/layout/components/GBAppSearch.vue)                  | `/layout` | Buscador de la barra (sobre `GBSearchInput`)                                 | —                                   |
-| [`GBAppUserMenu`](src/layout/components/GBAppUserMenu.vue)              | `/layout` | Avatar con el menú del usuario: tema, idioma y cerrar sesión                 | —                                   |
-| [`GBAppDrawer`](src/layout/components/GBAppDrawer.vue)                  | `/layout` | Panel de sección de escritorio que empuja el contenido o lo tapa             | —                                   |
-| [`GBAppDetailPanel`](src/layout/components/GBAppDetailPanel.vue)        | `/layout` | Panel de detalle que entra por la derecha                                    | —                                   |
-| [`GBAppBottomSheet`](src/layout/components/GBAppBottomSheet.vue)        | `/layout` | Panel móvil que sube desde abajo, con asa para ampliarlo                     | —                                   |
-| [`GBAppMobileMenu`](src/layout/components/GBAppMobileMenu.vue)          | `/layout` | Menú de secciones del móvil, encima de la barra                              | —                                   |
-| [`GBMenu`](src/forms/components/GBMenu.vue)                             | `/forms`  | Botón que despliega un menú de acciones, casillas y radios                   | —                                   |
-| [`GBButton`](src/forms/components/GBButton.vue)                         | `/forms`  | Botón primary / secondary / ghost / danger, con icono y estado de carga      | —                                   |
-| [`GBIconButton`](src/forms/components/GBIconButton.vue)                 | `/forms`  | Botón cuadrado solo con icono; opcionalmente interruptor (`v-model:pressed`) | —                                   |
-| [`GBInput`](src/forms/components/GBInput.vue)                           | `/forms`  | Campo de texto o número: iconos, unidad, borrar, coma decimal                | —                                   |
-| [`GBSelect`](src/forms/components/GBSelect.vue)                         | `/forms`  | Desplegable con búsqueda, selección múltiple con chips y grupos              | —                                   |
-| [`GBCheckbox`](src/forms/components/GBCheckbox.vue)                     | `/forms`  | Casilla booleana o de grupo, con estado indeterminado                        | —                                   |
-| [`GBSwitch`](src/forms/components/GBSwitch.vue)                         | `/forms`  | Interruptor de encendido y apagado                                           | —                                   |
-| [`GBRadioGroup`](src/forms/components/GBRadioGroup.vue)                 | `/forms`  | Opciones de selección única                                                  | —                                   |
-| [`GBDatePicker`](src/forms/components/GBDatePicker.vue)                 | `/forms`  | Fecha (y hora opcional): se escribe o se elige en un calendario              | —                                   |
-| [`GBDateRangePicker`](src/forms/components/GBDateRangePicker.vue)       | `/forms`  | Periodo con atajos (últimas 24 h, año hidrológico...) y calendario           | —                                   |
-| [`GBSearchInput`](src/forms/components/GBSearchInput.vue)               | `/forms`  | Buscador con sugerencias asíncronas (`fetchSuggestions`)                     | —                                   |
-| [`GBSlider`](src/forms/components/GBSlider.vue)                         | `/forms`  | Slider (range nativo) con el valor formateado (`format`)                     | —                                   |
-| [`GBCollapsible`](src/forms/components/GBCollapsible.vue)               | `/forms`  | Sección plegable con título, contador y acciones (`v-model:open`)            | —                                   |
-| [`GBTreeList`](src/forms/components/GBTreeList.vue)                     | `/forms`  | Árbol con selección (capas, estaciones, escenarios), opacidad y acciones     | —                                   |
-| [`GBFormField`](src/forms/components/GBFormField.vue)                   | `/forms`  | Etiqueta, ayuda y error enlazados a cualquier control                        | —                                   |
-| [`GBDetailHeader`](src/detail/components/GBDetailHeader.vue)            | `/detail` | Cabecera de una ficha: título, etiquetas y cerrar, fija arriba               | —                                   |
-| [`GBCard`](src/detail/components/GBCard.vue)                            | `/detail` | Tarjeta con título, acciones, esqueleto de carga y texto sin datos           | —                                   |
-| [`GBStatusBadge`](src/detail/components/GBStatusBadge.vue)              | `/detail` | Píldora de un nivel de aviso (normal, amarillo, naranja, rojo)               | —                                   |
-| [`GBAlertStatus`](src/detail/components/GBAlertStatus.vue)              | `/detail` | Nivel de aviso actual (observado) o previsto (máximo de las previsiones)     | —                                   |
-| [`GBObservedSummary`](src/detail/components/GBObservedSummary.vue)      | `/detail` | Último valor y máximo observados, con su fecha y su nivel                    | —                                   |
-| [`GBThresholdSummary`](src/detail/components/GBThresholdSummary.vue)    | `/detail` | Superaciones de umbral por serie y nivel                                     | —                                   |
-| [`GBValueMatrix`](src/detail/components/GBValueMatrix.vue)              | `/detail` | Tabla de valores por intervalo (mín./media/máx.) teñida por nivel            | —                                   |
-| [`GBThresholdLegend`](src/detail/components/GBThresholdLegend.vue)      | `/detail` | Umbrales con su valor; resalta uno (p. ej. en el hidrograma)                 | —                                   |
-| [`GBIcon`](src/core/components/GBIcon.vue)                              | raíz      | Icono de cualquier librería: trazado (`@mdi/js`), componente o nombre (`provideIcons`) | —                                   |
+| [`GBMap`](src/map/components/GBMap.vue)                                 | `/map`    | Map container with layers and basemaps                                       | `leaflet` or `maplibre-gl` (your choice) |
+| [`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)         | `/map`    | Playback of a timeline (play/pause, step by step, slider)                    | —                                   |
+| [`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue) | `/map`  | Selection of a time range with two handles                                   | —                                   |
+| [`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue) | `/map` | Hourly intervals per day, colored by alert                                | —                                   |
+| [`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue) | `/map`    | Basemap selector with thumbnails                                             | —                                   |
+| [`GBMapScale`](src/map/components/GBMapScale.vue)                       | `/map`    | Map scale (graduated bar or numeric ratio)                                   | —                                   |
+| [`GBMapLegend`](src/map/components/GBMapLegend.vue)                     | `/map`    | Legend of the dynamic layers                                                 | —                                   |
+| [`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)         | `/map`    | Single-choice button group                                                   | —                                   |
+| [`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)         | `/map`    | Go to my location (with an accuracy circle) and follow it                    | —                                   |
+| [`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)   | `/map`    | Go to a typed latitude and longitude (decimal or degrees) and drop a marker  | —                                   |
+| [`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)     | `/map`    | What's here? Click the map to get the address, with copy and go to the point | —                                   |
+| [`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)       | `/map`    | Search for an address: results with name and type, flight and marker         | —                                   |
+| [`GBMapMeasure`](src/map/components/GBMapMeasure.vue)                   | `/map`    | Measure: line, polygon, rectangle and circle, with the live measurement      | —                                   |
+| [`GBMapZoomControls`](src/map/components/GBMapZoomControls.vue)         | `/map`    | Zoom in, zoom out, home view and compass in the library's style              | —                                   |
+| [`GBMapCoordinates`](src/map/components/GBMapCoordinates.vue)           | `/map`    | Live cursor coordinates and zoom; click to pin and copy them                 | —                                   |
+| [`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue) | `/map`    | Puts the map, with its widgets, in fullscreen                                | —                                   |
+| [`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue) | `/map`    | Card with the attributes of the clicked feature, with a slot template        | —                                   |
+| [`GBMapSwipe`](src/map/components/GBMapSwipe.vue)                       | `/map`    | Swipe to compare layers (before and after a flood)                           | —                                   |
+| [`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue) | `/map`    | Elevation profile of a drawn line, with heights provided by the project      | —                                   |
+| [`GBMapExport`](src/map/components/GBMapExport.vue)                     | `/map`    | Downloads the map view as a PNG, with legend, scale and attribution          | —                                   |
+| [`GBMapMinimap`](src/map/components/GBMapMinimap.vue)                   | `/map`    | Overview map with the view's box; click and drag to move it                  | —                                   |
+| [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Cartesian chart: lines, bars, areas, bands and scatter; 1–4 Y axes, panels   | `echarts` or `chart.js` (your choice) |
+| [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hydrograph: precipitation, discharge (and inflow/outflow), volume and level, observed and forecast, thresholds | `GBChart`'s engine |
+| [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Observed and forecast precipitation in mm/h or mm, with each series' accumulation | `GBChart`'s engine             |
+| [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Map application layout: bar, icons, section and detail panels; desktop and mobile | —                              |
+| [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Corporate top bar (brand, search, actions)                                   | —                                   |
+| [`GBAppRail`](src/layout/components/GBAppRail.vue)                      | `/layout` | Vertical rail of section icons                                               | —                                   |
+| [`GBAppPanelHeader`](src/layout/components/GBAppPanelHeader.vue)        | `/layout` | Panel header: title and a close button with an arrow                         | —                                   |
+| [`GBAppBrand`](src/layout/components/GBAppBrand.vue)                    | `/layout` | Logos, name and subtitle of the application in the bar                       | —                                   |
+| [`GBAppSearch`](src/layout/components/GBAppSearch.vue)                  | `/layout` | The bar's search box (built on `GBSearchInput`)                              | —                                   |
+| [`GBAppUserMenu`](src/layout/components/GBAppUserMenu.vue)              | `/layout` | Avatar with the user menu: theme, language and sign out                      | —                                   |
+| [`GBAppDrawer`](src/layout/components/GBAppDrawer.vue)                  | `/layout` | Desktop section panel that pushes or covers the content                      | —                                   |
+| [`GBAppDetailPanel`](src/layout/components/GBAppDetailPanel.vue)        | `/layout` | Detail panel that slides in from the right                                   | —                                   |
+| [`GBAppBottomSheet`](src/layout/components/GBAppBottomSheet.vue)        | `/layout` | Mobile panel that rises from the bottom, with a handle to expand it          | —                                   |
+| [`GBAppMobileMenu`](src/layout/components/GBAppMobileMenu.vue)          | `/layout` | Mobile section menu, above the bar                                           | —                                   |
+| [`GBMenu`](src/forms/components/GBMenu.vue)                             | `/forms`  | Button that opens a menu of actions, checkboxes and radios                   | —                                   |
+| [`GBButton`](src/forms/components/GBButton.vue)                         | `/forms`  | Primary / secondary / ghost / danger button, with icon and loading state     | —                                   |
+| [`GBIconButton`](src/forms/components/GBIconButton.vue)                 | `/forms`  | Square icon-only button; optionally a toggle (`v-model:pressed`)             | —                                   |
+| [`GBInput`](src/forms/components/GBInput.vue)                           | `/forms`  | Text or number field: icons, unit, clear, decimal comma                      | —                                   |
+| [`GBSelect`](src/forms/components/GBSelect.vue)                         | `/forms`  | Dropdown with search, multiple selection with chips and groups               | —                                   |
+| [`GBCheckbox`](src/forms/components/GBCheckbox.vue)                     | `/forms`  | Boolean or group checkbox, with an indeterminate state                       | —                                   |
+| [`GBSwitch`](src/forms/components/GBSwitch.vue)                         | `/forms`  | On/off switch                                                                | —                                   |
+| [`GBRadioGroup`](src/forms/components/GBRadioGroup.vue)                 | `/forms`  | Single-choice options                                                        | —                                   |
+| [`GBDatePicker`](src/forms/components/GBDatePicker.vue)                 | `/forms`  | Date (and optional time): typed or picked in a calendar                      | —                                   |
+| [`GBDateRangePicker`](src/forms/components/GBDateRangePicker.vue)       | `/forms`  | Period with shortcuts (last 24 h, hydrological year...) and calendar         | —                                   |
+| [`GBSearchInput`](src/forms/components/GBSearchInput.vue)               | `/forms`  | Search box with asynchronous suggestions (`fetchSuggestions`)                | —                                   |
+| [`GBSlider`](src/forms/components/GBSlider.vue)                         | `/forms`  | Slider (native range) with the formatted value (`format`)                    | —                                   |
+| [`GBCollapsible`](src/forms/components/GBCollapsible.vue)               | `/forms`  | Collapsible section with title, counter and actions (`v-model:open`)         | —                                   |
+| [`GBTreeList`](src/forms/components/GBTreeList.vue)                     | `/forms`  | Tree with selection (layers, stations, scenarios), opacity and actions       | —                                   |
+| [`GBFormField`](src/forms/components/GBFormField.vue)                   | `/forms`  | Label, help and error linked to any control                                  | —                                   |
+| [`GBDetailHeader`](src/detail/components/GBDetailHeader.vue)            | `/detail` | Header of a sheet: title, tags and close, sticky at the top                  | —                                   |
+| [`GBCard`](src/detail/components/GBCard.vue)                            | `/detail` | Card with title, actions, loading skeleton and a no-data text                | —                                   |
+| [`GBStatusBadge`](src/detail/components/GBStatusBadge.vue)              | `/detail` | Pill for an alert level (normal, yellow, orange, red)                        | —                                   |
+| [`GBAlertStatus`](src/detail/components/GBAlertStatus.vue)              | `/detail` | Current (observed) or forecast (maximum of the forecasts) alert level        | —                                   |
+| [`GBObservedSummary`](src/detail/components/GBObservedSummary.vue)      | `/detail` | Latest and maximum observed values, with their date and level                | —                                   |
+| [`GBThresholdSummary`](src/detail/components/GBThresholdSummary.vue)    | `/detail` | Threshold exceedances by series and level                                    | —                                   |
+| [`GBValueMatrix`](src/detail/components/GBValueMatrix.vue)              | `/detail` | Table of values per interval (min./mean/max.) tinted by level                | —                                   |
+| [`GBThresholdLegend`](src/detail/components/GBThresholdLegend.vue)      | `/detail` | Thresholds with their value; highlights one (e.g. in the hydrograph)         | —                                   |
+| [`GBIcon`](src/core/components/GBIcon.vue)                              | root      | Icon from any library: path (`@mdi/js`), component or name (`provideIcons`)  | —                                   |
 
-Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las dependencias de la última columna son motores opcionales que el proyecto instala solo si los usa (ver [Motores opcionales](#motores-opcionales)).
+The `GBMap*` control widgets depend on no map library; the dependencies in the last column are optional engines the project installs only if it uses them (see [Optional engines](#optional-engines)).
 
-## Componentes del dominio `map`
+## `map` domain components
 
-- **[`GBMap`](src/map/components/GBMap.vue)**: contenedor de mapa. Instancia Leaflet o MapLibre GL JS (a elección) y muestra un mapa base de OpenStreetMap por defecto. Su slot por defecto aloja los widgets posicionados sobre el mapa, y su slot `#popup`, el popup de las capas con el contenido que quieras. Ver [Popup de las capas](#popup-de-las-capas).
-- **[`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)**: reproducción de una línea de tiempo (play/pause, paso a paso y slider). Se personalizan el color del manejador (`accent-color`), el de la barra (`track-color`) y los formatos de la fecha, la hora y los límites (`date-format`, `time-format`, `limits-format`): un preset (`'date'`), opciones de `Intl` o un patrón (`{ pattern: 'EEE d MMM' }`); `:time-format="false"` oculta la hora.
-- **[`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue)**: selección de un **rango** de tiempo con dos manejadores sobre un slider doble. Los colores y los formatos se personalizan con las mismas props que `GBMapTimeControls`.
-- **[`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue)**: selector de intervalos horarios agrupados por día (p. ej. bloques de 6h × 3 días), coloreados según avisos/severidad.
-- **[`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue)**: selector de mapa base con miniaturas.
-- **[`GBMapScale`](src/map/components/GBMapScale.vue)**: escala del mapa (regla graduada o razón numérica).
-- **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: leyenda de las capas dinámicas, generada por tipo de capa. La de las capas vectoriales sale de su `LayerConfig.style` (ver [Leyenda y mapas temáticos](#leyenda-y-mapas-temáticos)).
-- **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: grupo de botones de selección única.
-- **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: botón «mi ubicación», de encendido y apagado. Lleva el mapa a la posición del usuario (volando o saltando) y la pinta con su círculo de precisión; con `follow`, la sigue mientras está activo. Otro clic lo apaga. Ver [Mi ubicación](#mi-ubicación) y [Popup del punto](#popup-del-punto).
-- **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: botón que abre un panel con un campo para la latitud y otro para la longitud. Los valida al vuelo, lleva el mapa hasta ellas (volando o saltando) y deja un marcador. Ver [Ir a unas coordenadas](#ir-a-unas-coordenadas) y [Popup del punto](#popup-del-punto).
-- **[`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)**: «¿qué hay aquí?». Activa un modo en el que un clic en el mapa enseña la dirección del punto y sus coordenadas, con botones para copiarlas e ir al punto. Ver [¿Qué hay aquí?](#qué-hay-aquí).
-- **[`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)**: buscador de direcciones flotante. Lista los resultados (nombre y tipo) y, al elegir uno, vuela a su extensión o a su punto, deja un marcador y enseña sus coordenadas con botones para copiarlas y volver. Ver [Buscar una dirección](#buscar-una-dirección).
-- **[`GBMapMeasure`](src/map/components/GBMapMeasure.vue)**: barra de medida con línea, polígono, rectángulo y círculo. Enseña en vivo la longitud, el perímetro, la superficie y el radio, medidos sobre la esfera, en unidades métricas o imperiales. Ver [Medir](#medir).
-- **[`GBMapZoomControls`](src/map/components/GBMapZoomControls.vue)**: acercar, alejar y vista inicial con el estilo de la librería, para sustituir a los botones nativos del motor. En MapLibre añade una brújula que lo devuelve al norte. Ver [Zoom y vista](#zoom-y-vista).
-- **[`GBMapCoordinates`](src/map/components/GBMapCoordinates.vue)**: coordenadas del cursor en vivo (grados o decimales) y el zoom. Un clic las fija con un marcador y deja copiarlas. Ver [Coordenadas del cursor](#coordenadas-del-cursor).
-- **[`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue)**: pone el mapa, con sus widgets, a pantalla completa. Ver [Pantalla completa](#pantalla-completa).
-- **[`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue)**: tarjeta con los atributos del elemento clicado en las capas que elijas, cada una con su título y sus atributos, escritos según su tipo y con el elemento marcado como seleccionado en su capa. La plantilla se cambia por slots. Ver [Información del elemento](#información-del-elemento).
-- **[`GBMapSwipe`](src/map/components/GBMapSwipe.vue)**: cortinilla para comparar capas, p. ej. antes y después de una crecida. Una barra que se arrastra deja ver unas capas a un lado y otras al otro. Ver [Cortinilla](#cortinilla).
-- **[`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue)**: perfil de elevación a lo largo de una línea que se dibuja en el mapa (o que da el proyecto), con las alturas de una función del proyecto. Ver [Perfil de elevación](#perfil-de-elevación).
-- **[`GBMapExport`](src/map/components/GBMapExport.vue)**: botón que descarga la vista del mapa como PNG, con la leyenda, una escala gráfica, la atribución de las capas y un título opcional. Ver [Exportar el mapa](#exportar-el-mapa).
-- **[`GBMapMinimap`](src/map/components/GBMapMinimap.vue)**: mapa de situación pequeño, con menos zoom, que enseña la vista como un recuadro. Un clic centra ahí el mapa y arrastrar el recuadro lo mueve. Ver [Mapa de situación](#mapa-de-situación).
+- **[`GBMap`](src/map/components/GBMap.vue)**: map container. It creates a Leaflet or MapLibre GL JS map (your choice) and shows an OpenStreetMap basemap by default. Its default slot holds the widgets positioned over the map, and its `#popup` slot, the layers' popup with whatever content you want. See [Layer popup](#layer-popup).
+- **[`GBMapTimeControls`](src/map/components/GBMapTimeControls.vue)**: playback of a timeline (play/pause, step by step and slider). You can customize the handle color (`accent-color`), the track color (`track-color`) and the formats of the date, the time and the limits (`date-format`, `time-format`, `limits-format`): a preset (`'date'`), `Intl` options or a pattern (`{ pattern: 'EEE d MMM' }`); `:time-format="false"` hides the time.
+- **[`GBMapTimeRangeControls`](src/map/components/GBMapTimeRangeControls.vue)**: selection of a time **range** with two handles on a double slider. Colors and formats are customized with the same props as `GBMapTimeControls`.
+- **[`GBMapDayIntervalControls`](src/map/components/GBMapDayIntervalControls.vue)**: selector of hourly intervals grouped by day (e.g. 6 h blocks × 3 days), colored by alert/severity.
+- **[`GBMapBasemapsSelector`](src/map/components/GBMapBasemapsSelector.vue)**: basemap selector with thumbnails.
+- **[`GBMapScale`](src/map/components/GBMapScale.vue)**: map scale (graduated bar or numeric ratio).
+- **[`GBMapLegend`](src/map/components/GBMapLegend.vue)**: legend of the dynamic layers, generated by layer type. The one for vector layers comes from their `LayerConfig.style` (see [Legend and thematic maps](#legend-and-thematic-maps)).
+- **[`GBMapButtonToggle`](src/map/components/GBMapButtonToggle.vue)**: single-choice button group.
+- **[`GBMapLocateButton`](src/map/components/GBMapLocateButton.vue)**: on/off "my location" button. It takes the map to the user's position (flying or jumping) and draws it with its accuracy circle; with `follow`, it tracks it while active. Another click turns it off. See [My location](#my-location) and [Point popup](#point-popup).
+- **[`GBMapGoToCoordinates`](src/map/components/GBMapGoToCoordinates.vue)**: button that opens a panel with a field for the latitude and another for the longitude. It validates them as you type, takes the map there (flying or jumping) and drops a marker. See [Go to coordinates](#go-to-coordinates) and [Point popup](#point-popup).
+- **[`GBMapReverseGeocode`](src/map/components/GBMapReverseGeocode.vue)**: "what's here?". It turns on a mode in which a click on the map shows the point's address and its coordinates, with buttons to copy them and go to the point. See [What's here?](#whats-here).
+- **[`GBMapAddressSearch`](src/map/components/GBMapAddressSearch.vue)**: floating address search. It lists the results (name and type) and, when you pick one, flies to its extent or its point, drops a marker and shows its coordinates with buttons to copy them and go back. See [Search for an address](#search-for-an-address).
+- **[`GBMapMeasure`](src/map/components/GBMapMeasure.vue)**: measuring bar with line, polygon, rectangle and circle. It shows the length, perimeter, area and radius live, measured on the sphere, in metric or imperial units. See [Measure](#measure).
+- **[`GBMapZoomControls`](src/map/components/GBMapZoomControls.vue)**: zoom in, zoom out and home view in the library's style, to replace the engine's native buttons. In MapLibre it adds a compass that turns the map back to north. See [Zoom and view](#zoom-and-view).
+- **[`GBMapCoordinates`](src/map/components/GBMapCoordinates.vue)**: live cursor coordinates (degrees or decimals) and the zoom. A click pins them with a marker and lets you copy them. See [Cursor coordinates](#cursor-coordinates).
+- **[`GBMapFullscreenButton`](src/map/components/GBMapFullscreenButton.vue)**: puts the map, with its widgets, in fullscreen. See [Fullscreen](#fullscreen).
+- **[`GBMapFeatureInfo`](src/map/components/GBMapFeatureInfo.vue)**: card with the attributes of the feature clicked in the layers you choose, each with its title and attributes, written according to their type, and with the feature marked as selected in its layer. Slots change the template. See [Feature info](#feature-info).
+- **[`GBMapSwipe`](src/map/components/GBMapSwipe.vue)**: swipe to compare layers, e.g. before and after a flood. A draggable bar shows some layers on one side and others on the other. See [Swipe](#swipe).
+- **[`GBMapElevationProfile`](src/map/components/GBMapElevationProfile.vue)**: elevation profile along a line drawn on the map (or given by the project), with the heights from a project function. See [Elevation profile](#elevation-profile).
+- **[`GBMapExport`](src/map/components/GBMapExport.vue)**: button that downloads the map view as a PNG, with the legend, a graphic scale, the layers' attribution and an optional title. See [Export the map](#export-the-map).
+- **[`GBMapMinimap`](src/map/components/GBMapMinimap.vue)**: small overview map, zoomed out, that shows the view as a box. A click centers the map there and dragging the box moves it. See [Overview map](#overview-map).
 
-### Tamaño de los botones
+### Button size
 
-Los widgets que son botones (`GBMapZoomControls`, `GBMapMeasure`, `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapElevationProfile`, `GBMapFullscreenButton`, `GBMapExport`, `GBMapMinimap` y `GBMapButtonToggle`) tienen tres tamaños con la prop `size`: `'sm'` (32 px), `'md'` (40 px, por defecto) y `'lg'` (48 px). El icono va en proporción; en `GBMapButtonToggle` cambian el texto y su margen, y en `GBMapMinimap`, el botón de plegar.
+The widgets that are buttons (`GBMapZoomControls`, `GBMapMeasure`, `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapElevationProfile`, `GBMapFullscreenButton`, `GBMapExport`, `GBMapMinimap` and `GBMapButtonToggle`) come in three sizes with the `size` prop: `'sm'` (32 px), `'md'` (40 px, the default) and `'lg'` (48 px). The icon scales with it; in `GBMapButtonToggle` the text and its padding change, and in `GBMapMinimap`, the collapse button.
 
 ```vue
 <GBMap :zoom-control="false">
@@ -187,56 +191,56 @@ Los widgets que son botones (`GBMapZoomControls`, `GBMapMeasure`, `GBMapLocateBu
 </GBMap>
 ```
 
-### Por qué es agnóstica del mapa
+### Why it is map-agnostic
 
-Ningún widget de control importa una librería de mapas: solo `GBMap`, el sistema de capas y los adaptadores de motor (`src/map/adapters/`) lo hacen, y de forma opcional (ver más abajo). El resto son componentes **controlados**: reciben sus datos (línea de tiempo, rango, avisos...) como props ya resueltas y emiten eventos (`update:*`, `*-changed`). El proyecto consumidor decide qué hacer con ellos (p. ej. actualizar los parámetros de una capa temporal en su propio store). Ninguno depende de Pinia, Vuex ni ningún store.
+No control widget imports a map library: only `GBMap`, the layer system and the engine adapters (`src/map/adapters/`) do, and optionally (see below). The rest are **controlled** components: they receive their data (timeline, range, alerts...) as already-resolved props and emit events (`update:*`, `*-changed`). The consuming project decides what to do with them (e.g. update the parameters of a time layer in its own store). None of them depends on Pinia, Vuex or any store.
 
-### Adaptador del mapa
+### Map adapter
 
-`GBMap` provee a los widgets de su slot un `MapAdapter` con el que, sin saber qué motor hay debajo, mueven la vista, pintan sus gráficos y piden un modo de interacción. Funciona igual con Leaflet y con MapLibre, y sobrevive a recrear el mapa (cambiar de motor o de basemap). Para un widget fuera del mapa, `GBMap` lo expone como `adapter` (pásalo con la prop `map-adapter`):
+`GBMap` provides the widgets in its slot with a `MapAdapter` with which, without knowing which engine is underneath, they move the view, draw their graphics and request an interaction mode. It works the same with Leaflet and with MapLibre, and survives recreating the map (changing the engine or the basemap). For a widget outside the map, `GBMap` exposes it as `adapter` (pass it with the `map-adapter` prop):
 
 ```ts
-const adapter = useMapAdapter() // dentro de un widget en el slot de GBMap
+const adapter = useMapAdapter() // inside a widget in GBMap's slot
 
-// Volar a un punto o encuadrar una extensión (sin animación si el sistema pide reducir movimiento).
+// Fly to a point or fit an extent (no animation if the system asks for reduced motion).
 adapter.flyTo?.({ center: { lat: 40.4168, lng: -3.7038 }, zoom: 15 })
 adapter.flyTo?.({ bounds: { north: 40.6, south: 40.3, east: -3.5, west: -3.9 }, padding: 24 })
 
-// Gráficos propios (GeoJSON, [lng, lat]), por encima de las capas. Cada widget usa su id.
-adapter.setGraphics?.('mi-widget', [
-  { id: 'punto', geometry: { type: 'Point', coordinates: [-3.7038, 40.4168] } },
+// Your own graphics (GeoJSON, [lng, lat]), above the layers. Each widget uses its own id.
+adapter.setGraphics?.('my-widget', [
+  { id: 'point', geometry: { type: 'Point', coordinates: [-3.7038, 40.4168] } },
 ])
 
-// Modo de interacción: cursor, doble clic y clics solo para el widget (GBMap deja de emitir map-click).
-adapter.setInteraction?.('mi-widget', { cursor: 'crosshair', doubleClickZoom: false, captureClicks: true })
+// Interaction mode: cursor, double click, and clicks only for the widget (GBMap stops emitting map-click).
+adapter.setInteraction?.('my-widget', { cursor: 'crosshair', doubleClickZoom: false, captureClicks: true })
 const stop = adapter.onPointer?.('click', ({ latlng }) => console.log(latlng))
 
-// Píxeles de una coordenada dentro del mapa (null sin mapa), p. ej. para colocar un popup encima.
+// Pixels of a coordinate inside the map (null without a map), e.g. to place a popup over it.
 adapter.project?.({ lat: 40.4168, lng: -3.7038 }) // { x: 512, y: 300 }
 
-// El elemento bajo el puntero (solo cuando cambia; null al salir), y señalarlo desde fuera,
-// p. ej. al pasar por su fila en una tabla. Lo mismo que el evento feature-hovered de GBMap.
+// The feature under the pointer (only when it changes; null when leaving), and highlighting it from
+// outside, e.g. when hovering its row in a table. The same as GBMap's feature-hovered event.
 const stopHover = adapter.onFeatureHovered?.((event) => console.log(event?.properties))
 adapter.setHoveredFeature?.({ layerId: 'estaciones', feature, properties: {}, coordinates: [0, 0] })
 
-// Recortar una capa a un rectángulo de la pantalla (lo que hace GBMapSwipe); null lo quita.
+// Clip a layer to a screen rectangle (what GBMapSwipe does); null removes it.
 adapter.setLayerClip?.('orto-crecida', { x: 0, y: 0, width: 300, height: 400 })
 
-// La vista como imagen, con capas y gráficos pero sin widgets (lo que usa GBMapExport).
+// The view as an image, with layers and graphics but no widgets (what GBMapExport uses).
 const image = await adapter.captureImage?.() // { canvas, width, height, pixelRatio, attribution }
 
-// Un minimapa del mismo motor en un elemento (lo que usa GBMapMinimap); se recrea con el mapa.
+// A minimap of the same engine in an element (what GBMapMinimap uses); it is recreated with the map.
 const minimap = adapter.createMinimap?.(element, { zoomOffset: 5, minZoom: 0, maxZoom: 18 })
 minimap?.destroy()
 ```
 
-`onPointer` admite `click`, `dblclick`, `pointermove`, `pointerleave` (el cursor sale del mapa) y `contextmenu`.
+`onPointer` accepts `click`, `dblclick`, `pointermove`, `pointerleave` (the cursor leaves the map) and `contextmenu`.
 
-El mismo vuelo está en el ref de `GBMap`: `mapRef.value.flyTo(target)`.
+The same flight is on `GBMap`'s ref: `mapRef.value.flyTo(target)`.
 
-### Estilo de las capas
+### Layer styles
 
-Las capas vectoriales (`geojson`, `topojson`, `kml`, `wfs` y `mvt`) se pintan con `LayerConfig.style`, un `LayerStyle`. Es un objeto JSON, sin funciones, que se aplica igual en Leaflet y en MapLibre, así que se puede guardar o mandar desde un backend. Sin `style`, la capa usa el color primario del tema.
+Vector layers (`geojson`, `topojson`, `kml`, `wfs` and `mvt`) are drawn with `LayerConfig.style`, a `LayerStyle`. It is a JSON object, with no functions, that applies the same way in Leaflet and in MapLibre, so it can be stored or sent from a backend. Without `style`, the layer uses the theme's primary color.
 
 ```ts
 import type { LayerConfig } from '@pedrocalasblasco/geoblocks/map'
@@ -262,26 +266,26 @@ const estaciones: LayerConfig = {
 }
 ```
 
-- **Por geometría**:
-  - `point`: un círculo, con `radius`, `color`, `opacity` y `stroke`; o un marcador o un icono (ver abajo).
-  - `line`: `color`, `width`, `opacity`, `dash`, `cap` y `join`.
-  - `polygon`: `fill`, `fillOpacity` y `stroke` (con `dash`).
-  - `label`: etiqueta de texto (ver abajo).
-  - `color` es el común: lo usa todo lo que no tenga uno propio.
-- **Valores calculados**: cualquier propiedad visual puede ser un valor fijo o depender de los datos o del zoom.
-  - Por categoría: `{ property, match: { valor: resultado }, default }`.
-  - Por clases: `{ property, steps: [[umbral, resultado]], default }`.
-  - Una rampa: `{ property, interpolate: [[valor, resultado]] }`. Los colores se interpolan en RGB.
-  - Por zoom: `{ zoom: [[zoom, resultado]] }`.
-- **Reglas** (`rules`): cada elemento usa la primera cuyo `filter` cumple. Su `style` se mezcla sobre el de la capa, y los que no cumplen ninguna usan el estilo de la capa.
-  - Filtros: `['==', prop, valor]`, `!=`, `>`, `>=`, `<`, `<=`, `in`, `!in`, `has`, `!has`, y para combinarlos `all`, `any` y `!`.
-  - Las comparaciones de orden solo se cumplen con números.
-- **Tema**:
-  - Los colores admiten tokens (`var(--gb-data-cat-3)`, `var(--gb-alert-rojo)`), que `GBMap` resuelve con el tema del mapa.
-  - Al cambiar de tema, repinta las capas sin volver a pedir sus datos.
-- **Estados** y **tooltip**: ver abajo.
+- **By geometry**:
+  - `point`: a circle, with `radius`, `color`, `opacity` and `stroke`; or a marker or an icon (see below).
+  - `line`: `color`, `width`, `opacity`, `dash`, `cap` and `join`.
+  - `polygon`: `fill`, `fillOpacity` and `stroke` (with `dash`).
+  - `label`: a text label (see below).
+  - `color` is the shared one: everything that has none of its own uses it.
+- **Computed values**: any visual property can be a fixed value or depend on the data or the zoom.
+  - By category: `{ property, match: { value: result }, default }`.
+  - By class: `{ property, steps: [[threshold, result]], default }`.
+  - A ramp: `{ property, interpolate: [[value, result]] }`. Colors are interpolated in RGB.
+  - By zoom: `{ zoom: [[zoom, result]] }`.
+- **Rules** (`rules`): each feature uses the first one whose `filter` matches. Its `style` is merged over the layer's, and features that match none use the layer's style.
+  - Filters: `['==', prop, value]`, `!=`, `>`, `>=`, `<`, `<=`, `in`, `!in`, `has`, `!has`, and to combine them `all`, `any` and `!`.
+  - Order comparisons only match numbers.
+- **Theme**:
+  - Colors accept tokens (`var(--gb-data-cat-3)`, `var(--gb-alert-rojo)`), which `GBMap` resolves with the map's theme.
+  - When the theme changes, it repaints the layers without fetching their data again.
+- **States** and **tooltip**: see below.
 
-**Marcadores e iconos**: con `point.type: 'marker'`, cada punto es una forma (`shape`: `pin`, `circle`, `square` o `diamond`) con un icono dentro; con `'icon'`, solo el icono, recoloreable y con `stroke` como contorno.
+**Markers and icons**: with `point.type: 'marker'`, each point is a shape (`shape`: `pin`, `circle`, `square` or `diamond`) with an icon inside; with `'icon'`, just the icon, recolorable and with `stroke` as a halo.
 
 ```ts
 import { mdiGauge, mdiWaves } from '@mdi/js'
@@ -298,12 +302,12 @@ style: {
 }
 ```
 
-- `icon`: un trazado SVG de 24 × 24 (el formato de `@mdi/js`) o un nombre (`'mdi:waves'`) que traduce el resolvedor de `provideIcons` a `{ path }`. Fijo o por categorías o clases. Un nombre que no dé un trazado se queda sin icono y avisa una vez en consola.
-- `size` (ancho en píxeles; 28 en los marcadores y 24 en los iconos), `iconColor` (blanco por defecto), `rotation` (grados, en el sentido de las agujas del reloj) y `anchor` (`'bottom'` en el pin, `'center'` en el resto).
-- Los colores y el borde de un marcador no pueden depender del zoom: solo el tamaño, el giro y la opacidad.
-- Leaflet los pinta como SVG en un `L.divIcon` (cada marcador es un elemento HTML, así que con miles conviene usar círculos), y MapLibre como imágenes que dibuja la primera vez que las necesita. El seleccionado crece, gana un borde blanco y brilla.
+- `icon`: a 24 × 24 SVG path (the `@mdi/js` format) or a name (`'mdi:waves'`) that the `provideIcons` resolver translates to `{ path }`. Fixed, or by category or class. A name that yields no path is left without an icon and warns once in the console.
+- `size` (width in pixels; 28 for markers and 24 for icons), `iconColor` (white by default), `rotation` (degrees, clockwise) and `anchor` (`'bottom'` for the pin, `'center'` for the rest).
+- A marker's colors and outline cannot depend on the zoom: only the size, the rotation and the opacity.
+- Leaflet draws them as SVG in an `L.divIcon` (each marker is an HTML element, so with thousands it is better to use circles), and MapLibre as images it draws the first time it needs them. The selected one grows, gets a white outline and glows.
 
-**Etiquetas**: `label` pone un texto en cada elemento: junto al punto, en el centro de cada línea (girado con ella y nunca boca abajo) o en el polo de inaccesibilidad de cada polígono (el punto interior más alejado del borde).
+**Labels**: `label` puts a text on each feature: next to the point, at the middle of each line (rotated with it and never upside down) or at each polygon's pole of inaccessibility (the interior point farthest from the edge).
 
 ```ts
 style: {
@@ -314,14 +318,14 @@ style: {
 }
 ```
 
-- `text`: las propiedades van entre llaves. Los números salen en el formato del idioma de `provideLocale` (`decimals`, 2 por defecto), y `GBMap` repinta las etiquetas al cambiar de idioma. Si una propiedad falta, queda vacía; si el texto entero queda vacío, el elemento no lleva etiqueta.
-- `size` (12), `color` (texto del tema), `halo` (`{ color, width }`, del color de superficie y 1,5 px; `false` para quitarlo) y `bold`. Los tres primeros admiten valores calculados.
-- En los puntos, `position` (`'bottom'` por defecto, también `top`, `left`, `right` y `center`) y `offset`. Por defecto, `offset` deja libre el círculo o el marcador más 3 px.
-- `minZoom` y `allowOverlap`: por defecto, las etiquetas que chocan con otra ya colocada se ocultan.
-- En una regla, `label` cambia solo lo que indica, y `label: false` quita la etiqueta. Una regla que solo cambia la etiqueta no sale en la leyenda.
-- MapLibre dibuja el texto con las fuentes del sistema: el estilo del mapa no necesita `glyphs`. Leaflet pinta las etiquetas en HTML, en un pane propio, y vuelve a decidir cuáles caben al terminar cada movimiento. Las capas MVT en Leaflet no tienen etiquetas.
+- `text`: properties go between braces. Numbers come out in the format of the `provideLocale` language (`decimals`, 2 by default), and `GBMap` repaints the labels when the language changes. If a property is missing, it is left empty; if the whole text ends up empty, the feature gets no label.
+- `size` (12), `color` (the theme's text), `halo` (`{ color, width }`, the surface color and 1.5 px; `false` removes it) and `bold`. The first three accept computed values.
+- On points, `position` (`'bottom'` by default, also `top`, `left`, `right` and `center`) and `offset`. By default, `offset` clears the circle or marker plus 3 px.
+- `minZoom` and `allowOverlap`: by default, labels that collide with one already placed are hidden.
+- In a rule, `label` changes only what it says, and `label: false` removes the label. A rule that only changes the label does not appear in the legend.
+- MapLibre draws the text with the system fonts: the map style does not need `glyphs`. Leaflet draws the labels in HTML, in a pane of its own, and decides again which ones fit at the end of each move. MVT layers in Leaflet have no labels.
 
-**Estados**: el elemento bajo el puntero (`hover`) y el seleccionado (`selected`) se resaltan a partir de su propio estilo, y con `dimmed` el resto se atenúa mientras hay selección. En los dos motores se ve igual.
+**States**: the feature under the pointer (`hover`) and the selected one (`selected`) are highlighted from their own style, and with `dimmed` the rest are dimmed while there is a selection. Both engines look the same.
 
 ```ts
 style: {
@@ -334,15 +338,15 @@ style: {
 }
 ```
 
-- Por defecto, el señalado crece 1 px y se perfila en blanco, y el seleccionado crece 2 px, se perfila en blanco y brilla con su color. No se atenúa nada.
-- Cada estado admite `grow` (px que crece; el doble en los marcadores), `color`, `opacity`, `fillOpacity` (lo que se suma al relleno de los polígonos), `strokeColor`, `strokeWidth` y `glow` (`true` con el color del elemento, o un color). Sus campos se mezclan sobre los valores por defecto, y `false` quita el estado. `dimmed: true` atenúa al 35 %.
-- Prioridad: seleccionado, señalado y atenuado. El seleccionado nunca se atenúa, y el señalado tampoco, salvo con `hover: false`.
-- Las etiquetas solo siguen al atenuado.
-- `GBMap` emite `feature-hovered` (el elemento, o `null` al salir de todos) solo cuando cambia, y su adaptador lo da a los widgets (`onFeatureHovered`). `setHoveredFeature` señala un elemento desde fuera. Solo hay uno señalado y uno seleccionado en todo el mapa.
-- `tooltip`: un texto junto al puntero, con las propiedades entre llaves como en `label` y los números en el idioma activo. Se aparta de los bordes y no sale mientras un widget se queda los clics (p. ej. midiendo).
-- Las capas WFS sin `editable` no reaccionan al puntero. Las capas MVT en Leaflet avisan del puntero y del clic, pero no pintan estados.
+- By default, the hovered feature grows 1 px and gets a white outline, and the selected one grows 2 px, gets a white outline and glows in its own color. Nothing is dimmed.
+- Each state accepts `grow` (px it grows; double for markers), `color`, `opacity`, `fillOpacity` (added to the polygons' fill), `strokeColor`, `strokeWidth` and `glow` (`true` with the feature's color, or a color). Its fields are merged over the default values, and `false` removes the state. `dimmed: true` dims to 35%.
+- Priority: selected, hovered and dimmed. The selected feature is never dimmed, and neither is the hovered one, unless `hover: false`.
+- Labels only follow the dimmed state.
+- `GBMap` emits `feature-hovered` (the feature, or `null` when leaving them all) only when it changes, and its adapter gives it to the widgets (`onFeatureHovered`). `setHoveredFeature` highlights a feature from outside. There is only one hovered and one selected feature in the whole map.
+- `tooltip`: a text next to the pointer, with properties between braces as in `label` and numbers in the active language. It keeps away from the edges and does not show while a widget captures the clicks (e.g. while measuring).
+- WFS layers without `editable` do not react to the pointer. MVT layers in Leaflet report the pointer and clicks, but do not draw states.
 
-**Grupos de puntos**: con `cluster`, los puntos cercanos se juntan en un círculo con su número. Para capas con cientos o miles de puntos.
+**Point clusters**: with `cluster`, nearby points merge into a circle with their count. For layers with hundreds or thousands of points.
 
 ```ts
 style: {
@@ -360,14 +364,14 @@ style: {
 }
 ```
 
-- `cluster: true` usa los valores por defecto: se agrupan los puntos a menos de 50 px (`radius`), hasta el zoom 14 (`maxZoom`) y desde 2 puntos (`minPoints`). Un clic en un grupo acerca el mapa hasta que se separa (`zoomOnClick: false` para evitarlo).
-- El círculo: `size` (radio en px; por defecto crece con los puntos), `color` (el color común de la capa si es fijo), `opacity` (0,9), `stroke` (`{ color, width }`, blanco de 2 px) y `count` (`{ color, size, bold }` del número, o `false`). El número se acorta: `850`, `1,5k`, `15k`, en el idioma activo.
-- `size` y `color` pueden depender de `point_count` o de un agregado, pero no del zoom. `aggregate` resume una propiedad numérica de los puntos de cada grupo (`'sum'`, `'max'` o `'min'`); los valores que no son números no cuentan.
-- `donut`: un anillo con cuántos puntos hay de cada categoría de `property`, con el color de `colors` y el resto en `default` (gris).
-- La capa solo pinta sus puntos: las líneas y los polígonos se quedan fuera. Los grupos no se seleccionan ni se señalan; los puntos sueltos, sí, con sus estados y etiquetas.
-- En Leaflet hace falta `supercluster@^9.1` (ver [Motores opcionales](#motores-opcionales)); MapLibre agrupa por su cuenta. Las capas MVT no se agrupan.
+- `cluster: true` uses the default values: points closer than 50 px (`radius`) are clustered, up to zoom 14 (`maxZoom`) and from 2 points (`minPoints`). A click on a cluster zooms the map in until it splits (`zoomOnClick: false` to avoid it).
+- The circle: `size` (radius in px; by default it grows with the points), `color` (the layer's shared color if fixed), `opacity` (0.9), `stroke` (`{ color, width }`, white, 2 px) and `count` (`{ color, size, bold }` of the number, or `false`). The number is shortened: `850`, `1.5k`, `15k`, in the active language.
+- `size` and `color` can depend on `point_count` or on an aggregate, but not on the zoom. `aggregate` summarizes a numeric property of each cluster's points (`'sum'`, `'max'` or `'min'`); values that are not numbers do not count.
+- `donut`: a ring with how many points there are of each category of `property`, in the colors of `colors` and the rest in `default` (gray).
+- The layer only draws its points: lines and polygons are left out. Clusters cannot be selected or hovered; single points can, with their states and labels.
+- Leaflet needs `supercluster@^9.1` (see [Optional engines](#optional-engines)); MapLibre clusters on its own. MVT layers are not clustered.
 
-**Mapa de calor**: con `heatmap`, los puntos se pintan como una mancha que se colorea según cuántos hay cerca (o cuánto pesan).
+**Heatmap**: with `heatmap`, the points are drawn as a blob colored by how many there are nearby (or how much they weigh).
 
 ```ts
 style: {
@@ -380,14 +384,14 @@ style: {
 }
 ```
 
-- `heatmap: true` usa los valores por defecto: `radius` 20 px, `weight` 1, `intensity` 1, `opacity` 0,8 y la rampa secuencial del tema, que empieza transparente.
-- `weight` puede depender de los datos (los negativos cuentan como 0); `radius`, `intensity` y `opacity`, solo del zoom.
-- `colors`: la rampa como pares `[densidad, color]`, de 0 a 1. La densidad se calcula como en MapLibre: cada punto suma una campana que se apaga en su radio, multiplicada por su peso y la intensidad.
-- `maxZoom`: desde ese zoom la capa deja el mapa de calor y se pinta con el resto del estilo (y vuelve a admitir clics). Sin él, la capa es siempre mapa de calor: solo sus puntos, sin líneas, polígonos, etiquetas ni clics.
-- Con muchos puntos juntos, usa pesos pequeños o un radio menor: si no, todo llega a la densidad máxima.
-- No se combina con `cluster`. MapLibre usa su capa `heatmap`; Leaflet lo dibuja en un canvas, sin dependencias. Las capas MVT solo tienen mapa de calor en MapLibre.
+- `heatmap: true` uses the default values: `radius` 20 px, `weight` 1, `intensity` 1, `opacity` 0.8 and the theme's sequential ramp, which starts transparent.
+- `weight` can depend on the data (negative values count as 0); `radius`, `intensity` and `opacity`, only on the zoom.
+- `colors`: the ramp as `[density, color]` pairs, from 0 to 1. Density is computed as in MapLibre: each point adds a bell curve that fades out at its radius, multiplied by its weight and the intensity.
+- `maxZoom`: from that zoom the layer leaves the heatmap and is drawn with the rest of the style (and accepts clicks again). Without it, the layer is always a heatmap: only its points, with no lines, polygons, labels or clicks.
+- With many points close together, use small weights or a smaller radius: otherwise everything reaches the maximum density.
+- It cannot be combined with `cluster`. MapLibre uses its `heatmap` layer; Leaflet draws it on a canvas, with no dependencies. MVT layers only have a heatmap in MapLibre.
 
-**Líneas**: además de `color`, `width`, `opacity`, `dash`, `cap` y `join`, una línea admite borde, flechas y degradado.
+**Lines**: besides `color`, `width`, `opacity`, `dash`, `cap` and `join`, a line accepts a casing, arrows and a gradient.
 
 ```ts
 style: {
@@ -400,12 +404,12 @@ style: {
 }
 ```
 
-- `casing`: otra línea debajo que sobresale `width` px a cada lado (1,5 por defecto), del color `color` (el de superficie). Crece y se atenúa con la línea en cada estado, y va siempre continua. `casing: true` usa los valores por defecto.
-- `arrows`: flechas en el sentido en que está dibujada la línea (del primer vértice al último), cada `spacing` px de pantalla (100). `size` (12 px) admite valores calculados; `color` (el de la línea) puede depender de los datos, pero no del zoom. `reverse: true` les da la vuelta.
-- `gradient`: pares `[posición, color]` a lo largo de la línea, de 0 a 1 en orden creciente. Sustituye a `color` (también al color de los estados) y no admite `dash`. Las capas MVT no guardan la longitud de cada línea: ahí se pinta con `color`.
-- MapLibre usa una capa `line` para el borde, una `symbol` para las flechas y `line-gradient`. Leaflet pinta el borde y el degradado (en trozos) como trazados debajo de la línea, y las flechas como marcadores que vuelve a colocar al terminar cada movimiento. Las capas MVT en Leaflet no tienen borde ni flechas.
+- `casing`: another line underneath that sticks out `width` px on each side (1.5 by default), in `color` (the surface color). It grows and dims with the line in each state, and is always solid. `casing: true` uses the default values.
+- `arrows`: arrows in the direction the line is drawn (from the first vertex to the last), every `spacing` screen px (100). `size` (12 px) accepts computed values; `color` (the line's) can depend on the data, but not on the zoom. `reverse: true` turns them around.
+- `gradient`: `[position, color]` pairs along the line, from 0 to 1 in increasing order. It replaces `color` (also the states' color) and does not accept `dash`. MVT layers do not keep each line's length: there it is drawn with `color`.
+- MapLibre uses a `line` layer for the casing, a `symbol` layer for the arrows and `line-gradient`. Leaflet draws the casing and the gradient (in pieces) as paths under the line, and the arrows as markers it places again at the end of each move. MVT layers in Leaflet have no casing or arrows.
 
-**Polígonos**: además de `fill`, `fillOpacity` y `stroke`, un polígono admite una trama encima del relleno o una extrusión 3D.
+**Polygons**: besides `fill`, `fillOpacity` and `stroke`, a polygon accepts a pattern over the fill or a 3D extrusion.
 
 ```ts
 style: {
@@ -413,28 +417,28 @@ style: {
     fill: 'var(--gb-data-cat-1)',
     fillOpacity: 0.35,
     pattern: { kind: 'diagonal', color: 'var(--gb-color-text)' },
-    // o, en vez de la trama:
+    // or, instead of the pattern:
     // extrusion: { height: { property: 'altura', interpolate: [[0, 0], [100, 5000]] } },
   },
 }
 ```
 
-- `pattern`: `kind` es una de las tramas comunes con las gráficas (`diagonal`, `diagonal-reverse`, `horizontal`, `vertical`, `grid`, `dots`) o `'none'`, y puede depender de los datos, pero no del zoom. `color` (el del relleno) es el de las rayas o los puntos, tampoco por zoom. Los estados cambian el fondo (el color y `fillOpacity` del estado), nunca la trama. Las capas MVT en Leaflet se pintan con el relleno liso.
-- `extrusion`: `height` y `base` (0) en metros, con valores calculados; `color` (el del relleno, y el de los estados) y `opacity` (0,9). Solo MapLibre, y solo se ve con el mapa inclinado (`pitch`): Leaflet, que es 2D, pinta el polígono plano. No se combina con `pattern`.
-- MapLibre usa una capa `fill` con `fill-pattern` encima del relleno, con la tesela dibujada la primera vez que se pide (`gb-pattern|<trama>|<color>`), y una capa `fill-extrusion` que sustituye al relleno. Leaflet rellena el trazado con un `<pattern>` SVG en el mismo SVG de la capa, así que también sale al exportar el mapa.
+- `pattern`: `kind` is one of the patterns shared with the charts (`diagonal`, `diagonal-reverse`, `horizontal`, `vertical`, `grid`, `dots`) or `'none'`, and can depend on the data, but not on the zoom. `color` (the fill's) is the color of the stripes or dots, not by zoom either. States change the background (the state's color and `fillOpacity`), never the pattern. MVT layers in Leaflet are drawn with the plain fill.
+- `extrusion`: `height` and `base` (0) in meters, with computed values; `color` (the fill's, and the states') and `opacity` (0.9). MapLibre only, and it only shows with the map tilted (`pitch`): Leaflet, which is 2D, draws the polygon flat. It cannot be combined with `pattern`.
+- MapLibre uses a `fill` layer with `fill-pattern` over the fill, with the tile drawn the first time it is requested (`gb-pattern|<pattern>|<color>`), and a `fill-extrusion` layer that replaces the fill. Leaflet fills the path with an SVG `<pattern>` in the layer's own SVG, so it also comes out when exporting the map.
 
-**Capas ráster**: en las capas WMS, de teselas, WMTS y COG, `raster` ajusta el color de la imagen. Las capas vectoriales lo ignoran.
+**Raster layers**: in WMS, tile, WMTS and COG layers, `raster` adjusts the image's color. Vector layers ignore it.
 
 ```ts
 style: { raster: { saturation: -1, contrast: 0.2, resampling: 'nearest' } }
 ```
 
-- `brightness`, `contrast` y `saturation` van de -1 a 1 (0 por defecto). El brillo positivo aclara los oscuros y el negativo oscurece los claros; la saturación -1 deja la imagen en grises.
-- `hueRotate`: giro del tono en grados (180 cambia cada color por su opuesto).
-- `resampling`: `'nearest'` amplía los píxeles sin suavizarlos, para datos por categorías.
-- MapLibre usa sus propiedades `raster-*`. Leaflet pone al pane de la capa un filtro SVG con la misma cuenta que el shader de MapLibre, así que los dos motores dan el mismo color, también al exportar el mapa.
+- `brightness`, `contrast` and `saturation` range from -1 to 1 (0 by default). Positive brightness lightens the darks and negative darkens the lights; saturation -1 turns the image gray.
+- `hueRotate`: hue rotation in degrees (180 swaps each color for its opposite).
+- `resampling`: `'nearest'` enlarges pixels without smoothing them, for categorical data.
+- MapLibre uses its `raster-*` properties. Leaflet gives the layer's pane an SVG filter with the same math as MapLibre's shader, so both engines give the same color, also when exporting the map.
 
-Un COG de una banda se colorea con `options.colorScale`: una rampa continua entre `min` y `max` o, con `breaks`, clases de color fijo. `colors` es una lista de `#rrggbb` o una rampa con nombre: `'seq'`, `'div'`, `'precipitacion'`, `'temperatura'` o `'elevacion'` (`RASTER_RAMPS`). Las rampas no cambian con el tema: un dato ráster se ve igual en claro y en oscuro.
+A single-band COG is colored with `options.colorScale`: a continuous ramp between `min` and `max` or, with `breaks`, fixed color classes. `colors` is a list of `#rrggbb` or a named ramp: `'seq'`, `'div'`, `'precipitacion'`, `'temperatura'` or `'elevacion'` (`RASTER_RAMPS`). Ramps do not change with the theme: raster data looks the same in light and dark.
 
 ```ts
 options: {
@@ -443,9 +447,9 @@ options: {
 }
 ```
 
-Una capa WMS acepta `sldBody`: un SLD completo que se manda con cada petición (`SLD_BODY`) en vez de un estilo guardado en el servidor, y la leyenda (`GetLegendGraphic`) sale del mismo SLD.
+A WMS layer accepts `sldBody`: a full SLD sent with each request (`SLD_BODY`) instead of a style stored on the server, and the legend (`GetLegendGraphic`) comes from the same SLD.
 
-**Animaciones**: tres efectos animados, cada uno en su simbolizador, así que una regla puede limitarlos a unos elementos.
+**Animations**: three animated effects, each in its symbolizer, so a rule can limit them to some features.
 
 ```ts
 style: {
@@ -457,14 +461,14 @@ style: {
 }
 ```
 
-- `line.flow`: trazos que avanzan a lo largo de la línea, en el sentido en que está dibujada (`reverse: true` les da la vuelta). `color` (el de superficie), `speed` en patrones por segundo (1; puede depender de los datos, no del zoom, y se reparte en 8 niveles iguales en los dos motores), `dash` en múltiplos del grosor de los trazos (`[2, 3]`) y `width` como fracción del grosor de la línea (0,5).
-- `point.pulse`: un disco que sale del borde del punto, crece `radius` px (12) y se desvanece en `period` segundos (1,5), del color `color` (el del punto). Pensado para pocos puntos: en Leaflet cada uno se repinta en cada fotograma.
-- `line.waves`: oleaje, `count` ondas (3) separadas `spacing` px (6) que salen del borde de la línea hacia `side` (`'right'` o `'left'`, según el sentido en que está dibujada), se alejan y se desvanecen; cada una tarda `period` segundos (2) en llegar al sitio de la siguiente. `width` (1,5 px) y `color` (el de la línea). Para costas y avisos costeros.
-- `animation`, a nivel de capa: `speed` multiplica la velocidad de todos sus efectos y `paused: true` los deja quietos.
-- Todos los efectos de un mapa van con un solo reloj, que se para con la pestaña oculta o el mapa fuera de la vista. Con movimiento reducido (`prefers-reduced-motion`), con la prop `animations="off"` de `GBMap` o al exportar, se pintan en su versión quieta: el patrón sin moverse, el halo a medio crecer y las ondas a media vuelta.
-- MapLibre cambia en cada fotograma el `line-dasharray` de una capa del flujo, el radio y la opacidad de una capa `circle` del pulso y el `line-offset` de una capa por onda. Leaflet mueve el `stroke-dashoffset` de un trazado por línea y el radio de un círculo por punto, y como no tiene `line-offset`, desplaza la línea en píxeles para cada onda. Las capas MVT en Leaflet no tienen animaciones.
+- `line.flow`: dashes that move along the line, in the direction it is drawn (`reverse: true` turns them around). `color` (the surface color), `speed` in patterns per second (1; it can depend on the data, not on the zoom, and is split into 8 equal levels in both engines), `dash` in multiples of the dashes' width (`[2, 3]`) and `width` as a fraction of the line's width (0.5).
+- `point.pulse`: a disc that leaves the point's edge, grows `radius` px (12) and fades over `period` seconds (1.5), in `color` (the point's). Meant for a few points: in Leaflet each one is repainted every frame.
+- `line.waves`: swell, `count` ripples (3) `spacing` px apart (6) that leave the line's edge towards `side` (`'right'` or `'left'`, relative to the direction it is drawn), move away and fade; each one takes `period` seconds (2) to reach the next one's place. `width` (1.5 px) and `color` (the line's). For coastlines and coastal alerts.
+- `animation`, at layer level: `speed` multiplies the speed of all its effects and `paused: true` stops them.
+- All the effects of a map run on a single clock, which stops when the tab is hidden or the map is out of view. With reduced motion (`prefers-reduced-motion`), with `GBMap`'s `animations="off"` prop or when exporting, they are drawn in their static version: the pattern without moving, the halo half grown and the ripples halfway.
+- MapLibre changes, every frame, the `line-dasharray` of a flow layer, the radius and opacity of a pulse `circle` layer and the `line-offset` of one layer per ripple. Leaflet moves the `stroke-dashoffset` of one path per line and the radius of one circle per point, and since it has no `line-offset`, it offsets the line in pixels for each ripple. MVT layers in Leaflet have no animations.
 
-**Campos de vectores**: una capa `'vectorfield'` pinta partículas que siguen un campo de vectores (viento, corrientes), con código propio en un canvas y sin dependencias. `options` lleva solo los datos; el aspecto va en `style.particles`.
+**Vector fields**: a `'vectorfield'` layer draws particles that follow a vector field (wind, currents), with its own code on a canvas and no dependencies. `options` holds only the data; the look goes in `style.particles`.
 
 ```ts
 {
@@ -479,7 +483,7 @@ style: {
   },
 }
 
-// Oleaje junto a la costa: dirección en grados, color por altura
+// Swell along the coast: direction in degrees, color by height
 {
   id: 'oleaje',
   type: 'vectorfield',
@@ -492,15 +496,15 @@ style: {
 }
 ```
 
-- `data`: la URL de un JSON o los datos ya resueltos. Puede ser una rejilla `{ bbox, width, height, u, v }` (filas desde el norte; `null` sin dato), los dos registros de grib2json (u y v) o un PNG codificado `{ image, bbox, u: [min, max], v: [min, max] }`, con rojo = u, verde = v y transparente = sin dato.
-- `values`: más bandas por celda en la rejilla (`{ hs: [...], depth: [...] }`), o una en el canal azul del PNG (`blue: { band, range }`).
-- `direction: { band, convention: 'from' | 'to', magnitude? }`: la dirección sale de una banda de grados en vez de `u` y `v` («de dónde viene» para viento y oleaje, «hacia dónde va» para corrientes).
-- `mask`: dónde vale el campo. `inside` / `outside` (polígonos: solo el cauce, solo el mar), `coast` con `width` en metros (franja de costa; con polígonos de tierra, solo del lado del mar) y `threshold: { band, min?, max? }` (p. ej. calado > 5 cm). Las partículas ni nacen ni entran en lo tapado.
-- `particles.color`: fijo o según la velocidad (`property: 'speed'`, en las unidades de los datos) o una banda (`property: 'hs'`); por defecto, el color del texto del tema. `width`: grosor en px (1,5). `density`: partículas por cada 100 × 100 px (30). `trail`: lo que queda de la estela en cada fotograma, de 0 a menos de 1 (0,9). `speed`: multiplica el avance (1).
-- Va con el reloj de las animaciones: `animation` vale igual y, quieto, pinta unas estelas cortas que enseñan hacia dónde va el campo. La leyenda sale del color de las partículas, como la de una línea.
-- Leaflet pinta un canvas en el pane de la capa y lo recoloca al terminar cada movimiento. MapLibre usa una fuente `canvas` con una capa `raster`, que se estira con el mapa mientras se mueve.
+- `data`: the URL of a JSON or the already-resolved data. It can be a grid `{ bbox, width, height, u, v }` (rows from the north; `null` for no data), the two grib2json records (u and v) or an encoded PNG `{ image, bbox, u: [min, max], v: [min, max] }`, with red = u, green = v and transparent = no data.
+- `values`: more bands per cell in the grid (`{ hs: [...], depth: [...] }`), or one in the PNG's blue channel (`blue: { band, range }`).
+- `direction: { band, convention: 'from' | 'to', magnitude? }`: the direction comes from a band in degrees instead of `u` and `v` ("where it comes from" for wind and swell, "where it goes" for currents).
+- `mask`: where the field is valid. `inside` / `outside` (polygons: only the channel, only the sea), `coast` with `width` in meters (a coastal strip; with land polygons, only on the sea side) and `threshold: { band, min?, max? }` (e.g. depth > 5 cm). Particles are neither born in nor enter the masked area.
+- `particles.color`: fixed, by speed (`property: 'speed'`, in the data's units) or by a band (`property: 'hs'`); by default, the theme's text color. `width`: width in px (1.5). `density`: particles per 100 × 100 px (30). `trail`: how much of the trail remains each frame, from 0 to less than 1 (0.9). `speed`: multiplies the advance (1).
+- It runs on the animations' clock: `animation` applies the same way and, when static, it draws short trails that show where the field goes. The legend comes from the particles' color, like a line's.
+- Leaflet draws a canvas in the layer's pane and repositions it at the end of each move. MapLibre uses a `canvas` source with a `raster` layer, which stretches with the map while it moves.
 
-**Crestas de oleaje**: `style.crests` cambia las partículas por olas que llegan a la costa. Mar adentro van rectas; en la franja somera junto a `mask.coast` frenan, giran hacia la orilla, se juntan y rompen en espuma. Una capa pinta partículas o crestas: para ver las dos, usa dos capas con los mismos datos.
+**Wave crests**: `style.crests` swaps the particles for waves that reach the coast. Offshore they run straight; in the shallow strip next to `mask.coast` they slow down, turn towards the shore, bunch up and break into foam. A layer draws particles or crests: to see both, use two layers with the same data.
 
 ```ts
 {
@@ -515,17 +519,17 @@ style: {
 }
 ```
 
-- `mode`: `'both'` (textura y líneas, por defecto), `'texture'` o `'lines'`. `color`: fijo o por banda (blanco). `width`: grosor de las líneas en px (1,5).
-- `height`: banda de la altura de ola (`'speed'`). `period`: periodo en segundos o banda (10). `spacing`: px de separación por segundo de periodo (6). `speed`: multiplica el ritmo (1).
-- `shallow`: metros de la franja somera donde giran (el `width` de `mask.coast`, o 2000). `foam`: espuma al romper (`true`).
+- `mode`: `'both'` (texture and lines, the default), `'texture'` or `'lines'`. `color`: fixed or by band (white). `width`: line width in px (1.5).
+- `height`: the wave height band (`'speed'`). `period`: period in seconds or a band (10). `spacing`: px of spacing per second of period (6). `speed`: multiplies the pace (1).
+- `shallow`: meters of the shallow strip where they turn (`mask.coast`'s `width`, or 2000). `foam`: foam when breaking (`true`).
 
-**Flechas, barbas y líneas de corriente**: la versión quieta de un campo. Se pintan una vez por vista (sirven para exportar e imprimir) y una capa pinta una sola cosa: para partículas con flechas debajo, usa dos capas con los mismos datos. Las líneas de corriente pueden moverse con `flow`.
+**Arrows, barbs and streamlines**: the static version of a field. They are drawn once per view (good for exporting and printing) and a layer draws a single thing: for particles with arrows underneath, use two layers with the same data. Streamlines can move with `flow`.
 
 ```ts
 { id: 'viento', type: 'vectorfield', options: { data: viento }, style: { barbs: { spacing: 42, units: 'm/s' } } }
 { id: 'corrientes', type: 'vectorfield', options: { data: corrientes }, style: { arrows: { spacing: 30 } } }
 
-// Flujo subterráneo: el campo sale del gradiente del nivel piezométrico
+// Groundwater flow: the field comes from the gradient of the hydraulic head
 {
   id: 'acuifero',
   type: 'vectorfield',
@@ -534,39 +538,39 @@ style: {
 }
 ```
 
-- `arrows`: `spacing` (30 px), `color`, `width` (1,5) y `length` (`'speed'`, del 35 % al 95 % de la separación sin pintar las muy flojas, o un largo fijo en px). Van ancladas al mapa: al arrastrarlo no se mueven sobre el terreno.
-- `barbs`: barbas de viento de la OMM en nudos (media barba 5, barba 10, banderín 50, círculo en calma). `spacing` (42 px), `color`, `width` (1,3) y `units` de los datos (`'m/s'`, `'kt'` o `'km/h'`). En el hemisferio sur, las barbas al otro lado del asta.
-- `streamlines`: líneas repartidas a la misma distancia (`spacing`, 22 px), con `color`, `width` (1,5; crece con la velocidad) y `arrows` (puntas de flecha, `true`).
-- `streamlines.flow` (`true` o `{ speed }`, 1): la línea queda tenue y por ella viajan ráfagas con estela, más deprisa donde el campo es más fuerte. Lo mueve el reloj del mapa; con movimiento reducido, `animations="off"`, en pausa o al exportar, se pintan quietas con sus puntas.
-- El color de los tres, por defecto el del texto del tema, puede ser fijo o depender de `'speed'` o de una banda.
-- `gradient: { band, toward?, scale? }` en `options`: el campo es el gradiente de una banda escalar, hacia lo bajo (`'lower'`, por defecto) o lo alto; el módulo es la pendiente por metro por `scale`. No se combina con `direction`.
+- `arrows`: `spacing` (30 px), `color`, `width` (1.5) and `length` (`'speed'`, from 35% to 95% of the spacing, without drawing very weak ones, or a fixed length in px). They are anchored to the map: dragging it does not move them over the ground.
+- `barbs`: WMO wind barbs in knots (half barb 5, barb 10, pennant 50, a circle for calm). `spacing` (42 px), `color`, `width` (1.3) and the data's `units` (`'m/s'`, `'kt'` or `'km/h'`). In the southern hemisphere, the barbs go on the other side of the staff.
+- `streamlines`: evenly spaced lines (`spacing`, 22 px), with `color`, `width` (1.5; it grows with the speed) and `arrows` (arrowheads, `true`).
+- `streamlines.flow` (`true` or `{ speed }`, 1): the line stays faint and gusts with a trail travel along it, faster where the field is stronger. The map's clock drives it; with reduced motion, `animations="off"`, paused or exporting, they are drawn still with their arrowheads.
+- The color of all three, by default the theme's text color, can be fixed or depend on `'speed'` or a band.
+- `gradient: { band, toward?, scale? }` in `options`: the field is the gradient of a scalar band, downhill (`'lower'`, the default) or uphill; the magnitude is the slope per meter times `scale`. It cannot be combined with `direction`.
 
-**Nubes, calima y ceniza**: `style.clouds` pinta un velo cuya densidad sale de una banda (cobertura nubosa, concentración de polvo) y cuya textura avanza con el viento de cada punto. La banda es una foto; lo que se mueve es la textura de dentro.
+**Clouds, dust haze and ash**: `style.clouds` draws a veil whose density comes from a band (cloud cover, dust concentration) and whose texture moves with the wind at each point. The band is a snapshot; what moves is the texture inside.
 
 ```ts
 { id: 'nubes', type: 'vectorfield', options: { data: nubosidad }, style: { clouds: { band: 'cover', range: [0, 100] } } }
 { id: 'calima', type: 'vectorfield', options: { data: polvo }, style: { clouds: { look: 'haze', band: 'dust' } } }
 ```
 
-- `look`: `'clouds'` (nubes blancas con grumos y bordes, que tapan más cielo cuanta más densidad, con sombra) o `'haze'` (velo ocre sin bordes, estirado en el sentido del viento; con otro `color`, ceniza o humo).
-- `band` y `range`: la banda de la densidad y sus valores de densidad 0 y 1 (por defecto, el mínimo y el máximo de los datos). Sin banda, el velo cubre todo el campo.
-- `color` (fijo, igual en los dos temas), `opacity` (0,9 / 0,85), `scale` (tamaño de los grumos en px, 38 / 34), `speed` (1) y `shadow` (solo con `'clouds'`). Quieto (movimiento reducido, `animations="off"`, pausa, exportación) se pinta la misma textura parada.
-- La leyenda es un relleno del color y la opacidad del velo.
+- `look`: `'clouds'` (white clouds with clumps and edges, which cover more sky the higher the density, with a shadow) or `'haze'` (an ochre veil without edges, stretched along the wind; with another `color`, ash or smoke).
+- `band` and `range`: the density band and its values for density 0 and 1 (by default, the data's minimum and maximum). Without a band, the veil covers the whole field.
+- `color` (fixed, the same in both themes), `opacity` (0.9 / 0.85), `scale` (clump size in px, 38 / 34), `speed` (1) and `shadow` (only with `'clouds'`). When static (reduced motion, `animations="off"`, paused, exporting) the same texture is drawn still.
+- The legend is a fill in the veil's color and opacity.
 
-**Lluvia y nieve**: `style.precipitation` pinta gotas o copos que caen donde una banda dice que llueve, inclinados por el viento de cada punto. Con una cota de nieve, cada punto decide si llueve o nieva.
+**Rain and snow**: `style.precipitation` draws drops or flakes that fall where a band says it rains, slanted by the wind at each point. With a snow line, each point decides whether it rains or snows.
 
 ```ts
 { id: 'lluvia', type: 'vectorfield', options: { data: precipitacion }, style: { precipitation: { band: 'rate', range: [0.5, 40] } } }
 { id: 'parte', type: 'vectorfield', options: { data: precipitacion }, style: { precipitation: { band: 'rate', snow: { band: 't2m', below: 1 } } } }
 ```
 
-- `look`: `'rain'` (trazos rápidos e inclinados) o `'snow'` (copos blancos con borde que caen despacio y se mecen).
-- `band` y `range`: la intensidad y sus valores sin precipitación y máxima (por defecto, 0 y el máximo de los datos). Más intensidad, más gotas, más largas y más marcadas. Sin banda, precipita en todo el campo.
-- `snow: { band, below }`: nieva donde esa banda (p. ej. la temperatura) baja de `below` y llueve en el resto; manda sobre `look`.
-- `color` (por defecto, el azul de `--gb-data-seq-600` para la lluvia y blanco para la nieve), `density` (1) y `speed` (1). Quieto (movimiento reducido, `animations="off"`, pausa, exportación) se pinta la precipitación parada.
-- La leyenda es una línea para la lluvia y un punto para la nieve; con cota de nieve, las dos («Lluvia» y «Nieve»).
+- `look`: `'rain'` (fast, slanted strokes) or `'snow'` (white flakes with an outline that fall slowly and sway).
+- `band` and `range`: the intensity and its values for no precipitation and for the maximum (by default, 0 and the data's maximum). More intensity, more drops, longer and sharper. Without a band, it precipitates over the whole field.
+- `snow: { band, below }`: it snows where that band (e.g. the temperature) drops below `below` and rains elsewhere; it overrides `look`.
+- `color` (by default, the `--gb-data-seq-600` blue for rain and white for snow), `density` (1) and `speed` (1). When static (reduced motion, `animations="off"`, paused, exporting) the precipitation is drawn still.
+- The legend is a line for rain and a point for snow; with a snow line, both ("Lluvia" and "Nieve" in Spanish, "Rain" and "Snow" in English).
 
-**Campos que cambian en el tiempo**: en vez de `data`, `options.times` trae los instantes de una pasada de modelo (`{ time, data }`, con la misma rejilla y las mismas bandas) y `options.current` el que se ve. Como la capa `'frames'`, es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado a `current`, y cambiarlo no recarga la capa. El campo pasa del instante anterior al nuevo en `style.time.transition` ms (1500), interpolando `u`, `v` y las bandas celda a celda, y cualquier efecto (partículas, nubes, lluvia, símbolos...) lo sigue sin volver a empezar.
+**Fields that change over time**: instead of `data`, `options.times` holds the instants of a model run (`{ time, data }`, with the same grid and the same bands) and `options.current` the one on display. Like the `'frames'` layer, it is controlled: `GBMapTimeControls`, linked to `current`, drives the playback, and changing it does not reload the layer. The field moves from the previous instant to the new one over `style.time.transition` ms (1500), interpolating `u`, `v` and the bands cell by cell, and any effect (particles, clouds, rain, symbols...) follows it without starting over.
 
 ```vue
 <GBMap :center="center" :zoom="6" :layers="[{ id: 'viento', type: 'vectorfield', options: { times: pasada, current: instante }, style: { time: { transition: 1800 } } }]">
@@ -574,11 +578,11 @@ style: {
 </GBMap>
 ```
 
-- Con la transición parecida al paso de los controles (`step-ms`), el campo parece avanzar sin saltos; con `transition: 0`, el instante nuevo entra de golpe, y también con movimiento reducido, `animations="off"`, en pausa o al exportar.
-- Los colores por velocidad o por banda se reparten con el rango de todos los instantes, así que no cambian de significado al avanzar.
-- La interpolación es lineal: si entre dos instantes algo se desplaza más que su propio tamaño (una borrasca pequeña en 6 horas), a medio camino se ven dos medio apagadas. Con instantes más seguidos no pasa.
+- With a transition close to the controls' step (`step-ms`), the field seems to advance without jumps; with `transition: 0`, the new instant comes in at once, and also with reduced motion, `animations="off"`, paused or exporting.
+- Colors by speed or by band are spread over the range of every instant, so their meaning does not change as time advances.
+- The interpolation is linear: if between two instants something moves further than its own size (a small storm in 6 hours), halfway you see two half-faded ones. With closer instants this does not happen.
 
-**Fotogramas (radar, satélite)**: una capa `'frames'` enseña uno de sus fotogramas (`options.current`) y funde con el siguiente al cambiarlo. Es controlada: la reproducción la lleva `GBMapTimeControls`, enlazado al índice.
+**Frames (radar, satellite)**: a `'frames'` layer shows one of its frames (`options.current`) and fades into the next when it changes. It is controlled: `GBMapTimeControls`, linked to the index, drives the playback.
 
 ```vue
 <GBMap :center="center" :zoom="7" :layers="[radar]">
@@ -599,73 +603,73 @@ const radar = computed<LayerConfig>(() => ({
 }))
 ```
 
-- Cada fotograma es `{ time, url }` (teselas XYZ), `{ time, image, bbox }` (una imagen georreferenciada) o `{ time }` con `options.wms` (un WMS temporal, con `TIME` = `time`). Todos del mismo tipo.
-- Cambiar `current` no recarga la capa: tiene cargados `style.frames.preload` fotogramas a cada lado (2), en como mucho `2 × preload + 1` capas del motor que reutiliza al avanzar. `fade` es el fundido en ms (300); con movimiento reducido, `animations="off"` o al exportar, el cambio es inmediato.
-- `style.raster` ajusta el color de todos los fotogramas. La capa es temporal (`capability-detected`).
-- Leyenda: unas teselas o imágenes no dicen qué significa cada color, así que se declara en `options.legend` (filas `LegendItem`, p. ej. un cuadrado por clase de lluvia). Sus colores `#rrggbb` se ajustan con `style.raster`, como los fotogramas. Sin ella, la leyenda es la del WMS si los fotogramas son de un WMS, y si no, no hay leyenda.
-- Cualquier otro cambio del `LayerConfig` recarga la capa. Cada capa puede aplicar algunos cambios en el sitio con `RenderedLayer.update`, y `GBMap` lo intenta antes de recargar.
+- Each frame is `{ time, url }` (XYZ tiles), `{ time, image, bbox }` (a georeferenced image) or `{ time }` with `options.wms` (a time-enabled WMS, with `TIME` = `time`). All of the same kind.
+- Changing `current` does not reload the layer: it keeps `style.frames.preload` frames loaded on each side (2), in at most `2 × preload + 1` engine layers that it reuses as it advances. `fade` is the crossfade in ms (300); with reduced motion, `animations="off"` or when exporting, the change is immediate.
+- `style.raster` adjusts the color of every frame. The layer is time-enabled (`capability-detected`).
+- Legend: tiles or images do not say what each color means, so it is declared in `options.legend` (`LegendItem` rows, e.g. a square per rain class). Its `#rrggbb` colors are adjusted with `style.raster`, like the frames. Without it, the legend is the WMS one if the frames come from a WMS, and otherwise there is no legend.
+- Any other change to the `LayerConfig` reloads the layer. Each layer can apply some changes in place with `RenderedLayer.update`, and `GBMap` tries that before reloading.
 
-`evaluateStyleValue` y `matchesFilter` evalúan valores y filtros fuera del mapa, por ejemplo para una tabla con los mismos colores. La vista **Estilos** del playground (`npm run dev` → `#styles`) permite probar cualquier estilo en vivo con los dos motores.
+`evaluateStyleValue` and `matchesFilter` evaluate values and filters outside the map, for example for a table with the same colors. The playground's **Styles** view (`npm run dev` → `#styles`) lets you try any style live with both engines.
 
-> `options.style`, `options.pointToLayer` (funciones de Leaflet) y el `options.style` de MVT están obsoletos: MapLibre los ignora. Si una capa no tiene `LayerConfig.style`, Leaflet los sigue usando.
+> `options.style`, `options.pointToLayer` (Leaflet functions) and MVT's `options.style` are deprecated: MapLibre ignores them. If a layer has no `LayerConfig.style`, Leaflet still uses them.
 
-### Leyenda y mapas temáticos
+### Legend and thematic maps
 
-`GBMapLegend` saca la leyenda de las capas vectoriales de su `LayerConfig.style`, así que siempre coincide con el mapa:
+`GBMapLegend` builds the legend of vector layers from their `LayerConfig.style`, so it always matches the map:
 
-- **Una fila por regla** (su `label`) y una «Otros» para los elementos que no cumplen ninguna.
-- **Un grupo por cada valor que dependa de los datos**: las categorías de un `match`, las clases de un `steps` («Menos de 10 mm», «10 mm – 50 mm»...), una rampa para un color `interpolate` y tres tamaños con valores redondos para un radio o un grosor `interpolate`.
-- **Marcadores**: se dibujan con su forma, su icono y sus colores. Los iconos por categoría tienen su grupo; si el color y el icono dependen de la misma propiedad, van juntos en cada fila.
-- **Líneas**: la muestra lleva su borde y su degradado; las flechas no salen.
-- **Polígonos**: la muestra lleva la trama si es fija; si depende de los datos, no sale. La extrusión no cambia la muestra.
-- **Etiquetas**: no salen en la leyenda, y una regla que solo cambia la etiqueta tampoco.
-- **Mapa de calor**: una rampa de la densidad, de «Baja» a «Alta» (`legend.title` para cambiar «Densidad»). Sin `maxZoom`, es lo único que sale.
-- **COG**: una rampa, o una fila por clase si `colorScale` tiene `breaks`, con los colores ajustados por `raster` como en el mapa.
-- **Campos de vectores**: las partículas (o las crestas, flechas, barbas o líneas de corriente) como una línea, con su color: una rampa o unas clases si dependen de la velocidad o de una banda; si no, una fila con el nombre de la capa.
-- **Fotogramas**: la leyenda del WMS (`GetLegendGraphic`) si los fotogramas son de un WMS; con teselas o imágenes, ninguna.
-- **Grupos de puntos**: un grupo para su color si depende de los datos (p. ej. el peor aviso) y otro con las categorías del anillo, salvo que los puntos ya usen los mismos colores. Con `cluster`, la leyenda solo dibuja puntos.
-- **Sin nada de eso**, el símbolo de la capa con su nombre. Si la capa mezcla geometrías, una fila por geometría.
-- Cada valor calculado acepta `legend: { title, unit, labels }` para el título del grupo, la unidad y el texto de cada categoría. Las etiquetas salen en el idioma de `provideLocale`.
+- **One row per rule** (its `label`) and an "Other" row for the features that match none.
+- **One group per value that depends on the data**: the categories of a `match`, the classes of a `steps` ("Below 10 mm", "10 mm – 50 mm"...), a ramp for an `interpolate` color and three sizes with round values for an `interpolate` radius or width.
+- **Markers**: drawn with their shape, icon and colors. Icons by category get their own group; if the color and the icon depend on the same property, they go together in each row.
+- **Lines**: the swatch shows the casing and the gradient; arrows are not shown.
+- **Polygons**: the swatch shows the pattern if it is fixed; if it depends on the data, it is not shown. Extrusion does not change the swatch.
+- **Labels**: they are not shown in the legend, and neither is a rule that only changes the label.
+- **Heatmap**: a density ramp, from "Low" to "High" (`legend.title` to change "Density"). Without `maxZoom`, it is the only thing shown.
+- **COG**: a ramp, or one row per class if `colorScale` has `breaks`, with the colors adjusted by `raster` as on the map.
+- **Vector fields**: the particles (or the crests, arrows, barbs or streamlines) as a line, with their color: a ramp or classes if they depend on the speed or a band; otherwise, one row with the layer's name.
+- **Frames**: the WMS legend (`GetLegendGraphic`) if the frames come from a WMS; with tiles or images, none.
+- **Point clusters**: one group for their color if it depends on the data (e.g. the worst alert) and another with the ring's categories, unless the points already use the same colors. With `cluster`, the legend only draws points.
+- **With none of the above**, the layer's symbol with its name. If the layer mixes geometries, one row per geometry.
+- Every computed value accepts `legend: { title, unit, labels }` for the group's title, the unit and the text of each category. Labels come out in the `provideLocale` language.
 
-Para los mapas temáticos de siempre hay ayudantes que devuelven un `LayerStyle` normal (JSON, igual en los dos motores):
+For the classic thematic maps there are helpers that return a normal `LayerStyle` (JSON, the same in both engines):
 
 ```ts
 import { choropleth, proportionalSymbols, styleByCategory } from '@pedrocalasblasco/geoblocks/map'
 
-// Coropletas: clases por cuantiles, intervalos iguales o cortes naturales (Jenks), con la rampa del tema.
+// Choropleth: classes by quantiles, equal intervals or natural breaks (Jenks), with the theme's ramp.
 style: choropleth('precipitacion', { data: cuencas, classes: 5, method: 'jenks', legend: { unit: 'mm' } })
 
-// Un color por categoría, con la paleta categórica en orden (de la 9.ª en adelante, «Otros»).
+// One color per category, with the categorical palette in order (from the 9th on, "Other").
 style: styleByCategory('tipo', ['aforo', 'pluviometro', 'embalse'], { legend: { title: 'Tipo' } })
 
-// Círculos con el área (no el radio) proporcional al valor.
+// Circles whose area (not radius) is proportional to the value.
 style: proportionalSymbols('caudal', { data: estaciones, maxRadius: 24, legend: { unit: 'm³/s' } })
 ```
 
-`legendFromStyle(style, { label })` devuelve las filas de la leyenda fuera de `GBMapLegend`, y `classify(valores, método, clases)` los umbrales de una clasificación.
+`legendFromStyle(style, { label })` returns the legend rows outside `GBMapLegend`, and `classify(values, method, classes)` the thresholds of a classification.
 
-### Geocodificación
+### Geocoding
 
-Los widgets de búsqueda de direcciones y de «¿qué hay aquí?» usan **Nominatim** (OpenStreetMap) por defecto. El servidor se elige con `provideGeocoder` en la raíz de la app, o por widget con la prop `geocoder`:
+The address search and "what's here?" widgets use **Nominatim** (OpenStreetMap) by default. The server is chosen with `provideGeocoder` at the app's root, or per widget with the `geocoder` prop:
 
 ```ts
 import { createNominatimGeocoder, provideGeocoder } from '@pedrocalasblasco/geoblocks/map'
 
-// Nominatim propio (sin límite de peticiones y con autocompletado)...
-provideGeocoder(createNominatimGeocoder({ baseUrl: 'https://nominatim.mi-dominio.es' }))
-// ...o un servicio compatible con parámetros propios (p. ej. LocationIQ).
+// Your own Nominatim (no request limit and with autocomplete)...
+provideGeocoder(createNominatimGeocoder({ baseUrl: 'https://nominatim.my-domain.com' }))
+// ...or a compatible service with its own parameters (e.g. LocationIQ).
 provideGeocoder(createNominatimGeocoder({ baseUrl: 'https://eu1.locationiq.com/v1', params: { key: '…' } }))
 ```
 
-Para cualquier otro servicio, implementa la interfaz `Geocoder` (`search` y `reverse`). Con el servidor público, la librería respeta sus [condiciones de uso](https://operations.osmfoundation.org/policies/nominatim/): como mucho una petición por segundo (compartida entre todos los widgets), caché de respuestas, nada de buscar mientras se escribe y la atribución «© OpenStreetMap contributors».
+For any other service, implement the `Geocoder` interface (`search` and `reverse`). With the public server, the library follows its [usage policy](https://operations.osmfoundation.org/policies/nominatim/): at most one request per second (shared by all widgets), a response cache, no search-as-you-type and the "© OpenStreetMap contributors" attribution.
 
-### Mi ubicación
+### My location
 
-`GBMapLocateButton` pide la posición a la Geolocation API, que el navegador solo ofrece en páginas seguras (HTTPS o localhost). Fuera de ellas, el botón sale deshabilitado y explica por qué. Con una función `locate` propia (un GPS externo, una app nativa, una posición simulada) no depende del navegador:
+`GBMapLocateButton` asks the Geolocation API for the position, which browsers only offer on secure pages (HTTPS or localhost). Elsewhere, the button is disabled and explains why. With your own `locate` function (an external GPS, a native app, a simulated position) it does not depend on the browser:
 
 ```vue
 <GBMap v-model:center="center" v-model:zoom="zoom">
-  <!-- navigation="goTo" salta sin animar; por defecto vuela (flyTo). -->
+  <!-- navigation="goTo" jumps without animating; by default it flies (flyTo). -->
   <GBMapLocateButton
     v-model:following="following"
     navigation="goTo"
@@ -676,28 +680,28 @@ Para cualquier otro servicio, implementa la interfaz `Geocoder` (`search` y `rev
 </GBMap>
 ```
 
-- Para no hacer esperar, vuela con la primera posición que da el navegador (rápida, sin GPS) y, con `highAccuracy`, la afina después en segundo plano: el punto y el círculo se actualizan sin volver a volar. El vuelo dura `flyDuration` (1,5 s).
-- El vuelo no pasa de `zoom`, y se aleja si el círculo de precisión no cabe (una posición por wifi puede tener kilómetros de incertidumbre).
-- Con `follow` (por defecto), el punto sigue la posición mientras el botón está activo y el mapa se recentra conservando el zoom que haya puesto el usuario.
-- Con `locate`, el seguimiento la vuelve a llamar cada `followInterval` ms.
-- `locate-error` da el motivo: `denied`, `unavailable`, `timeout`, `insecure` o `unsupported`.
+- So as not to keep you waiting, it flies with the first position the browser gives (fast, without GPS) and, with `highAccuracy`, refines it afterwards in the background: the point and the circle update without flying again. The flight lasts `flyDuration` (1.5 s).
+- The flight never goes past `zoom`, and zooms out if the accuracy circle does not fit (a Wi-Fi position can be kilometers off).
+- With `follow` (the default), the point tracks the position while the button is active and the map re-centers keeping whatever zoom the user set.
+- With `locate`, tracking calls it again every `followInterval` ms.
+- `locate-error` gives the reason: `denied`, `unavailable`, `timeout`, `insecure` or `unsupported`.
 
-### Ir a unas coordenadas
+### Go to coordinates
 
-`GBMapGoToCoordinates` abre un panel compacto con un campo para la latitud y otro para la longitud (`GBInput` de `/forms`). Cada uno acepta cuatro formas, con punto o coma decimal:
+`GBMapGoToCoordinates` opens a compact panel with a field for the latitude and another for the longitude (`GBInput` from `/forms`). Each accepts four forms, with a decimal point or comma:
 
-| Forma                  | Latitud   | Longitud        |
-| ---------------------- | --------- | --------------- |
-| Decimal con signo      | `-40.4`   | `-3.7`          |
-| Decimal con hemisferio | `40.4S`   | `3.7O` o `3.7W` |
-| Grados con signo       | `-30°20'` | `-3°42'`        |
-| Grados con hemisferio  | `30°20'S` | `3°42'W`        |
+| Form                    | Latitude  | Longitude       |
+| ----------------------- | --------- | --------------- |
+| Signed decimal          | `-40.4`   | `-3.7`          |
+| Decimal with hemisphere | `40.4S`   | `3.7O` or `3.7W` |
+| Signed degrees          | `-30°20'` | `-3°42'`        |
+| Degrees with hemisphere | `30°20'S` | `3°42'W`        |
 
-También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisferio delante (`S 40.4`).
+`º` instead of `°`, seconds (`40°25'0.5"N`) and a leading hemisphere (`S 40.4`) are also accepted.
 
 ```vue
 <GBMap v-model:center="center" v-model:zoom="zoom">
-  <!-- navigation="goTo" salta sin animar; por defecto vuela (flyTo). -->
+  <!-- navigation="goTo" jumps without animating; by default it flies (flyTo). -->
   <GBMapGoToCoordinates
     v-model:open="isPanelOpen"
     navigation="goTo"
@@ -708,16 +712,16 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 </GBMap>
 ```
 
-- En cuanto los dos campos son válidos, el panel enseña dónde caen («Irás a 40° 25′ 0,5″ N, 3° 42′ 13,7″ O»).
-- El error de un campo no sale hasta salir de él o intentar ir; desde ahí se actualiza con cada tecla. Va unido al campo con `aria-invalid` y `aria-describedby`, y al intentar ir el foco va al primer campo que falla.
-- El hemisferio tiene que ser del eje (N/S en la latitud, E/O/W en la longitud), y no se mezcla con el signo: `-40.4S` es ambiguo y se rechaza. Con minutos hace falta el `°`: `40 3` parece un par pegado en un solo campo.
-- `order` decide qué campo va primero (`lat-lng` por defecto).
-- `invalid` da lo escrito y el motivo de cada campo que falla: `{ latitude, longitude, errors: { latitude?, longitude? } }`, con `empty`, `format`, `hemisphere` o `range`.
-- Al ir, el panel se cierra, el foco vuelve al botón y un `aria-live` anuncia la llegada. Con `showMarker` (por defecto) deja un marcador, que se quita desde el panel o con el método expuesto `clear()`.
+- As soon as both fields are valid, the panel shows where they land ("You will go to 40° 25′ 0.5″ N, 3° 42′ 13.7″ W").
+- A field's error does not show until you leave it or try to go; from then on it updates with each key. It is tied to the field with `aria-invalid` and `aria-describedby`, and when you try to go, focus moves to the first field that fails.
+- The hemisphere has to match the axis (N/S for latitude, E/O/W for longitude), and it does not mix with the sign: `-40.4S` is ambiguous and rejected. Minutes need the `°`: `40 3` looks like a pair typed into a single field.
+- `order` decides which field comes first (`lat-lng` by default).
+- `invalid` gives what was typed and the reason for each failing field: `{ latitude, longitude, errors: { latitude?, longitude? } }`, with `empty`, `format`, `hemisphere` or `range`.
+- On going, the panel closes, focus returns to the button and an `aria-live` region announces the arrival. With `showMarker` (the default) it drops a marker, which is removed from the panel or with the exposed `clear()` method.
 
-### ¿Qué hay aquí?
+### What's here?
 
-`GBMapReverseGeocode` es un botón que activa un modo: el cursor pasa a cruz y un clic en el mapa pide la dirección de ese punto al geocodificador (Nominatim por defecto, ver [Geocodificación](#geocodificación)). La tarjeta enseña la dirección, sus coordenadas y dos acciones: copiar las coordenadas e ir al punto.
+`GBMapReverseGeocode` is a button that turns on a mode: the cursor becomes a crosshair and a click on the map asks the geocoder for that point's address (Nominatim by default, see [Geocoding](#geocoding)). The card shows the address, its coordinates and two actions: copy the coordinates and go to the point.
 
 ```vue
 <GBMap>
@@ -731,16 +735,16 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 </GBMap>
 ```
 
-- Estados de la tarjeta: esperando un clic, buscando, con dirección, sin dirección (`geocode-error` con `reason: 'not-found'`) y error (`reason: 'failed'`, con el `error`).
-- «Copiar coordenadas» copia decimales con punto y signo (`40.416800, -3.703800`), lo que entiende cualquier herramienta (y el campo de `GBMapGoToCoordinates`).
-- «Ir al punto» vuela o salta según `navigation`, a `zoom` como mínimo: si ya estás más cerca, lo conserva.
-- Con teclado, «Consultar el centro del mapa» hace lo mismo que un clic en el centro. Esc o el botón salen del modo y quitan el marcador. Mientras está activo, `GBMap` no emite `map-click`.
-- Si el geocodificador trae `attribution` (Nominatim: «© OpenStreetMap contributors»), la tarjeta la enseña junto a la dirección.
-- Con `popup`, el marcador tiene el mismo popup que los otros widgets (ver [Popup del punto](#popup-del-punto)), con la dirección de la tarjeta: no se pide dos veces.
+- Card states: waiting for a click, searching, with an address, without an address (`geocode-error` with `reason: 'not-found'`) and error (`reason: 'failed'`, with the `error`).
+- "Copy coordinates" copies decimals with a point and a sign (`40.416800, -3.703800`), which any tool understands (and so does `GBMapGoToCoordinates`'s field).
+- "Go to point" flies or jumps according to `navigation`, to `zoom` at least: if you are already closer, it keeps your zoom.
+- With the keyboard, "Look up the map centre" does the same as a click at the center. Esc or the button leave the mode and remove the marker. While it is active, `GBMap` does not emit `map-click`.
+- If the geocoder provides `attribution` (Nominatim: "© OpenStreetMap contributors"), the card shows it next to the address.
+- With `popup`, the marker has the same popup as the other widgets (see [Point popup](#point-popup)), with the card's address: it is not requested twice.
 
-### Buscar una dirección
+### Search for an address
 
-`GBMapAddressSearch` es un botón que abre una caja de búsqueda. Al enviar (Intro o «Buscar»), lista los resultados del geocodificador (Nominatim por defecto, ver [Geocodificación](#geocodificación)) con su nombre y su tipo. Al elegir uno, el mapa vuela a su extensión (o a su punto), deja un marcador y una tarjeta enseña sus coordenadas con dos acciones: copiarlas y volver al lugar.
+`GBMapAddressSearch` is a button that opens a search box. On submit (Enter or "Search"), it lists the geocoder's results (Nominatim by default, see [Geocoding](#geocoding)) with their name and type. When you pick one, the map flies to its extent (or its point), drops a marker and a card shows its coordinates with two actions: copy them and go back to the place.
 
 ```vue
 <GBMap>
@@ -754,18 +758,18 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 </GBMap>
 ```
 
-- Cada resultado enseña su nombre corto («Puerta del Sol») y, debajo, su tipo traducido (calle, municipio, punto de interés…) y el resto de la dirección.
-- Un resultado con extensión (una ciudad, un río) se encuadra entero, sin pasar de `zoom`; uno sin ella (un portal) va a su punto a ese `zoom`. Vuela o salta según `navigation`.
-- Teclado: ↑/↓ recorren los resultados, Intro elige y Esc cierra la lista, luego vacía la caja y por último cierra el panel (el foco vuelve al botón).
-- Por defecto solo busca al enviar. Con `autocomplete` busca mientras se escribe, salvo que el geocodificador lo prohíba (`allowsAutocomplete: false`, como el Nominatim público): entonces avisa en consola y sigue buscando al enviar.
-- `viewbox` y `countryCodes` sesgan la búsqueda hacia una zona o unos países.
-- Eventos: `search` al lanzar cada búsqueda, `result-selected` al elegir, `geocode-error` sin resultados (`reason: 'not-found'`) o si falla (`'failed'`, con el `error`), y `cleared` al vaciar la caja, que quita el marcador y la tarjeta. Cerrar el panel deja el marcador.
-- «Copiar coordenadas» copia lo mismo que en `GBMapReverseGeocode` (`40.416800, -3.703800`).
-- Con `popup`, el marcador tiene el popup de los otros widgets (ver [Popup del punto](#popup-del-punto)), con la dirección del resultado: no se vuelve a pedir.
+- Each result shows its short name ("Puerta del Sol") and, below, its translated type (street, municipality, point of interest…) and the rest of the address.
+- A result with an extent (a city, a river) is framed whole, without going past `zoom`; one without it (a street number) goes to its point at that `zoom`. It flies or jumps according to `navigation`.
+- Keyboard: ↑/↓ move through the results, Enter picks and Esc closes the list, then empties the box and finally closes the panel (focus returns to the button).
+- By default it only searches on submit. With `autocomplete` it searches as you type, unless the geocoder forbids it (`allowsAutocomplete: false`, like the public Nominatim): then it warns in the console and keeps searching on submit.
+- `viewbox` and `countryCodes` bias the search towards an area or some countries.
+- Events: `search` when each search starts, `result-selected` on picking, `geocode-error` with no results (`reason: 'not-found'`) or on failure (`'failed'`, with the `error`), and `cleared` when the box is emptied, which removes the marker and the card. Closing the panel keeps the marker.
+- "Copy coordinates" copies the same as in `GBMapReverseGeocode` (`40.416800, -3.703800`).
+- With `popup`, the marker has the other widgets' popup (see [Point popup](#point-popup)), with the result's address: it is not requested again.
 
-### Medir
+### Measure
 
-`GBMapMeasure` es una barra con cuatro herramientas: línea, polígono, rectángulo y círculo. Con una activa, el cursor pasa a cruz y cada clic en el mapa pone un vértice. La medida se ve en vivo hasta el cursor: la longitud de la línea; el perímetro y la superficie del polígono, el rectángulo y el círculo, y además el radio del círculo.
+`GBMapMeasure` is a bar with four tools: line, polygon, rectangle and circle. With one active, the cursor becomes a crosshair and each click on the map adds a vertex. The measurement shows live up to the cursor: the line's length; the perimeter and area of the polygon, the rectangle and the circle, and also the circle's radius.
 
 ```vue
 <GBMap>
@@ -779,16 +783,16 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 </GBMap>
 ```
 
-- **Terminar**: doble clic, Intro o «Terminar» acaban la línea y el polígono; el rectángulo (dos esquinas opuestas) y el círculo (centro y borde) acaban con el segundo clic.
-- **Teclado**: Retroceso quita el último vértice; Esc cancela la figura a medias y, sin figura, suelta la herramienta. «Añadir el centro del mapa» pone un vértice en el centro, para medir sin ratón. Las teclas no se tocan mientras se escribe en un campo.
-- **Medidas geodésicas**, sobre la esfera y no en píxeles de Web Mercator: valen igual en cualquier latitud. Las unidades se eligen solas (m y km; m², ha y km²) y `units="imperial"` las da en ft y mi; ft², ac y mi².
-- `measure-changed` llega con cada vértice y cada movimiento del cursor, con `{ tool, geometry, length?, perimeter?, area?, radius?, center? }` (la figura en GeoJSON, EPSG:4326); con `null`, ya no hay medida en curso. `measure-completed` llega al terminar.
-- Sin `multiple`, empezar una medida borra la anterior. Soltar la herramienta deja las medidas en el mapa; la papelera de la barra (o el método `clear()`) las borra y emite `cleared`.
-- Mientras hay herramienta activa, el doble clic no hace zoom y `GBMap` no emite `map-click`.
+- **Finish**: double click, Enter or "Finish" end the line and the polygon; the rectangle (two opposite corners) and the circle (center and edge) end with the second click.
+- **Keyboard**: Backspace removes the last vertex; Esc cancels the shape in progress and, with no shape, drops the tool. "Add the map centre" adds a vertex at the center, to measure without a mouse. Keys are left alone while you type in a field.
+- **Geodesic measurements**, on the sphere and not in Web Mercator pixels: they are valid at any latitude. Units are picked automatically (m and km; m², ha and km²) and `units="imperial"` gives them in ft and mi; ft², ac and mi².
+- `measure-changed` arrives with every vertex and every cursor move, with `{ tool, geometry, length?, perimeter?, area?, radius?, center? }` (the shape in GeoJSON, EPSG:4326); with `null`, there is no measurement in progress any more. `measure-completed` arrives on finishing.
+- Without `multiple`, starting a measurement clears the previous one. Dropping the tool keeps the measurements on the map; the bar's trash button (or the `clear()` method) deletes them and emits `cleared`.
+- While a tool is active, double click does not zoom and `GBMap` does not emit `map-click`.
 
-### Zoom y vista
+### Zoom and view
 
-`GBMapZoomControls` sustituye a los botones nativos de Leaflet y MapLibre, que no siguen el tema: acercar, alejar, vista inicial y, si el mapa gira, una brújula. Quita los nativos con `:zoom-control="false"`:
+`GBMapZoomControls` replaces Leaflet's and MapLibre's native buttons, which do not follow the theme: zoom in, zoom out, home view and, if the map rotates, a compass. Remove the native ones with `:zoom-control="false"`:
 
 ```vue
 <GBMap :zoom-control="false">
@@ -796,16 +800,16 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 </GBMap>
 ```
 
-- Acercar y alejar suben o bajan `zoomStep` niveles (1 por defecto) y se desactivan en el zoom máximo y mínimo.
-- «Vista inicial» vuelve a `homeView`, que puede ser un centro con zoom o unos límites (`{ bounds }`). Sin ella, vuelve a la vista con la que se montó.
-- `compass`: con `'auto'` la brújula sale solo si el mapa gira (MapLibre); con `'always'` sale también en Leaflet, siempre al norte; con `'never'`, nunca. La aguja gira con el mapa y un clic lo devuelve al norte. Su nombre accesible dice el rumbo («Orientar al norte (rumbo actual: 330°)»).
-- `navigation` y `flyDuration` funcionan como en `GBMapLocateButton`: con `'goTo'` salta, y con movimiento reducido nunca anima.
-- `orientation="horizontal"` pone los botones en fila.
-- Eventos: `zoom-in` y `zoom-out` (`{ zoom }`, el de destino), `home` (`{ target }`) y `north-reset`.
+- Zoom in and zoom out go up or down `zoomStep` levels (1 by default) and are disabled at the maximum and minimum zoom.
+- "Home view" returns to `homeView`, which can be a center with a zoom or some bounds (`{ bounds }`). Without it, it returns to the view the map was mounted with.
+- `compass`: with `'auto'` the compass only shows if the map rotates (MapLibre); with `'always'` it also shows in Leaflet, always pointing north; with `'never'`, never. The needle turns with the map and a click turns it back to north. Its accessible name gives the bearing ("Reset bearing to north (currently 330°)").
+- `navigation` and `flyDuration` work as in `GBMapLocateButton`: with `'goTo'` it jumps, and with reduced motion it never animates.
+- `orientation="horizontal"` puts the buttons in a row.
+- Events: `zoom-in` and `zoom-out` (`{ zoom }`, the target one), `home` (`{ target }`) and `north-reset`.
 
-### Coordenadas del cursor
+### Cursor coordinates
 
-`GBMapCoordinates` enseña en vivo las coordenadas del cursor y el zoom. Con el cursor fuera del mapa, enseña las del centro (un icono dice cuál es cuál).
+`GBMapCoordinates` shows the cursor's coordinates and the zoom live. With the cursor outside the map, it shows the center's (an icon says which is which).
 
 ```vue
 <GBMap>
@@ -813,14 +817,14 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 </GBMap>
 ```
 
-- `format`: `'dms'` (grados, minutos y segundos, por defecto), `'decimal'` (con hemisferio) o `'signed'` (con signo). Los números y los hemisferios siguen el idioma activo.
-- Un clic en el mapa fija las coordenadas, con un marcador (`showMarker`), y aparece el botón de copiar. Lo copiado es lo mismo que en `GBMapReverseGeocode` (`40.416800, -3.703800`). El botón del alfiler fija lo que se ve (con teclado, el centro) o lo suelta.
-- `v-model:pinned` da las coordenadas fijadas (o `null`). Sin él, el widget lleva su propio estado. `pinOnClick: false` deja solo el botón.
-- Mientras otro widget se queda los clics (`GBMapMeasure` midiendo, `GBMapReverseGeocode` activo), un clic no fija. Los widgets lo saben por `MapAdapter.isCapturingClicks()`.
+- `format`: `'dms'` (degrees, minutes and seconds, the default), `'decimal'` (with hemisphere) or `'signed'` (with a sign). Numbers and hemispheres follow the active language.
+- A click on the map pins the coordinates, with a marker (`showMarker`), and the copy button appears. What is copied is the same as in `GBMapReverseGeocode` (`40.416800, -3.703800`). The pin button pins what is shown (with the keyboard, the center) or unpins it.
+- `v-model:pinned` gives the pinned coordinates (or `null`). Without it, the widget keeps its own state. `pinOnClick: false` leaves only the button.
+- While another widget captures the clicks (`GBMapMeasure` measuring, `GBMapReverseGeocode` active), a click does not pin. Widgets learn this through `MapAdapter.isCapturingClicks()`.
 
-### Pantalla completa
+### Fullscreen
 
-`GBMapFullscreenButton` pone el mapa a pantalla completa con todo lo que hay dentro de `GBMap`, widgets incluidos, y lo devuelve. El mapa se ajusta solo al nuevo tamaño y conserva el centro.
+`GBMapFullscreenButton` puts the map in fullscreen with everything inside `GBMap`, widgets included, and brings it back. The map adjusts itself to the new size and keeps its center.
 
 ```vue
 <GBMap>
@@ -828,16 +832,16 @@ También valen `º` en lugar de `°`, los segundos (`40°25'0.5"N`) y el hemisfe
 </GBMap>
 ```
 
-- `target` (un elemento o un selector) amplía otra cosa: el mapa con su panel lateral, la página entera.
-- Los navegadores que no ponen elementos a pantalla completa (Safari en iPhone) ocupan la ventana con CSS y ocultan el scroll de la página. Esc también sale. Con `windowFallback: false`, el botón no sale en ellos.
-- `fullscreen-changed` llega al entrar y al salir, también si sale el navegador (Esc). `fullscreen-error` llega si el navegador lo rechaza (p. ej. dentro de un `iframe` sin `allowfullscreen`).
-- Expone `enter()`, `exit()` y `toggle()`.
+- `target` (an element or a selector) enlarges something else: the map with its side panel, the whole page.
+- Browsers that cannot put elements in fullscreen (Safari on iPhone) fill the window with CSS and hide the page's scroll. Esc also exits. With `windowFallback: false`, the button does not show on them.
+- `fullscreen-changed` arrives on entering and on exiting, also if the browser exits (Esc). `fullscreen-error` arrives if the browser refuses (e.g. inside an `iframe` without `allowfullscreen`).
+- It exposes `enter()`, `exit()` and `toggle()`.
 
-### Información del elemento
+### Feature info
 
-`GBMapFeatureInfo` es una tarjeta, anclada en una esquina, con los atributos del elemento clicado en una capa del mapa. Se abre con cada clic en un elemento de las capas que elijas (el mismo que da `feature-selected` en `GBMap`), marca el elemento como seleccionado en su capa y se cierra con su botón, con Esc o con un clic en un sitio sin elementos.
+`GBMapFeatureInfo` is a card, anchored in a corner, with the attributes of the feature clicked in a map layer. It opens with each click on a feature of the layers you choose (the same one `GBMap`'s `feature-selected` gives), marks the feature as selected in its layer and closes with its button, with Esc or with a click on a spot without features.
 
-Con `layers` se dice qué capas abren la tarjeta y, de cada una, el título y los atributos:
+`layers` says which layers open the card and, for each one, the title and the attributes:
 
 ```vue
 <script setup lang="ts">
@@ -867,19 +871,19 @@ const infoLayers: FeatureInfoLayer[] = [
 </template>
 ```
 
-- **Capas** (`layers`): solo las de la lista abren la tarjeta; un clic en otra no hace nada. Sin `layers`, la abren todas, con el título y los atributos automáticos.
-- **Título** (`title`): un texto con atributos entre llaves. Los números salen con el formato del idioma. Si ninguno de esos atributos tiene valor, o la capa no tiene `title` y no hay ningún `name`, `nombre`, `title`, `titulo` o `label`, el título es el nombre de la capa (`LayerConfig.name`). El nombre de la capa sale también bajo el título (`showLayerName`).
-- **Atributos** (`fields`): cuáles, en qué orden y cómo (`label`, `unit`, `maximumFractionDigits`, `type`). Sin `fields`, todos menos los que ya salen en el título.
-- **Formato** según el tipo (`type: 'auto'` por defecto): los números, con el formato del idioma y su unidad; `true`/`false`, como Sí/No; las fechas ISO, como fecha u hora local; las URL `http(s)`, como enlace (nunca otro esquema, p. ej. `javascript:`); y sin valor, «—».
-- **Slots**: `default` sustituye la lista de atributos, `value` el valor de cada uno y `actions` añade acciones al pie. Todos reciben `{ feature, rows, title, layerName, close }` (`value`, `{ row, feature }`).
-- **Seleccionado en su capa** (`highlight`, `true` por defecto): el propio elemento se ilumina y crece un poco (el marcador, con un brillo alrededor y por encima de los demás; la línea, más gruesa; el polígono, con el borde más grueso y más relleno), sin dibujar nada encima. Lo pinta la capa, con `MapAdapter.setSelectedFeature(event | null)`, que el proyecto también puede usar para marcar un elemento sin la tarjeta. Funciona en las capas GeoJSON, TopoJSON, KML y WFS de los dos motores, y en MVT con MapLibre si las teselas traen `id`. `highlight: false` no lo marca.
-- `showFooter: false` oculta el pie con las acciones del slot `actions` (sin ese slot no hay pie), y `closeOnMapClick: false` no cierra la tarjeta con un clic en vacío.
-- Con `v-model:feature` el proyecto sabe qué elemento se enseña, y puede abrir la tarjeta con uno (p. ej. al elegirlo en una lista), aunque su capa no esté en `layers`: entonces sale con todo automático. Sin `v-model`, el widget lleva su propio estado.
-- La tarjeta no se sale del mapa: con muchos atributos, su cuerpo hace scroll. La selección le llega por el adaptador (`MapAdapter.onFeatureSelected`), así que no hay que conectar el evento de `GBMap`. Mientras otro widget se queda los clics (midiendo, por ejemplo), no se abre.
+- **Layers** (`layers`): only the listed ones open the card; a click on another does nothing. Without `layers`, they all open it, with the automatic title and attributes.
+- **Title** (`title`): a text with attributes between braces. Numbers come out in the language's format. If none of those attributes has a value, or the layer has no `title` and there is no `name`, `nombre`, `title`, `titulo` or `label`, the title is the layer's name (`LayerConfig.name`). The layer's name also shows under the title (`showLayerName`).
+- **Attributes** (`fields`): which ones, in what order and how (`label`, `unit`, `maximumFractionDigits`, `type`). Without `fields`, all of them except those already in the title.
+- **Format** by type (`type: 'auto'` by default): numbers, in the language's format with their unit; `true`/`false`, as Yes/No; ISO dates, as a local date or time; `http(s)` URLs, as a link (never another scheme, e.g. `javascript:`); and with no value, "—".
+- **Slots**: `default` replaces the attribute list, `value` each attribute's value and `actions` adds actions in the footer. They all receive `{ feature, rows, title, layerName, close }` (`value`, `{ row, feature }`).
+- **Selected in its layer** (`highlight`, `true` by default): the feature itself lights up and grows a little (the marker, with a glow around it and above the others; the line, thicker; the polygon, with a thicker outline and more fill), without drawing anything on top. The layer draws it, with `MapAdapter.setSelectedFeature(event | null)`, which the project can also use to mark a feature without the card. It works in GeoJSON, TopoJSON, KML and WFS layers in both engines, and in MVT with MapLibre if the tiles carry an `id`. `highlight: false` does not mark it.
+- `showFooter: false` hides the footer with the `actions` slot's actions (without that slot there is no footer), and `closeOnMapClick: false` does not close the card on a click on an empty spot.
+- With `v-model:feature` the project knows which feature is shown, and can open the card with one (e.g. when it is picked from a list), even if its layer is not in `layers`: then it shows with everything automatic. Without `v-model`, the widget keeps its own state.
+- The card stays inside the map: with many attributes, its body scrolls. The selection reaches it through the adapter (`MapAdapter.onFeatureSelected`), so there is no need to wire `GBMap`'s event. While another widget captures the clicks (measuring, for example), it does not open.
 
-### Cortinilla
+### Swipe
 
-`GBMapSwipe` compara capas del mapa con una barra que se arrastra: a un lado se ven `leftLayers` y al otro `rightLayers` (ids de `LayerConfig`). Las capas que no están en ninguna lista, como el mapa base, se ven enteras.
+`GBMapSwipe` compares map layers with a draggable bar: on one side you see `leftLayers` and on the other `rightLayers` (`LayerConfig` ids). Layers that are in neither list, like the basemap, show whole.
 
 ```vue
 <script setup lang="ts">
@@ -899,19 +903,19 @@ const position = ref(0.5)
 </template>
 ```
 
-- **Posición** (`v-model`): de 0 a 1 (0,5 por defecto). Sin `v-model`, el widget lleva su propio estado.
-- **Orientación** (`orientation`): `'vertical'` (izquierda y derecha) u `'horizontal'` (arriba y abajo: `leftLayers` es la parte de arriba).
-- **Etiquetas** (`leftLabel`, `rightLabel`): opcionales, junto a la barra, cada una en su lado.
-- **Teclado**: la barra es un `slider`. Se enfoca con Tab y se mueve con las flechas, RePág/AvPág, Inicio y Fin.
-- **Recorte en el motor**: cada capa se recorta en el propio motor (`MapAdapter.setLayerClip`), así que funciona con capas ráster (WMS, teselas, WMTS, COG, campos de vectores, fotogramas) y vectoriales (GeoJSON, TopoJSON, KML, WFS y MVT). La parte recortada de una capa tampoco recibe clics. En Leaflet se recorta el pane de las capas de teselas, y los trazos y marcadores de las vectoriales. En MapLibre, que pinta todas las capas en un solo canvas, se encierran las capas de estilo entre dos capas `custom` que activan y desactivan el *scissor* de WebGL.
-- El recorte se guarda por capa: una capa que carga después, o que se vuelve a cargar al cambiar de motor, sale ya recortada.
-- **Limitación**: con relieve 3D (`terrain` de MapLibre) el recorte no se aplica, porque MapLibre pinta las capas en texturas aparte.
+- **Position** (`v-model`): from 0 to 1 (0.5 by default). Without `v-model`, the widget keeps its own state.
+- **Orientation** (`orientation`): `'vertical'` (left and right) or `'horizontal'` (top and bottom: `leftLayers` is the top part).
+- **Labels** (`leftLabel`, `rightLabel`): optional, next to the bar, each on its side.
+- **Keyboard**: the bar is a `slider`. It is focused with Tab and moved with the arrows, Page Up/Page Down, Home and End.
+- **Clipping in the engine**: each layer is clipped in the engine itself (`MapAdapter.setLayerClip`), so it works with raster layers (WMS, tiles, WMTS, COG, vector fields, frames) and vector layers (GeoJSON, TopoJSON, KML, WFS and MVT). The clipped part of a layer does not receive clicks either. In Leaflet, the pane of tile layers is clipped, and so are the paths and markers of vector layers. In MapLibre, which draws every layer on a single canvas, the style layers are wrapped between two `custom` layers that turn WebGL's *scissor* on and off.
+- The clip is stored per layer: a layer that loads later, or reloads when the engine changes, comes out already clipped.
+- **Limitation**: with 3D relief (MapLibre's `terrain`) the clip does not apply, because MapLibre draws the layers into separate textures.
 
-### Perfil de elevación
+### Elevation profile
 
-`GBMapElevationProfile` dibuja el perfil de elevación de una línea. Con su botón se dibuja la línea en el mapa: clic para cada vértice; doble clic o Intro para terminar, Esc para cancelar y Retroceso para quitar el último vértice. También la puede dar el proyecto con `v-model:line`, p. ej. el eje de un río. El perfil sale en una franja abajo, a todo el ancho, con la longitud, las alturas mínima y máxima y los desniveles positivo y negativo.
+`GBMapElevationProfile` draws the elevation profile of a line. With its button you draw the line on the map: click for each vertex; double click or Enter to finish, Esc to cancel and Backspace to remove the last vertex. The project can also give it with `v-model:line`, e.g. a river's centerline. The profile shows in a full-width strip at the bottom, with the length, the minimum and maximum heights and the total ascent and descent.
 
-Las alturas las aporta el proyecto con la prop `elevation`: una función que recibe todos los puntos del perfil de una vez (`[lng, lat][]`, para pedirlos en un solo lote) y un `AbortSignal`, y devuelve la altura de cada uno en metros (`null` donde no haya dato). Si la línea cambia antes de que responda, la petición se aborta.
+The project provides the heights with the `elevation` prop: a function that receives all the profile's points at once (`[lng, lat][]`, to request them in a single batch) and an `AbortSignal`, and returns each one's height in meters (`null` where there is no data). If the line changes before it responds, the request is aborted.
 
 ```vue
 <script setup lang="ts">
@@ -936,22 +940,22 @@ const elevation: ElevationProvider = async (points, signal) => {
 </template>
 ```
 
-- **Puntos** (`samples`, 100 por defecto): se reparten a la misma distancia a lo largo de la línea, con los dos extremos. La distancia se mide sobre la esfera.
-- **Unidades** (`units`): `'metric'` (m y km) o `'imperial'` (ft y mi).
-- **Gráfica propia**: un SVG sencillo, sin motor de gráficas. Al pasar el puntero o al recorrerla con las flechas (es un `slider`; Inicio, Fin, RePág y AvPág también sirven), se marca el punto en el mapa y se ven su distancia y su altura.
-- **Slot `chart`**: sustituye la gráfica, p. ej. por un `GBChart` del entry `/charts`. El dominio `map` no puede importar de `charts`, así que la integración la hace el proyecto. Recibe `{ profile, activeIndex, setActiveIndex }`: con `setActiveIndex` el punto se marca en el mapa.
-- **Eventos**: `update:line`, `profile-changed` (el perfil `{ points, stats }`, o `null`) y `profile-error` (la función falló o devolvió otro número de alturas).
+- **Points** (`samples`, 100 by default): spread evenly along the line, including both ends. Distance is measured on the sphere.
+- **Units** (`units`): `'metric'` (m and km) or `'imperial'` (ft and mi).
+- **Built-in chart**: a simple SVG, with no chart engine. When you hover it or move through it with the arrows (it is a `slider`; Home, End, Page Up and Page Down work too), the point is marked on the map and its distance and height show.
+- **`chart` slot**: replaces the chart, e.g. with a `GBChart` from the `/charts` entry. The `map` domain cannot import from `charts`, so the project does the integration. It receives `{ profile, activeIndex, setActiveIndex }`: with `setActiveIndex` the point is marked on the map.
+- **Events**: `update:line`, `profile-changed` (the profile `{ points, stats }`, or `null`) and `profile-error` (the function failed or returned a different number of heights).
 
-### Exportar el mapa
+### Export the map
 
-`GBMapExport` es un botón que descarga la vista del mapa como PNG: las capas y los gráficos de los widgets (una medición, un perfil) tal como se ven, más lo que el mapa enseña en HTML y ningún motor incluye en su imagen:
+`GBMapExport` is a button that downloads the map view as a PNG: the layers and the widgets' graphics (a measurement, a profile) as they look, plus what the map shows in HTML and no engine includes in its image:
 
-- **Leyenda** de `layers` (el mismo array que la prop `layers` de `GBMap`): las capas visibles con leyenda, como en `GBMapLegend`. Va en la esquina inferior derecha del mapa o, si encima no cabe, a su derecha.
-- **Escala gráfica**, en `units` (`'metric'` o `'imperial'`), medida en el centro de la vista.
-- **Atribución** de las capas, al pie: la que enseña el control de atribución del mapa.
-- **Título** (`title`), en una banda encima del mapa.
+- **Legend** of `layers` (the same array as `GBMap`'s `layers` prop): the visible layers with a legend, as in `GBMapLegend`. It goes in the map's bottom-right corner or, if it does not fit there, to its right.
+- **Graphic scale**, in `units` (`'metric'` or `'imperial'`), measured at the center of the view.
+- **Attribution** of the layers, at the bottom: what the map's attribution control shows.
+- **Title** (`title`), in a band above the map.
 
-Cada pieza se quita con `show-legend`, `show-scale` y `show-attribution`. La imagen tiene la densidad de la pantalla (el doble de píxeles en una pantalla retina) y los paneles salen con los colores del tema del widget.
+Each piece is removed with `show-legend`, `show-scale` and `show-attribution`. The image has the screen's density (twice the pixels on a retina screen) and the panels come out in the widget theme's colors.
 
 ```vue
 <GBMap :layers="layers">
@@ -964,14 +968,14 @@ Cada pieza se quita con `show-legend`, `show-scale` y `show-attribution`. La ima
 </GBMap>
 ```
 
-- **Eventos**: `exported` (el PNG, como `Blob`) y `export-error` (sin mapa todavía, o el navegador no deja leer una imagen).
-- **Sin descargar**: el ref del componente expone `exportImage()`, que devuelve el PNG, y `download()`.
-- **CORS**: el navegador no deja leer desde un canvas las imágenes de otro origen que no se sirven con CORS. MapLibre siempre pide con CORS, y `GBMap` también lo hace con las teselas de Leaflet (mapa base, Tiles, WMTS y WMS). Por eso un servidor de teselas sin CORS no se ve en ninguno de los dos motores. Las imágenes de otro origen que no se piden con CORS (p. ej. el icono de un marcador) se ven en Leaflet, pero no salen en la imagen.
-- **Leaflet** no pinta en un único canvas: la imagen se recompone con sus teselas, el SVG de las capas vectoriales y los iconos de los marcadores, con su opacidad y el recorte de `GBMapSwipe`. Los popups, los tooltips y los iconos HTML (`divIcon`) no salen.
+- **Events**: `exported` (the PNG, as a `Blob`) and `export-error` (no map yet, or the browser does not allow reading an image).
+- **Without downloading**: the component's ref exposes `exportImage()`, which returns the PNG, and `download()`.
+- **CORS**: the browser does not allow reading, from a canvas, images from another origin that are not served with CORS. MapLibre always requests with CORS, and `GBMap` does too with Leaflet's tiles (basemap, Tiles, WMTS and WMS). That is why a tile server without CORS does not show in either engine. Images from another origin that are not requested with CORS (e.g. a marker's icon) show in Leaflet, but do not come out in the image.
+- **Leaflet** does not draw on a single canvas: the image is put back together from its tiles, the SVG of the vector layers and the markers' icons, with their opacity and `GBMapSwipe`'s clip. Popups, tooltips and HTML icons (`divIcon`) do not come out.
 
-### Mapa de situación
+### Overview map
 
-`GBMapMinimap` es un mapa pequeño, con un zoom `zoom-offset` niveles menor (5 por defecto), que sigue la vista y la enseña como un recuadro. Es una segunda instancia del mismo motor que el mapa: si `GBMap` cambia de motor o de basemap, el minimapa se recrea con él.
+`GBMapMinimap` is a small map, `zoom-offset` levels further out (5 by default), that follows the view and shows it as a box. It is a second instance of the same engine as the map: if `GBMap` changes engine or basemap, the minimap is recreated with it.
 
 ```vue
 <GBMap>
@@ -979,16 +983,16 @@ Cada pieza se quita con `show-legend`, `show-scale` y `show-attribution`. La ima
 </GBMap>
 ```
 
-- **Puntero**: un clic centra ahí el mapa (sin animación si el sistema pide reducir el movimiento); arrastrar el recuadro mueve el mapa en vivo.
-- **Teclado**: enfocado, las flechas mueven el mapa media vista y `+` y `−` cambian su zoom.
-- **Capa base**: la activa del mapa o una propia con `basemap` (`{ tileLayer }` o, en MapLibre, `{ style }`), p. ej. un mapa más sencillo.
-- **Recuadro**: del color primario del tema o de `accent-color` (un color concreto, porque lo pinta el motor). Con MapLibre girado o inclinado, el recuadro es el trozo de terreno que se ve.
-- **Plegar**: su botón lo pliega y despliega (`v-model:collapsed`; `collapsible` lo quita). Plegado, el minimapa se destruye.
-- **Tamaño**: `width` × `height` (200 × 150 por defecto, sin contar su marco), en la esquina de `position` (`'bottom-right'`).
+- **Pointer**: a click centers the map there (without animation if the system asks for reduced motion); dragging the box moves the map live.
+- **Keyboard**: when focused, the arrows move the map half a view and `+` and `−` change its zoom.
+- **Base layer**: the map's active one or its own with `basemap` (`{ tileLayer }` or, in MapLibre, `{ style }`), e.g. a simpler map.
+- **Box**: in the theme's primary color or `accent-color` (a concrete color, because the engine draws it). With MapLibre rotated or tilted, the box is the patch of ground in view.
+- **Collapse**: its button collapses and expands it (`v-model:collapsed`; `collapsible` removes it). Collapsed, the minimap is destroyed.
+- **Size**: `width` × `height` (200 × 150 by default, not counting its frame), in the `position` corner (`'bottom-right'`).
 
-### Popup de las capas
+### Layer popup
 
-El slot `#popup` de `GBMap` pinta un popup sobre el elemento que se clica en cualquier capa, con el contenido que quiera el proyecto: componentes propios, gráficas, botones... Lo pinta Vue, no el motor, así que es igual en Leaflet y en MapLibre.
+`GBMap`'s `#popup` slot draws a popup over the feature clicked in any layer, with whatever content the project wants: its own components, charts, buttons... Vue draws it, not the engine, so it is the same in Leaflet and in MapLibre.
 
 ```vue
 <GBMap :center="[40.77, -3.72]" :zoom="10" :layers="layers">
@@ -1004,34 +1008,34 @@ El slot `#popup` de `GBMap` pinta un popup sobre el elemento que se clica en cua
 </GBMap>
 ```
 
-El slot recibe:
+The slot receives:
 
-| Prop | Contenido |
+| Prop | Contents |
 | --- | --- |
-| `feature` | El elemento (GeoJSON) |
-| `properties` | Sus atributos |
-| `layer` | Su capa, tal como está en `layers` (para elegir qué pintar con `layer.id`) |
-| `coordinates` | El punto al que apunta, en `[lng, lat]`: el propio punto o, en líneas y polígonos, el sitio del clic |
-| `close` | Cierra el popup |
+| `feature` | The feature (GeoJSON) |
+| `properties` | Its attributes |
+| `layer` | Its layer, as it is in `layers` (to choose what to draw with `layer.id`) |
+| `coordinates` | The point it points to, as `[lng, lat]`: the point itself or, for lines and polygons, the click location |
+| `close` | Closes the popup |
 
-- **Por capa**: si el slot no pinta nada para un elemento (como la cuenca del ejemplo, sin rama en el `v-if`), no sale popup. Una capa oculta o quitada se lleva el suyo.
-- **Cuándo se abre** (`popup-trigger`): con `'click'` (por defecto), al hacer clic. Se queda abierto para usar lo que tenga dentro y se cierra con su botón, con Esc, con `close()` o con un clic fuera de cualquier elemento. Mientras está abierto, el elemento se marca con el aspecto de seleccionado de su capa. Con `'hover'`, sale al pasar el puntero y solo informa: no recibe clics.
-- **Colocación**: encima del elemento, con una flecha que apunta a él, o debajo si no cabe. Cerca de los bordes se desplaza hacia dentro y, si no cabe ni encima ni debajo, se ajusta al hueco mayor y su contenido hace scroll. Sigue al elemento al mover el mapa.
-- **Aspecto**: la superficie del tema (`--gb-color-surface`, `--gb-color-border`), clara u oscura según `provideTheme`. El ancho máximo (320 px) se cambia con `--gb-map-popup-max-width`, y el alto máximo del contenido (360 px), con `--gb-map-popup-max-height`.
-- Es un `role="dialog"` con el nombre de la capa, y el botón de cerrar lleva su `aria-label`.
+- **Per layer**: if the slot draws nothing for a feature (like the basin in the example, with no branch in the `v-if`), no popup shows. A hidden or removed layer takes its popup with it.
+- **When it opens** (`popup-trigger`): with `'click'` (the default), on click. It stays open so you can use what it holds and closes with its button, with Esc, with `close()` or with a click outside any feature. While it is open, the feature is marked with its layer's selected look. With `'hover'`, it shows on hover and is informational only: it does not receive clicks.
+- **Placement**: above the feature, with an arrow pointing at it, or below if it does not fit. Near the edges it shifts inwards and, if it fits neither above nor below, it adjusts to the larger gap and its content scrolls. It follows the feature when the map moves.
+- **Look**: the theme's surface (`--gb-color-surface`, `--gb-color-border`), light or dark according to `provideTheme`. The maximum width (320 px) is changed with `--gb-map-popup-max-width`, and the content's maximum height (360 px), with `--gb-map-popup-max-height`.
+- It is a `role="dialog"` named after the layer, and the close button has its `aria-label`.
 
-Para una tarjeta de atributos ya hecha, sin escribir el contenido, está `GBMapFeatureInfo`; para un texto corto junto al puntero, el `tooltip` del estilo de la capa.
+For a ready-made attribute card, without writing the content, there is `GBMapFeatureInfo`; for a short text next to the pointer, the layer style's `tooltip`.
 
-### Popup del punto
+### Point popup
 
-`GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode` y `GBMapAddressSearch` pueden enseñar un popup al pasar el ratón por encima de su punto (en táctil, al tocarlo; otro toque fuera lo cierra). La prop `popup` dice qué lleva:
+`GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode` and `GBMapAddressSearch` can show a popup when the mouse hovers their point (on touch, when you tap it; another tap outside closes it). The `popup` prop says what it holds:
 
-| `popup`         | Contenido                                                       |
+| `popup`         | Contents                                                        |
 | --------------- | --------------------------------------------------------------- |
-| `'none'`        | Sin popup (por defecto)                                         |
-| `'coordinates'` | Las coordenadas, en grados (y la precisión, en la ubicación)    |
-| `'address'`     | La dirección, del geocodificador                                |
-| `'both'`        | La dirección y las coordenadas                                  |
+| `'none'`        | No popup (the default)                                          |
+| `'coordinates'` | The coordinates, in degrees (and the accuracy, for the location) |
+| `'address'`     | The address, from the geocoder                                  |
+| `'both'`        | The address and the coordinates                                 |
 
 ```vue
 <GBMap>
@@ -1040,51 +1044,51 @@ Para una tarjeta de atributos ya hecha, sin escribir el contenido, está `GBMapF
 </GBMap>
 ```
 
-- La dirección sale de la prop `geocoder`, de `provideGeocoder` o, si no hay ninguno, de Nominatim (ver [Geocodificación](#geocodificación)).
-- Solo se pide cuando hace falta: al abrir el popup o, para anunciarla, al llegar. Se guarda por posición (unos 10 m dan la misma) y la petición anterior se cancela, así que un punto que se mueve con `follow` no lanza una petición por segundo.
-- Mientras llega, el popup dice «Buscando dirección…»; si no la hay o falla, «Dirección no disponible».
-- Con dirección, también se anuncia por `aria-live` al llegar, para quien no usa el ratón («… Dirección: Puerta del Sol, Madrid»).
-- El popup sale encima del punto y, si no cabe, debajo. Acompaña al punto cuando el mapa se mueve.
+- The address comes from the `geocoder` prop, from `provideGeocoder` or, if there is neither, from Nominatim (see [Geocoding](#geocoding)).
+- It is only requested when needed: on opening the popup or, to announce it, on arrival. It is cached by position (about 10 m give the same one) and the previous request is cancelled, so a point that moves with `follow` does not fire one request per second.
+- While it loads, the popup says "Looking up the address…"; if there is none or it fails, "Address not available".
+- With an address, it is also announced through `aria-live` on arrival, for those who do not use a mouse ("… Address: Puerta del Sol, Madrid").
+- The popup shows above the point and, if it does not fit, below. It moves with the point when the map moves.
 
-### Utilidades geográficas
+### Geographic utilities
 
-Funciones puras, también para tu propio código:
+Pure functions, also for your own code:
 
 ```ts
 import { distance, polygonArea, circleRing, parseCoordinates, parseCoordinate, formatCoordinates } from '@pedrocalasblasco/geoblocks/map'
 
-distance(madrid, barcelona) // 505096.36… (metros, sobre la esfera)
-polygonArea(anillo) // m²; también lineLength, polygonPerimeter, circleArea, rectangleRing...
+distance(madrid, barcelona) // 505096.36… (meters, on the sphere)
+polygonArea(anillo) // m²; also lineLength, polygonPerimeter, circleArea, rectangleRing...
 parseCoordinates('40°25'0.5"N 3°42'13.7"O') // { ok: true, value: { lat: 40.4168, lng: -3.7038 } }
-parseCoordinate("30°20'S", 'latitude') // { ok: true, value: -30.3333… } (una latitud o longitud suelta)
-formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '40° 25′ 0,5″ N', lng: '3° 42′ 13,7″ O' }
+parseCoordinate("30°20'S", 'latitude') // { ok: true, value: -30.3333… } (a single latitude or longitude)
+formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '40° 25′ 0,5″ N', lng: '3° 42′ 13,7″ O' } (in Spanish)
 ```
 
-## Gráficas (`@pedrocalasblasco/geoblocks/charts`)
+## Charts (`@pedrocalasblasco/geoblocks/charts`)
 
-- **[`GBChart`](src/charts/components/GBChart.vue)**: gráfica cartesiana genérica (líneas, barras, áreas, bandas y dispersión sobre un eje temporal, numérico o de categorías).
-- **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hidrograma, con la precipitación arriba (barras, eje invertido) y el caudal o nivel abajo. La precipitación puede ir alineada en su propio panel (`precipitation-layout="panel"`, por defecto) o superpuesta al caudal con su eje a la derecha (`"overlay"`), colgando desde arriba o no (`precipitation-inverted`). Nombre y estilo de cada serie (observada o prevista) con su `name` y su `style` (ver abajo). Cualquier serie generada (eje, estilo, leyenda…) se retoca con `seriesOverrides` por su id, y los ejes con `yAxisOverrides`. Distingue observado y previsto, admite varias fuentes de previsión con bandas de percentiles p10–p90 y p25–p75, y marca los umbrales de aviso y la línea "ahora".
+- **[`GBChart`](src/charts/components/GBChart.vue)**: generic cartesian chart (lines, bars, areas, bands and scatter on a time, numeric or category axis).
+- **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hydrograph, with precipitation at the top (bars, inverted axis) and discharge or level below. Precipitation can go aligned in its own panel (`precipitation-layout="panel"`, the default) or overlaid on the discharge with its axis on the right (`"overlay"`), hanging from the top or not (`precipitation-inverted`). Each series' name and style (observed or forecast) come from its `name` and its `style` (see below). Any generated series (axis, style, legend…) is tweaked with `seriesOverrides` by its id, and the axes with `yAxisOverrides`. It tells observed and forecast apart, accepts several forecast sources with p10–p90 and p25–p75 percentile bands, and marks the alert thresholds and the "now" line.
 
-**Dos motores con los mismos props**, igual que `GBMap` con Leaflet y MapLibre. Se elige con `chart-library` y se instala solo el que se use:
+**Two engines with the same props**, just like `GBMap` with Leaflet and MapLibre. You choose with `chart-library` and install only the one you use:
 
 ```bash
-npm install echarts                     # chart-library="echarts" (por defecto)
+npm install echarts                     # chart-library="echarts" (default)
 npm install chart.js chartjs-plugin-annotation chartjs-plugin-zoom chartjs-adapter-date-fns   # "chartjs"
 ```
 
-Todo se ajusta por props:
-- de 1 a 4 ejes Y (`yAxes`), con unidad, lado, eje invertido o logarítmico;
-- paneles apilados con el eje X compartido (`panels`);
-- umbrales e intervalos como anotaciones (`annotations`), coloreados por nivel de aviso;
-- línea "ahora" (`now`);
-- nombre y color de cada serie (`series[i].name` / `.color`; también `'var(--gb-data-cat-N)'`) y en qué eje va (`series[i].yAxis`);
-- barra de herramientas (`toolbar`), igual en los dos motores: restablecer zoom, descargas (PNG, SVG, CSV) y pantalla completa, más elementos propios del proyecto;
-- tramas en los rellenos (`patterns`) para no depender del color;
-- leyenda arriba, abajo o a un lado (`legend="bottom"`), con los valores bajo el cursor si se activa `legend-values` (con `:tooltip="false"`, en vez del tooltip);
-- `tooltip`, `legend`, `zoom`, `height` y `animation`;
-- `nativeOptions`, como vía de escape a las opciones propias del motor.
+Everything is set through props:
+- 1 to 4 Y axes (`yAxes`), with unit, side, inverted or logarithmic axis;
+- stacked panels with a shared X axis (`panels`);
+- thresholds and intervals as annotations (`annotations`), colored by alert level;
+- a "now" line (`now`);
+- each series' name and color (`series[i].name` / `.color`; also `'var(--gb-data-cat-N)'`) and the axis it goes on (`series[i].yAxis`);
+- a toolbar (`toolbar`), the same in both engines: reset zoom, downloads (PNG, SVG, CSV) and fullscreen, plus the project's own items;
+- patterns in the fills (`patterns`) so as not to rely on color;
+- a legend at the top, bottom or side (`legend="bottom"`), with the values under the cursor if `legend-values` is on (with `:tooltip="false"`, instead of the tooltip);
+- `tooltip`, `legend`, `zoom`, `height` and `animation`;
+- `nativeOptions`, as an escape hatch to the engine's own options.
 
-Colores, textos y formatos salen de los tokens y del idioma activo: claro/oscuro y español de España por defecto.
+Colors, texts and formats come from the tokens and the active language: light/dark, and Spanish (Spain) by default.
 
 ```vue
 <GBChart
@@ -1104,7 +1108,7 @@ Colores, textos y formatos salen de los tokens y del idioma activo: claro/oscuro
 />
 ```
 
-**Forma de cada variable.** `discharge`, `inflow`, `outflow`, `volume`, `level` y `precipitation` tienen la misma forma (`HydroVariable`): una lista de **observados** y otra de **previsiones**, y cada serie lleva su `id`, su `name` y su `style`:
+**Shape of each variable.** `discharge`, `inflow`, `outflow`, `volume`, `level` and `precipitation` share the same shape (`HydroVariable`): a list of **observed** series and another of **forecasts**, and each series has its `id`, its `name` and its `style`:
 
 ```ts
 {
@@ -1120,20 +1124,20 @@ Colores, textos y formatos salen de los tokens y del idioma activo: claro/oscuro
 }
 ```
 
-Puede haber varios observados por variable (p. ej. la estación SAIH y los aforos manuales del mismo punto). El primero lleva el color de la variable y los siguientes, otros de la paleta: con varios, conviene darles `color`.
+A variable can have several observed series (e.g. the SAIH station and the manual gaugings at the same point). The first one takes the variable's color and the next ones, others from the palette: with several, it is a good idea to give them a `color`.
 
-**Leyenda del hidrograma.** La precipitación va en su propia línea de la leyenda, con su título ("Precipitación", o su `label`), debajo de las series del caudal. Sus series se llaman "Precipitación · <nombre>" en el tooltip, la tabla y el CSV, así que una lluvia "Observado" no se confunde con el caudal "Observado" y cada una se oculta por separado. Con `legend-values`, los valores de la lluvia salen también en esa segunda línea.
+**Hydrograph legend.** Precipitation goes on its own legend row, with its title ("Precipitation", or its `label`), below the discharge series. Its series are called "Precipitation · <name>" in the tooltip, the table and the CSV, so an "Observed" rainfall is not confused with the "Observed" discharge and each one hides separately. With `legend-values`, the rainfall values also show on that second row.
 
-**Embalses y otras magnitudes en la misma gráfica.** Además de `discharge`, el panel principal admite:
+**Reservoirs and other quantities in the same chart.** Besides `discharge`, the main panel accepts:
 
-| Prop      | Qué es             | Eje                                  | Unidad por defecto            |
+| Prop      | What it is         | Axis                                 | Default unit                  |
 | --------- | ------------------ | ------------------------------------ | ----------------------------- |
-| `inflow`  | Caudal de entrada  | el del caudal (compartido)           | `m³/s`                        |
-| `outflow` | Caudal de salida   | el del caudal (compartido)           | `m³/s`                        |
-| `volume`  | Volumen embalsado  | propio                               | `hm³`                         |
-| `level`   | Nivel o cota       | propio                               | `m` (`unit: 'msnm'` para cotas) |
+| `inflow`  | Inflow             | the discharge's (shared)             | `m³/s`                        |
+| `outflow` | Outflow            | the discharge's (shared)             | `m³/s`                        |
+| `volume`  | Stored volume      | its own                              | `hm³`                         |
+| `level`   | Level or elevation | its own                              | `m` (`unit: 'msnm'` for elevations) |
 
-Todas son `HydroVariable` (observado y previsiones con percentiles, como `discharge`), y `discharge` es opcional: una gráfica de embalse puede llevar solo entrada, salida, volumen y nivel. Volumen y nivel colocan su eje en el lado con menos ejes, sin forzar el 0; cada variable tiene un color fijo (que no cambia al ocultar previsiones) y sus previsiones se llaman "Variable · Fuente". Los umbrales van al eje de su `variable`:
+They are all `HydroVariable` (observed and forecasts with percentiles, like `discharge`), and `discharge` is optional: a reservoir chart can have only inflow, outflow, volume and level. Volume and level put their axis on the side with fewer axes, without forcing 0; each variable has a fixed color (which does not change when forecasts are hidden) and its forecasts are called "Variable · Source". Thresholds go on the axis of their `variable`:
 
 ```vue
 <GBHydrographChart
@@ -1151,7 +1155,7 @@ Todas son `HydroVariable` (observado y previsiones con percentiles, como `discha
 />
 ```
 
-**Estilo de cada serie.** Cada observado y cada previsión lleva su `style` (`HydroLineStyle`), con `color`, `width` (px) y `type`, que puede ser `'solid'` (continua), `'dashed'` (discontinua), `'dotted'` (puntos) o `'dashdot'` (punto y raya). Por defecto, el observado es continuo y las previsiones discontinuas, de 2 px. El color de una previsión tiñe también sus bandas de percentiles y sus barras de lluvia; en la precipitación (barras) solo cuenta el color.
+**Style of each series.** Each observed series and each forecast has its `style` (`HydroLineStyle`), with `color`, `width` (px) and `type`, which can be `'solid'`, `'dashed'`, `'dotted'` or `'dashdot'`. By default, the observed series is solid and the forecasts dashed, 2 px. A forecast's color also tints its percentile bands and its rain bars; for precipitation (bars) only the color counts.
 
 ```vue
 <GBHydrographChart
@@ -1165,18 +1169,18 @@ Todas son `HydroVariable` (observado y previsiones con percentiles, como `discha
 />
 ```
 
-**Percentiles (bandas de incertidumbre).** Una previsión por conjuntos (p. ej. EPS) puede traer, además de su mediana en `values`, cuatro percentiles en `percentiles`. Se dibujan como dos bandas sombreadas debajo de la línea:
+**Percentiles (uncertainty bands).** An ensemble forecast (e.g. EPS) can carry, besides its median in `values`, four percentiles in `percentiles`. They are drawn as two shaded bands under the line:
 
-| Banda       | Entre                 | Qué indica                              | Opacidad por defecto |
-| ----------- | --------------------- | --------------------------------------- | -------------------- |
-| `'p10-p90'` | `p10` y `p90`         | el 80 % de los miembros (más ancha)     | 0,15                 |
-| `'p25-p75'` | `p25` y `p75`         | el 50 % central (más estrecha y marcada) | 0,3                  |
+| Band        | Between               | What it shows                           | Default opacity |
+| ----------- | --------------------- | --------------------------------------- | --------------- |
+| `'p10-p90'` | `p10` and `p90`       | 80% of the members (wider)              | 0.15            |
+| `'p25-p75'` | `p25` and `p75`       | the central 50% (narrower and stronger) | 0.3             |
 
-- **Datos**: cada percentil es una serie `[instante, valor]` como `values`, y cada par (p10 con p90, p25 con p75) tiene que ir en los mismos instantes. Si falta uno del par, esa banda no se dibuja.
-- **Cuáles se ven**: la prop `bands` (`['p10-p90', 'p25-p75']` por defecto; `[]` las oculta), que el botón "Percentiles" de la barra cambia con `v-model:bands`.
-- **Aspecto**: `bandStyle` de la previsión, por banda (`HydroBandStyle`): `color` (por defecto, el de la línea de la previsión), `opacity`, `name` y `legend`.
-- **Leyenda**: cada banda tiene su entrada ("EPS p10–p90"), con su color y su opacidad; al pulsarla se oculta. `legend: false` la quita de la leyenda.
-- **Tooltip, tabla y CSV**: cada banda sale con su inferior y su superior.
+- **Data**: each percentile is a `[instant, value]` series like `values`, and each pair (p10 with p90, p25 with p75) has to share the same instants. If one of a pair is missing, that band is not drawn.
+- **Which ones show**: the `bands` prop (`['p10-p90', 'p25-p75']` by default; `[]` hides them), which the toolbar's percentiles button changes with `v-model:bands`.
+- **Look**: the forecast's `bandStyle`, per band (`HydroBandStyle`): `color` (by default, the forecast line's), `opacity`, `name` and `legend`.
+- **Legend**: each band has its entry ("EPS p10–p90"), with its color and opacity; clicking it hides it. `legend: false` removes it from the legend.
+- **Tooltip, table and CSV**: each band comes out with its lower and upper value.
 
 ```vue
 <GBHydrographChart
@@ -1199,13 +1203,13 @@ Todas son `HydroVariable` (observado y previsiones con percentiles, como `discha
 />
 ```
 
-**Unidades.** Cada variable lleva su `unit`, que sale en el título del eje, el tooltip, la tabla y el CSV. La precipitación usa `mm` por defecto (acumulada en cada intervalo); para intensidad, `unit: 'mm/h'`. En un panel bajo, si el título completo ("Precipitación (mm/h)") no cabe, el eje muestra solo la unidad ("mm/h").
+**Units.** Each variable has its `unit`, which shows in the axis title, the tooltip, the table and the CSV. Precipitation uses `mm` by default (accumulated in each interval); for intensity, `unit: 'mm/h'`. In a short panel, if the full title ("Precipitation (mm/h)") does not fit, the axis shows only the unit ("mm/h").
 
-Con precipitación, caudal, volumen y nivel se llega a los 4 ejes Y que admite `GBChart`. Los ids de las series siguen el patrón `<variable>-observed-<id>`, `<variable>-<fuente>` y `<variable>-<fuente>-p10-p90` (para `seriesOverrides`), y los ejes son `'precipitation'`, `'discharge'`, `'volume'` y `'level'` (para `yAxisOverrides`).
+With precipitation, discharge, volume and level you reach the 4 Y axes `GBChart` accepts. Series ids follow the pattern `<variable>-observed-<id>`, `<variable>-<source>` and `<variable>-<source>-p10-p90` (for `seriesOverrides`), and the axes are `'precipitation'`, `'discharge'`, `'volume'` and `'level'` (for `yAxisOverrides`).
 
-### Precipitación: `GBPrecipitationChart`
+### Precipitation: `GBPrecipitationChart`
 
-Precipitación observada (telemetría, precipitación areal...) y prevista (WRF, ECMWF...) en el eje izquierdo, y el **acumulado** de cada serie que lo pida en el derecho (mm). Por defecto, el tooltip solo da la fecha y los valores van en la leyenda, con los acumulados en su propia línea.
+Observed precipitation (telemetry, areal precipitation...) and forecast precipitation (WRF, ECMWF...) on the left axis, and the **cumulative** total of each series that asks for it on the right one (mm). By default, the tooltip only gives the date and the values go in the legend, with the cumulative totals on their own row.
 
 ```vue
 <GBPrecipitationChart
@@ -1219,32 +1223,32 @@ Precipitación observada (telemetría, precipitación areal...) y prevista (WRF,
 />
 ```
 
-**mm o mm/h: `input` y `rate`.** Cada serie dice cómo llegan sus valores y la gráfica qué muestra; la librería convierte en los dos sentidos:
+**mm or mm/h: `input` and `rate`.** Each series says how its values arrive and the chart what it shows; the library converts both ways:
 
-| `input` de la serie | `rate` de la gráfica       | Qué se hace                                              |
+| Series `input`      | Chart `rate`               | What happens                                             |
 | ------------------- | -------------------------- | -------------------------------------------------------- |
-| `'depth'` (defecto) | `'intensity'` (defecto)    | mm del intervalo ÷ horas del intervalo → mm/h            |
-| `'intensity'`       | `'depth'`                  | mm/h × horas del intervalo → mm                          |
-| igual               | igual                      | se ordena y los negativos pasan a 0                      |
+| `'depth'` (default) | `'intensity'` (default)    | mm in the interval ÷ hours in the interval → mm/h        |
+| `'intensity'`       | `'depth'`                  | mm/h × hours in the interval → mm                        |
+| same                | same                       | sorted, and negative values become 0                     |
 
-- `'depth'` son los mm caídos en el intervalo que **termina** en cada instante (lo habitual en SAIH y en las salidas de los modelos).
-- La duración del intervalo es la distancia al punto anterior; el primer punto usa el intervalo típico de la serie (la mediana), así que no hay una caída falsa a 0 al principio. Con huecos, fija la duración con `intervalMinutes`.
-- El acumulado se calcula siempre en mm, aunque la serie llegue en mm/h.
-- Las conversiones se exportan como funciones puras: `toIntensity`, `toDepth`, `convertPrecipitation`, `toCumulative`, `cumulativeAt`, `intervalHours` y `sortByTime`.
+- `'depth'` is the mm fallen in the interval that **ends** at each instant (the usual case in SAIH and in model outputs).
+- The interval's length is the distance to the previous point; the first point uses the series' typical interval (the median), so there is no false drop to 0 at the start. With gaps, set the length with `intervalMinutes`.
+- The cumulative total is always computed in mm, even if the series arrives in mm/h.
+- The conversions are exported as pure functions: `toIntensity`, `toDepth`, `convertPrecipitation`, `toCumulative`, `cumulativeAt`, `intervalHours` and `sortByTime`.
 
-**Acumulados** (`cumulative: true` o `PrecipitationCumulative`): uno por serie, del color de su serie (o el de su `style`), en el eje derecho.
+**Cumulative totals** (`cumulative: true` or `PrecipitationCumulative`): one per series, in its series' color (or its `style`'s), on the right axis.
 
-- **La previsión continúa el observado**: arranca donde acaba el acumulado del primer observado que lo tenga, enlazada con su último punto (el total del episodio en una sola curva). `continueFrom: '<id>'` elige otra serie y `continueFrom: false` empieza en 0.
-- `from` empieza a sumar en un instante; `name` y `style` los personalizan.
-- Con `toolbar`, un botón muestra u oculta todos (`v-model:show-cumulative`); cada uno también se oculta desde la leyenda.
+- **The forecast continues the observed series**: it starts where the cumulative total of the first observed series that has one ends, linked to its last point (the episode's total in a single curve). `continueFrom: '<id>'` picks another series and `continueFrom: false` starts at 0.
+- `from` starts adding at an instant; `name` and `style` customize them.
+- With `toolbar`, a button shows or hides them all (`v-model:show-cumulative`); each one can also be hidden from the legend.
 
-**Dibujo por defecto: un hietograma.** Columnas separadas, cada una del intervalo que termina en su instante y con su contorno, así que series con intervalos distintos (telemetría cada 10 min, previsión horaria o cada 3 h) mantienen cada una su ancho en vez de quedar como hilos. La separación es solo de dibujo: el tooltip, la tabla y el CSV llevan los datos reales.
+**Default drawing: a hyetograph.** Separate columns, each covering the interval that ends at its instant and with its outline, so series with different intervals (telemetry every 10 min, hourly or 3-hourly forecasts) each keep their width instead of becoming threads. The separation is drawing only: the tooltip, the table and the CSV carry the real data.
 
-**Intervalo común** (`interval`, en minutos; p. ej. `60`): el Δt de un hietograma clásico. Cada serie de intervalo igual o más fino suma sus mm a ese intervalo (alineado a la medianoche local) y todas sus columnas miden igual, así que en `rate="depth"` las alturas se comparan entre series. Las series más gruesas (una previsión cada 3 h con `interval: 60`) se quedan como están: repartir su lluvia sería inventar cómo cayó. El acumulado no cambia. También se exporta como función pura, `aggregateDepth`.
+**Common interval** (`interval`, in minutes; e.g. `60`): the Δt of a classic hyetograph. Each series with an equal or finer interval adds its mm into that interval (aligned to local midnight) and all its columns have the same width, so with `rate="depth"` the heights compare across series. Coarser series (a 3-hourly forecast with `interval: 60`) stay as they are: spreading their rain would mean inventing how it fell. The cumulative total does not change. It is also exported as a pure function, `aggregateDepth`.
 
- Las observadas, casi opacas (0,85) y las previstas, semitransparentes (0,5), para que se vean las que se solapan; se cambia con `opacity`. Puede haber **varias observadas y varias previstas a la vez** (p. ej. pluviómetro y precipitación areal; WRF y ECMWF), y cada previsión continúa el acumulado observado. `display: 'line' | 'area'` las pasa a línea o área (la prevista en área, con **degradado**: `gradient`), con su `style`. Umbrales de intensidad o de acumulado con `thresholds` (`axis: 'rate' | 'cumulative'`).
+Observed series are almost opaque (0.85) and forecasts semi-transparent (0.5), so overlapping ones stay visible; change it with `opacity`. There can be **several observed and several forecast series at once** (e.g. rain gauge and areal precipitation; WRF and ECMWF), and each forecast continues the observed cumulative total. `display: 'line' | 'area'` turns them into a line or an area (the forecast as an area, with a **gradient**: `gradient`), with their `style`. Intensity or cumulative thresholds with `thresholds` (`axis: 'rate' | 'cumulative'`).
 
-**Selector de modelo** (como en los visores con WRF y ECMWF): un `select` propio de la barra; la gráfica no pide datos, el proyecto cambia la serie al recibir `toolbar-change`:
+**Model selector** (as in viewers with WRF and ECMWF): a custom `select` in the toolbar; the chart fetches no data, the project swaps the series when it receives `toolbar-change`:
 
 ```vue
 <GBPrecipitationChart
@@ -1255,66 +1259,66 @@ Precipitación observada (telemetría, precipitación areal...) y prevista (WRF,
 />
 ```
 
-### Props, eventos y métodos
+### Props, events and methods
 
-Las dos gráficas comparten nombres, tipos y valores por defecto: `GBHydrographChart` es una configuración de `GBChart`, y todo lo que no es propio del hidrograma se le pasa tal cual.
+The two charts share names, types and default values: `GBHydrographChart` is a configuration of `GBChart`, and everything that is not specific to the hydrograph is passed through as is.
 
-| Prop                         | `GBChart`                     | `GBHydrographChart`        | Para qué                                                    |
+| Prop                         | `GBChart`                     | `GBHydrographChart`        | What for                                                    |
 | ---------------------------- | ----------------------------- | -------------------------- | ----------------------------------------------------------- |
-| `chart-library`              | `'echarts'`                   | `'echarts'`                | Motor: `'echarts'` o `'chartjs'`            |
-| `series` / `discharge`, `precipitation` | obligatoria        | `discharge` obligatoria    | Datos                                                       |
-| `x-axis`                     | `{ type: 'time' }`            | siempre temporal           | Título, formato de fechas y límites del eje X               |
-| `y-axes` / `extra-y-axes`    | un eje automático             | los del hidrograma         | De 1 a 4 ejes Y                                             |
-| `annotations`                | —                             | —                          | Umbrales e intervalos (en el hidrograma, además de `thresholds`) |
-| `now`                        | `false`                       | **`true`**                 | Línea "Ahora" (`true` = la hora actual, o una fecha)        |
-| `current-time`               | —                             | —                          | Línea del instante seleccionado (`v-model:current-time`)    |
-| `sync-group`                 | —                             | —                          | Comparte cursor, tooltip y zoom con otras gráficas          |
-| `tooltip`                    | `true`                        | `true`                     | Tooltip: `true` (fecha y valores), `'time'` (solo la fecha), `false` o `{ mode: 'shared' \| 'item', content: 'values' \| 'time' }` |
-| `legend`, `legend-values`    | automática, `false`           | automática, `false`        | Leyenda y valores bajo el cursor                            |
-| `zoom`                       | `false`                       | `false`                    | Zoom horizontal (y barra en ECharts)                        |
-| `toolbar`, `file-name`       | solo "Restablecer zoom" con zoom, `'grafica'` | igual      | descargas, pantalla completa, elementos propios y, en el hidrograma, sus acciones |
-| `patterns`                   | `false`                       | `false`                    | Tramas para daltonismo                                      |
-| `aria-label`, `description`  | generadas                     | generadas                  | Nombre y descripción accesibles                             |
-| `data-table`                 | `true`                        | `true`                     | Tabla oculta para lectores de pantalla                      |
-| `height`                     | `320`                         | **`420`** (dos paneles)    | Alto en px o CSS                                            |
-| `animation`, `loading`, `empty-text`, `error`, `theme`, `native-options` | iguales | iguales | Estados, tema y vía de escape al motor               |
+| `chart-library`              | `'echarts'`                   | `'echarts'`                | Engine: `'echarts'` or `'chartjs'`                          |
+| `series` / `discharge`, `precipitation` | required           | `discharge` required       | Data                                                        |
+| `x-axis`                     | `{ type: 'time' }`            | always time                | X axis title, date format and limits                        |
+| `y-axes` / `extra-y-axes`    | one automatic axis            | the hydrograph's           | 1 to 4 Y axes                                               |
+| `annotations`                | —                             | —                          | Thresholds and intervals (in the hydrograph, besides `thresholds`) |
+| `now`                        | `false`                       | **`true`**                 | "Now" line (`true` = the current time, or a date)           |
+| `current-time`               | —                             | —                          | Line at the selected instant (`v-model:current-time`)       |
+| `sync-group`                 | —                             | —                          | Shares cursor, tooltip and zoom with other charts           |
+| `tooltip`                    | `true`                        | `true`                     | Tooltip: `true` (date and values), `'time'` (date only), `false` or `{ mode: 'shared' \| 'item', content: 'values' \| 'time' }` |
+| `legend`, `legend-values`    | automatic, `false`            | automatic, `false`         | Legend and values under the cursor                          |
+| `zoom`                       | `false`                       | `false`                    | Horizontal zoom (and a slider in ECharts)                   |
+| `toolbar`, `file-name`       | only "Reset zoom" with zoom, `'chart'` (`'grafica'` in Spanish) | same | downloads, fullscreen, custom items and, in the hydrograph, its actions |
+| `patterns`                   | `false`                       | `false`                    | Patterns for color blindness                                |
+| `aria-label`, `description`  | generated                     | generated                  | Accessible name and description                             |
+| `data-table`                 | `true`                        | `true`                     | Hidden table for screen readers                             |
+| `height`                     | `320`                         | **`420`** (two panels)     | Height in px or CSS                                         |
+| `animation`, `loading`, `empty-text`, `error`, `theme`, `native-options` | same | same | States, theme and escape hatch to the engine         |
 
-**Eventos** (los mismos en las dos): `point-click` `{ seriesId, x, y }`, `x-click` `{ x }`, `time-select` `{ time }`, `update:current-time`, `range-change` `{ start, end }` y `ready` `{ library, instance }`.
+**Events** (the same in both): `point-click` `{ seriesId, x, y }`, `x-click` `{ x }`, `time-select` `{ time }`, `update:current-time`, `range-change` `{ start, end }` and `ready` `{ library, instance }`.
 
-**Métodos** (con `ref`, tipo `ChartExposed`, los mismos en las dos): `exportImage(format?)`, `exportData(options?)`, `download(format)`, `toggleFullscreen()`, `resetZoom()`, `getInstance()` y `refresh()`.
+**Methods** (through a `ref`, type `ChartExposed`, the same in both): `exportImage(format?)`, `exportData(options?)`, `download(format)`, `toggleFullscreen()`, `resetZoom()`, `getInstance()` and `refresh()`.
 
-### Rendimiento
+### Performance
 
-Probado con **5 series de 100 000 puntos** (`npm run perf:charts`):
+Tested with **5 series of 100,000 points** (`npm run perf:charts`):
 
-| 5 × 100 000 puntos       | ECharts | Chart.js |
+| 5 × 100,000 points       | ECharts | Chart.js |
 | ------------------------ | ------: | -------: |
-| Montar y primer dibujo   |  0,9 s  |   0,9 s  |
-| Mover el cursor (paso)   |  33 ms  |   33 ms  |
-| Exportar CSV (5 MB)      |  1,1 s  |   1,4 s  |
+| Mount and first draw     |  0.9 s  |   0.9 s  |
+| Move the cursor (step)   |  33 ms  |   33 ms  |
+| Export CSV (5 MB)        |  1.1 s  |   1.4 s  |
 
-Para series grandes, pasa los datos en un `shallowRef`: con `ref`, montar tarda el doble.
+For large series, pass the data in a `shallowRef`: with `ref`, mounting takes twice as long.
 
-### Barra de herramientas
+### Toolbar
 
-Con `toolbar`, la gráfica muestra a la derecha, como iconos con su nombre accesible y tooltip:
-- "Restablecer zoom" (si hay `zoom`);
-- un menú "Descargar" con PNG, SVG y CSV;
-- pantalla completa.
+With `toolbar`, the chart shows on the right, as icons with their accessible name and tooltip:
+- "Reset zoom" (if there is `zoom`);
+- a "Download" menu with PNG, SVG and CSV;
+- fullscreen.
 
-Un objeto elige cuáles: `:toolbar="{ svg: false, fullscreen: false }"`. Con `downloadMenu: false`, las descargas son un botón por formato. Los archivos se llaman como diga `file-name` (por defecto, `grafica`).
+An object picks which ones: `:toolbar="{ svg: false, fullscreen: false }"`. With `downloadMenu: false`, downloads are one button per format. Files are named after `file-name` (by default, `chart` in English and `grafica` in Spanish).
 
-**Elementos propios** (`toolbar.items`), a la izquierda, para lo que cada visor necesite. Son controlados: la barra emite `toolbar-action` y `toolbar-change`, y el proyecto actualiza su estado y los items.
+**Custom items** (`toolbar.items`), on the left, for whatever each viewer needs. They are controlled: the toolbar emits `toolbar-action` and `toolbar-change`, and the project updates its state and the items.
 
-| `type`   | Qué es                                                                 | Evento                                   |
+| `type`   | What it is                                                             | Event                                    |
 | -------- | ---------------------------------------------------------------------- | ---------------------------------------- |
-| `button` | Botón (solo icono si lleva `icon`); con `pressed`, interruptor          | `toolbar-action` `{ id }`                |
-| `select` | Menú de casillas (`multiple`, con `selectAll` y `showCount`) o de radios | `toolbar-change` `{ id, value }`         |
-| `menu`   | Menú de acciones; las opciones con `pressed` se ven marcadas            | `toolbar-action` `{ id, itemId }`        |
-| `chip`   | Etiqueta (p. ej. la fecha de la simulación), `tone: 'primary'` la destaca | —                                      |
-| `info`   | Datos destacados: pares etiqueta / valor con unidad, con el formato del idioma | —                                 |
+| `button` | Button (icon only if it has `icon`); with `pressed`, a toggle          | `toolbar-action` `{ id }`                |
+| `select` | Menu of checkboxes (`multiple`, with `selectAll` and `showCount`) or radios | `toolbar-change` `{ id, value }`    |
+| `menu`   | Menu of actions; options with `pressed` show as checked                | `toolbar-action` `{ id, itemId }`        |
+| `chip`   | A tag (e.g. the simulation date); `tone: 'primary'` highlights it      | —                                        |
+| `info`   | Key figures: label / value pairs with a unit, in the language's format | —                                        |
 
-Todo elemento admite `disabled` y `disabledReason` (el tooltip que explica por qué). Para lo que no encaje, los slots `#toolbar-start` y `#toolbar-end`.
+Every item accepts `disabled` and `disabledReason` (the tooltip that explains why). For anything that does not fit, the `#toolbar-start` and `#toolbar-end` slots.
 
 ```vue
 <GBHydrographChart
@@ -1330,59 +1334,59 @@ Todo elemento admite `disabled` y `disabledReason` (el tooltip que explica por q
 />
 ```
 
-**Acciones propias del hidrograma.** Con `toolbar`, `GBHydrographChart` añade tres, que solo aparecen si tienen sentido con los datos y se desactivan una a una (`focusThreshold`, `forecastSelector` y `bandsToggle`, a `false`):
-- **Enfocar umbral**: cada pulsación deja solo un umbral, de menor a mayor, y el eje se ajusta a los datos y a ese umbral. Tras el último, vuelve a todos (evento `threshold-focus`).
-- **Previsiones**: casillas para elegir las fuentes que se ven, en los dos paneles (`v-model:visible-forecasts`). Ocultar una no cambia el color de las demás.
-- **Percentiles**: muestra u oculta las bandas (`v-model:bands`).
+**The hydrograph's own actions.** With `toolbar`, `GBHydrographChart` adds three, which only show if they make sense with the data and can be turned off one by one (`focusThreshold`, `forecastSelector` and `bandsToggle`, set to `false`):
+- **Focus on threshold**: each press leaves a single threshold, from lowest to highest, and the axis fits the data and that threshold. After the last one, it returns to all of them (`threshold-focus` event).
+- **Forecasts**: checkboxes to choose which sources show, in both panels (`v-model:visible-forecasts`). Hiding one does not change the others' color.
+- **Percentiles**: shows or hides the bands (`v-model:bands`).
 
-Funcionan sin escribir nada; con `v-model`, el proyecto conoce y controla su estado. El ejemplo completo está en el playground, en "GBHydrographChart: barra a medida".
+They work without writing anything; with `v-model`, the project knows and controls their state. The full example is in the playground, under "GBHydrographChart: custom toolbar".
 
-### Exportar
+### Export
 
-Las descargas de la barra también se pueden hacer desde fuera, con una `ref` (tipo `ChartExposed`). Sirve igual para `GBChart` y para `GBHydrographChart`:
+The toolbar's downloads can also be done from outside, with a `ref` (type `ChartExposed`). It works the same for `GBChart` and `GBHydrographChart`:
 
 ```ts
 const chart = ref<ChartExposed>()
-const png = await chart.value!.exportImage() // data URL; también 'svg'
-const csv = chart.value!.exportData() // texto CSV
-await chart.value!.download('csv') // descarga el archivo
+const png = await chart.value!.exportImage() // data URL; also 'svg'
+const csv = chart.value!.exportData() // CSV text
+await chart.value!.download('csv') // downloads the file
 await chart.value!.toggleFullscreen()
 ```
 
-- Las imágenes llevan la leyenda encima y respetan las series ocultas desde ella. El SVG es vectorial en ECharts. Chart.js solo dibuja en canvas, así que su SVG contiene la imagen de cada panel.
-- El CSV trae todas las series: una columna por serie, o dos en las bandas (inferior y superior), con la unidad en la cabecera. Usa los separadores del idioma, para que Excel lo abra con doble clic: en español, `;` entre columnas y coma decimal.
-  - Las fechas van en hora local, como `2026-10-18 06:00`.
-  - Al descargarlo se añade el BOM UTF-8, para que Excel no estropee las tildes ni `m³/s`.
-  - Un texto que empiece por `=`, `+`, `-` o `@` se escapa, para que Excel no lo ejecute como fórmula.
-  - `exportData({ separator, decimalSeparator })` cambia los separadores.
+- Images carry the legend on top and respect the series hidden from it. The SVG is vector in ECharts. Chart.js only draws on canvas, so its SVG contains each panel's image.
+- The CSV carries every series: one column per series, or two for bands (lower and upper), with the unit in the header. It uses the language's separators, so Excel opens it with a double click: in Spanish, `;` between columns and a decimal comma.
+  - Dates are in local time, like `2026-10-18 06:00`.
+  - On download, a UTF-8 BOM is added, so Excel does not mangle accents or `m³/s`.
+  - A text starting with `=`, `+`, `-` or `@` is escaped, so Excel does not run it as a formula.
+  - `exportData({ separator, decimalSeparator })` changes the separators.
 
-### Accesibilidad
+### Accessibility
 
-Sin configurar nada:
+With no configuration:
 
-- **Nombre y descripción generados**. El nombre recoge el tipo y las series: "Gráfica de líneas y barras: Caudal, Lluvia". La descripción da el rango del eje X, el mínimo y el máximo de cada serie (con el instante del máximo) y los umbrales con nombre. `aria-label` y `description` los sustituyen.
-- **Teclado**. El área de datos recibe el foco con Tab:
-  - Las flechas ← → recorren los valores, Re Pág / Av Pág saltan de 10 en 10 e Inicio / Fin van al primero y al último.
-  - Intro elige ese instante (emite `time-select`, como un clic) y Esc quita el cursor.
-  - Cada paso se anuncia al lector de pantalla ("18/10/2026, 06:00: Caudal 69,2 m³/s, Lluvia 0,8 mm") y mueve también el cursor de las gráficas de su `sync-group`.
-- **Tabla de datos alternativa**: oculta a la vista, pero accesible a los lectores de pantalla. Con más de 500 filas se recorta (el CSV las lleva todas). Se desactiva con `:data-table="false"`.
-- **Grupos en la leyenda** (`legendGroup` en cada serie): las series de un grupo van en su propia línea, con el nombre del grupo como título; las que no tienen grupo, primero. `legendLabel` es el texto en la leyenda si debe ser más corto que `name` (el nombre completo se sigue anunciando y sale en el tooltip y el CSV).
-- **Áreas en columnas** (`columns` en una serie `area`): un hietograma; cada valor, una columna separada del intervalo que termina en su punto (`gap`: hueco entre columnas; `width`: ancho fijo). Solo cambia el dibujo: el tooltip, la leyenda, la tabla y el CSV siguen con los puntos reales.
-- **Áreas con degradado** (`gradient` en una serie `area`): de la opacidad `from` junto a la línea a `to` en la base (por defecto 0,5 → 0,05), igual en los dos motores; con `patterns`, manda la trama.
-- **Tooltip con solo la fecha** (`tooltip="time"`): útil con `legend-values`, que ya muestra los valores en la leyenda.
-- **Tramas para daltonismo** (`patterns`, opcional): cada relleno (barras, áreas y bandas) lleva una trama distinta además del color, y la misma trama aparece en la leyenda y en las imágenes exportadas. Las líneas se distinguen por la leyenda y por `lineStyle` (`'solid'`, `'dashed'`, `'dotted'` o `'dashdot'`). Con barras muy estrechas (p. ej. lluvia horaria de varios días) la trama apenas se ve: ahí ayuda más el zoom.
+- **Generated name and description**. The name gathers the type and the series: "line and bar chart: Caudal, Lluvia". The description gives the X axis range, each series' minimum and maximum (with the instant of the maximum) and the named thresholds. `aria-label` and `description` replace them.
+- **Keyboard**. The data area receives focus with Tab:
+  - The ← → arrows move through the values, Page Up / Page Down jump 10 at a time and Home / End go to the first and the last.
+  - Enter selects that instant (it emits `time-select`, like a click) and Esc removes the cursor.
+  - Each step is announced to the screen reader ("18/10/2026, 06:00: Caudal 69.2 m³/s, Lluvia 0.8 mm") and also moves the cursor of the charts in its `sync-group`.
+- **Alternative data table**: hidden from view, but accessible to screen readers. With more than 500 rows it is cut (the CSV has them all). Turn it off with `:data-table="false"`.
+- **Legend groups** (`legendGroup` on each series): the series of a group go on their own row, with the group's name as a title; those without a group, first. `legendLabel` is the legend text if it should be shorter than `name` (the full name is still announced and shows in the tooltip and the CSV).
+- **Column areas** (`columns` on an `area` series): a hyetograph; each value, a separate column covering the interval that ends at its point (`gap`: space between columns; `width`: fixed width). Only the drawing changes: the tooltip, the legend, the table and the CSV keep the real points.
+- **Gradient areas** (`gradient` on an `area` series): from opacity `from` next to the line to `to` at the base (0.5 → 0.05 by default), the same in both engines; with `patterns`, the pattern wins.
+- **Date-only tooltip** (`tooltip="time"`): useful with `legend-values`, which already shows the values in the legend.
+- **Patterns for color blindness** (`patterns`, optional): each fill (bars, areas and bands) gets a different pattern besides its color, and the same pattern appears in the legend and in exported images. Lines are told apart by the legend and by `lineStyle` (`'solid'`, `'dashed'`, `'dotted'` or `'dashdot'`). With very narrow bars (e.g. hourly rain over several days) the pattern barely shows: zoom helps more there.
 
-El contraste se comprueba en los dos temas: las tramas, contra su relleno (`patterns.spec.ts`), y los textos de la barra, contra la superficie y el fondo de los botones al pasar el ratón (`tokens.spec.ts`).
+Contrast is checked in both themes: patterns against their fill (`patterns.spec.ts`), and the toolbar's texts against the surface and the buttons' hover background (`tokens.spec.ts`).
 
-### Enlazar gráficas, mapa y controles de tiempo
+### Linking charts, map and time controls
 
-Las gráficas temporales se integran con el resto de la librería con tres piezas:
+Time charts integrate with the rest of the library through three pieces:
 
-- **`current-time`**: dibuja una línea vertical en ese instante. Al hacer clic en la gráfica se emite **`time-select`** (`{ time: Date }`) y `update:current-time`, así que admite `v-model:current-time`.
-- **`sync-group`**: las gráficas con el mismo nombre de grupo comparten cursor, tooltip y zoom, aunque usen motores distintos. Vale para varias `GBChart` o `GBHydrographChart` sueltas en un panel.
-- **`nearestTimeIndex(timeline, time)`** (en el paquete raíz): convierte una fecha en el índice del instante más cercano. `GBMapTimeControls` trabaja con índices y las gráficas con fechas.
+- **`current-time`**: draws a vertical line at that instant. Clicking the chart emits **`time-select`** (`{ time: Date }`) and `update:current-time`, so it supports `v-model:current-time`.
+- **`sync-group`**: charts with the same group name share cursor, tooltip and zoom, even if they use different engines. Good for several separate `GBChart` or `GBHydrographChart` in a panel.
+- **`nearestTimeIndex(timeline, time)`** (in the root package): turns a date into the index of the nearest instant. `GBMapTimeControls` works with indexes and charts with dates.
 
-El patrón completo: al seleccionar una feature del mapa se muestra su serie, y la gráfica y el slider de tiempo van a la par.
+The full pattern: selecting a feature on the map shows its series, and the chart and the time slider move together.
 
 ```vue
 <script setup lang="ts">
@@ -1391,13 +1395,13 @@ import { nearestTimeIndex } from '@pedrocalasblasco/geoblocks'
 import { GBMap, GBMapTimeControls, type FeatureSelectedEvent } from '@pedrocalasblasco/geoblocks/map'
 import { GBChart } from '@pedrocalasblasco/geoblocks/charts'
 
-const timeline: Date[] = /* instantes de la capa temporal */ []
+const timeline: Date[] = /* instants of the time layer */ []
 const index = ref(0)
 const playing = ref(false)
 const selected = ref<FeatureSelectedEvent | null>(null)
 const currentTime = computed(() => timeline[index.value])
 
-/** Clic en la gráfica: mover el slider al instante más cercano. */
+/** Click on the chart: move the slider to the nearest instant. */
 const onTimeSelect = ({ time }: { time: Date }) => (index.value = nearestTimeIndex(timeline, time))
 </script>
 
@@ -1427,24 +1431,24 @@ const onTimeSelect = ({ time }: { time: Date }) => (index.value = nearestTimeInd
 </template>
 ```
 
-Para verlo funcionando, abre el compositor del playground (`#composer`). Activa la capa GeoJSON de ejemplo, coloca unos "Controles de tiempo" y pulsa una feature.
+To see it working, open the playground's composer (`#composer`). Turn on the sample GeoJSON layer, place some "Time controls" and click a feature.
 
 ## Layout (`@pedrocalasblasco/geoblocks/layout`)
 
-**`GBAppShell`** da la estructura de los visores de mapa: el contenido principal (el mapa) ocupa todo, con una **barra corporativa** arriba, una **barra de iconos** a la izquierda que abre el **panel de cada sección**, y un **panel de detalle** que entra por la derecha. Abre y cierra igual que los visores SAIH:
+**`GBAppShell`** gives map viewers their structure: the main content (the map) fills everything, with a **corporate bar** at the top, an **icon rail** on the left that opens **each section's panel**, and a **detail panel** that slides in from the right. It opens and closes just like the SAIH viewers:
 
-- **Panel de sección** (escritorio): junto a la barra de iconos, de 320 px, y **empuja** el mapa (no lo tapa; `GBMap` se reajusta solo). Con `drawer-mode="overlay"` entra **encima** del mapa, que no se mueve ni cambia de tamaño (útil si el reajuste molesta, p. ej. con capas pesadas o animaciones en curso); el panel lleva sombra y los controles del mapa que queden debajo se tapan mientras está abierto. Pulsar la sección abierta lo cierra; pulsar otra lo cierra y lo **vuelve a abrir con la nueva a los 280 ms** (`switch-delay`).
-- **Detalle**: entra por la derecha y tapa el mapa **desde el borde de los menús**; si el panel de sección se abre o se cierra, se ajusta sin cerrarse. Siempre tiene botón de cerrar (`detail-close-button`), y por ahora su contenido es un slot vacío.
-  - **Ancho**: por defecto lo tapa todo. Con `v-model:detail-width` (px) se pega a la derecha y el mapa se ve a su izquierda.
-  - **Redimensionable** (`detail-resizable`): un asa en su borde izquierdo cambia el ancho arrastrando o con las flechas (Mayús, en pasos mayores); Fin lo lleva al mínimo (`detail-min-width`, 320 px) y doble clic o Inicio lo vuelve a ocupar todo. Funciona sin `v-model:detail-width`; enlázalo si quieres guardar el ancho del usuario.
-  - En móvil siempre ocupa toda la pantalla.
-- **Móvil** (por debajo de `breakpoint`, 960 px, medido sobre el propio layout y no sobre la ventana):
-  - la barra va abajo, al alcance del pulgar, respetando la zona segura del iPhone;
-  - su botón ☰ despliega las secciones encima de ella;
-  - cada sección sube desde abajo, al 60 % de alto, con un asa para ampliarla a pantalla completa;
-  - el detalle ocupa toda la pantalla;
-  - el buscador se abre con un botón de la barra.
-- **Teclado**: Escape cierra lo que esté encima (menú o buscador, luego el detalle y por último el panel). Los paneles cerrados son inertes.
+- **Section panel** (desktop): next to the icon rail, 320 px wide, and it **pushes** the map (it does not cover it; `GBMap` readjusts on its own). With `drawer-mode="overlay"` it comes in **over** the map, which neither moves nor changes size (useful if the readjustment gets in the way, e.g. with heavy layers or running animations); the panel has a shadow and the map controls underneath are covered while it is open. Clicking the open section closes it; clicking another closes it and **reopens it with the new one after 280 ms** (`switch-delay`).
+- **Detail**: slides in from the right and covers the map **from the edge of the menus**; if the section panel opens or closes, it adjusts without closing. It always has a close button (`detail-close-button`), and for now its content is an empty slot.
+  - **Width**: by default it covers everything. With `v-model:detail-width` (px) it sticks to the right and the map shows on its left.
+  - **Resizable** (`detail-resizable`): a handle on its left edge changes the width by dragging or with the arrows (Shift, in bigger steps); End takes it to the minimum (`detail-min-width`, 320 px) and double click or Home makes it fill everything again. It works without `v-model:detail-width`; bind it if you want to store the user's width.
+  - On mobile it always fills the whole screen.
+- **Mobile** (below `breakpoint`, 960 px, measured on the layout itself and not on the window):
+  - the bar goes to the bottom, within thumb reach, respecting the iPhone's safe area;
+  - its ☰ button opens the sections above it;
+  - each section rises from the bottom, at 60% height, with a handle to expand it to fullscreen;
+  - the detail fills the whole screen;
+  - the search opens with a button in the bar.
+- **Keyboard**: Escape closes whatever is on top (menu or search, then the detail and finally the panel). Closed panels are inert.
 
 ```vue
 <GBAppShell :sections="secciones" v-model:active-section="seccion" v-model:detail-open="detalle">
@@ -1460,13 +1464,13 @@ Para verlo funcionando, abre el compositor del playground (`#composer`). Activa 
     <PanelMapasBase v-else-if="section.id === 'mapasbase'" />
   </template>
 
-  <template #detail><!-- ficha de estación, gráficas... --></template>
+  <template #detail><!-- station sheet, charts... --></template>
 
   <GBMap :layers="capas" @feature-selected="detalle = true" />
 </GBAppShell>
 ```
 
-Las secciones las decide cada proyecto (`AppSection[]`): cuántas, en qué orden y si van arriba o abajo de la barra (`position`). Cada una puede llevar un contador (`badge`), estar oculta (`hidden`) o deshabilitada con su motivo (`disabled`, `disabledReason`), y un tooltip propio (`tooltip`). El icono es cualquier [`IconValue`](#iconos):
+Each project decides its sections (`AppSection[]`): how many, in what order and whether they go at the top or the bottom of the rail (`position`). Each one can have a counter (`badge`), be hidden (`hidden`) or disabled with its reason (`disabled`, `disabledReason`), and have its own tooltip (`tooltip`). The icon is any [`IconValue`](#icons):
 
 ```ts
 import { mdiLayers } from '@mdi/js'
@@ -1486,9 +1490,9 @@ const secciones = computed<AppSection[]>(() => [
 ])
 ```
 
-Una sección deshabilitada sigue enfocable (con `aria-disabled`) y anuncia el motivo, pero no se abre. El contador forma parte de su nombre accesible ("Avisos (3)").
+A disabled section stays focusable (with `aria-disabled`) and announces the reason, but does not open. The counter is part of its accessible name ("Avisos (3)").
 
-**Enlazarlo con la URL** (como en los visores SAIH): la sección va en la ruta y el detalle en un parámetro. Al cambiar de sección se conserva la query, para que no se cierre el detalle.
+**Binding it to the URL** (as in the SAIH viewers): the section goes in the path and the detail in a parameter. When the section changes, the query is kept, so the detail does not close.
 
 ```ts
 const route = useRoute()
@@ -1507,40 +1511,40 @@ const detalle = computed({
 })
 ```
 
-### Piezas
+### Pieces
 
-`GBAppShell` coordina piezas que también son componentes públicos, cada una con su entrada en el playground. Las equivalencias con el `MainLayout.vue` de los visores SAIH:
+`GBAppShell` coordinates pieces that are also public components, each with its own playground entry. How they map to the SAIH viewers' `MainLayout.vue`:
 
-| Pieza | En los visores SAIH | Qué hace |
+| Piece | In the SAIH viewers | What it does |
 | --- | --- | --- |
-| `GBAppTopBar` | `TopBar.vue` | Marco de la barra, con los slots `brand`, `search` y `actions` |
-| `GBAppBrand` | logos de `TopBar.vue` | Logos (`{ src, alt, href?, hideOnMobile? }`), nombre y subtítulo; dentro del shell en móvil se reduce sola |
-| `GBAppSearch` | autocompletado de `TopBar.vue` | `GBSearchInput` en forma de píldora, con etiquetas, acciones ("Centrar en el mapa") y avisos de no disponible por sugerencia |
-| `GBAppUserMenu` | `UserMenu.vue` | Avatar con nombre y correo, tema oscuro, idioma, opciones propias y "Cerrar sesión" (solo emite `logout`) |
-| `GBAppRail` | `DesktopRail.vue` | Barra de iconos de sección |
-| `GBAppDrawer` | `SecondaryDrawer.vue` | Panel de sección que empuja el contenido |
-| `GBAppDetailPanel` | `RightNavigation.vue` | Panel de detalle por la derecha, desde `offset` |
-| `GBAppBottomSheet` | `MobileBottomDrawer.vue` | Panel móvil que sube desde abajo, con asa para ampliarlo |
-| `GBAppMobileMenu` | menú móvil de `TopBar.vue` | Secciones encima de la barra móvil |
-| `GBAppPanelHeader` | — | Cabecera de un panel de sección |
+| `GBAppTopBar` | `TopBar.vue` | The bar's frame, with the `brand`, `search` and `actions` slots |
+| `GBAppBrand` | logos in `TopBar.vue` | Logos (`{ src, alt, href?, hideOnMobile? }`), name and subtitle; inside the shell on mobile it shrinks on its own |
+| `GBAppSearch` | autocomplete in `TopBar.vue` | `GBSearchInput` shaped as a pill, with tags, actions (e.g. "Centrar en el mapa") and per-suggestion unavailability notices |
+| `GBAppUserMenu` | `UserMenu.vue` | Avatar with name and email, dark theme, language, custom options and "Sign out" (it only emits `logout`) |
+| `GBAppRail` | `DesktopRail.vue` | The section icon rail |
+| `GBAppDrawer` | `SecondaryDrawer.vue` | Section panel that pushes the content |
+| `GBAppDetailPanel` | `RightNavigation.vue` | Detail panel from the right, starting at `offset` |
+| `GBAppBottomSheet` | `MobileBottomDrawer.vue` | Mobile panel that rises from the bottom, with a handle to expand it |
+| `GBAppMobileMenu` | mobile menu in `TopBar.vue` | Sections above the mobile bar |
+| `GBAppPanelHeader` | — | Header of a section panel |
 
-`GBAppUserMenu` cambia el tema y el idioma de `provideTheme` y `provideLocale`. Con `v-model:theme` y `v-model:locale`, los controla el proyecto (p. ej. para guardarlos). Las piezas de la barra saben si el shell está en móvil con `useAppShellContext()`.
+`GBAppUserMenu` changes the theme and language of `provideTheme` and `provideLocale`. With `v-model:theme` and `v-model:locale`, the project controls them (e.g. to store them). The bar's pieces know whether the shell is in mobile mode through `useAppShellContext()`.
 
-Si un proyecto necesita otra estructura, las mismas piezas se montan a mano: el ejemplo "Layout montado pieza a pieza" de la entrada `GBAppShell` del playground muestra cómo. Lo habitual, de todas formas, es usar `GBAppShell`, que ya coordina la reapertura al cambiar de sección, Escape y el móvil.
+If a project needs another structure, the same pieces can be assembled by hand: the "Layout assembled piece by piece" example in the playground's `GBAppShell` entry shows how. Usually, though, you use `GBAppShell`, which already coordinates reopening on section change, Escape and mobile.
 
-**Color corporativo de cada proyecto**: la barra y la barra de iconos usan `--gb-app-chrome` (por defecto, el azul marino `#1d283a` de los visores SAIH) y los paneles, `--gb-app-panel-*`. Cada proyecto pone el suyo:
+**Each project's corporate color**: the bar and the icon rail use `--gb-app-chrome` (by default, the SAIH viewers' navy blue `#1d283a`) and the panels, `--gb-app-panel-*`. Each project sets its own:
 
 ```css
 :root {
-  --gb-app-chrome: #00594f; /* el color de la marca */
+  --gb-app-chrome: #00594f; /* the brand color */
 }
 ```
 
-Los textos e iconos de la barra tienen que seguir contrastando con el color nuevo: el test de `tokens.css` comprueba los valores por defecto.
+The bar's texts and icons have to keep contrasting with the new color: the `tokens.css` test checks the default values.
 
-## Formularios (`@pedrocalasblasco/geoblocks/forms`)
+## Forms (`@pedrocalasblasco/geoblocks/forms`)
 
-Primitivas de formulario sin framework de UI, todas **controladas** (`v-model`) y accesibles: etiqueta asociada, ayuda y error en `aria-describedby`, `aria-invalid`, foco visible y manejo completo con teclado. Toman los colores de los tokens, así que siguen el tema y la marca del proyecto.
+Form primitives with no UI framework, all **controlled** (`v-model`) and accessible: an associated label, help and error in `aria-describedby`, `aria-invalid`, visible focus and full keyboard support. They take their colors from the tokens, so they follow the project's theme and brand.
 
 ```vue
 <script setup lang="ts">
@@ -1559,29 +1563,29 @@ import { GBButton, GBInput, GBSelect, GBCheckbox } from '@pedrocalasblasco/geobl
 </template>
 ```
 
-- **Props comunes de los campos**: `label`, `hint`, `error` (texto, o `true` para marcarlo sin mensaje), `required`, `disabled`, `size` (`sm`/`md`/`lg`: 28, 36 y 44 px, tokens `--gb-control-height-*`), `id` (si no, se genera) y `theme`.
-- **`GBInput` con `type="number"`** emite `number | null`, admite coma o punto decimal al escribir (no depende del idioma del navegador) y muestra el valor con el separador del idioma activo. ↑/↓ suman o restan `step` dentro de `min`/`max`.
-- **`GBSelect`** sigue el patrón combobox de WAI-ARIA:
-  - opciones sueltas o en grupos (`{ label, options }`);
-  - `multiple` con chips (`max-chips` resume el resto en "+N");
-  - `searchable` sin mayúsculas ni tildes, o con `filter` propio, y el evento `search` para pedir opciones al servidor;
-  - teclado: ↑/↓, Inicio/Fin, RePág/AvPág, Intro, Escape (no cierra el panel que lo contiene), Tab y Retroceso. Sin búsqueda, escribir salta a la opción que empieza por esas letras.
-- **`GBDatePicker`** se escribe con el formato corto del idioma (`dd/mm/aaaa`, o `dd/mm/aaaa hh:mm` con `with-time`) o se elige en un calendario (patrón "date picker dialog" de WAI-ARIA):
-  - en la rejilla: flechas, Inicio/Fin, RePág/AvPág (con Mayús, año), Intro y Escape;
-  - `min`/`max` deshabilitan los días de fuera;
-  - lo escrito que no es fecha, o queda fuera de rango, no se emite y se marca como error.
-- **`GBDateRangePicker`** emite `{ start, end }`:
-  - periodos predefinidos que se aplican al pulsarlos (`presets`: `'today'`, `'last24h'`, `'last7d'`, `'last30d'`, `'hydroYear'` o propios `{ id, label, range: (now) => ({ start, end }) }`);
-  - o inicio y fin en el calendario, con "Aplicar";
-  - el año hidrológico empieza el 1 de octubre (`hydrologicalYearStart`);
-  - sin hora, el periodo va de las 00:00 del primer día al final del último.
-- **`GBSearchInput`** pide sugerencias a `fetchSuggestions(query, signal)`, la función que aporta el proyecto:
-  - tras `debounce` ms y con `minChars` caracteres, o, con `search-on="submit"`, solo al pulsar Intro o llamar a `search()` (servicios que prohíben autocompletar, como el Nominatim público);
-  - aborta la petición anterior con la `signal`, y una respuesta tardía nunca pisa a la nueva;
-  - agrupa por `group`, resalta lo buscado y anuncia "Buscando…" y el número de resultados;
-  - Intro sin sugerencia activa emite `submit` (búsqueda libre, p. ej. de direcciones);
-  - cada sugerencia puede traer `tags` (texto y color; el texto se pone blanco u oscuro según el fondo), `actions` (botones de icono que emiten `suggestion-action`; Mayús + Intro ejecuta la primera) y `unavailable` con su motivo. Para un diseño libre, el slot `#suggestion`;
-  - `hide-label` oculta la etiqueta a la vista sin quitarla como nombre accesible.
+- **Props shared by the fields**: `label`, `hint`, `error` (a text, or `true` to mark it without a message), `required`, `disabled`, `size` (`sm`/`md`/`lg`: 28, 36 and 44 px, `--gb-control-height-*` tokens), `id` (generated if missing) and `theme`.
+- **`GBInput` with `type="number"`** emits `number | null`, accepts a decimal comma or point while typing (it does not depend on the browser's language) and shows the value with the active language's separator. ↑/↓ add or subtract `step` within `min`/`max`.
+- **`GBSelect`** follows the WAI-ARIA combobox pattern:
+  - single options or groups (`{ label, options }`);
+  - `multiple` with chips (`max-chips` sums up the rest as "+N");
+  - `searchable`, ignoring case and accents, or with your own `filter`, and the `search` event to ask the server for options;
+  - keyboard: ↑/↓, Home/End, Page Up/Page Down, Enter, Escape (it does not close the panel that contains it), Tab and Backspace. Without search, typing jumps to the option that starts with those letters.
+- **`GBDatePicker`** is typed in the language's short format (`dd/mm/yyyy` in Spanish, or `dd/mm/yyyy hh:mm` with `with-time`) or picked in a calendar (the WAI-ARIA "date picker dialog" pattern):
+  - in the grid: arrows, Home/End, Page Up/Page Down (with Shift, a year), Enter and Escape;
+  - `min`/`max` disable the days outside;
+  - typed text that is not a date, or falls out of range, is not emitted and is marked as an error.
+- **`GBDateRangePicker`** emits `{ start, end }`:
+  - predefined periods applied on click (`presets`: `'today'`, `'last24h'`, `'last7d'`, `'last30d'`, `'hydroYear'` or your own `{ id, label, range: (now) => ({ start, end }) }`);
+  - or start and end in the calendar, with "Apply";
+  - the hydrological year starts on October 1 (`hydrologicalYearStart`);
+  - without time, the period runs from 00:00 on the first day to the end of the last.
+- **`GBSearchInput`** asks for suggestions from `fetchSuggestions(query, signal)`, the function the project provides:
+  - after `debounce` ms and with `minChars` characters, or, with `search-on="submit"`, only on pressing Enter or calling `search()` (services that forbid autocomplete, like the public Nominatim);
+  - it aborts the previous request with the `signal`, and a late response never overwrites the new one;
+  - it groups by `group`, highlights the query and announces "Searching…" and the number of results;
+  - Enter with no active suggestion emits `submit` (a free search, e.g. for addresses);
+  - each suggestion can carry `tags` (text and color; the text turns white or dark depending on the background), `actions` (icon buttons that emit `suggestion-action`; Shift + Enter runs the first) and `unavailable` with its reason. For a free design, the `#suggestion` slot;
+  - `hide-label` hides the label from view without removing it as the accessible name.
 
   ```ts
   const buscar: FetchSuggestions = async (q, signal) =>
@@ -1589,13 +1593,13 @@ import { GBButton, GBInput, GBSelect, GBCheckbox } from '@pedrocalasblasco/geobl
       id: r.codigo, label: r.nombre, description: r.tipo, group: r.grupo, data: r,
     }))
   ```
-- **`GBSlider`** es un `<input type="range">` nativo: `format` da el texto del valor, a la vista y en `aria-valuetext`; emite `update:modelValue` al moverlo y `change` al soltarlo.
-- **Tema**: sin prop `theme` ni `provideTheme`, no fuerzan ninguno y heredan el del contenedor (un formulario en un panel oscuro se ve oscuro).
-- **Controles propios**: `GBFormField` da a cualquier control la misma etiqueta, ayuda y error, y le pasa por el slot el `id` y el `aria-describedby`.
+- **`GBSlider`** is a native `<input type="range">`: `format` gives the value's text, on screen and in `aria-valuetext`; it emits `update:modelValue` while moving and `change` on release.
+- **Theme**: without a `theme` prop or `provideTheme`, they force none and inherit the container's (a form in a dark panel looks dark).
+- **Custom controls**: `GBFormField` gives any control the same label, help and error, and passes it the `id` and the `aria-describedby` through its slot.
 
-### Paneles de capas: `GBCollapsible` + `GBTreeList`
+### Layer panels: `GBCollapsible` + `GBTreeList`
 
-Para los paneles laterales (una sección de `GBAppShell`, un `GBAppDrawer`) o cualquier lista jerárquica con selección. Sin stores: todo por props y eventos.
+For side panels (a `GBAppShell` section, a `GBAppDrawer`) or any hierarchical list with selection. No stores: everything through props and events.
 
 ```vue
 <GBCollapsible title="Estaciones" :badge="visibles.length">
@@ -1624,22 +1628,22 @@ const estaciones: TreeNode[] = [
 ]
 ```
 
-- **`v-model`** son los ids de las **hojas** seleccionadas; el estado de cada grupo (marcado, desmarcado o a medias) sale de ellas. `v-model:expanded` y `v-model:opacities` (de 0 a 1) son opcionales.
-- **`selection`**: `'multiple'` (casillas; la de un grupo marca o desmarca sus hojas seleccionables), `'single'` (una hoja a la vez; pulsarla otra vez la quita, salvo `:deselectable="false"`) o `'none'` (solo lista: `node-click`).
-- **Cada `TreeNode`** puede llevar `description`, `icon`, `swatch` (muestra de color), `badge`, `disabled` con `disabledReason`, `loading` (indicador en lugar de la casilla), `opacity` (slider bajo la hoja seleccionada) y `actions` (botones que emiten `node-action`). El evento `expand` sirve para cargar los hijos de un grupo al desplegarlo.
-- **Teclado** (patrón *tree* de WAI-ARIA): ↑/↓ entre filas, → despliega o entra, ← pliega o sube al grupo, Inicio/Fin, Espacio selecciona e Intro despliega. Tab pasa al slider y los botones de la fila enfocada.
-- **La lógica del proyecto** (stores, capas excluyentes entre grupos) va en el `get`/`set` de un `computed` que se pasa como `v-model`. Para calcular lo mismo fuera del componente, `leafIds`, `checkState`, `toggleNode`, `findNode` e `isGroup` se exportan.
-- `GBCollapsible` sigue el patrón *disclosure* (botón con `aria-expanded` dentro de un encabezado `headingLevel`); cerrada, el contenido sigue montado pero inerte. Slot `#actions` para botones en la cabecera.
+- **`v-model`** holds the ids of the selected **leaves**; each group's state (checked, unchecked or partial) comes from them. `v-model:expanded` and `v-model:opacities` (from 0 to 1) are optional.
+- **`selection`**: `'multiple'` (checkboxes; a group's checkbox checks or unchecks its selectable leaves), `'single'` (one leaf at a time; clicking it again clears it, unless `:deselectable="false"`) or `'none'` (list only: `node-click`).
+- **Each `TreeNode`** can carry `description`, `icon`, `swatch` (a color sample), `badge`, `disabled` with `disabledReason`, `loading` (an indicator instead of the checkbox), `opacity` (a slider under the selected leaf) and `actions` (buttons that emit `node-action`). The `expand` event lets you load a group's children when it opens.
+- **Keyboard** (the WAI-ARIA *tree* pattern): ↑/↓ between rows, → expands or enters, ← collapses or goes up to the group, Home/End, Space selects and Enter expands. Tab moves to the focused row's slider and buttons.
+- **The project's logic** (stores, layers exclusive across groups) goes in the `get`/`set` of a `computed` passed as `v-model`. To compute the same outside the component, `leafIds`, `checkState`, `toggleNode`, `findNode` and `isGroup` are exported.
+- `GBCollapsible` follows the *disclosure* pattern (a button with `aria-expanded` inside a `headingLevel` heading); closed, the content stays mounted but inert. An `#actions` slot for buttons in the header.
 
-**Iconos.** Las props de icono aceptan cualquier [`IconValue`](#iconos). Para logos o SVG multicolor, los componentes tienen slots (`#icon`, `#prefix`, `#suffix`).
+**Icons.** Icon props accept any [`IconValue`](#icons). For logos or multicolor SVG, the components have slots (`#icon`, `#prefix`, `#suffix`).
 
-## Iconos
+## Icons
 
-La librería no depende de ninguna librería de iconos: el proyecto elige la suya. Todas las props de icono (`icon`, `prefixIcon`, `AppSection.icon`, `SelectOption.icon`...) aceptan un `IconValue`, que puede ser:
+The library depends on no icon library: the project picks its own. Every icon prop (`icon`, `prefixIcon`, `AppSection.icon`, `SelectOption.icon`...) accepts an `IconValue`, which can be:
 
-- **Un trazado SVG** de 24 × 24 (`@mdi/js`). Funciona sin configurar nada, y el bundle solo lleva los iconos que se importan: `:icon="mdiLayers"`.
-- **Un componente** de cualquier librería (Lucide, Font Awesome, Heroicons...), que recibe `width` y `height`: `:icon="Map"`. Si necesita props, se pasa como `{ component, props }`.
-- **Un nombre** (`icon="mdi:layers"`), que traduce el resolvedor registrado con `provideIcons` en la raíz de la app:
+- **An SVG path** of 24 × 24 (`@mdi/js`). It works with no configuration, and the bundle only carries the icons you import: `:icon="mdiLayers"`.
+- **A component** from any library (Lucide, Font Awesome, Heroicons...), which receives `width` and `height`: `:icon="Map"`. If it needs props, pass it as `{ component, props }`.
+- **A name** (`icon="mdi:layers"`), which the resolver registered with `provideIcons` at the app's root translates:
 
 ```ts
 // App.vue
@@ -1647,18 +1651,18 @@ import { Icon } from '@iconify/vue'
 import { provideIcons } from '@pedrocalasblasco/geoblocks'
 
 provideIcons((name) => {
-  if (name.startsWith('mdi-')) return { class: `mdi ${name}` } // fuente @mdi/font (como en Vuetify)
+  if (name.startsWith('mdi-')) return { class: `mdi ${name}` } // @mdi/font font (as in Vuetify)
   if (name.includes(':')) return { component: Icon, props: { icon: name } } // Iconify: 'mdi:…', 'tabler:…'
 })
 ```
 
-El resolvedor devuelve `{ path }`, `{ component, props? }` o `{ class }`. Si no conoce un nombre, `GBIcon` deja un hueco del mismo tamaño y avisa una vez en consola. Para pintar un icono suelto: `<GBIcon icon="tabler:map" :size="20" label="Mapa" />` (sin `label`, es decorativo).
+The resolver returns `{ path }`, `{ component, props? }` or `{ class }`. If it does not know a name, `GBIcon` leaves a gap of the same size and warns once in the console. To draw a single icon: `<GBIcon icon="tabler:map" :size="20" label="Map" />` (without `label`, it is decorative).
 
-En el playground, la entrada **GBIcon** muestra la misma barra con `@mdi/js`, Lucide, Iconify y `@mdi/font`, y los ejemplos de `provideIcons` para cada caso.
+In the playground, the **GBIcon** entry shows the same bar with `@mdi/js`, Lucide, Iconify and `@mdi/font`, and the `provideIcons` examples for each case.
 
-## Detalle (`@pedrocalasblasco/geoblocks/detail`)
+## Detail (`@pedrocalasblasco/geoblocks/detail`)
 
-Piezas para la ficha de una estación. Las tarjetas **no leen la API de ningún proyecto**: reciben las series y los umbrales ya preparados, y cada proyecto escribe un adaptador pequeño de su API a estos tipos.
+Pieces for a station's sheet. The cards **do not read any project's API**: they receive the series and thresholds already prepared, and each project writes a small adapter from its API to these types.
 
 ```ts
 import type { AlertThresholds, MeasureSeries } from '@pedrocalasblasco/geoblocks/detail'
@@ -1682,51 +1686,51 @@ const umbrales: AlertThresholds = { amarillo: 90, naranja: 130, rojo: 180 }
 <GBValueMatrix :series="[observado, harmonie, eps]" :thresholds="umbrales" v-model:aggregate="agregado" />
 ```
 
-- **Niveles**: un valor está en el nivel más alto cuyo umbral alcanza, con el umbral incluido (`alertLevelOf`). Con varias series, manda la más grave. Una serie puede traer sus propios umbrales (p. ej. el volumen de un embalse), que mandan sobre los del componente.
-- **Funciones puras** que también usan las tarjetas:
-  - `summarizeSeries`: último valor, máximo y mínimo;
-  - `exceedanceSegments`: tramos seguidos en un mismo nivel;
-  - `aggregateByInterval`: mínimo, media y máximo por intervalo (si el intervalo divide el día, desde las 00:00 locales).
-- **Colores de aviso** de los tokens `--gb-alert-*`, siempre con texto: el nivel nunca depende solo del color.
-- **Matriz**:
-  - cada celda anuncia su nivel a los lectores de pantalla;
-  - debajo, una leyenda con los umbrales;
-  - la zona de la tabla se enfoca para desplazarla con el teclado.
-- **Enlace con el hidrograma**: `GBThresholdLegend` emite el umbral resaltado; el proyecto se lo pasa a `GBHydrographChart` (en el playground, la "Ficha de estación de ejemplo").
+- **Levels**: a value is at the highest level whose threshold it reaches, threshold included (`alertLevelOf`). With several series, the most severe wins. A series can carry its own thresholds (e.g. a reservoir's volume), which override the component's.
+- **Pure functions** the cards also use:
+  - `summarizeSeries`: latest value, maximum and minimum;
+  - `exceedanceSegments`: consecutive stretches at the same level;
+  - `aggregateByInterval`: minimum, mean and maximum per interval (if the interval divides the day, from local 00:00).
+- **Alert colors** from the `--gb-alert-*` tokens, always with text: the level never depends on color alone.
+- **Matrix**:
+  - each cell announces its level to screen readers;
+  - below, a legend with the thresholds;
+  - the table area takes focus so it can be scrolled with the keyboard.
+- **Link with the hydrograph**: `GBThresholdLegend` emits the highlighted threshold; the project passes it to `GBHydrographChart` (in the playground, the "Example station detail").
 
-## Estructura
+## Structure
 
 ```
 src/
-├── index.ts          # Entry raíz: reexporta core
-├── core/             # Tema, tokens (styles/tokens.css) y utilidades comunes. No depende de ningún dominio
-├── map/              # Entry /map: components/, composables/, layers/, legend/, types/, utils/
-├── charts/  layout/  forms/  detail/   # Entries /charts, /layout, /forms y /detail, con la misma forma interna
-└── playground/       # App interactiva: galería de componentes + compositor de widgets sobre un mapa
-    ├── registry.ts              # Registro único de componentes (galería + compositor)
-    └── utils/widgetRegistry.ts  # Lista del compositor, derivada de registry.ts
-scripts/check-entries.mjs        # Guardarraíl: cada entry solo alcanza sus dominios y paquetes permitidos
+├── index.ts          # Root entry: re-exports core
+├── core/             # Theme, tokens (styles/tokens.css) and shared utilities. Depends on no domain
+├── map/              # /map entry: components/, composables/, layers/, legend/, types/, utils/
+├── charts/  layout/  forms/  detail/   # /charts, /layout, /forms and /detail entries, with the same internal shape
+└── playground/       # Interactive app: component gallery + widget composer over a map
+    ├── registry.ts              # Single component registry (gallery + composer)
+    └── utils/widgetRegistry.ts  # The composer's list, derived from registry.ts
+scripts/check-entries.mjs        # Guardrail: each entry only reaches its allowed domains and packages
 ```
 
-Cada dominio solo puede importar de los dominios que le permite `DOMAIN_DEPENDENCIES` en [eslint.config.js](eslint.config.js) (p. ej. `core` de ninguno, `map` de `core` y `forms`). ESLint lo comprueba en el código fuente y `npm run check:entries`, en el build.
+Each domain can only import from the domains that `DOMAIN_DEPENDENCIES` in [eslint.config.js](eslint.config.js) allows it (e.g. `core` from none, `map` from `core` and `forms`). ESLint checks it in the source code and `npm run check:entries`, in the build.
 
-## Sistema de temas
+## Theme system
 
-Todos los componentes se estilizan con variables CSS (`--gb-*`) definidas en [`src/core/styles/tokens.css`](src/core/styles/tokens.css), con valores de respaldo inline en cada componente, así que funcionan aunque no importes el CSS. La página [**Tokens de diseño**](https://pedrocalasblasco.github.io/geoblocks/#tokens) del playground explica paso a paso cómo usarlos, tiene un editor que genera tu `theme.css` y los muestra todos en ambos temas, con su contraste.
+Every component is styled with CSS variables (`--gb-*`) defined in [`src/core/styles/tokens.css`](src/core/styles/tokens.css), with inline fallback values in each component, so they work even if you don't import the CSS. The playground's [**Design tokens**](https://pedrocalasblasco.github.io/geoblocks/#tokens) page explains step by step how to use them, has an editor that generates your `theme.css`, and shows them all in both themes, with their contrast.
 
-| Grupo | Tokens |
+| Group | Tokens |
 | --- | --- |
-| Interfaz | `--gb-color-{primary,surface,surface-muted,text,text-muted,border,danger}` |
-| Tipografía | `--gb-font-family`, `--gb-font-family-mono`, `--gb-font-size-{xs…3xl}`, `--gb-font-weight-*`, `--gb-line-height-*` |
-| Espaciado y forma | `--gb-space-{1…16}` (múltiplos de `--gb-spacing-unit`), `--gb-radius-{sm,md,lg,full}`, `--gb-shadow-{sm,md,lg}` |
-| Capas | `--gb-z-{base,map-control,dropdown,sticky,drawer,modal,toast,tooltip}` |
-| Overlays sobre el mapa | `--gb-overlay-{bg,text,text-muted,surface-muted,border}`: paneles de los widgets `GBMap*` |
-| Datos | `--gb-data-cat-{1…8}` (series), `--gb-data-seq-{100…700}` (magnitud), `--gb-data-div-*` (polaridad), `--gb-data-grid`, `--gb-data-axis` |
-| Avisos | `--gb-alert-{normal,amarillo,naranja,rojo}` y sus variantes `-text` / `-strong` |
+| Interface | `--gb-color-{primary,surface,surface-muted,text,text-muted,border,danger}` |
+| Typography | `--gb-font-family`, `--gb-font-family-mono`, `--gb-font-size-{xs…3xl}`, `--gb-font-weight-*`, `--gb-line-height-*` |
+| Spacing and shape | `--gb-space-{1…16}` (multiples of `--gb-spacing-unit`), `--gb-radius-{sm,md,lg,full}`, `--gb-shadow-{sm,md,lg}` |
+| Layers | `--gb-z-{base,map-control,dropdown,sticky,drawer,modal,toast,tooltip}` |
+| Map overlays | `--gb-overlay-{bg,text,text-muted,surface-muted,border}`: panels of the `GBMap*` widgets |
+| Data | `--gb-data-cat-{1…8}` (series), `--gb-data-seq-{100…700}` (magnitude), `--gb-data-div-*` (polarity), `--gb-data-grid`, `--gb-data-axis` |
+| Warnings | `--gb-alert-{normal,amarillo,naranja,rojo}` and their `-text` / `-strong` variants |
 
-Todos los colores cumplen WCAG AA contra la superficie en claro y en oscuro (textos ≥ 4.5:1, marcas ≥ 3:1), y la paleta categórica está validada para daltonismo. Hay un test que lo comprueba.
+Every color meets WCAG AA against the surface in light and dark mode (text ≥ 4.5:1, marks ≥ 3:1), and the categorical palette is validated for color blindness. A test checks it.
 
-Para personalizar, sobreescribe las variables en tu propio CSS, importado después del de la librería:
+To customize, override the variables in your own CSS, imported after the library's:
 
 ```ts
 // main.ts
@@ -1737,26 +1741,26 @@ import './theme.css'
 ```css
 /* theme.css */
 :root {
-  --gb-color-primary: light-dark(#15803d, #4ade80); /* tema claro, tema oscuro */
+  --gb-color-primary: light-dark(#15803d, #4ade80); /* light theme, dark theme */
   --gb-radius: 4px;
 }
 ```
 
-Para cambiar entre claro y oscuro, llama a `provideTheme` una vez en la raíz de tu app. Todos los widgets lo heredan:
+To switch between light and dark, call `provideTheme` once at the root of your app. Every widget inherits it:
 
 ```ts
 import { provideTheme } from '@pedrocalasblasco/geoblocks'
 
-const { setMode, resolvedMode } = provideTheme('auto') // 'light' | 'dark' | 'auto' (sigue al sistema)
+const { setMode, resolvedMode } = provideTheme('auto') // 'light' | 'dark' | 'auto' (follows the system)
 ```
 
-Si usas los tokens en tus propios estilos, pon además la clase del tema en la raíz, para que también cambien:
+If you use the tokens in your own styles, also put the theme class on the root, so they change too:
 
 ```vue
 <div :class="resolvedMode === 'dark' ? 'gb-dark' : 'gb-light'">...</div>
 ```
 
-Las librerías que no entienden `var(--x)` (motores de gráficas, canvas) reciben los valores ya resueltos con `readTokens()`, o con `useTokens()` para que se actualicen al cambiar el tema:
+Libraries that don't understand `var(--x)` (chart engines, canvas) get the resolved values with `readTokens()`, or with `useTokens()` so they update when the theme changes:
 
 ```ts
 import { useTokens } from '@pedrocalasblasco/geoblocks'
@@ -1766,19 +1770,21 @@ const { tokens } = useTokens(container)
 watch(tokens, (t) => t && chart.setOption({ color: t.data.categorical }))
 ```
 
-Cada widget acepta además una prop `theme` (`'dark' | 'light'`) que tiene prioridad sobre el tema global. Si no hay `provideTheme` ni prop, se usa `'dark'`. Los que lo admiten aceptan también `accentColor`, para tintar el widget con un color puntual (p. ej. el resultado de tu propia escala de color). Los botones de `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates`, `GBMapFullscreenButton`, `GBMapFeatureInfo`, `GBMapSwipe`, `GBMapElevationProfile`, `GBMapExport` y `GBMapMinimap` aceptan además `iconColor`, el color de su icono en reposo (cualquier color CSS, también `var()`). Activos o con marcador, el icono toma `accentColor` para que se vea el estado.
+Each widget also accepts a `theme` prop (`'dark' | 'light'`) that takes priority over the global theme. With no `provideTheme` and no prop, `'dark'` is used. Those that support it also accept `accentColor`, to tint the widget with a one-off color (e.g. the result of your own color scale). The buttons of `GBMapLocateButton`, `GBMapGoToCoordinates`, `GBMapReverseGeocode`, `GBMapAddressSearch`, `GBMapMeasure`, `GBMapZoomControls`, `GBMapCoordinates`, `GBMapFullscreenButton`, `GBMapFeatureInfo`, `GBMapSwipe`, `GBMapElevationProfile`, `GBMapExport` and `GBMapMinimap` also accept `iconColor`, the color of their icon at rest (any CSS color, `var()` included). When active or holding a marker, the icon takes `accentColor` so the state shows.
 
-## Idioma y formatos
+## Language and formats
 
-Los textos de los componentes (incluidas las etiquetas para lectores de pantalla) y el formato de números, fechas y unidades siguen el idioma de `provideLocale`. Por defecto es español; también se incluye inglés:
+Component texts (including screen reader labels) and the formatting of numbers, dates and units follow the language of `provideLocale`. Spanish is the default; British English and US English are included too:
 
 ```ts
 import { provideLocale } from '@pedrocalasblasco/geoblocks'
 
-const { setLocale } = provideLocale('es') // 'es' | 'en'
+const { setLocale } = provideLocale('es') // 'es' | 'en' | 'en-US'
 ```
 
-Para otro idioma (catalán, euskera, gallego...), defínelo al proveerlo. Las claves que no traduzcas se muestran en español:
+`en` is British English (`en-GB`: "centre", day before month and 24-hour clock); `en-US` uses the same texts with American spelling ("center"), month before day (`10/18/2026`), a 12-hour clock and weeks starting on Sunday. Both always translate the hydrological terms the same way (caudal → *discharge*, aforo → *gauging station*, aviso → *warning*...). The full glossary is at the top of the English texts, in `src/core/i18n/messages.ts`.
+
+For another language (Catalan, Basque, Galician...), define it when you provide it. Keys you don't translate are shown in Spanish:
 
 ```ts
 import { ca } from 'date-fns/locale'
@@ -1788,7 +1794,21 @@ provideLocale('ca', {
 })
 ```
 
-Los mismos formateadores están disponibles para tu propio código, ligados al idioma activo con `useLocale()` o como funciones puras:
+Texts that depend on a number have one form per `Intl.PluralRules` plural category (`one`, `few`, `other`...; `other` always), and the one for the active language is picked with the `count` parameter, which is also formatted ("12,500 results"). A fixed text still works, and a category with no form uses `other`:
+
+```ts
+messages: {
+  'search.results': { one: '{count} resultat', other: '{count} resultats' },
+}
+
+t('search.results', { count: 1 }) // "1 resultat"
+```
+
+To use the library's texts outside a component, `createTranslator(messages, intl)` returns the same `t` without Vue (Spanish by default).
+
+Console warnings for the developer (missing engine CSS, an unresolved icon...) are shown only once, prefixed with `[GeoBlocks]` so you can filter them, and in the language of the last `provideLocale`. Errors thrown by style validation are, for now, still in Spanish.
+
+The same formatters are available for your own code, bound to the active language with `useLocale()` or as pure functions. The pure functions format in Spanish unless you pass `{ locale }` (e.g. `formatNumber(12345.6, { locale: 'en-GB' })` → `"12,345.6"`):
 
 ```ts
 import {
@@ -1800,132 +1820,133 @@ import {
   formatNumber,
 } from '@pedrocalasblasco/geoblocks'
 
-formatUnit(12.4, 'm³/s') // "12,4 m³/s"  (también 'mm', 'hm³', 'm', 'km', 'm²', 'ha', 'km²', '%', '°C')
-formatLength(12_345) // "12,3 km"  (m o km según el tamaño)
-formatArea(25_000) // "2,5 ha"  (m², ha o km² según el tamaño)
-formatLength(20_000, { units: 'imperial' }) // "12,4 mi"  (ft o mi; formatArea: ft², ac o mi²)
-formatDate(fecha, 'datetime') // "18/10/2026, 06:00"  (presets, opciones de Intl o { pattern })
+formatUnit(12.4, 'm³/s') // "12,4 m³/s"  (also 'mm', 'hm³', 'm', 'km', 'm²', 'ha', 'km²', '%', '°C')
+formatLength(12_345) // "12,3 km"  (m or km depending on size)
+formatArea(25_000) // "2,5 ha"  (m², ha or km² depending on size)
+formatLength(20_000, { units: 'imperial' }) // "12,4 mi"  (ft or mi; formatArea: ft², ac or mi²)
+formatDate(fecha, 'datetime') // "18/10/2026, 06:00"  (presets, Intl options or { pattern })
 formatDuration(5_400_000) // "1 h 30 min"
 formatNumber(12345.6) // "12.345,6"
 ```
 
 ## Scripts
 
-| Script                     | Descripción                                                                                                   |
+| Script                     | Description                                                                                                   |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`              | Playground interactivo en modo desarrollo (importa el código fuente).                                         |
-| `npm run build`            | Type-check + build de la librería (ESM + `.d.ts`, un entry por dominio) en `dist/`. Corre con 4 GB de memoria para Node: juntar los `.d.ts` de los seis entries no cabe en los ~2 GB por defecto. |
-| `npm run check:entries`    | Tras el build: comprueba que cada entry solo alcanza sus dominios y paquetes permitidos, e imprime su tamaño. |
-| `npm run check:types`      | Tras el build: comprueba que los `.d.ts` publicados compilan en un proyecto estricto sin `skipLibCheck`. |
-| `npm run build:playground` | Build estático del playground en `dist-playground/`, con rutas relativas (se puede servir desde cualquier subruta). |
-| `npm run lint`             | ESLint sobre todo el proyecto.                                                                                |
-| `npm run lint:fix`         | ESLint con auto-fix.                                                                                          |
-| `npm run format`           | Formatea con Prettier.                                                                                        |
-| `npm run type-check`       | Chequeo de tipos con `vue-tsc` (sin emitir), de la app (`tsconfig.app.json`) y de las configs (`tsconfig.node.json`). |
-| `npm run test`             | Tests (Vitest + @vue/test-utils + jsdom), co-locados como `*.spec.ts`.                                        |
-| `npm run test:watch`       | Tests en modo vigilancia.                                                                                     |
-| `npm run test:coverage`    | Tests con informe de cobertura en `coverage/`. Falla si `src/charts` baja del 80 %.                          |
-| `npm run perf:charts`      | Prueba de rendimiento de las gráficas en el navegador.                                                              |
+| `npm run dev`              | Interactive playground in development mode (imports the source code).                                         |
+| `npm run build`            | Type-check + library build (ESM + `.d.ts`, one entry per domain) into `dist/`. Runs with 4 GB of memory for Node: bundling the `.d.ts` of the six entries doesn't fit in the default ~2 GB. |
+| `npm run check:entries`    | After the build: checks that each entry only reaches its allowed domains and packages, and prints its size. |
+| `npm run check:types`      | After the build: checks that the published `.d.ts` compile in a strict project without `skipLibCheck`. |
+| `npm run build:playground` | Static build of the playground into `dist-playground/`, with relative paths (it can be served from any subpath). |
+| `npm run lint`             | ESLint over the whole project.                                                                                |
+| `npm run lint:fix`         | ESLint with auto-fix.                                                                                         |
+| `npm run format`           | Formats with Prettier.                                                                                        |
+| `npm run type-check`       | Type checking with `vue-tsc` (no emit), of the app (`tsconfig.app.json`) and of the configs (`tsconfig.node.json`). |
+| `npm run test`             | Tests (Vitest + @vue/test-utils + jsdom), co-located as `*.spec.ts`.                                          |
+| `npm run test:watch`       | Tests in watch mode.                                                                                          |
+| `npm run test:coverage`    | Tests with a coverage report in `coverage/`. Fails if `src/charts` drops below 80 %.                          |
+| `npm run perf:charts`      | Chart performance test in the browser.                                                                        |
 
 ## Playground
 
-Está publicado en **https://pedrocalasblasco.github.io/geoblocks/**: [`.github/workflows/pages.yml`](.github/workflows/pages.yml) lo despliega con cada cambio en `main`, así que enseña lo que hay publicado en npm. En local, `npm run dev` levanta una app en `http://localhost:5173` con cinco vistas, conmutables desde la barra superior: la galería, el compositor, los básicos, los tokens de diseño y el banco de estilos.
+It is published at **https://pedrocalasblasco.github.io/geoblocks/**: [`.github/workflows/pages.yml`](.github/workflows/pages.yml) deploys it on every change to `main`, so it shows what is published on npm. Locally, `npm run dev` starts an app at `http://localhost:5173` with five views, switchable from the top bar: the gallery, the composer, the basics, the design tokens and the style testbed.
 
-**Galería de componentes** (modo por defecto): todos los componentes y tipos de capa, agrupados por dominio (Mapa, Controles de mapa, Capas, Gráficas, Tablas, Detalle y Layout), cada uno con:
+**Component gallery** (default mode): every component and layer type, grouped by domain (Map, Map controls, Layers, Charts, Tables, Detail and Layout), each with:
 
-- **Selector de componentes** agrupado por categoría (barra lateral).
-- **Editor de props en vivo**: cambia valores y ve el widget actualizarse al instante.
-- **Documentación inline**: tabla de props (tipo/default) y eventos emitidos.
-- **Log de eventos**: observa en tiempo real los eventos que emite el widget.
-- **Código copiable**: snippet de plantilla Vue generado a partir del estado actual del editor.
-- **Vista previa adaptada al tipo de componente**: los widgets de mapa, en su escenario; el resto, en un lienzo neutro redimensionable (Móvil 375 px, Tableta 768 px, Escritorio 1280 px o arrastrando la esquina) que muestra el ancho real, para probar el responsive.
-- **Selector global de tema** (claro/oscuro/auto) **e idioma** (ES/EN) en la barra superior, que aplica a todas las vistas.
+- **Component picker** grouped by category (sidebar).
+- **Live props editor**: change values and see the widget update instantly.
+- **Inline documentation**: props table (type/default) and emitted events.
+- **Event log**: watch the events the widget emits in real time.
+- **Copyable code**: a Vue template snippet generated from the editor's current state.
+- **Preview suited to the component type**: map widgets on their stage; the rest on a neutral resizable canvas (Mobile 375 px, Tablet 768 px, Desktop 1280 px or dragging the corner) that shows the real width, to test responsive behavior.
+- **Global theme** (light/dark/auto) **and language** (ES/EN) **picker** in the top bar, applied to every view.
 
-**Compositor sobre mapa** (`WidgetPlayground.vue`):
+**Map composer** (`WidgetPlayground.vue`):
 
-- **Panel izquierdo**: elige el motor de mapas (Leaflet/MapLibre, vía `GBMap`) y añade instancias de cualquier widget `GBMap*` registrado con `composer` en una esquina o borde central (`top-left`/`top-center`/`top-right`/`bottom-left`/`bottom-center`/`bottom-right`).
-- **Centro** (`MapCanvas.vue`): el mapa con todos los widgets colocados, cada uno seleccionable con un click.
-- **Panel derecho** (`WidgetPanel.vue`): lista de widgets colocados (seleccionar/eliminar), editor de props en vivo del seleccionado, código generado y monitor de eventos emitidos.
-- Pensado para probar composiciones reales, p. ej. `GBMapTimeControls` + `GBMapDayIntervalControls` a la vez sobre el mismo mapa.
+- **Left panel**: pick the map engine (Leaflet/MapLibre, via `GBMap`) and add instances of any `GBMap*` widget registered with `composer` in a corner or centered edge (`top-left`/`top-center`/`top-right`/`bottom-left`/`bottom-center`/`bottom-right`).
+- **Center** (`MapCanvas.vue`): the map with every placed widget, each selectable with a click.
+- **Right panel** (`WidgetPanel.vue`): list of placed widgets (select/remove), live props editor for the selected one, generated code and emitted events monitor.
+- Meant for testing real compositions, e.g. `GBMapTimeControls` + `GBMapDayIntervalControls` together on the same map.
 
-**Básicos** (`#basics/<componente>`): los componentes del dominio `forms` (botones, campos, fechas...), con la misma ficha que los de la galería.
+**Basics** (`#basics/<component>`): the components of the `forms` domain (buttons, fields, dates...), with the same page as those in the gallery.
 
-**Estilos** (`StylesPage.vue`, `#styles/<preset>`): banco de pruebas de `LayerStyle` sobre datos sintéticos (estaciones, ríos y subcuencas).
+**Styles** (`StylesPage.vue`, `#styles/<preset>`): a `LayerStyle` testbed over synthetic data (stations, rivers and sub-basins).
 
-- **Catálogo** (`utils/stylePresets.ts`): un preset por pieza del lenguaje (valores fijos, `match`, reglas, `interpolate`, `steps`, zoom, filtros compuestos, marcadores e iconos, etiquetas, ayudantes temáticos), agrupados por tipo y cada uno con una miniatura SVG (`StyleThumbnail.vue`) dibujada con el propio estilo, que sigue al tema.
-- **Editor JSON en vivo** del estilo, con el motor (Leaflet, MapLibre o **Comparar**: los dos lado a lado, con la vista sincronizada), los datos, el mapa base y la opacidad de la capa a elegir.
-- **Rendimiento**: los presets «10 000 puntos», «10 000 marcadores» y «10 000 etiquetas» usan un juego de datos determinista; bajo cada mapa sale el tiempo que tarda el motor en cargar la capa.
-- **Selección**: un clic en un elemento muestra su estado seleccionado y sus propiedades.
-- **Código**: el `LayerConfig` resultante, listo para copiar. El tema y el idioma son los de la barra superior.
+- **Catalog** (`utils/stylePresets.ts`): one preset per piece of the language (fixed values, `match`, rules, `interpolate`, `steps`, zoom, compound filters, markers and icons, labels, thematic helpers), grouped by type, each with an SVG thumbnail (`StyleThumbnail.vue`) drawn with the style itself, which follows the theme.
+- **Live JSON editor** for the style, with a choice of engine (Leaflet, MapLibre or **Compare**: both side by side, with the view in sync), data, basemap and layer opacity.
+- **Performance**: the "10,000 points", "10,000 markers" and "10,000 labels" presets use a deterministic dataset; under each map you see how long the engine takes to load the layer.
+- **Selection**: clicking a feature shows its selected state and its properties.
+- **Code**: the resulting `LayerConfig`, ready to copy. The theme and language are those of the top bar.
 
-### `GBMap` y las dependencias de mapas
+### `GBMap` and map dependencies
 
-`GBMap` instancia Leaflet o MapLibre GL JS y muestra, por defecto, un mapa base de **OpenStreetMap** (teselas ráster) en cualquiera de los dos motores — en MapLibre se construye un `style` mínimo con una fuente `raster` apuntando a `tileLayer`, ya que OSM no publica un estilo vectorial propio.
+`GBMap` instantiates Leaflet or MapLibre GL JS and shows, by default, an **OpenStreetMap** basemap (raster tiles) in either engine — in MapLibre a minimal `style` is built with a `raster` source pointing to `tileLayer`, since OSM doesn't publish a vector style of its own.
 
-Ninguna de las dos librerías es una dependencia obligatoria del paquete: son [motores opcionales](#motores-opcionales), cargados con `import()` dinámico solo cuando se usa `<GBMap>`, y excluidos (`external`) del bundle de la librería — así un proyecto que no use `GBMap` no arrastra ninguna de las dos. Para usarlo, instala la que necesites:
+Neither library is a required dependency of the package: they are [optional engines](#optional-engines), loaded with a dynamic `import()` only when `<GBMap>` is used, and excluded (`external`) from the library bundle — so a project that doesn't use `GBMap` pulls in neither. To use it, install the one you need:
 
 ```bash
-npm install leaflet      # si usas mapLibrary="leaflet"
-npm install maplibre-gl  # si usas mapLibrary="maplibre"
+npm install leaflet      # if you use mapLibrary="leaflet"
+npm install maplibre-gl  # if you use mapLibrary="maplibre"
 ```
 
-Y en la app, el CSS del motor (`import 'leaflet/dist/leaflet.css'` o `import 'maplibre-gl/dist/maplibre-gl.css'`).
+And in the app, the engine's CSS (`import 'leaflet/dist/leaflet.css'` or `import 'maplibre-gl/dist/maplibre-gl.css'`).
 
-Si la librería elegida no está instalada, `GBMap` muestra un mensaje de error legible en su lugar en vez de fallar en silencio.
+If the chosen library isn't installed, `GBMap` shows a readable error message in its place instead of failing silently.
 
-### El worker de MapLibre
+### The MapLibre worker
 
-MapLibre procesa las capas en un Web Worker que busca junto a su propio archivo. Cuando un bundler empaqueta MapLibre, ese archivo ya no está ahí, así que **el worker lo prepara el bundler del proyecto** y `GBMap` recibe su URL. Dásela una vez en el `setup` del componente raíz (`App.vue`): `provideMaplibreWorker` usa `provide` de Vue, que solo funciona dentro de un componente, así que en `main.ts` no llegaría a ningún `GBMap`.
+MapLibre processes layers in a Web Worker that it looks for next to its own file. When a bundler bundles MapLibre, that file is no longer there, so **the project's bundler prepares the worker** and `GBMap` receives its URL. Give it once in the `setup` of the root component (`App.vue`): `provideMaplibreWorker` uses Vue's `provide`, which only works inside a component, so from `main.ts` it would never reach any `GBMap`.
 
 ```ts
-// App.vue, en <script setup> (Vite): `?worker&url` empaqueta el worker con lo que importa
+// App.vue, in <script setup> (Vite): `?worker&url` bundles the worker with its imports
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { provideMaplibreWorker } from '@pedrocalasblasco/geoblocks/map'
 
-provideMaplibreWorker(workerUrl) // o, por mapa, la prop maplibre-worker-url
+provideMaplibreWorker(workerUrl) // or, per map, the maplibre-worker-url prop
 ```
 
-Con otro bundler, pasa la URL que dé para `maplibre-gl/dist/maplibre-gl-worker.mjs` empaquetado como worker de módulo, con lo que importa. Sin URL, `GBMap` avisa una vez en consola y deja que MapLibre busque el suyo, lo que solo funciona si MapLibre se sirve sin empaquetar. Con Leaflet no hace falta nada.
+With another bundler, pass the URL it gives for `maplibre-gl/dist/maplibre-gl-worker.mjs` bundled as a module worker, with its imports. Without a URL, `GBMap` warns once in the console and lets MapLibre look for its own, which only works if MapLibre is served unbundled. Leaflet needs nothing.
 
-La librería no importa ni el worker ni el CSS de los motores: dentro de una dependencia, el import de un worker rompe el preempaquetado de Vite (`optimizeDeps`) en todos los proyectos, y el de un `.css` de un motor no instalado también. Así, quien use un solo motor instala solo ese.
+The library imports neither the worker nor the engines' CSS: inside a dependency, importing a worker breaks Vite's pre-bundling (`optimizeDeps`) in every project, and so does importing the `.css` of an engine that isn't installed. That way, whoever uses a single engine installs only that one.
 
-## Versionado y publicación
+## Versioning and publishing
 
-### Versionado (Changesets)
+### Versioning (Changesets)
 
-Este repo usa [Changesets](https://github.com/changesets/changesets) para versionado semántico y generación automática de `CHANGELOG.md`:
+This repo uses [Changesets](https://github.com/changesets/changesets) for semantic versioning and automatic `CHANGELOG.md` generation.
 
-Cada cambio que afecte al paquete lleva su changeset (`npx changeset`), que describe el impacto. La publicación la hace [`.github/workflows/release.yml`](.github/workflows/release.yml), nunca a mano:
+Every change that affects the package comes with its changeset (`npx changeset`), describing the impact. Publishing is done by [`.github/workflows/release.yml`](.github/workflows/release.yml), never by hand:
 
-1. Al llegar cambios a `main` con changesets pendientes, el workflow abre (o actualiza) el PR **"chore: release"**, que sube la versión, escribe el `CHANGELOG.md` y borra los changesets.
-2. Al fusionar ese PR, vuelve a construir, pasa `check:entries` y `check:types`, **prepara la versión en npm** (`npm stage publish`, con [procedencia](https://docs.npmjs.com/generating-provenance-statements) verificable) y crea la etiqueta `v<versión>` y la release de GitHub ([`scripts/publish-staged.mjs`](scripts/publish-staged.mjs)).
-3. Un mantenedor **la aprueba en npmjs.com con su 2FA** (o con `npm stage approve <id>`), y entonces se publica.
+1. When changes with pending changesets reach `main`, the workflow opens (or updates) the **"chore: release"** PR, which bumps the version, writes `CHANGELOG.md` and deletes the changesets.
+2. When that PR is merged, it builds again, runs `check:entries` and `check:types`, **stages the version on npm** (`npm stage publish`, with verifiable [provenance](https://docs.npmjs.com/generating-provenance-statements)) and creates the `v<version>` tag and the GitHub release ([`scripts/publish-staged.mjs`](scripts/publish-staged.mjs)).
+3. A maintainer **approves it on npmjs.com with their 2FA** (or with `npm stage approve <id>`), and then it is published.
 
-npm acepta las publicaciones del workflow por [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC): no hay ningún token guardado en el repo, y el Trusted Publisher solo permite *staged publish*, así que nada se publica sin el 2FA de un mantenedor.
+npm accepts the workflow's publishes through [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC): no token is stored in the repo, and the Trusted Publisher only allows *staged publish*, so nothing is published without a maintainer's 2FA.
 
-- **patch**: fix que no cambia la API pública.
-- **minor**: prop/evento/widget nuevo, compatible con lo existente.
-- **major**: cambio incompatible (renombrar/quitar un prop o evento existente).
+- **patch**: a fix that doesn't change the public API.
+- **minor**: a new prop/event/widget, compatible with what exists.
+- **major**: an incompatible change (renaming/removing an existing prop or event).
 
 ### CI
 
-Cada push/PR a `main`/`develop` corre [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `lint` → `type-check` → `test:coverage` → `build` → `check:entries` → `check:types` → `build:playground`. Puedes exigir que ese workflow pase antes de mergear desde Settings → Branches del repo. El PR de versión lo abre GitHub Actions y no lanza este workflow (GitHub no encadena workflows con `GITHUB_TOKEN`), pero solo cambia la versión y el CHANGELOG.
+Every push/PR to `main`/`develop` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `lint` → `type-check` → `test:coverage` → `build` → `check:entries` → `check:types` → `build:playground`. You can require that workflow to pass before merging from the repo's Settings → Branches. The version PR is opened by GitHub Actions and doesn't trigger this workflow (GitHub doesn't chain workflows with `GITHUB_TOKEN`), but it only changes the version and the CHANGELOG.
 
-## Convenciones para nuevos widgets
+## Conventions for new widgets
 
-- Prefijo `GBMap*` para componentes que dependen del mapa (se colocan sobre él o necesitan su estado) y `GB*` para el resto (gráficas, tablas, layout...).
-- Cada componente vive en su dominio (`src/<dominio>/components/`), con las props tipadas en una interfaz de `src/<dominio>/types/` (p. ej. `TimelineProps`), reutilizada por `defineProps<T>()` en el propio `.vue`.
-- Eventos declarados con `defineEmits<T>()` (tipo exportado junto a las props) y documentados con JSDoc.
-- JSDoc en la interfaz de props y en el bloque `<script setup>` explicando el propósito del widget y, si aplica, un `@example`.
-- Estilos `scoped` y **autocontenidos** (sin componentes base compartidos): iconos como SVG inline, botones como `<button>` nativo estilizado con `var(--gb-*, <fallback>)` para heredar el tema sin depender de que se importe `tokens.css`.
-- Sin dependencias externas pesadas. Los motores de mapas y gráficas son `peerDependencies` opcionales (ver [Motores opcionales](#motores-opcionales)) y se cargan con `import()` dinámico — nunca como dependencia obligatoria del bundle (ver `vite.config.ts` → `rollupOptions.external`).
-- Accesibilidad: roles/aria correctos, soporte de teclado y foco visible.
-- Controlado y agnóstico de cualquier store: recibe datos ya resueltos por props y emite eventos `update:*`/`*-changed`, nunca lee un store directamente.
-- Tema: prop `theme` opcional resuelta con `useResolvedTheme(() => props.theme)`, para heredar `provideTheme` cuando no se pasa.
-- Añade el componente al `index.ts` de su dominio y regístralo en `src/playground/registry.ts`. Si se puede colocar sobre el mapa, añade además `composer` a su entrada para que aparezca en el compositor (`utils/widgetRegistry.ts` se deriva de ahí).
+- `GBMap*` prefix for components that depend on the map (placed on it or needing its state) and `GB*` for the rest (charts, tables, layout...).
+- Each component lives in its domain (`src/<domain>/components/`), with its props typed in an interface in `src/<domain>/types/` (e.g. `TimelineProps`), reused by `defineProps<T>()` in the `.vue` itself.
+- Events declared with `defineEmits<T>()` (type exported next to the props) and documented with JSDoc.
+- JSDoc on the props interface and in the `<script setup>` block explaining the widget's purpose and, where it applies, an `@example`.
+- `scoped` and **self-contained** styles (no shared base components): icons through `GBIcon`, buttons as a native `<button>` styled with `var(--gb-*, <fallback>)` to inherit the theme without depending on `tokens.css` being imported.
+- No heavy external dependencies. Map and chart engines are optional `peerDependencies` (see [Optional engines](#optional-engines)) loaded with a dynamic `import()` — never as a required dependency of the bundle (see `vite.config.ts` → `rollupOptions.external`).
+- Accessibility: correct roles/aria, keyboard support and visible focus.
+- Controlled and agnostic of any store: it receives already resolved data through props and emits `update:*`/`*-changed` events, never reads a store directly.
+- Theme: optional `theme` prop resolved with `useResolvedTheme(() => props.theme)`, to inherit `provideTheme` when it isn't passed.
+- Texts through `t()` with the key in `es` and `en`, and numbers, dates and units through the `useLocale()` formatters.
+- Add the component to its domain's `index.ts` and register it in `src/playground/registry.ts`. If it can be placed on the map, also add `composer` to its entry so it shows up in the composer (`utils/widgetRegistry.ts` is derived from there).
 
-## Licencia
+## License
 
-[MIT](LICENSE) © 2026 Pedro Calas. Puedes usar, copiar, modificar y distribuir GeoBlocks, también en proyectos comerciales, siempre que conserves el aviso de copyright y el texto de la licencia. Se ofrece tal cual, sin garantía.
+[MIT](LICENSE) © 2026 Pedro Calas. You may use, copy, modify and distribute GeoBlocks, commercial projects included, as long as you keep the copyright notice and the license text. It is provided as is, without warranty.
 
-Los motores opcionales tienen sus propias licencias: Leaflet (BSD-2-Clause), MapLibre GL JS (BSD-3-Clause), ECharts (Apache-2.0) y Chart.js (MIT).
+The optional engines have their own licenses: Leaflet (BSD-2-Clause), MapLibre GL JS (BSD-3-Clause), ECharts (Apache-2.0) and Chart.js (MIT).

@@ -8,20 +8,20 @@
       @change="handleModeChange"
     >
       <option v-if="props.unsetLabel" :value="UNSET">{{ props.unsetLabel }}</option>
-      <optgroup v-for="group in THEME_COLOR_GROUPS" :key="group.label" :label="group.label">
+      <optgroup v-for="group in THEME_COLOR_GROUPS" :key="tx(group.label)" :label="tx(group.label)">
         <option v-for="option in group.options" :key="option.value" :value="option.value">
-          {{ option.label }}
+          {{ tx(option.label) }}
         </option>
       </optgroup>
       <option v-if="mode === OTHER" :value="OTHER">{{ props.value }}</option>
-      <option :value="CUSTOM">Personalizado</option>
+      <option :value="CUSTOM">{{ tx(TEXT.custom) }}</option>
     </select>
     <input
       v-if="mode === CUSTOM"
       type="color"
       class="st-color__picker"
       :value="hex"
-      :aria-label="`${props.label}: color personalizado`"
+      :aria-label="tx(TEXT.customOf, { label: props.label })"
       @input="emit('change', ($event.target as HTMLInputElement).value)"
     />
   </div>
@@ -29,7 +29,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { LocalizedText } from '../types'
 import { THEME_COLOR_GROUPS, isHexColor, isThemeColor } from '../utils/styleControls'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Selector de un color de estilo: un token del tema (sigue al modo claro u
@@ -46,6 +48,10 @@ const CUSTOM = 'custom'
 // se conserva como una opción más en vez de pasar al selector libre.
 const OTHER = 'other'
 const DEFAULT_PICKER_COLOR = '#2563eb'
+const TEXT = {
+  custom: { es: 'Personalizado', en: 'Custom' },
+  customOf: { es: '{label}: color personalizado', en: '{label}: custom color' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   /** Id del selector, para enlazarlo con una `<label>` externa. Sin él, `label` va en `aria-label`. */
@@ -60,6 +66,8 @@ const props = defineProps<{
   fallback?: number | string
 }>()
 const emit = defineEmits<{ change: [value: string | undefined] }>()
+
+const { tx } = usePlaygroundText()
 
 const mode = computed(() => {
   if (props.value === undefined) return UNSET

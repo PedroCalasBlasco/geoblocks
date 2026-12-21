@@ -1,4 +1,5 @@
-import { es, type MessageKey } from '@/core/i18n/messages'
+import type { MessageKey } from '@/core/i18n/messages'
+import { createTranslator } from '@/core/i18n/translate'
 import { formatNumber, formatUnit } from '@/core/utils/format'
 import type { LegendContext, LegendItem, LegendRamp, LegendSymbol } from '@/map/types/legend'
 import type {
@@ -81,12 +82,7 @@ const SIZE_SAMPLE_DIVISORS = [1, 4, 16]
 
 /** Español, para cuando no se pasa el idioma activo. */
 export const DEFAULT_LEGEND_CONTEXT: LegendContext = {
-  t: (key, params) =>
-    params
-      ? es[key].replace(/\{(\w+)\}/g, (match, name: string) =>
-          name in params ? String(params[name]) : match,
-        )
-      : es[key],
+  t: createTranslator(),
   formatNumber: (value, options) => formatNumber(value, options),
   formatUnit: (value, unit, options) => formatUnit(value, unit, options),
 }

@@ -95,10 +95,7 @@ const items = computed(() => {
       result.push({
         id: `${series.id}-${level}`,
         level,
-        text: format.t(
-          ofLevel.length === 1 ? 'detail.exceedanceOne' : 'detail.exceedanceMany',
-          params,
-        ),
+        text: format.t('detail.exceedance', params),
       })
     }
   }

@@ -14,10 +14,10 @@
       <select
         v-if="props.properties.length > 0"
         class="st-text__insert"
-        :aria-label="`${props.label}: insertar propiedad`"
+        :aria-label="tx(TEXT.insertOf, { label: props.label })"
         @change="handleInsert"
       >
-        <option value="" selected>Insertar propiedad…</option>
+        <option value="" selected>{{ tx(TEXT.insert) }}</option>
         <option v-for="property in props.properties" :key="property.name" :value="property.name">
           {{ property.name }}
         </option>
@@ -28,7 +28,8 @@
 
 <script setup lang="ts">
 import { nextTick, useTemplateRef } from 'vue'
-import type { StylePropertySummary } from '../types'
+import type { LocalizedText, StylePropertySummary } from '../types'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Texto de una etiqueta con las propiedades del elemento entre llaves
@@ -39,6 +40,11 @@ import type { StylePropertySummary } from '../types'
  * @example
  * <StyleTextInput id="st-text" label="Texto" :value="text" :properties="properties" @change="set" />
  */
+
+const TEXT = {
+  insert: { es: 'Insertar propiedad…', en: 'Insert property…' },
+  insertOf: { es: '{label}: insertar propiedad', en: '{label}: insert property' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   /** Id del campo, para su `<label>`. */
@@ -51,6 +57,8 @@ const props = defineProps<{
   properties: StylePropertySummary[]
 }>()
 const emit = defineEmits<{ change: [value: string | undefined] }>()
+
+const { tx } = usePlaygroundText()
 
 const textInput = useTemplateRef('textInput')
 

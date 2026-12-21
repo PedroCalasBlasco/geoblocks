@@ -1,9 +1,8 @@
 <template>
-  <section class="feature-series" aria-label="Serie temporal de la feature seleccionada">
+  <section class="feature-series" :aria-label="tx(TEXT.label)">
     <p v-if="!props.feature" class="feature-series__hint">
-      Activa una capa vectorial (p. ej. "GeoJSON" en Capas de ejemplo) y pulsa una de sus features
-      para ver aquí su serie temporal. Si colocas unos <strong>Controles de tiempo</strong>, la
-      gráfica marca su instante y, al hacer clic en ella, lo mueve.
+      {{ tx(TEXT.hintBefore) }} <strong>{{ tx(TEXT.timeControls) }}</strong
+      >{{ tx(TEXT.hintAfter) }}
     </p>
     <template v-else>
       <h3 class="feature-series__title">
@@ -13,7 +12,7 @@
       <GBChart
         :chart-library="props.chartLibrary"
         :series="flowSeries"
-        :y-axes="[{ id: 'y', label: 'Caudal', unit: 'm³/s' }]"
+        :y-axes="flowAxes"
         :current-time="props.currentTime"
         sync-group="feature"
         :height="200"
@@ -22,7 +21,7 @@
       <GBChart
         :chart-library="props.chartLibrary"
         :series="rainSeries"
-        :y-axes="[{ id: 'y', label: 'Precipitación', unit: 'mm' }]"
+        :y-axes="rainAxes"
         :current-time="props.currentTime"
         sync-group="feature"
         :height="150"
@@ -35,8 +34,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import GBChart from '@/charts/components/GBChart.vue'
-import type { ChartLibrary, ChartSeries } from '@/charts/types/chart'
+import { usePlaygroundText } from '../utils/text'
+import type { ChartLibrary, ChartSeries, ChartYAxis } from '@/charts/types/chart'
 import type { FeatureSelectedEvent } from '@/map/types/layers'
+import type { LocalizedText } from '../types'
 
 /**
  * Serie temporal de la feature seleccionada en el mapa del compositor:
@@ -48,6 +49,25 @@ import type { FeatureSelectedEvent } from '@/map/types/layers'
  * Los datos son sintéticos pero estables: salen de la propia feature, así
  * que cada feature tiene "su" serie.
  */
+const TEXT = {
+  label: {
+    es: 'Serie temporal de la feature seleccionada',
+    en: 'Time series of the selected feature',
+  },
+  hintBefore: {
+    es: 'Activa una capa vectorial (p. ej. "GeoJSON" en Capas de ejemplo) y pulsa una de sus features para ver aquí su serie temporal. Si colocas unos',
+    en: 'Turn on a vector layer (e.g. "GeoJSON" in Sample layers) and click one of its features to see its time series here. If you place some',
+  },
+  timeControls: { es: 'Controles de tiempo', en: 'Time controls' },
+  hintAfter: {
+    es: ', la gráfica marca su instante y, al hacer clic en ella, lo mueve.',
+    en: ', the chart marks their instant and, when clicked, moves it.',
+  },
+  featureOf: { es: 'Feature de', en: 'Feature of' },
+  flow: { es: 'Caudal', en: 'Flow' },
+  rain: { es: 'Precipitación', en: 'Precipitation' },
+} satisfies Record<string, LocalizedText>
+
 const props = defineProps<{
   feature: FeatureSelectedEvent | null
   /** Instantes de la serie (los mismos que los de los controles de tiempo, para poder enlazarlos). */
@@ -60,6 +80,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   'time-select': [time: Date]
 }>()
+
+const { tx } = usePlaygroundText()
 
 /** Número estable a partir de la feature, para que cada una tenga datos distintos pero repetibles. */
 const seed = computed(() => {
@@ -74,8 +96,11 @@ const seed = computed(() => {
 const title = computed(() => {
   const properties = props.feature?.properties ?? {}
   const name = properties.name ?? properties.nombre ?? properties.id
-  return name ? String(name) : `Feature de ${props.feature?.layerId}`
+  return name ? String(name) : `${tx(TEXT.featureOf)} ${props.feature?.layerId}`
 })
+
+const flowAxes = computed<ChartYAxis[]>(() => [{ id: 'y', label: tx(TEXT.flow), unit: 'm³/s' }])
+const rainAxes = computed<ChartYAxis[]>(() => [{ id: 'y', label: tx(TEXT.rain), unit: 'mm' }])
 
 const flowSeries = computed<ChartSeries[]>(() => {
   const base = 20 + (seed.value % 60)
@@ -84,7 +109,7 @@ const flowSeries = computed<ChartSeries[]>(() => {
   return [
     {
       id: 'flow',
-      name: 'Caudal',
+      name: tx(TEXT.flow),
       type: 'line',
       showPoints: true,
       data: props.timeline.map((time, index) => [
@@ -98,7 +123,7 @@ const flowSeries = computed<ChartSeries[]>(() => {
 const rainSeries = computed<ChartSeries[]>(() => [
   {
     id: 'rain',
-    name: 'Precipitación',
+    name: tx(TEXT.rain),
     type: 'bar',
     color: 'var(--gb-data-cat-3)',
     data: props.timeline.map((time, index) => [

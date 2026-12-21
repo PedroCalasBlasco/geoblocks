@@ -46,7 +46,7 @@
         @update:selected="select"
       />
 
-      <GBCard title="Hidrograma" :theme="props.theme">
+      <GBCard :title="tx(HYDROGRAPH_TITLE)" :theme="props.theme">
         <GBHydrographChart
           :discharge="exampleDischarge"
           :precipitation="examplePrecipitation"
@@ -88,17 +88,23 @@ import {
   DEMO_TAGS,
   DEMO_THRESHOLDS,
 } from '../utils/detailExample'
+import { usePlaygroundText } from '../utils/text'
+import type { LocalizedText } from '../types'
 
 /**
  * Ficha de estación de ejemplo para el playground: la cabecera, las tarjetas
  * del dominio `detail` y el hidrograma.
  * Pulsar un umbral de la leyenda lo resalta en el hidrograma.
  */
+const HYDROGRAPH_TITLE: LocalizedText = { es: 'Hidrograma', en: 'Hydrograph' }
+
 const props = defineProps<{ loading?: boolean; theme?: 'light' | 'dark' }>()
 const emit = defineEmits<{
   close: []
   'update:selectedThreshold': [level: ExceededLevel | null]
 }>()
+
+const { tx } = usePlaygroundText()
 
 const selected = ref<ExceededLevel | null>(null)
 const aggregate = ref<AggregateKind>('max')

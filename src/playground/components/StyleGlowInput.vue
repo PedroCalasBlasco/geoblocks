@@ -3,15 +3,15 @@
     <div class="st-glow__head">
       <label class="st-glow__label" :for="props.id">{{ props.label }}</label>
       <select :id="props.id" class="st-glow__select" :value="mode" @change="handleModeChange">
-        <option :value="UNSET">{{ props.unsetLabel ?? 'Por defecto' }}</option>
-        <option :value="NONE">Sin brillo</option>
-        <option :value="OWN">Del color del elemento</option>
-        <option :value="COLOR">De un color</option>
+        <option :value="UNSET">{{ props.unsetLabel ?? tx(TEXT.byDefault) }}</option>
+        <option :value="NONE">{{ tx(TEXT.none) }}</option>
+        <option :value="OWN">{{ tx(TEXT.own) }}</option>
+        <option :value="COLOR">{{ tx(TEXT.color) }}</option>
       </select>
     </div>
     <StyleColorInput
       v-if="mode === COLOR"
-      :label="`${props.label}: color`"
+      :label="tx(TEXT.colorOf, { label: props.label })"
       :value="props.value"
       @change="handleColorChange"
     />
@@ -21,6 +21,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import StyleColorInput from './StyleColorInput.vue'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Brillo de un estado (`states.*.glow`): el de la librería, ninguno
@@ -37,6 +39,13 @@ const OWN = 'own'
 const COLOR = 'color'
 /** Color con que empieza el brillo al elegir "De un color". */
 const INITIAL_COLOR = 'var(--gb-color-primary)'
+const TEXT = {
+  byDefault: { es: 'Por defecto', en: 'Default' },
+  none: { es: 'Sin brillo', en: 'No glow' },
+  own: { es: 'Del color del elemento', en: "The feature's color" },
+  color: { es: 'De un color', en: 'A color' },
+  colorOf: { es: '{label}: color', en: '{label}: color' },
+} satisfies Record<string, LocalizedText>
 
 const props = defineProps<{
   /** Id del selector, para su `<label>`. */
@@ -49,6 +58,8 @@ const props = defineProps<{
   unsetLabel?: string
 }>()
 const emit = defineEmits<{ change: [value: boolean | string | undefined] }>()
+
+const { tx } = usePlaygroundText()
 
 const mode = computed(() => {
   if (props.value === true) return OWN

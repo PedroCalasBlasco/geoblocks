@@ -12,45 +12,43 @@
     ></GBAppTopBar>
   </div>
   <GBAppTopBar v-else-if="piece === 'top-bar'" v-bind="attrs">
-    <template #brand><strong>Marca</strong></template>
+    <template #brand
+      ><strong>{{ tx(TEXT.brand) }}</strong></template
+    >
     <template #search><span class="demo-piece__slot">slot search</span></template>
     <template #actions><span class="demo-piece__slot">slot actions</span></template>
   </GBAppTopBar>
 
   <div v-else-if="piece === 'rail'" class="demo-piece demo-piece--row">
     <GBAppRail v-bind="attrs" />
-    <p class="demo-piece__main">Contenido principal</p>
+    <p class="demo-piece__main">{{ tx(TEXT.main) }}</p>
   </div>
   <div v-else-if="piece === 'panel-header'" class="demo-piece demo-piece--panel">
     <GBAppPanelHeader v-bind="attrs" />
-    <p class="demo-piece__text">{{ PANEL_TEXT }}</p>
+    <p class="demo-piece__text">{{ tx(TEXT.panel) }}</p>
   </div>
   <div v-else-if="piece === 'drawer'" class="demo-piece demo-piece--row">
     <GBAppDrawer v-bind="attrs"
-      ><p class="demo-piece__text">{{ PANEL_TEXT }}</p></GBAppDrawer
+      ><p class="demo-piece__text">{{ tx(TEXT.panel) }}</p></GBAppDrawer
     >
     <p class="demo-piece__main">
-      {{
-        attrs.mode === 'overlay'
-          ? 'El contenido principal queda debajo y no se mueve.'
-          : 'El contenido principal se desplaza (no queda tapado).'
-      }}
+      {{ tx(attrs.mode === 'overlay' ? TEXT.overlay : TEXT.push) }}
     </p>
   </div>
   <div v-else-if="piece === 'detail'" class="demo-piece">
-    <p class="demo-piece__main">Contenido principal</p>
+    <p class="demo-piece__main">{{ tx(TEXT.main) }}</p>
     <GBAppDetailPanel v-bind="attrs"
-      ><p class="demo-piece__text">Ficha de la estación</p></GBAppDetailPanel
+      ><p class="demo-piece__text">{{ tx(TEXT.detail) }}</p></GBAppDetailPanel
     >
   </div>
   <div v-else-if="piece === 'sheet'" class="demo-piece demo-piece--phone">
-    <p class="demo-piece__main">Mapa</p>
+    <p class="demo-piece__main">{{ tx(TEXT.map) }}</p>
     <GBAppBottomSheet v-bind="attrs"
-      ><p class="demo-piece__text">{{ PANEL_TEXT }}</p></GBAppBottomSheet
+      ><p class="demo-piece__text">{{ tx(TEXT.panel) }}</p></GBAppBottomSheet
     >
   </div>
   <div v-else-if="piece === 'mobile-menu'" class="demo-piece demo-piece--phone">
-    <p class="demo-piece__main">Mapa</p>
+    <p class="demo-piece__main">{{ tx(TEXT.map) }}</p>
     <GBAppMobileMenu v-bind="attrs" />
   </div>
 </template>
@@ -67,6 +65,8 @@ import GBAppRail from '@/layout/components/GBAppRail.vue'
 import GBAppSearch from '@/layout/components/GBAppSearch.vue'
 import GBAppTopBar from '@/layout/components/GBAppTopBar.vue'
 import GBAppUserMenu from '@/layout/components/GBAppUserMenu.vue'
+import { usePlaygroundText } from '../utils/text'
+import type { LocalizedText } from '../types'
 
 /**
  * Muestra una pieza del layout en su sitio, para el playground: las de la
@@ -74,7 +74,24 @@ import GBAppUserMenu from '@/layout/components/GBAppUserMenu.vue'
  * dentro de un marco con su contenido de ejemplo. Los props y los listeners
  * (`$attrs`) pasan tal cual a la pieza.
  */
-const PANEL_TEXT = 'Contenido del panel: capas, avisos, mapas base...'
+const TEXT = {
+  brand: { es: 'Marca', en: 'Brand' },
+  main: { es: 'Contenido principal', en: 'Main content' },
+  panel: {
+    es: 'Contenido del panel: capas, avisos, mapas base...',
+    en: 'Panel content: layers, alerts, basemaps...',
+  },
+  overlay: {
+    es: 'El contenido principal queda debajo y no se mueve.',
+    en: 'The main content stays underneath and does not move.',
+  },
+  push: {
+    es: 'El contenido principal se desplaza (no queda tapado).',
+    en: 'The main content shifts (it is not covered).',
+  },
+  detail: { es: 'Ficha de la estación', en: 'Station detail' },
+  map: { es: 'Mapa', en: 'Map' },
+} satisfies Record<string, LocalizedText>
 
 defineOptions({ inheritAttrs: false })
 defineProps<{
@@ -95,6 +112,7 @@ defineProps<{
 // el tipo no se puede conocer aquí.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const attrs = useAttrs() as any
+const { tx } = usePlaygroundText()
 </script>
 
 <style scoped lang="scss">

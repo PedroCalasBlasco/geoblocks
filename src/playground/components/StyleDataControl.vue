@@ -1,11 +1,11 @@
 <template>
   <div class="st-stops">
     <div class="st-stops__row">
-      <span class="st-stops__name">Propiedad</span>
+      <span class="st-stops__name">{{ tx(TEXT.property) }}</span>
       <select
         class="st-stops__property"
         :value="props.value.property"
-        :aria-label="`${props.field.label}: propiedad`"
+        :aria-label="tx(TEXT.propertyOf, { label })"
         @change="
           emit(
             'change',
@@ -14,7 +14,7 @@
         "
       >
         <option v-if="!hasCurrentProperty" :value="props.value.property" disabled>
-          {{ props.value.property }} (no está en los datos)
+          {{ tx(TEXT.notInData, { property: props.value.property }) }}
         </option>
         <option
           v-for="property in compatibleProperties"
@@ -35,7 +35,7 @@
         >
           <span class="st-stops__name" :title="String(category)">{{ category }}</span>
           <StyleVisualInput
-            :label="`${props.field.label} de ${category}`"
+            :label="tx(TEXT.categoryOf, { label, category })"
             :field="props.field"
             :value="categoryValue"
             @change="emitMatch(setCategoryValue(props.value, String(category), $event))"
@@ -43,7 +43,7 @@
           <button
             type="button"
             class="st-stops__button"
-            :aria-label="`Quitar la categoría ${category}`"
+            :aria-label="tx(TEXT.removeCategory, { category })"
             @click="emitMatch(removeCategory(props.value, String(category)))"
           >
             ×
@@ -53,10 +53,10 @@
       <select
         v-if="missingCategories.length > 0"
         class="st-stops__key st-stops__add"
-        :aria-label="`${props.field.label}: añadir categoría`"
+        :aria-label="tx(TEXT.addCategoryOf, { label })"
         @change="handleAddCategory"
       >
-        <option value="" selected>Añadir categoría…</option>
+        <option value="" selected>{{ tx(TEXT.addCategory) }}</option>
         <option v-for="category in missingCategories" :key="category" :value="category">
           {{ category }}
         </option>
@@ -66,7 +66,7 @@
     <div v-if="'default' in props.value" class="st-stops__row">
       <span class="st-stops__name">{{ defaultLabel }}</span>
       <StyleVisualInput
-        :label="`${props.field.label}: ${defaultLabel.toLowerCase()}`"
+        :label="`${label}: ${defaultLabel.toLowerCase()}`"
         :field="props.field"
         :value="props.value.default"
         @change="emit('change', { ...props.value, default: $event })"
@@ -82,11 +82,11 @@
             step="any"
             class="st-stops__key"
             :value="stop[0]"
-            :aria-label="`${props.field.label}: ${keyLabel} ${index + 1}`"
+            :aria-label="tx(isSteps ? TEXT.breakOf : TEXT.valueOf, { label, n: index + 1 })"
             @change="handleKeyChange(index, $event)"
           />
           <StyleVisualInput
-            :label="`${props.field.label} desde ${stop[0]}`"
+            :label="tx(TEXT.fromOf, { label, value: stop[0] })"
             :field="props.field"
             :value="stop[1]"
             @change="handleStopChange(index, [stop[0], $event])"
@@ -95,7 +95,7 @@
             type="button"
             class="st-stops__button"
             :disabled="stops.length <= minStops"
-            :aria-label="`Quitar el ${keyLabel} ${stop[0]}`"
+            :aria-label="tx(isSteps ? TEXT.removeBreak : TEXT.removeValue, { value: stop[0] })"
             @click="emitStops(removeStop(stops, index, minStops))"
           >
             ×
@@ -107,7 +107,7 @@
         class="st-stops__button st-stops__add"
         @click="emitStops(addDataStop(stops))"
       >
-        {{ isSteps ? 'Añadir clase' : 'Añadir parada' }}
+        {{ tx(isSteps ? TEXT.addClass : TEXT.addStop) }}
       </button>
     </template>
   </div>
@@ -116,7 +116,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import StyleVisualInput from './StyleVisualInput.vue'
-import type { StyleControlField, StylePropertySummary } from '../types'
+import type { LocalizedText, StyleControlField, StylePropertySummary } from '../types'
 import { addDataStop, removeStop, updateStop, type Stop } from '../utils/styleControls'
 import {
   changeDataProperty,
@@ -131,6 +131,7 @@ import {
   type StepsValue,
   type VisualValue,
 } from '../utils/styleDataControls'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Editor de un valor que depende de una propiedad de los datos: por
@@ -142,6 +143,25 @@ import {
  * <StyleDataControl :field="field" :value="value" :properties="properties" @change="set" />
  */
 
+const TEXT = {
+  property: { es: 'Propiedad', en: 'Property' },
+  propertyOf: { es: '{label}: propiedad', en: '{label}: property' },
+  notInData: { es: '{property} (no está en los datos)', en: '{property} (not in the data)' },
+  categoryOf: { es: '{label} de {category}', en: '{label} for {category}' },
+  removeCategory: { es: 'Quitar la categoría {category}', en: 'Remove category {category}' },
+  addCategory: { es: 'Añadir categoría…', en: 'Add category…' },
+  addCategoryOf: { es: '{label}: añadir categoría', en: '{label}: add category' },
+  below: { es: 'Por debajo', en: 'Below' },
+  rest: { es: 'Resto', en: 'Rest' },
+  breakOf: { es: '{label}: corte {n}', en: '{label}: break {n}' },
+  valueOf: { es: '{label}: valor {n}', en: '{label}: value {n}' },
+  fromOf: { es: '{label} desde {value}', en: '{label} from {value}' },
+  removeBreak: { es: 'Quitar el corte {value}', en: 'Remove break {value}' },
+  removeValue: { es: 'Quitar el valor {value}', en: 'Remove value {value}' },
+  addClass: { es: 'Añadir clase', en: 'Add class' },
+  addStop: { es: 'Añadir parada', en: 'Add stop' },
+} satisfies Record<string, LocalizedText>
+
 const props = defineProps<{
   field: StyleControlField
   value: MatchValue | StepsValue | InterpolateValue
@@ -149,6 +169,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [value: unknown] }>()
 
+const { tx } = usePlaygroundText()
+
+const label = computed(() => tx(props.field.label))
 const mode = computed(() => {
   if (isMatchValue(props.value, props.field)) return 'match'
   return isStepsValue(props.value, props.field) ? 'steps' : 'interpolate'
@@ -173,8 +196,7 @@ const stops = computed<Stop<VisualValue>[] | null>(() => {
 // Unas clases con un solo corte siguen siendo dos clases (con el `default`);
 // una rampa necesita dos paradas.
 const minStops = computed(() => (isSteps.value ? 1 : 2))
-const keyLabel = computed(() => (isSteps.value ? 'corte' : 'valor'))
-const defaultLabel = computed(() => (isSteps.value ? 'Por debajo' : 'Resto'))
+const defaultLabel = computed(() => tx(isSteps.value ? TEXT.below : TEXT.rest))
 
 function selectValue(event: Event): string {
   return (event.target as HTMLInputElement | HTMLSelectElement).value

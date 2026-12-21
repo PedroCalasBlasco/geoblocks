@@ -12,13 +12,20 @@
       @input="handleInput"
     />
     <p v-if="error" :id="`${props.id}-error`" class="pg-json-field__error" role="alert">
-      JSON no válido: {{ error }}. Se mantiene el último valor correcto.
+      {{ tx(TEXT.invalid) }}: {{ error }}. {{ tx(TEXT.keptLast) }}
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
+
+const TEXT = {
+  invalid: { es: 'JSON no válido', en: 'Invalid JSON' },
+  keptLast: { es: 'Se mantiene el último valor correcto.', en: 'The last valid value is kept.' },
+} satisfies Record<string, LocalizedText>
 
 /**
  * Editor de una prop compleja (array u objeto) como JSON. Mientras el texto
@@ -26,6 +33,8 @@ import { ref, watch } from 'vue'
  */
 const props = defineProps<{ id: string; value: unknown }>()
 const emit = defineEmits<{ change: [value: unknown] }>()
+
+const { tx } = usePlaygroundText()
 
 const text = ref(format(props.value))
 const error = ref('')

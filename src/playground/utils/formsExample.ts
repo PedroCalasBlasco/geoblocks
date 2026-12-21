@@ -1,4 +1,5 @@
 import type { PropField } from '../propTypes'
+import type { LocalizedText } from '../types'
 import { defined } from '@/core/utils/defined'
 import type { SelectGroup, SelectOption } from '@/forms/types/common'
 import type { DateRangePreset } from '@/forms/types/DateRangePickerProps'
@@ -41,14 +42,17 @@ export const DEMO_ICONS: Record<string, { path: string; mdi: string }> = {
 }
 
 /** Campo de icono del editor de props: vacío = sin icono. */
-export function iconField(key: string, label: string, initial = ''): PropField {
+export function iconField(key: string, label: LocalizedText, initial = ''): PropField {
   return {
     key,
     label,
     type: 'select',
     options: ['', ...Object.keys(DEMO_ICONS)],
     default: initial,
-    description: 'Trazado SVG de 24 × 24, p. ej. de @mdi/js.',
+    description: {
+      es: 'Trazado SVG de 24 × 24, p. ej. de @mdi/js.',
+      en: 'A 24 × 24 SVG path, e.g. from @mdi/js.',
+    },
   }
 }
 

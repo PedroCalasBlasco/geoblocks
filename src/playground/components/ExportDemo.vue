@@ -14,9 +14,9 @@
       :href="previewUrl"
       target="_blank"
       rel="noopener"
-      title="Abrir la última imagen exportada"
+      :title="tx(TEXT.open)"
     >
-      <img :src="previewUrl" alt="Última imagen exportada" />
+      <img :src="previewUrl" :alt="tx(TEXT.preview)" />
     </a>
   </GBMap>
 </template>
@@ -28,6 +28,8 @@ import GBMapExport from '@/map/components/GBMapExport.vue'
 import GBMapLegend from '@/map/components/GBMapLegend.vue'
 import type { MapLibraryOption } from '@/playground/types'
 import { SWIPE_CENTER, SWIPE_ZOOM, swipeLayers } from '@/playground/utils/swipeExample'
+import { usePlaygroundText } from '../utils/text'
+import type { LocalizedText } from '../types'
 
 /**
  * `GBMapExport` sobre la crecida sintética del Tajo de la demo de
@@ -35,11 +37,18 @@ import { SWIPE_CENTER, SWIPE_ZOOM, swipeLayers } from '@/playground/utils/swipeE
  * pantalla. La última imagen exportada se ve en miniatura abajo a la
  * izquierda, para comprobarla sin abrir las descargas.
  */
+const TEXT = {
+  open: { es: 'Abrir la última imagen exportada', en: 'Open the last exported image' },
+  preview: { es: 'Última imagen exportada', en: 'Last exported image' },
+} satisfies Record<string, LocalizedText>
+
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
   mapLibrary: MapLibraryOption
 }>()
+
+const { tx } = usePlaygroundText()
 
 const previewUrl = ref<string | null>(null)
 

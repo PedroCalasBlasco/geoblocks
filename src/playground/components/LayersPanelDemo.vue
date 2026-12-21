@@ -1,37 +1,37 @@
 <template>
   <div class="layers-demo">
     <aside class="layers-demo__panel" :class="props.theme && `gb-${props.theme}`">
-      <GBAppPanelHeader title="Capas" />
+      <GBAppPanelHeader :title="tx(TEXT.layers)" />
       <div class="layers-demo__groups">
-        <GBCollapsible title="Zonas" :badge="zones.length" :theme="props.theme">
+        <GBCollapsible :title="tx(TEXT.zones)" :badge="zones.length" :theme="props.theme">
           <GBTreeList
             v-model="zones"
             :items="PANEL_ZONE_TREE"
             selection="single"
-            label="Zonas"
+            :label="tx(TEXT.zones)"
             :dense="props.dense"
             :theme="props.theme"
             @update:model-value="emit('log', 'zonas', $event)"
           />
         </GBCollapsible>
-        <GBCollapsible title="Estaciones" :badge="stations.length" :theme="props.theme">
+        <GBCollapsible :title="tx(TEXT.stations)" :badge="stations.length" :theme="props.theme">
           <GBTreeList
             v-model="stations"
             v-model:opacities="opacities"
             :items="PANEL_STATION_TREE"
-            label="Capas de estaciones"
+            :label="tx(TEXT.stationLayers)"
             :dense="props.dense"
             :theme="props.theme"
             @update:model-value="emit('log', 'estaciones', $event)"
             @update:opacities="emit('log', 'opacidades', $event)"
           />
         </GBCollapsible>
-        <GBCollapsible title="Escenarios" :default-open="false" :theme="props.theme">
+        <GBCollapsible :title="tx(TEXT.scenarios)" :default-open="false" :theme="props.theme">
           <GBTreeList
             v-model="scenario"
             :items="eventsTree"
             selection="single"
-            label="Eventos pasados"
+            :label="tx(TEXT.pastEvents)"
             :dense="props.dense"
             :theme="props.theme"
             @expand="loadEvents"
@@ -58,6 +58,8 @@ import type { TreeNode } from '@/forms/types/TreeListProps'
 import GBAppPanelHeader from '@/layout/components/GBAppPanelHeader.vue'
 import GBMap from '@/map/components/GBMap.vue'
 import { PANEL_STATION_TREE, PANEL_ZONE_TREE, panelLayers } from '../utils/treeListExample'
+import { usePlaygroundText } from '../utils/text'
+import type { LocalizedText } from '../types'
 
 /**
  * Ejemplo combinado: un panel lateral (como el de una sección de
@@ -65,11 +67,25 @@ import { PANEL_STATION_TREE, PANEL_ZONE_TREE, panelLayers } from '../utils/treeL
  * `GBMap`. Zonas con selección única, estaciones con selección múltiple y
  * opacidad, y eventos pasados que se "cargan" al desplegarlos.
  */
+const TEXT = {
+  layers: { es: 'Capas', en: 'Layers' },
+  zones: { es: 'Zonas', en: 'Zones' },
+  stations: { es: 'Estaciones', en: 'Stations' },
+  stationLayers: { es: 'Capas de estaciones', en: 'Station layers' },
+  scenarios: { es: 'Escenarios', en: 'Scenarios' },
+  pastEvents: { es: 'Eventos pasados', en: 'Past events' },
+  loadingEvents: { es: 'Cargando eventos…', en: 'Loading events…' },
+  noEvents: { es: 'No hay eventos guardados', en: 'No saved events' },
+  delete: { es: 'Borrar', en: 'Delete' },
+} satisfies Record<string, LocalizedText>
+
 const props = withDefaults(defineProps<{ dense?: boolean; theme?: 'light' | 'dark' }>(), {
   dense: false,
   theme: undefined,
 })
 const emit = defineEmits<{ log: [name: string, payload?: unknown] }>()
+
+const { tx } = usePlaygroundText()
 
 const zones = ref<string[]>(['subcuencas'])
 const stations = ref<string[]>(['AR', 'E'])
@@ -84,9 +100,19 @@ const layers = computed(() => panelLayers([...zones.value, ...stations.value], o
 const eventsTree = computed<TreeNode[]>(() => [
   {
     id: 'eventos',
-    label: 'Eventos pasados',
-    children: events.value,
-    emptyText: isLoadingEvents.value ? 'Cargando eventos…' : 'No hay eventos guardados',
+    label: tx(TEXT.pastEvents),
+    children: events.value.map((event) => ({
+      ...event,
+      actions: [
+        {
+          id: 'borrar',
+          label: `${tx(TEXT.delete)} ${event.label}`,
+          icon: 'mdi:delete-outline',
+          danger: true,
+        },
+      ],
+    })),
+    emptyText: tx(isLoadingEvents.value ? TEXT.loadingEvents : TEXT.noEvents),
   },
 ])
 
@@ -98,12 +124,7 @@ function loadEvents(node: TreeNode): void {
     events.value = [
       { id: 'ev-2023', label: 'Avenida de diciembre de 2023', description: 'Tajo en Toledo' },
       { id: 'ev-2021', label: 'Borrasca Filomena', description: 'Enero de 2021' },
-    ].map((event) => ({
-      ...event,
-      actions: [
-        { id: 'borrar', label: `Borrar ${event.label}`, icon: 'mdi:delete-outline', danger: true },
-      ],
-    }))
+    ]
     isLoadingEvents.value = false
   }, 900)
 }

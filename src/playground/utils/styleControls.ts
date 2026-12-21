@@ -19,6 +19,7 @@ import { POINT_PULSE_DEFAULTS } from '@/map/layers/style/pulse'
 import { FRAMES_DEFAULTS } from '@/map/layers/style/frames'
 import { DEFAULT_FEATURE_STATES, LAYER_STYLE_DEFAULTS } from '@/map/layers/style/resolve'
 import type {
+  LocalizedText,
   StyleControlField,
   StyleControlOption,
   StyleControlOptionGroup,
@@ -59,40 +60,43 @@ export function sequentialToken(step: number): string {
  */
 export const THEME_COLOR_GROUPS: StyleControlOptionGroup<string>[] = [
   {
-    label: 'Tema',
+    label: { es: 'Tema', en: 'Theme' },
     options: [
-      { label: 'Primario', value: 'var(--gb-color-primary)' },
-      { label: 'Superficie', value: 'var(--gb-color-surface)' },
-      { label: 'Texto', value: 'var(--gb-color-text)' },
+      { label: { es: 'Primario', en: 'Primary' }, value: 'var(--gb-color-primary)' },
+      { label: { es: 'Superficie', en: 'Surface' }, value: 'var(--gb-color-surface)' },
+      { label: { es: 'Texto', en: 'Text' }, value: 'var(--gb-color-text)' },
     ],
   },
   {
-    label: 'Categóricos',
+    label: { es: 'Categóricos', en: 'Categorical' },
     options: CATEGORICAL_STEPS.map((n) => ({
-      label: `Categórico ${n}`,
+      label: { es: `Categórico ${n}`, en: `Categorical ${n}` },
       value: categoricalToken(n),
     })),
   },
   {
-    label: 'Secuenciales',
+    label: { es: 'Secuenciales', en: 'Sequential' },
     options: SEQUENTIAL_STEPS.map((step) => ({
-      label: `Secuencial ${step}`,
+      label: { es: `Secuencial ${step}`, en: `Sequential ${step}` },
       value: sequentialToken(step),
     })),
   },
   {
     // Reservados a niveles de aviso: siempre con texto o icono (el `-text`,
     // para el icono sobre su relleno).
-    label: 'Avisos (solo niveles de aviso)',
+    label: { es: 'Avisos (solo niveles de aviso)', en: 'Alerts (alert levels only)' },
     options: ALERT_LEVELS.flatMap((level) => [
-      { label: `Aviso ${level}`, value: `var(--gb-alert-${level})` },
-      { label: `Aviso ${level} (texto)`, value: `var(--gb-alert-${level}-text)` },
+      { label: { es: `Aviso ${level}`, en: `Alert ${level}` }, value: `var(--gb-alert-${level})` },
+      {
+        label: { es: `Aviso ${level} (texto)`, en: `Alert ${level} (text)` },
+        value: `var(--gb-alert-${level}-text)`,
+      },
     ]),
   },
   {
-    label: 'Divergentes',
+    label: { es: 'Divergentes', en: 'Diverging' },
     options: DIVERGING_STEPS.map((step) => ({
-      label: `Divergente ${step}`,
+      label: { es: `Divergente ${step}`, en: `Diverging ${step}` },
       value: `var(--gb-data-div-${step})`,
     })),
   },
@@ -109,11 +113,11 @@ export function isThemeColor(value: unknown): value is string {
 
 /** Patrones de trazo discontinuo; `undefined` es la línea continua. */
 export const DASH_OPTIONS: StyleControlOption<number[] | undefined>[] = [
-  { label: 'Continua', value: undefined },
-  { label: 'Guiones', value: [6, 3] },
-  { label: 'Guiones cortos', value: [4, 2] },
-  { label: 'Puntos', value: [1, 3] },
-  { label: 'Guion y punto', value: [8, 3, 1, 3] },
+  { label: { es: 'Continua', en: 'Solid' }, value: undefined },
+  { label: { es: 'Guiones', en: 'Dashes' }, value: [6, 3] },
+  { label: { es: 'Guiones cortos', en: 'Short dashes' }, value: [4, 2] },
+  { label: { es: 'Puntos', en: 'Dotted' }, value: [1, 3] },
+  { label: { es: 'Guion y punto', en: 'Dash and dot' }, value: [8, 3, 1, 3] },
 ]
 
 const OPACITY = { min: 0, max: 1, step: 0.05 } as const
@@ -122,17 +126,17 @@ const OPACITY = { min: 0, max: 1, step: 0.05 } as const
 export const STYLE_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'general',
-    title: 'General',
-    fields: [{ path: ['color'], label: 'Color común', kind: 'color' }],
+    title: { es: 'General', en: 'General' },
+    fields: [{ path: ['color'], label: { es: 'Color común', en: 'Shared color' }, kind: 'color' }],
   },
   {
     id: 'point',
-    title: 'Puntos',
+    title: { es: 'Puntos', en: 'Points' },
     fields: [
-      { path: ['point', 'color'], label: 'Color', kind: 'color' },
+      { path: ['point', 'color'], label: { es: 'Color', en: 'Color' }, kind: 'color' },
       {
         path: ['point', 'radius'],
-        label: 'Radio (px)',
+        label: { es: 'Radio (px)', en: 'Radius (px)' },
         kind: 'range',
         min: 1,
         max: 20,
@@ -141,20 +145,20 @@ export const STYLE_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['point', 'opacity'],
-        label: 'Opacidad',
+        label: { es: 'Opacidad', en: 'Opacity' },
         kind: 'range',
         ...OPACITY,
         fallback: LAYER_STYLE_DEFAULTS.pointOpacity,
       },
       {
         path: ['point', 'stroke', 'color'],
-        label: 'Color del borde',
+        label: { es: 'Color del borde', en: 'Outline color' },
         kind: 'color',
         fallback: LAYER_STYLE_DEFAULTS.pointStrokeColor,
       },
       {
         path: ['point', 'stroke', 'width'],
-        label: 'Grosor del borde (px)',
+        label: { es: 'Grosor del borde (px)', en: 'Outline width (px)' },
         kind: 'range',
         min: 0,
         max: 6,
@@ -165,12 +169,12 @@ export const STYLE_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'line',
-    title: 'Líneas',
+    title: { es: 'Líneas', en: 'Lines' },
     fields: [
-      { path: ['line', 'color'], label: 'Color', kind: 'color' },
+      { path: ['line', 'color'], label: { es: 'Color', en: 'Color' }, kind: 'color' },
       {
         path: ['line', 'width'],
-        label: 'Grosor (px)',
+        label: { es: 'Grosor (px)', en: 'Width (px)' },
         kind: 'range',
         min: 0.5,
         max: 12,
@@ -179,37 +183,45 @@ export const STYLE_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['line', 'opacity'],
-        label: 'Opacidad',
+        label: { es: 'Opacidad', en: 'Opacity' },
         kind: 'range',
         ...OPACITY,
         fallback: LAYER_STYLE_DEFAULTS.opacity,
       },
-      { path: ['line', 'dash'], label: 'Trazo', kind: 'dash' },
+      { path: ['line', 'dash'], label: { es: 'Trazo', en: 'Dash' }, kind: 'dash' },
     ],
   },
   {
     id: 'polygon',
-    title: 'Polígonos',
+    title: { es: 'Polígonos', en: 'Polygons' },
     fields: [
-      { path: ['polygon', 'fill'], label: 'Relleno', kind: 'color' },
+      { path: ['polygon', 'fill'], label: { es: 'Relleno', en: 'Fill' }, kind: 'color' },
       {
         path: ['polygon', 'fillOpacity'],
-        label: 'Opacidad del relleno',
+        label: { es: 'Opacidad del relleno', en: 'Fill opacity' },
         kind: 'range',
         ...OPACITY,
         fallback: LAYER_STYLE_DEFAULTS.fillOpacity,
       },
-      { path: ['polygon', 'stroke', 'color'], label: 'Color del borde', kind: 'color' },
+      {
+        path: ['polygon', 'stroke', 'color'],
+        label: { es: 'Color del borde', en: 'Outline color' },
+        kind: 'color',
+      },
       {
         path: ['polygon', 'stroke', 'width'],
-        label: 'Grosor del borde (px)',
+        label: { es: 'Grosor del borde (px)', en: 'Outline width (px)' },
         kind: 'range',
         min: 0,
         max: 8,
         step: 0.5,
         fallback: LAYER_STYLE_DEFAULTS.polygonStrokeWidth,
       },
-      { path: ['polygon', 'stroke', 'dash'], label: 'Trazo del borde', kind: 'dash' },
+      {
+        path: ['polygon', 'stroke', 'dash'],
+        label: { es: 'Trazo del borde', en: 'Outline dash' },
+        kind: 'dash',
+      },
     ],
   },
 ]
@@ -217,25 +229,25 @@ export const STYLE_CONTROL_SECTIONS: StyleControlSection[] = [
 const STATIC_ONLY = ['fixed'] as const satisfies StyleControlField['modes']
 
 const LINE_CAP_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Redondos', value: 'round' },
-  { label: 'Planos', value: 'butt' },
-  { label: 'Cuadrados', value: 'square' },
+  { label: { es: 'Redondos', en: 'Round' }, value: 'round' },
+  { label: { es: 'Planos', en: 'Butt' }, value: 'butt' },
+  { label: { es: 'Cuadrados', en: 'Square' }, value: 'square' },
 ]
 
 const LINE_JOIN_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Redondas', value: 'round' },
-  { label: 'En punta', value: 'miter' },
-  { label: 'Biseladas', value: 'bevel' },
+  { label: { es: 'Redondas', en: 'Round' }, value: 'round' },
+  { label: { es: 'En punta', en: 'Miter' }, value: 'miter' },
+  { label: { es: 'Biseladas', en: 'Bevel' }, value: 'bevel' },
 ]
 
-const PATTERN_KIND_LABELS: Record<string, string> = {
-  none: 'Ninguna',
-  diagonal: 'Diagonal',
-  dots: 'Puntos',
-  'diagonal-reverse': 'Diagonal inversa',
-  horizontal: 'Horizontal',
-  vertical: 'Vertical',
-  grid: 'Cuadrícula',
+const PATTERN_KIND_LABELS: Record<string, LocalizedText> = {
+  none: { es: 'Ninguna', en: 'None' },
+  diagonal: { es: 'Diagonal', en: 'Diagonal' },
+  dots: { es: 'Puntos', en: 'Dots' },
+  'diagonal-reverse': { es: 'Diagonal inversa', en: 'Reverse diagonal' },
+  horizontal: { es: 'Horizontal', en: 'Horizontal' },
+  vertical: { es: 'Vertical', en: 'Vertical' },
+  grid: { es: 'Cuadrícula', en: 'Grid' },
 }
 
 /** Tramas, con «ninguna» primero: es el valor por defecto de categorías y clases. */
@@ -256,12 +268,12 @@ const INITIAL_EXTRUSION_HEIGHT = 2000
 export const LINE_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'line',
-    title: 'Línea',
+    title: { es: 'Línea', en: 'Line' },
     fields: [
-      { path: ['line', 'color'], label: 'Color', kind: 'color' },
+      { path: ['line', 'color'], label: { es: 'Color', en: 'Color' }, kind: 'color' },
       {
         path: ['line', 'width'],
-        label: 'Grosor (px)',
+        label: { es: 'Grosor (px)', en: 'Width (px)' },
         kind: 'range',
         min: 0.5,
         max: 12,
@@ -270,15 +282,15 @@ export const LINE_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['line', 'opacity'],
-        label: 'Opacidad',
+        label: { es: 'Opacidad', en: 'Opacity' },
         kind: 'range',
         ...OPACITY,
         fallback: LAYER_STYLE_DEFAULTS.opacity,
       },
-      { path: ['line', 'dash'], label: 'Trazo', kind: 'dash' },
+      { path: ['line', 'dash'], label: { es: 'Trazo', en: 'Dash' }, kind: 'dash' },
       {
         path: ['line', 'cap'],
-        label: 'Extremos',
+        label: { es: 'Extremos', en: 'Caps' },
         kind: 'choice',
         options: LINE_CAP_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -286,7 +298,7 @@ export const LINE_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['line', 'join'],
-        label: 'Uniones',
+        label: { es: 'Uniones', en: 'Joins' },
         kind: 'choice',
         options: LINE_JOIN_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -296,19 +308,23 @@ export const LINE_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'casing',
-    title: 'Borde',
-    toggle: { path: ['line', 'casing'], label: 'Con borde', value: true },
+    title: { es: 'Borde', en: 'Casing' },
+    toggle: {
+      path: ['line', 'casing'],
+      label: { es: 'Con borde', en: 'With casing' },
+      value: true,
+    },
     fields: [
       {
         path: ['line', 'casing', 'color'],
-        label: 'Color',
+        label: { es: 'Color', en: 'Color' },
         kind: 'color',
         modes: [...STATIC_ONLY],
         fallback: LINE_DECORATION_DEFAULTS.casingColor,
       },
       {
         path: ['line', 'casing', 'width'],
-        label: 'Grosor a cada lado (px)',
+        label: { es: 'Grosor a cada lado (px)', en: 'Width on each side (px)' },
         kind: 'range',
         min: 0.5,
         max: 6,
@@ -320,13 +336,17 @@ export const LINE_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'arrows',
-    title: 'Flechas',
-    toggle: { path: ['line', 'arrows'], label: 'Con flechas', value: true },
+    title: { es: 'Flechas', en: 'Arrows' },
+    toggle: {
+      path: ['line', 'arrows'],
+      label: { es: 'Con flechas', en: 'With arrows' },
+      value: true,
+    },
     fields: [
-      { path: ['line', 'arrows', 'color'], label: 'Color', kind: 'color' },
+      { path: ['line', 'arrows', 'color'], label: { es: 'Color', en: 'Color' }, kind: 'color' },
       {
         path: ['line', 'arrows', 'size'],
-        label: 'Tamaño (px)',
+        label: { es: 'Tamaño (px)', en: 'Size (px)' },
         kind: 'range',
         min: 4,
         max: 32,
@@ -335,7 +355,7 @@ export const LINE_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['line', 'arrows', 'spacing'],
-        label: 'Separación (px)',
+        label: { es: 'Separación (px)', en: 'Spacing (px)' },
         kind: 'range',
         min: 20,
         max: 300,
@@ -343,14 +363,24 @@ export const LINE_CONTROL_SECTIONS: StyleControlSection[] = [
         modes: [...STATIC_ONLY],
         fallback: LINE_DECORATION_DEFAULTS.arrowSpacing,
       },
-      { path: ['line', 'arrows', 'reverse'], label: 'Al revés', kind: 'boolean' },
+      {
+        path: ['line', 'arrows', 'reverse'],
+        label: { es: 'Al revés', en: 'Reversed' },
+        kind: 'boolean',
+      },
     ],
   },
   {
     id: 'gradient',
-    title: 'Degradado',
-    toggle: { path: ['line', 'gradient'], label: 'Con degradado', value: INITIAL_GRADIENT },
-    fields: [{ path: ['line', 'gradient'], label: 'Paradas', kind: 'gradient' }],
+    title: { es: 'Degradado', en: 'Gradient' },
+    toggle: {
+      path: ['line', 'gradient'],
+      label: { es: 'Con degradado', en: 'With gradient' },
+      value: INITIAL_GRADIENT,
+    },
+    fields: [
+      { path: ['line', 'gradient'], label: { es: 'Paradas', en: 'Stops' }, kind: 'gradient' },
+    ],
   },
 ]
 
@@ -358,12 +388,12 @@ export const LINE_CONTROL_SECTIONS: StyleControlSection[] = [
 export const POLYGON_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'fill',
-    title: 'Relleno',
+    title: { es: 'Relleno', en: 'Fill' },
     fields: [
-      { path: ['polygon', 'fill'], label: 'Color', kind: 'color' },
+      { path: ['polygon', 'fill'], label: { es: 'Color', en: 'Color' }, kind: 'color' },
       {
         path: ['polygon', 'fillOpacity'],
-        label: 'Opacidad',
+        label: { es: 'Opacidad', en: 'Opacity' },
         kind: 'range',
         ...OPACITY,
         fallback: LAYER_STYLE_DEFAULTS.fillOpacity,
@@ -372,48 +402,52 @@ export const POLYGON_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'stroke',
-    title: 'Borde',
+    title: { es: 'Borde', en: 'Casing' },
     fields: [
-      { path: ['polygon', 'stroke', 'color'], label: 'Color', kind: 'color' },
+      { path: ['polygon', 'stroke', 'color'], label: { es: 'Color', en: 'Color' }, kind: 'color' },
       {
         path: ['polygon', 'stroke', 'width'],
-        label: 'Grosor (px)',
+        label: { es: 'Grosor (px)', en: 'Width (px)' },
         kind: 'range',
         min: 0,
         max: 8,
         step: 0.5,
         fallback: LAYER_STYLE_DEFAULTS.polygonStrokeWidth,
       },
-      { path: ['polygon', 'stroke', 'dash'], label: 'Trazo', kind: 'dash' },
+      { path: ['polygon', 'stroke', 'dash'], label: { es: 'Trazo', en: 'Dash' }, kind: 'dash' },
     ],
   },
   {
     id: 'pattern',
-    title: 'Trama',
-    toggle: { path: ['polygon', 'pattern'], label: 'Con trama', value: { kind: 'diagonal' } },
+    title: { es: 'Trama', en: 'Pattern' },
+    toggle: {
+      path: ['polygon', 'pattern'],
+      label: { es: 'Con trama', en: 'With pattern' },
+      value: { kind: 'diagonal' },
+    },
     fields: [
       {
         path: ['polygon', 'pattern', 'kind'],
-        label: 'Tipo',
+        label: { es: 'Tipo', en: 'Type' },
         kind: 'choice',
         options: PATTERN_KIND_OPTIONS,
         isRequired: true,
       },
-      { path: ['polygon', 'pattern', 'color'], label: 'Color', kind: 'color' },
+      { path: ['polygon', 'pattern', 'color'], label: { es: 'Color', en: 'Color' }, kind: 'color' },
     ],
   },
   {
     id: 'extrusion',
-    title: 'Extrusión 3D (MapLibre)',
+    title: { es: 'Extrusión 3D (MapLibre)', en: '3D extrusion (MapLibre)' },
     toggle: {
       path: ['polygon', 'extrusion'],
-      label: 'Con extrusión',
+      label: { es: 'Con extrusión', en: 'With extrusion' },
       value: { height: INITIAL_EXTRUSION_HEIGHT },
     },
     fields: [
       {
         path: ['polygon', 'extrusion', 'height'],
-        label: 'Altura (m)',
+        label: { es: 'Altura (m)', en: 'Height (m)' },
         kind: 'range',
         min: 0,
         max: 20000,
@@ -423,17 +457,21 @@ export const POLYGON_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['polygon', 'extrusion', 'base'],
-        label: 'Base (m)',
+        label: { es: 'Base (m)', en: 'Base (m)' },
         kind: 'range',
         min: 0,
         max: 10000,
         step: 100,
         fallback: POLYGON_EXTRUSION_DEFAULTS.base,
       },
-      { path: ['polygon', 'extrusion', 'color'], label: 'Color', kind: 'color' },
+      {
+        path: ['polygon', 'extrusion', 'color'],
+        label: { es: 'Color', en: 'Color' },
+        kind: 'color',
+      },
       {
         path: ['polygon', 'extrusion', 'opacity'],
-        label: 'Opacidad',
+        label: { es: 'Opacidad', en: 'Opacity' },
         kind: 'range',
         ...OPACITY,
         modes: [...STATIC_ONLY],
@@ -444,21 +482,21 @@ export const POLYGON_CONTROL_SECTIONS: StyleControlSection[] = [
 ]
 
 const POINT_TYPE_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Círculo', value: 'circle' },
-  { label: 'Marcador', value: 'marker' },
-  { label: 'Icono', value: 'icon' },
+  { label: { es: 'Círculo', en: 'Circle' }, value: 'circle' },
+  { label: { es: 'Marcador', en: 'Marker' }, value: 'marker' },
+  { label: { es: 'Icono', en: 'Icon' }, value: 'icon' },
 ]
 
 const MARKER_SHAPE_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Pin', value: 'pin' },
-  { label: 'Círculo', value: 'circle' },
-  { label: 'Cuadrado', value: 'square' },
-  { label: 'Rombo', value: 'diamond' },
+  { label: { es: 'Pin', en: 'Pin' }, value: 'pin' },
+  { label: { es: 'Círculo', en: 'Circle' }, value: 'circle' },
+  { label: { es: 'Cuadrado', en: 'Square' }, value: 'square' },
+  { label: { es: 'Rombo', en: 'Diamond' }, value: 'diamond' },
 ]
 
 const MARKER_ANCHOR_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Abajo', value: 'bottom' },
-  { label: 'Centro', value: 'center' },
+  { label: { es: 'Abajo', en: 'Bottom' }, value: 'bottom' },
+  { label: { es: 'Centro', en: 'Center' }, value: 'center' },
 ]
 
 /**
@@ -467,16 +505,16 @@ const MARKER_ANCHOR_OPTIONS: StyleControlOption<string>[] = [
  * `default` de categorías y clases, y el resto sigue en orden.
  */
 const ICON_SUGGESTIONS: StyleControlOption<string>[] = [
-  { label: 'Marcador', value: 'mdi:map-marker' },
-  { label: 'Aforo', value: 'mdi:gauge' },
-  { label: 'Lluvia', value: 'mdi:weather-pouring' },
-  { label: 'Olas', value: 'mdi:waves' },
-  { label: 'Gota', value: 'mdi:water' },
-  { label: 'Flecha', value: 'mdi:navigation' },
-  { label: 'Alerta', value: 'mdi:alert' },
-  { label: 'Casa', value: 'mdi:home' },
-  { label: 'Bandera', value: 'mdi:flag' },
-  { label: 'Estrella', value: 'mdi:star' },
+  { label: { es: 'Marcador', en: 'Marker' }, value: 'mdi:map-marker' },
+  { label: { es: 'Aforo', en: 'Gauging station' }, value: 'mdi:gauge' },
+  { label: { es: 'Lluvia', en: 'Rain' }, value: 'mdi:weather-pouring' },
+  { label: { es: 'Olas', en: 'Waves' }, value: 'mdi:waves' },
+  { label: { es: 'Gota', en: 'Drop' }, value: 'mdi:water' },
+  { label: { es: 'Flecha', en: 'Arrow' }, value: 'mdi:navigation' },
+  { label: { es: 'Alerta', en: 'Alert' }, value: 'mdi:alert' },
+  { label: { es: 'Casa', en: 'House' }, value: 'mdi:home' },
+  { label: { es: 'Bandera', en: 'Flag' }, value: 'mdi:flag' },
+  { label: { es: 'Estrella', en: 'Star' }, value: 'mdi:star' },
 ]
 
 const POINT_TYPE_PATH = ['point', 'type'] as const
@@ -494,7 +532,7 @@ const NO_ZOOM = [
 
 const MARKER_STROKE_WIDTH: StyleControlField = {
   path: ['point', 'stroke', 'width'],
-  label: 'Grosor del borde (px)',
+  label: { es: 'Grosor del borde (px)', en: 'Outline width (px)' },
   kind: 'range',
   min: 0,
   max: 6,
@@ -506,11 +544,11 @@ const MARKER_STROKE_WIDTH: StyleControlField = {
 export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'symbol',
-    title: 'Símbolo',
+    title: { es: 'Símbolo', en: 'Symbol' },
     fields: [
       {
         path: POINT_TYPE_PATH,
-        label: 'Tipo',
+        label: { es: 'Tipo', en: 'Type' },
         kind: 'choice',
         options: POINT_TYPE_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -518,7 +556,7 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['point', 'shape'],
-        label: 'Forma',
+        label: { es: 'Forma', en: 'Shape' },
         kind: 'choice',
         options: MARKER_SHAPE_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -527,15 +565,15 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['point', 'icon'],
-        label: 'Icono',
+        label: { es: 'Icono', en: 'Icon' },
         kind: 'icon',
         options: ICON_SUGGESTIONS,
-        unsetLabel: 'Sin icono',
+        unsetLabel: { es: 'Sin icono', en: 'No icon' },
         showWhen: NOT_CIRCLES,
       },
       {
         path: ['point', 'anchor'],
-        label: 'Anclaje',
+        label: { es: 'Anclaje', en: 'Anchor' },
         kind: 'choice',
         options: MARKER_ANCHOR_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -545,11 +583,11 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'size',
-    title: 'Tamaño y giro',
+    title: { es: 'Tamaño y giro', en: 'Size and rotation' },
     fields: [
       {
         path: ['point', 'size'],
-        label: 'Tamaño (px)',
+        label: { es: 'Tamaño (px)', en: 'Size (px)' },
         kind: 'range',
         min: 8,
         max: 64,
@@ -559,7 +597,7 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['point', 'radius'],
-        label: 'Radio (px)',
+        label: { es: 'Radio (px)', en: 'Radius (px)' },
         kind: 'range',
         min: 1,
         max: 20,
@@ -569,7 +607,7 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['point', 'rotation'],
-        label: 'Giro (°)',
+        label: { es: 'Giro (°)', en: 'Rotation (°)' },
         kind: 'range',
         min: 0,
         max: 360,
@@ -579,7 +617,7 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['point', 'opacity'],
-        label: 'Opacidad',
+        label: { es: 'Opacidad', en: 'Opacity' },
         kind: 'range',
         ...OPACITY,
         fallback: LAYER_STYLE_DEFAULTS.pointOpacity,
@@ -588,20 +626,24 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'colors',
-    title: 'Colores',
+    title: { es: 'Colores', en: 'Colors' },
     fields: [
-      { path: ['color'], label: 'Color común', kind: 'color' },
-      { path: ['point', 'color'], label: 'Color del símbolo', kind: 'color' },
+      { path: ['color'], label: { es: 'Color común', en: 'Shared color' }, kind: 'color' },
+      {
+        path: ['point', 'color'],
+        label: { es: 'Color del símbolo', en: 'Symbol color' },
+        kind: 'color',
+      },
       {
         path: ['point', 'iconColor'],
-        label: 'Color del icono',
+        label: { es: 'Color del icono', en: 'Icon color' },
         kind: 'color',
         fallback: LAYER_STYLE_DEFAULTS.iconColor,
         showWhen: ONLY_MARKERS,
       },
       {
         path: ['point', 'stroke', 'color'],
-        label: 'Color del borde',
+        label: { es: 'Color del borde', en: 'Outline color' },
         kind: 'color',
         modes: [...NO_ZOOM],
         fallback: LAYER_STYLE_DEFAULTS.pointStrokeColor,
@@ -622,17 +664,17 @@ export const MARKER_CONTROL_SECTIONS: StyleControlSection[] = [
 ]
 
 const LABEL_POSITION_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Debajo', value: 'bottom' },
-  { label: 'Encima', value: 'top' },
-  { label: 'Izquierda', value: 'left' },
-  { label: 'Derecha', value: 'right' },
-  { label: 'Centrada', value: 'center' },
+  { label: { es: 'Debajo', en: 'Below' }, value: 'bottom' },
+  { label: { es: 'Encima', en: 'Above' }, value: 'top' },
+  { label: { es: 'Izquierda', en: 'Left' }, value: 'left' },
+  { label: { es: 'Derecha', en: 'Right' }, value: 'right' },
+  { label: { es: 'Centrada', en: 'Centered' }, value: 'center' },
 ]
 
 /** Casilla de las etiquetas: al activarla, el nombre, que tienen todos los datos de prueba. */
 const LABEL_TOGGLE: StyleControlToggle = {
   path: ['label'],
-  label: 'Con etiquetas',
+  label: { es: 'Con etiquetas', en: 'With labels' },
   value: { text: '{name}' },
 }
 
@@ -640,13 +682,13 @@ const LABEL_TOGGLE: StyleControlToggle = {
 export const LABEL_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'label',
-    title: 'Etiqueta',
+    title: { es: 'Etiqueta', en: 'Label' },
     toggle: LABEL_TOGGLE,
     fields: [
-      { path: ['label', 'text'], label: 'Texto', kind: 'text' },
+      { path: ['label', 'text'], label: { es: 'Texto', en: 'Text' }, kind: 'text' },
       {
         path: ['label', 'size'],
-        label: 'Tamaño (px)',
+        label: { es: 'Tamaño (px)', en: 'Size (px)' },
         kind: 'range',
         min: 8,
         max: 32,
@@ -655,14 +697,14 @@ export const LABEL_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['label', 'color'],
-        label: 'Color',
+        label: { es: 'Color', en: 'Color' },
         kind: 'color',
         fallback: LAYER_STYLE_DEFAULTS.labelColor,
       },
-      { path: ['label', 'bold'], label: 'Negrita', kind: 'boolean' },
+      { path: ['label', 'bold'], label: { es: 'Negrita', en: 'Bold' }, kind: 'boolean' },
       {
         path: ['label', 'decimals'],
-        label: 'Decimales',
+        label: { es: 'Decimales', en: 'Decimals' },
         kind: 'range',
         min: 0,
         max: 6,
@@ -674,12 +716,12 @@ export const LABEL_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'placement',
-    title: 'Posición',
+    title: { es: 'Posición', en: 'Position' },
     dependsOn: LABEL_TOGGLE,
     fields: [
       {
         path: ['label', 'position'],
-        label: 'Posición (en puntos)',
+        label: { es: 'Posición (en puntos)', en: 'Position (on points)' },
         kind: 'choice',
         options: LABEL_POSITION_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -687,7 +729,7 @@ export const LABEL_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['label', 'offset'],
-        label: 'Separación (px)',
+        label: { es: 'Separación (px)', en: 'Spacing (px)' },
         kind: 'range',
         min: 0,
         max: 40,
@@ -698,37 +740,41 @@ export const LABEL_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['label', 'minZoom'],
-        label: 'Desde el zoom',
+        label: { es: 'Desde el zoom', en: 'From zoom' },
         kind: 'range',
         min: 0,
         max: MAX_STOP_ZOOM,
         step: 1,
         modes: [...STATIC_ONLY],
-        unsetText: 'todos',
+        unsetText: { es: 'todos', en: 'all' },
       },
-      { path: ['label', 'allowOverlap'], label: 'Pintar aunque se solapen', kind: 'boolean' },
+      {
+        path: ['label', 'allowOverlap'],
+        label: { es: 'Pintar aunque se solapen', en: 'Draw even when they overlap' },
+        kind: 'boolean',
+      },
     ],
   },
   {
     id: 'halo',
-    title: 'Contorno',
+    title: { es: 'Contorno', en: 'Halo' },
     dependsOn: LABEL_TOGGLE,
     toggle: {
       path: ['label', 'halo'],
-      label: 'Con contorno',
+      label: { es: 'Con contorno', en: 'With halo' },
       value: undefined,
       isOnByDefault: true,
     },
     fields: [
       {
         path: ['label', 'halo', 'color'],
-        label: 'Color',
+        label: { es: 'Color', en: 'Color' },
         kind: 'color',
         fallback: LAYER_STYLE_DEFAULTS.labelHaloColor,
       },
       {
         path: ['label', 'halo', 'width'],
-        label: 'Grosor (px)',
+        label: { es: 'Grosor (px)', en: 'Width (px)' },
         kind: 'range',
         min: 0,
         max: 6,
@@ -742,10 +788,10 @@ export const LABEL_CONTROL_SECTIONS: StyleControlSection[] = [
 type FeatureStateName = keyof typeof DEFAULT_FEATURE_STATES
 
 /** Texto del brillo por defecto de cada estado, para su opción sin valor. */
-const GLOW_DEFAULT_LABELS: Record<FeatureStateName, string> = {
-  hover: 'Por defecto (sin brillo)',
-  selected: 'Por defecto (del color del elemento)',
-  dimmed: 'Por defecto (sin brillo)',
+const GLOW_DEFAULT_LABELS: Record<FeatureStateName, LocalizedText> = {
+  hover: { es: 'Por defecto (sin brillo)', en: 'Default (no glow)' },
+  selected: { es: 'Por defecto (del color del elemento)', en: "Default (the feature's color)" },
+  dimmed: { es: 'Por defecto (sin brillo)', en: 'Default (no glow)' },
 }
 
 /**
@@ -762,7 +808,7 @@ function stateFields(state: FeatureStateName): StyleControlField[] {
   return [
     {
       path: path('grow'),
-      label: 'Crece (px)',
+      label: { es: 'Crece (px)', en: 'Grows (px)' },
       kind: 'range',
       min: 0,
       max: 10,
@@ -770,10 +816,10 @@ function stateFields(state: FeatureStateName): StyleControlField[] {
       fallback: defaults.grow,
       ...fixed,
     },
-    { path: path('color'), label: 'Color', kind: 'color', ...fixed },
+    { path: path('color'), label: { es: 'Color', en: 'Color' }, kind: 'color', ...fixed },
     {
       path: path('opacity'),
-      label: 'Opacidad',
+      label: { es: 'Opacidad', en: 'Opacity' },
       kind: 'range',
       ...OPACITY,
       fallback: defaults.opacity,
@@ -781,7 +827,7 @@ function stateFields(state: FeatureStateName): StyleControlField[] {
     },
     {
       path: path('fillOpacity'),
-      label: 'Más relleno (polígonos)',
+      label: { es: 'Más relleno (polígonos)', en: 'Extra fill (polygons)' },
       kind: 'range',
       ...OPACITY,
       fallback: defaults.fillOpacity,
@@ -789,14 +835,14 @@ function stateFields(state: FeatureStateName): StyleControlField[] {
     },
     {
       path: path('strokeColor'),
-      label: 'Color del borde',
+      label: { es: 'Color del borde', en: 'Outline color' },
       kind: 'color',
       fallback: defaults.strokeColor ?? undefined,
       ...fixed,
     },
     {
       path: path('strokeWidth'),
-      label: 'Grosor mínimo del borde (px)',
+      label: { es: 'Grosor mínimo del borde (px)', en: 'Minimum outline width (px)' },
       kind: 'range',
       min: 0,
       max: 8,
@@ -804,10 +850,15 @@ function stateFields(state: FeatureStateName): StyleControlField[] {
       ...fixed,
       // Atenuado, el borde se queda como está: no hay un número por defecto.
       ...(defaults.strokeColor === null
-        ? { unsetText: 'el suyo' }
+        ? { unsetText: { es: 'el suyo', en: 'its own' } }
         : { fallback: defaults.strokeWidth }),
     },
-    { path: path('glow'), label: 'Brillo', kind: 'glow', unsetLabel: GLOW_DEFAULT_LABELS[state] },
+    {
+      path: path('glow'),
+      label: { es: 'Brillo', en: 'Glow' },
+      kind: 'glow',
+      unsetLabel: GLOW_DEFAULT_LABELS[state],
+    },
   ]
 }
 
@@ -815,15 +866,21 @@ function stateFields(state: FeatureStateName): StyleControlField[] {
 export const STATE_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'tooltip',
-    title: 'Tooltip',
-    fields: [{ path: ['tooltip'], label: 'Texto junto al puntero', kind: 'text' }],
+    title: { es: 'Tooltip', en: 'Tooltip' },
+    fields: [
+      {
+        path: ['tooltip'],
+        label: { es: 'Texto junto al puntero', en: 'Text next to the pointer' },
+        kind: 'text',
+      },
+    ],
   },
   {
     id: 'hover',
-    title: 'Al pasar el puntero',
+    title: { es: 'Al pasar el puntero', en: 'On hover' },
     toggle: {
       path: ['states', 'hover'],
-      label: 'Cambia al pasar el puntero',
+      label: { es: 'Cambia al pasar el puntero', en: 'Changes on hover' },
       value: undefined,
       isOnByDefault: true,
     },
@@ -831,10 +888,10 @@ export const STATE_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'selected',
-    title: 'Seleccionado',
+    title: { es: 'Seleccionado', en: 'Selected' },
     toggle: {
       path: ['states', 'selected'],
-      label: 'Cambia al seleccionarlo',
+      label: { es: 'Cambia al seleccionarlo', en: 'Changes when selected' },
       value: undefined,
       isOnByDefault: true,
     },
@@ -842,8 +899,12 @@ export const STATE_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'dimmed',
-    title: 'El resto, con uno seleccionado',
-    toggle: { path: ['states', 'dimmed'], label: 'Atenuar el resto', value: true },
+    title: { es: 'El resto, con uno seleccionado', en: 'The rest, while one is selected' },
+    toggle: {
+      path: ['states', 'dimmed'],
+      label: { es: 'Atenuar el resto', en: 'Dim the rest' },
+      value: true,
+    },
     fields: stateFields('dimmed'),
   },
 ]
@@ -851,7 +912,7 @@ export const STATE_CONTROL_SECTIONS: StyleControlSection[] = [
 /** Casilla de la agrupación: sus valores por defecto ya dan grupos con su número. */
 const CLUSTER_TOGGLE: StyleControlToggle = {
   path: ['cluster'],
-  label: 'Agrupar los puntos cercanos',
+  label: { es: 'Agrupar los puntos cercanos', en: 'Cluster nearby points' },
   value: true,
 }
 
@@ -867,12 +928,12 @@ const CLUSTER_MODES = [
 export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'cluster',
-    title: 'Agrupar',
+    title: { es: 'Agrupar', en: 'Cluster' },
     toggle: CLUSTER_TOGGLE,
     fields: [
       {
         path: ['cluster', 'radius'],
-        label: 'Distancia para agrupar (px)',
+        label: { es: 'Distancia para agrupar (px)', en: 'Cluster distance (px)' },
         kind: 'range',
         min: 10,
         max: 150,
@@ -882,7 +943,7 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['cluster', 'maxZoom'],
-        label: 'Sin agrupar desde el zoom',
+        label: { es: 'Sin agrupar desde el zoom', en: 'No clustering from zoom' },
         kind: 'range',
         min: 0,
         max: MAX_STOP_ZOOM,
@@ -892,7 +953,7 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['cluster', 'minPoints'],
-        label: 'Puntos mínimos',
+        label: { es: 'Puntos mínimos', en: 'Minimum points' },
         kind: 'range',
         min: 2,
         max: 20,
@@ -902,7 +963,7 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['cluster', 'zoomOnClick'],
-        label: 'Acercar al hacer clic',
+        label: { es: 'Acercar al hacer clic', en: 'Zoom in on click' },
         kind: 'boolean',
         defaultChecked: true,
       },
@@ -910,18 +971,24 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'aggregate',
-    title: 'Resúmenes',
+    title: { es: 'Resúmenes', en: 'Summaries' },
     dependsOn: CLUSTER_TOGGLE,
-    fields: [{ path: ['cluster', 'aggregate'], label: 'Resumen', kind: 'aggregate' }],
+    fields: [
+      {
+        path: ['cluster', 'aggregate'],
+        label: { es: 'Resumen', en: 'Summary' },
+        kind: 'aggregate',
+      },
+    ],
   },
   {
     id: 'circle',
-    title: 'Círculo',
+    title: { es: 'Círculo', en: 'Circle' },
     dependsOn: CLUSTER_TOGGLE,
     fields: [
       {
         path: ['cluster', 'size'],
-        label: 'Radio (px)',
+        label: { es: 'Radio (px)', en: 'Radius (px)' },
         kind: 'range',
         min: 6,
         max: 60,
@@ -929,18 +996,18 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
         modes: [...CLUSTER_MODES],
         propertySource: 'cluster',
         // Por defecto crece por clases con los puntos del grupo: no es un número fijo.
-        unsetText: 'por puntos',
+        unsetText: { es: 'por puntos', en: 'point count' },
       },
       {
         path: ['cluster', 'color'],
-        label: 'Color',
+        label: { es: 'Color', en: 'Color' },
         kind: 'color',
         modes: [...CLUSTER_MODES],
         propertySource: 'cluster',
       },
       {
         path: ['cluster', 'opacity'],
-        label: 'Opacidad',
+        label: { es: 'Opacidad', en: 'Opacity' },
         kind: 'range',
         ...OPACITY,
         modes: [...STATIC_ONLY],
@@ -948,14 +1015,14 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['cluster', 'stroke', 'color'],
-        label: 'Color del borde',
+        label: { es: 'Color del borde', en: 'Outline color' },
         kind: 'color',
         modes: [...STATIC_ONLY],
         fallback: CLUSTER_DEFAULTS.strokeColor,
       },
       {
         path: ['cluster', 'stroke', 'width'],
-        label: 'Grosor del borde (px)',
+        label: { es: 'Grosor del borde (px)', en: 'Outline width (px)' },
         kind: 'range',
         min: 0,
         max: 6,
@@ -967,25 +1034,25 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'count',
-    title: 'Número',
+    title: { es: 'Número', en: 'Count' },
     dependsOn: CLUSTER_TOGGLE,
     toggle: {
       path: ['cluster', 'count'],
-      label: 'Con el número de puntos',
+      label: { es: 'Con el número de puntos', en: 'With the point count' },
       value: undefined,
       isOnByDefault: true,
     },
     fields: [
       {
         path: ['cluster', 'count', 'color'],
-        label: 'Color',
+        label: { es: 'Color', en: 'Color' },
         kind: 'color',
         modes: [...STATIC_ONLY],
         fallback: CLUSTER_DEFAULTS.countColor,
       },
       {
         path: ['cluster', 'count', 'size'],
-        label: 'Tamaño (px)',
+        label: { es: 'Tamaño (px)', en: 'Size (px)' },
         kind: 'range',
         min: 8,
         max: 24,
@@ -995,7 +1062,7 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['cluster', 'count', 'bold'],
-        label: 'Negrita',
+        label: { es: 'Negrita', en: 'Bold' },
         kind: 'boolean',
         defaultChecked: true,
       },
@@ -1003,19 +1070,19 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'donut',
-    title: 'Anillo por categorías',
+    title: { es: 'Anillo por categorías', en: 'Ring by category' },
     dependsOn: CLUSTER_TOGGLE,
     toggle: {
       path: ['cluster', 'donut'],
-      label: 'Con anillo',
+      label: { es: 'Con anillo', en: 'With ring' },
       value: undefined,
       initialValue: initialDonut,
     },
     fields: [
-      { path: ['cluster', 'donut'], label: 'Color', kind: 'donut' },
+      { path: ['cluster', 'donut'], label: { es: 'Color', en: 'Color' }, kind: 'donut' },
       {
         path: ['cluster', 'donut', 'width'],
-        label: 'Grosor (px)',
+        label: { es: 'Grosor (px)', en: 'Width (px)' },
         kind: 'range',
         min: 1,
         max: 20,
@@ -1030,7 +1097,7 @@ export const CLUSTER_CONTROL_SECTIONS: StyleControlSection[] = [
 /** Casilla del mapa de calor: sus valores por defecto ya pintan la densidad. */
 const HEATMAP_TOGGLE: StyleControlToggle = {
   path: ['heatmap'],
-  label: 'Mapa de calor',
+  label: { es: 'Mapa de calor', en: 'Heatmap' },
   value: true,
 }
 
@@ -1048,12 +1115,12 @@ const INITIAL_HEATMAP_COLORS = [
 export const HEATMAP_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'heatmap',
-    title: 'Mancha',
+    title: { es: 'Mancha', en: 'Blob' },
     toggle: HEATMAP_TOGGLE,
     fields: [
       {
         path: ['heatmap', 'radius'],
-        label: 'Radio (px)',
+        label: { es: 'Radio (px)', en: 'Radius (px)' },
         kind: 'range',
         min: 1,
         max: 80,
@@ -1063,7 +1130,7 @@ export const HEATMAP_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['heatmap', 'weight'],
-        label: 'Peso de cada punto',
+        label: { es: 'Peso de cada punto', en: 'Weight of each point' },
         kind: 'range',
         min: 0,
         max: 2,
@@ -1073,7 +1140,7 @@ export const HEATMAP_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['heatmap', 'intensity'],
-        label: 'Intensidad',
+        label: { es: 'Intensidad', en: 'Intensity' },
         kind: 'range',
         min: 0,
         max: 5,
@@ -1083,7 +1150,7 @@ export const HEATMAP_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['heatmap', 'opacity'],
-        label: 'Opacidad',
+        label: { es: 'Opacidad', en: 'Opacity' },
         kind: 'range',
         ...OPACITY,
         modes: [...ZOOM_ONLY],
@@ -1091,35 +1158,40 @@ export const HEATMAP_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['heatmap', 'maxZoom'],
-        label: 'Puntos desde el zoom',
+        label: { es: 'Puntos desde el zoom', en: 'Points from zoom' },
         kind: 'range',
         min: 0,
         max: MAX_STOP_ZOOM,
         step: 1,
         modes: [...STATIC_ONLY],
-        unsetText: 'nunca',
+        unsetText: { es: 'nunca', en: 'never' },
       },
     ],
   },
   {
     id: 'heatmap-colors',
-    title: 'Rampa propia',
+    title: { es: 'Rampa propia', en: 'Custom ramp' },
     dependsOn: HEATMAP_TOGGLE,
     toggle: {
       path: ['heatmap', 'colors'],
-      label: 'Con rampa propia (densidad de 0 a 1)',
+      label: {
+        es: 'Con rampa propia (densidad de 0 a 1)',
+        en: 'With a custom ramp (density from 0 to 1)',
+      },
       value: INITIAL_HEATMAP_COLORS,
     },
-    fields: [{ path: ['heatmap', 'colors'], label: 'Paradas', kind: 'gradient' }],
+    fields: [
+      { path: ['heatmap', 'colors'], label: { es: 'Paradas', en: 'Stops' }, kind: 'gradient' },
+    ],
   },
   {
     id: 'heatmap-legend',
-    title: 'Leyenda',
+    title: { es: 'Leyenda', en: 'Legend' },
     dependsOn: HEATMAP_TOGGLE,
     fields: [
       {
         path: ['heatmap', 'legend', 'title'],
-        label: 'Título (por defecto, «Densidad»)',
+        label: { es: 'Título (por defecto, «Densidad»)', en: 'Title (default: “Densidad”)' },
         kind: 'text',
         propertySource: 'none',
       },
@@ -1128,12 +1200,12 @@ export const HEATMAP_CONTROL_SECTIONS: StyleControlSection[] = [
 ]
 
 const RASTER_RESAMPLING_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Suavizado', value: 'linear' },
-  { label: 'En bloques (por clases)', value: 'nearest' },
+  { label: { es: 'Suavizado', en: 'Smooth' }, value: 'linear' },
+  { label: { es: 'En bloques (por clases)', en: 'In blocks (for classes)' }, value: 'nearest' },
 ]
 
 /** Un ajuste de color de -1 a 1, sin cambio en 0. */
-function rasterAdjustment(key: string, label: string): StyleControlField {
+function rasterAdjustment(key: string, label: LocalizedText): StyleControlField {
   return {
     path: ['raster', key],
     label,
@@ -1150,14 +1222,14 @@ function rasterAdjustment(key: string, label: string): StyleControlField {
 export const RASTER_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'raster',
-    title: 'Ajustes de la imagen',
+    title: { es: 'Ajustes de la imagen', en: 'Image adjustments' },
     fields: [
-      rasterAdjustment('brightness', 'Brillo'),
-      rasterAdjustment('contrast', 'Contraste'),
-      rasterAdjustment('saturation', 'Saturación'),
+      rasterAdjustment('brightness', { es: 'Brillo', en: 'Brightness' }),
+      rasterAdjustment('contrast', { es: 'Contraste', en: 'Contrast' }),
+      rasterAdjustment('saturation', { es: 'Saturación', en: 'Saturation' }),
       {
         path: ['raster', 'hueRotate'],
-        label: 'Giro del tono (°)',
+        label: { es: 'Giro del tono (°)', en: 'Hue rotation (°)' },
         kind: 'range',
         min: 0,
         max: 360,
@@ -1167,7 +1239,7 @@ export const RASTER_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['raster', 'resampling'],
-        label: 'Al ampliar los píxeles',
+        label: { es: 'Al ampliar los píxeles', en: 'When pixels are enlarged' },
         kind: 'choice',
         options: RASTER_RESAMPLING_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -1187,7 +1259,7 @@ const PARTICLE_COLOR_MODES = [
 /** Un ajuste numérico fijo de las partículas, con su valor por defecto de la librería. */
 function particleSetting(
   key: keyof typeof PARTICLES_DEFAULTS & string,
-  label: string,
+  label: LocalizedText,
   range: { min: number; max: number; step: number },
 ): StyleControlField {
   return {
@@ -1204,33 +1276,41 @@ function particleSetting(
 export const PARTICLE_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'particles',
-    title: 'Partículas',
+    title: { es: 'Partículas', en: 'Particles' },
     fields: [
       {
         path: ['particles', 'color'],
-        label: 'Color (fijo o según la velocidad)',
+        label: { es: 'Color (fijo o según la velocidad)', en: 'Color (fixed or by speed)' },
         kind: 'color',
         modes: [...PARTICLE_COLOR_MODES],
         fallback: PARTICLES_DEFAULTS.color,
       },
-      particleSetting('width', 'Grosor (px)', { min: 0.5, max: 6, step: 0.5 }),
-      particleSetting('density', 'Densidad (por 100 × 100 px)', { min: 5, max: 150, step: 5 }),
-      particleSetting('trail', 'Estela', { min: 0, max: 0.99, step: 0.01 }),
-      particleSetting('speed', 'Velocidad', { min: 0, max: 20, step: 0.1 }),
+      particleSetting(
+        'width',
+        { es: 'Grosor (px)', en: 'Width (px)' },
+        { min: 0.5, max: 6, step: 0.5 },
+      ),
+      particleSetting(
+        'density',
+        { es: 'Densidad (por 100 × 100 px)', en: 'Density (per 100 × 100 px)' },
+        { min: 5, max: 150, step: 5 },
+      ),
+      particleSetting('trail', { es: 'Estela', en: 'Trail' }, { min: 0, max: 0.99, step: 0.01 }),
+      particleSetting('speed', { es: 'Velocidad', en: 'Speed' }, { min: 0, max: 20, step: 0.1 }),
     ],
   },
 ]
 
 const CREST_MODE_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Textura y líneas', value: 'both' },
-  { label: 'Solo textura', value: 'texture' },
-  { label: 'Solo líneas', value: 'lines' },
+  { label: { es: 'Textura y líneas', en: 'Texture and lines' }, value: 'both' },
+  { label: { es: 'Solo textura', en: 'Texture only' }, value: 'texture' },
+  { label: { es: 'Solo líneas', en: 'Lines only' }, value: 'lines' },
 ]
 
 /** Un número de las crestas, con su valor por defecto de la librería. */
 function crestSetting(
   key: 'spacing' | 'speed' | 'width',
-  label: string,
+  label: LocalizedText,
   range: { min: number; max: number; step: number },
 ): StyleControlField {
   return {
@@ -1247,11 +1327,11 @@ function crestSetting(
 export const CREST_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'crests',
-    title: 'Crestas',
+    title: { es: 'Crestas', en: 'Crests' },
     fields: [
       {
         path: ['crests', 'mode'],
-        label: 'Qué se pinta',
+        label: { es: 'Qué se pinta', en: 'What is drawn' },
         kind: 'choice',
         options: CREST_MODE_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -1259,18 +1339,22 @@ export const CREST_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['crests', 'color'],
-        label: 'Color (fijo o según una banda)',
+        label: { es: 'Color (fijo o según una banda)', en: 'Color (fixed or by a band)' },
         kind: 'color',
         modes: [...PARTICLE_COLOR_MODES],
         fallback: CRESTS_DEFAULTS.color,
       },
       {
-        ...crestSetting('width', 'Grosor de las líneas (px)', { min: 0.5, max: 6, step: 0.1 }),
+        ...crestSetting(
+          'width',
+          { es: 'Grosor de las líneas (px)', en: 'Line width (px)' },
+          { min: 0.5, max: 6, step: 0.1 },
+        ),
         showWhen: { path: ['crests', 'mode'], values: ['both', 'lines'], fallback: 'both' },
       },
       {
         path: ['crests', 'foam'],
-        label: 'Espuma al romper',
+        label: { es: 'Espuma al romper', en: 'Foam when breaking' },
         kind: 'boolean',
         defaultChecked: true,
       },
@@ -1278,45 +1362,49 @@ export const CREST_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'crests-motion',
-    title: 'Ritmo',
+    title: { es: 'Ritmo', en: 'Pace' },
     fields: [
-      crestSetting('spacing', 'Separación (px por segundo de periodo)', {
-        min: 2,
-        max: 20,
-        step: 0.5,
-      }),
-      crestSetting('speed', 'Velocidad', { min: 0, max: 4, step: 0.1 }),
+      crestSetting(
+        'spacing',
+        { es: 'Separación (px por segundo de periodo)', en: 'Spacing (px per second of period)' },
+        {
+          min: 2,
+          max: 20,
+          step: 0.5,
+        },
+      ),
+      crestSetting('speed', { es: 'Velocidad', en: 'Speed' }, { min: 0, max: 4, step: 0.1 }),
       {
         path: ['crests', 'shallow'],
-        label: 'Franja somera (m)',
+        label: { es: 'Franja somera (m)', en: 'Shallow strip (m)' },
         kind: 'range',
         min: 1000,
         max: 30000,
         step: 500,
         modes: [...STATIC_ONLY],
-        unsetText: 'la de la máscara',
+        unsetText: { es: 'la de la máscara', en: "the mask's" },
       },
     ],
   },
 ]
 
 const CLOUDS_LOOK_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Nubes', value: 'clouds' },
-  { label: 'Calima o ceniza', value: 'haze' },
+  { label: { es: 'Nubes', en: 'Clouds' }, value: 'clouds' },
+  { label: { es: 'Calima o ceniza', en: 'Haze or ash' }, value: 'haze' },
 ]
 
 /** Los ajustes de un velo que, sin valor, dependen del aspecto. */
-const BY_LOOK = 'el del aspecto'
+const BY_LOOK = { es: 'el del aspecto', en: "the look's" }
 
 /** Controles de los presets de nubes y calima (`style.clouds`). */
 export const CLOUD_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'clouds',
-    title: 'Velo',
+    title: { es: 'Velo', en: 'Veil' },
     fields: [
       {
         path: ['clouds', 'look'],
-        label: 'Aspecto',
+        label: { es: 'Aspecto', en: 'Look' },
         kind: 'choice',
         options: CLOUDS_LOOK_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -1324,14 +1412,14 @@ export const CLOUD_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['clouds', 'color'],
-        label: 'Color',
+        label: { es: 'Color', en: 'Color' },
         kind: 'color',
         modes: [...STATIC_ONLY],
         fallback: CLOUDS_LOOK_DEFAULTS.clouds.color,
       },
       {
         path: ['clouds', 'opacity'],
-        label: 'Opacidad máxima',
+        label: { es: 'Opacidad máxima', en: 'Maximum opacity' },
         kind: 'range',
         min: 0.1,
         max: 1,
@@ -1341,7 +1429,7 @@ export const CLOUD_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['clouds', 'scale'],
-        label: 'Tamaño de los grumos (px)',
+        label: { es: 'Tamaño de los grumos (px)', en: 'Clump size (px)' },
         kind: 'range',
         min: 8,
         max: 120,
@@ -1351,7 +1439,7 @@ export const CLOUD_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['clouds', 'shadow'],
-        label: 'Sombra debajo',
+        label: { es: 'Sombra debajo', en: 'Shadow below' },
         kind: 'boolean',
         defaultChecked: CLOUDS_LOOK_DEFAULTS.clouds.shadow,
         showWhen: { path: ['clouds', 'look'], values: ['clouds'], fallback: 'clouds' },
@@ -1360,11 +1448,11 @@ export const CLOUD_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'clouds-motion',
-    title: 'Movimiento',
+    title: { es: 'Movimiento', en: 'Motion' },
     fields: [
       {
         path: ['clouds', 'speed'],
-        label: 'Velocidad',
+        label: { es: 'Velocidad', en: 'Speed' },
         kind: 'range',
         min: 0,
         max: 4,
@@ -1377,19 +1465,19 @@ export const CLOUD_CONTROL_SECTIONS: StyleControlSection[] = [
 ]
 
 const PRECIPITATION_LOOK_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'Lluvia', value: 'rain' },
-  { label: 'Nieve', value: 'snow' },
+  { label: { es: 'Lluvia', en: 'Rain' }, value: 'rain' },
+  { label: { es: 'Nieve', en: 'Snow' }, value: 'snow' },
 ]
 
 /** Controles de los presets de lluvia y nieve (`style.precipitation`). */
 export const PRECIPITATION_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'precipitation',
-    title: 'Precipitación',
+    title: { es: 'Precipitación', en: 'Precipitation' },
     fields: [
       {
         path: ['precipitation', 'look'],
-        label: 'Aspecto (sin cota de nieve)',
+        label: { es: 'Aspecto (sin cota de nieve)', en: 'Look (without snow line)' },
         kind: 'choice',
         options: PRECIPITATION_LOOK_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -1397,14 +1485,14 @@ export const PRECIPITATION_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['precipitation', 'color'],
-        label: 'Color',
+        label: { es: 'Color', en: 'Color' },
         kind: 'color',
         modes: [...STATIC_ONLY],
         fallback: PRECIPITATION_COLORS.rain,
       },
       {
         path: ['precipitation', 'density'],
-        label: 'Densidad',
+        label: { es: 'Densidad', en: 'Density' },
         kind: 'range',
         min: 0.2,
         max: 3,
@@ -1414,7 +1502,7 @@ export const PRECIPITATION_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['precipitation', 'speed'],
-        label: 'Velocidad',
+        label: { es: 'Velocidad', en: 'Speed' },
         kind: 'range',
         min: 0,
         max: 3,
@@ -1425,13 +1513,13 @@ export const PRECIPITATION_CONTROL_SECTIONS: StyleControlSection[] = [
       {
         // Solo con cota de nieve: sin `snow.band` el estilo no sería válido.
         path: ['precipitation', 'snow', 'below'],
-        label: 'Nieva por debajo de (°C)',
+        label: { es: 'Nieva por debajo de (°C)', en: 'Snows below (°C)' },
         kind: 'range',
         min: -5,
         max: 6,
         step: 0.5,
         modes: [...STATIC_ONLY],
-        unsetText: 'sin cota de nieve',
+        unsetText: { es: 'sin cota de nieve', en: 'no snow line' },
         showWhen: { path: ['precipitation', 'snow', 'band'], values: ['t2m'] },
       },
     ],
@@ -1442,11 +1530,11 @@ export const PRECIPITATION_CONTROL_SECTIONS: StyleControlSection[] = [
 export const TIME_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'time',
-    title: 'Paso entre instantes',
+    title: { es: 'Paso entre instantes', en: 'Step between instants' },
     fields: [
       {
         path: ['time', 'transition'],
-        label: 'Transición (ms; 0, de golpe)',
+        label: { es: 'Transición (ms; 0, de golpe)', en: 'Transition (ms; 0, instant)' },
         kind: 'range',
         min: 0,
         max: 4000,
@@ -1460,14 +1548,14 @@ export const TIME_CONTROL_SECTIONS: StyleControlSection[] = [
 
 const BARBS_UNIT_OPTIONS: StyleControlOption<string>[] = [
   { label: 'm/s', value: 'm/s' },
-  { label: 'Nudos', value: 'kt' },
+  { label: { es: 'Nudos', en: 'Knots' }, value: 'kt' },
   { label: 'km/h', value: 'km/h' },
 ]
 
 /** Un número fijo de un símbolo quieto, con su valor por defecto de la librería. */
 function symbolSetting(
   path: readonly [string, string],
-  label: string,
+  label: LocalizedText,
   range: { min: number; max: number; step: number },
   fallback: number,
 ): StyleControlField {
@@ -1478,7 +1566,7 @@ function symbolSetting(
 function symbolColor(piece: string, fallback: string): StyleControlField {
   return {
     path: [piece, 'color'],
-    label: 'Color (fijo o según una banda)',
+    label: { es: 'Color (fijo o según una banda)', en: 'Color (fixed or by a band)' },
     kind: 'color',
     modes: [...PARTICLE_COLOR_MODES],
     fallback,
@@ -1492,55 +1580,55 @@ function symbolColor(piece: string, fallback: string): StyleControlField {
 export const SYMBOL_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'arrows',
-    title: 'Flechas',
+    title: { es: 'Flechas', en: 'Arrows' },
     requires: ['arrows'],
     fields: [
       symbolColor('arrows', ARROWS_DEFAULTS.color),
       symbolSetting(
         ['arrows', 'spacing'],
-        'Separación (px)',
+        { es: 'Separación (px)', en: 'Spacing (px)' },
         { min: 12, max: 80, step: 1 },
         ARROWS_DEFAULTS.spacing,
       ),
       symbolSetting(
         ['arrows', 'width'],
-        'Grosor (px)',
+        { es: 'Grosor (px)', en: 'Width (px)' },
         { min: 0.5, max: 5, step: 0.1 },
         ARROWS_DEFAULTS.width,
       ),
       {
         path: ['arrows', 'length'],
-        label: 'Largo fijo (px)',
+        label: { es: 'Largo fijo (px)', en: 'Fixed length (px)' },
         kind: 'range',
         min: 4,
         max: 60,
         step: 1,
         modes: [...STATIC_ONLY],
-        unsetText: 'según la velocidad',
+        unsetText: { es: 'según la velocidad', en: 'by speed' },
       },
     ],
   },
   {
     id: 'barbs',
-    title: 'Barbas',
+    title: { es: 'Barbas', en: 'Barbs' },
     requires: ['barbs'],
     fields: [
       symbolColor('barbs', BARBS_DEFAULTS.color),
       symbolSetting(
         ['barbs', 'spacing'],
-        'Separación (px)',
+        { es: 'Separación (px)', en: 'Spacing (px)' },
         { min: 20, max: 90, step: 1 },
         BARBS_DEFAULTS.spacing,
       ),
       symbolSetting(
         ['barbs', 'width'],
-        'Grosor (px)',
+        { es: 'Grosor (px)', en: 'Width (px)' },
         { min: 0.5, max: 4, step: 0.1 },
         BARBS_DEFAULTS.width,
       ),
       {
         path: ['barbs', 'units'],
-        label: 'Unidades de los datos',
+        label: { es: 'Unidades de los datos', en: 'Data units' },
         kind: 'choice',
         options: BARBS_UNIT_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -1550,25 +1638,25 @@ export const SYMBOL_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'streamlines',
-    title: 'Líneas de corriente',
+    title: { es: 'Líneas de corriente', en: 'Streamlines' },
     requires: ['streamlines'],
     fields: [
       symbolColor('streamlines', STREAMLINES_DEFAULTS.color),
       symbolSetting(
         ['streamlines', 'spacing'],
-        'Separación (px)',
+        { es: 'Separación (px)', en: 'Spacing (px)' },
         { min: 10, max: 60, step: 1 },
         STREAMLINES_DEFAULTS.spacing,
       ),
       symbolSetting(
         ['streamlines', 'width'],
-        'Grosor (px)',
+        { es: 'Grosor (px)', en: 'Width (px)' },
         { min: 0.5, max: 5, step: 0.1 },
         STREAMLINES_DEFAULTS.width,
       ),
       {
         path: ['streamlines', 'arrows'],
-        label: 'Puntas de flecha (quietas)',
+        label: { es: 'Puntas de flecha (quietas)', en: 'Arrowheads (static)' },
         kind: 'boolean',
         defaultChecked: true,
       },
@@ -1576,13 +1664,17 @@ export const SYMBOL_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'streamlines-flow',
-    title: 'Movimiento de las líneas',
+    title: { es: 'Movimiento de las líneas', en: 'Line motion' },
     requires: ['streamlines'],
-    toggle: { path: ['streamlines', 'flow'], label: 'En movimiento', value: true },
+    toggle: {
+      path: ['streamlines', 'flow'],
+      label: { es: 'En movimiento', en: 'Moving' },
+      value: true,
+    },
     fields: [
       {
         path: ['streamlines', 'flow', 'speed'],
-        label: 'Velocidad de las ráfagas',
+        label: { es: 'Velocidad de las ráfagas', en: 'Gust speed' },
         kind: 'range',
         min: 0.1,
         max: 3,
@@ -1598,11 +1690,11 @@ export const SYMBOL_CONTROL_SECTIONS: StyleControlSection[] = [
 export const FRAMES_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'frames',
-    title: 'Paso entre fotogramas',
+    title: { es: 'Paso entre fotogramas', en: 'Step between frames' },
     fields: [
       {
         path: ['frames', 'fade'],
-        label: 'Fundido (ms)',
+        label: { es: 'Fundido (ms)', en: 'Fade (ms)' },
         kind: 'range',
         min: 0,
         max: 2000,
@@ -1612,7 +1704,7 @@ export const FRAMES_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       {
         path: ['frames', 'preload'],
-        label: 'Precargados a cada lado',
+        label: { es: 'Precargados a cada lado', en: 'Preloaded on each side' },
         kind: 'range',
         min: 0,
         max: 6,
@@ -1637,14 +1729,14 @@ const NO_ZOOM_MODES = [
 ] as const satisfies StyleControlField['modes']
 
 const WAVE_SIDE_OPTIONS: StyleControlOption<string>[] = [
-  { label: 'A la derecha', value: 'right' },
-  { label: 'A la izquierda', value: 'left' },
+  { label: { es: 'A la derecha', en: 'On the right' }, value: 'right' },
+  { label: { es: 'A la izquierda', en: 'On the left' }, value: 'left' },
 ]
 
 /** Un número fijo de un efecto, con su valor por defecto de la librería. */
 function effectSetting(
   path: readonly string[],
-  label: string,
+  label: LocalizedText,
   range: { min: number; max: number; step: number },
   fallback: number,
 ): StyleControlField {
@@ -1653,7 +1745,13 @@ function effectSetting(
 
 /** Color fijo de un efecto; sin él, el que diga la librería. */
 function effectColor(path: readonly string[], fallback?: string): StyleControlField {
-  return { path, label: 'Color', kind: 'color', modes: [...STATIC_ONLY], fallback }
+  return {
+    path,
+    label: { es: 'Color', en: 'Color' },
+    kind: 'color',
+    modes: [...STATIC_ONLY],
+    fallback,
+  }
 }
 
 /**
@@ -1664,13 +1762,13 @@ function effectColor(path: readonly string[], fallback?: string): StyleControlFi
 export const ANIMATION_CONTROL_SECTIONS: StyleControlSection[] = [
   {
     id: 'animation-line',
-    title: 'Línea',
+    title: { es: 'Línea', en: 'Line' },
     requires: LINE_PIECE,
     fields: [
-      { path: ['line', 'color'], label: 'Color', kind: 'color' },
+      { path: ['line', 'color'], label: { es: 'Color', en: 'Color' }, kind: 'color' },
       {
         path: ['line', 'width'],
-        label: 'Grosor (px)',
+        label: { es: 'Grosor (px)', en: 'Width (px)' },
         kind: 'range',
         min: 0.5,
         max: 12,
@@ -1681,14 +1779,14 @@ export const ANIMATION_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'flow',
-    title: 'Flujo',
+    title: { es: 'Flujo', en: 'Flow' },
     requires: LINE_PIECE,
-    toggle: { path: ['line', 'flow'], label: 'Con flujo', value: true },
+    toggle: { path: ['line', 'flow'], label: { es: 'Con flujo', en: 'With flow' }, value: true },
     fields: [
       effectColor(['line', 'flow', 'color'], LINE_DECORATION_DEFAULTS.flowColor),
       {
         path: ['line', 'flow', 'speed'],
-        label: 'Velocidad (patrones por segundo)',
+        label: { es: 'Velocidad (patrones por segundo)', en: 'Speed (patterns per second)' },
         kind: 'range',
         min: 0,
         max: 4,
@@ -1698,47 +1796,54 @@ export const ANIMATION_CONTROL_SECTIONS: StyleControlSection[] = [
       },
       effectSetting(
         ['line', 'flow', 'width'],
-        'Grosor (fracción de la línea)',
+        { es: 'Grosor (fracción de la línea)', en: 'Width (fraction of the line)' },
         { min: 0.1, max: 1, step: 0.05 },
         LINE_DECORATION_DEFAULTS.flowWidth,
       ),
-      { path: ['line', 'flow', 'reverse'], label: 'Al revés', kind: 'boolean' },
+      {
+        path: ['line', 'flow', 'reverse'],
+        label: { es: 'Al revés', en: 'Reversed' },
+        kind: 'boolean',
+      },
     ],
   },
   {
     id: 'waves',
-    title: 'Oleaje',
+    title: { es: 'Oleaje', en: 'Swell' },
     requires: LINE_PIECE,
-    toggle: { path: ['line', 'waves'], label: 'Con oleaje', value: true },
+    toggle: { path: ['line', 'waves'], label: { es: 'Con oleaje', en: 'With swell' }, value: true },
     fields: [
-      { ...effectColor(['line', 'waves', 'color']), label: 'Color (por defecto, el de la línea)' },
+      {
+        ...effectColor(['line', 'waves', 'color']),
+        label: { es: 'Color (por defecto, el de la línea)', en: "Color (default: the line's)" },
+      },
       effectSetting(
         ['line', 'waves', 'count'],
-        'Ondas a la vez',
+        { es: 'Ondas a la vez', en: 'Ripples at once' },
         { min: 1, max: 8, step: 1 },
         LINE_DECORATION_DEFAULTS.waveCount,
       ),
       effectSetting(
         ['line', 'waves', 'spacing'],
-        'Separación (px)',
+        { es: 'Separación (px)', en: 'Spacing (px)' },
         { min: 2, max: 20, step: 1 },
         LINE_DECORATION_DEFAULTS.waveSpacing,
       ),
       effectSetting(
         ['line', 'waves', 'width'],
-        'Grosor de cada onda (px)',
+        { es: 'Grosor de cada onda (px)', en: 'Width of each ripple (px)' },
         { min: 0.5, max: 5, step: 0.5 },
         LINE_DECORATION_DEFAULTS.waveWidth,
       ),
       effectSetting(
         ['line', 'waves', 'period'],
-        'Periodo (s)',
+        { es: 'Periodo (s)', en: 'Period (s)' },
         { min: 0.5, max: 6, step: 0.5 },
         LINE_DECORATION_DEFAULTS.wavePeriod,
       ),
       {
         path: ['line', 'waves', 'side'],
-        label: 'Lado',
+        label: { es: 'Lado', en: 'Side' },
         kind: 'choice',
         options: WAVE_SIDE_OPTIONS,
         modes: [...STATIC_ONLY],
@@ -1748,13 +1853,13 @@ export const ANIMATION_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'animation-point',
-    title: 'Punto',
+    title: { es: 'Punto', en: 'Point' },
     requires: POINT_PIECE,
     fields: [
-      { path: ['point', 'color'], label: 'Color', kind: 'color' },
+      { path: ['point', 'color'], label: { es: 'Color', en: 'Color' }, kind: 'color' },
       {
         path: ['point', 'radius'],
-        label: 'Radio (px)',
+        label: { es: 'Radio (px)', en: 'Radius (px)' },
         kind: 'range',
         min: 1,
         max: 20,
@@ -1765,20 +1870,23 @@ export const ANIMATION_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'pulse',
-    title: 'Pulso',
+    title: { es: 'Pulso', en: 'Pulse' },
     requires: POINT_PIECE,
-    toggle: { path: ['point', 'pulse'], label: 'Con pulso', value: true },
+    toggle: { path: ['point', 'pulse'], label: { es: 'Con pulso', en: 'With pulse' }, value: true },
     fields: [
-      { ...effectColor(['point', 'pulse', 'color']), label: 'Color (por defecto, el del punto)' },
+      {
+        ...effectColor(['point', 'pulse', 'color']),
+        label: { es: 'Color (por defecto, el del punto)', en: "Color (default: the point's)" },
+      },
       effectSetting(
         ['point', 'pulse', 'radius'],
-        'Crece (px más allá del punto)',
+        { es: 'Crece (px más allá del punto)', en: 'Grows (px beyond the point)' },
         { min: 2, max: 40, step: 1 },
         POINT_PULSE_DEFAULTS.radius,
       ),
       effectSetting(
         ['point', 'pulse', 'period'],
-        'Periodo (s)',
+        { es: 'Periodo (s)', en: 'Period (s)' },
         { min: 0.3, max: 5, step: 0.1 },
         POINT_PULSE_DEFAULTS.period,
       ),
@@ -1786,15 +1894,19 @@ export const ANIMATION_CONTROL_SECTIONS: StyleControlSection[] = [
   },
   {
     id: 'animation',
-    title: 'Control de la capa',
+    title: { es: 'Control de la capa', en: 'Layer control' },
     fields: [
       effectSetting(
         ['animation', 'speed'],
-        'Velocidad de todos los efectos',
+        { es: 'Velocidad de todos los efectos', en: 'Speed of all effects' },
         { min: 0, max: 3, step: 0.1 },
         1,
       ),
-      { path: ['animation', 'paused'], label: 'En pausa (versión quieta)', kind: 'boolean' },
+      {
+        path: ['animation', 'paused'],
+        label: { es: 'En pausa (versión quieta)', en: 'Paused (static version)' },
+        kind: 'boolean',
+      },
     ],
   },
 ]

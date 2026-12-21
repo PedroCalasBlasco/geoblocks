@@ -1,5 +1,6 @@
 import type { GeoJsonFeature, GeoJsonFeatureCollection } from '@/map/types/layers'
 import type { ColorValue, LayerStyle, StrokeStyle, StyleValueLegend } from '@/map/types/style'
+import { warnOnce } from '@/core/utils/warn'
 import { classify, numericValues, type ClassificationMethod } from './classify'
 
 /**
@@ -104,7 +105,7 @@ export function choropleth(property: string, options: ChoroplethOptions): LayerS
     ? [...options.breaks].sort((a, b) => a - b)
     : classify(valuesOf(options.data, property), options.method ?? 'quantile', classes)
   if (!options.breaks && !options.data) {
-    console.warn('GeoBlocks: choropleth necesita `data` o `breaks`; se pinta una sola clase.')
+    warnOnce('warn.choroplethNoData')
   }
   const colors = options.colors ?? sequentialColors(breaks.length + 1)
   function colorAt(index: number): string {
@@ -181,7 +182,7 @@ export function proportionalSymbols(
   const maxRadius = options.maxRadius ?? DEFAULT_MAX_RADIUS
   const minRadius = options.minRadius ?? DEFAULT_MIN_RADIUS
   if (!(max > 0)) {
-    console.warn('GeoBlocks: proportionalSymbols necesita `max` o `data` con valores positivos.')
+    warnOnce('warn.proportionalNoMax')
   }
   const safeStops: [number, number][] =
     max > 0 ? radiusStops(max, maxRadius, minRadius) : [[0, minRadius]]
@@ -231,9 +232,10 @@ export function sequentialColors(count: number): string[] {
 
 function categoryPalette(categories: readonly string[]): Record<string, string> {
   if (categories.length > CATEGORY_COLORS) {
-    console.warn(
-      `GeoBlocks: styleByCategory tiene ${categories.length} categorías; a partir de la 9.ª van a "Otros".`,
-    )
+    warnOnce('warn.tooManyCategories', {
+      count: categories.length,
+      first: CATEGORY_COLORS + 1,
+    })
   }
   return Object.fromEntries(
     categories

@@ -1,10 +1,12 @@
 <template>
   <form class="pg-props-editor" @submit.prevent>
     <p v-if="editable.length === 0" class="pg-props-editor__empty">
-      Este componente no tiene props editables en el playground.
+      {{ tx(TEXT.noProps) }}
     </p>
     <div v-for="field in editable" :key="field.key" class="pg-props-editor__field">
-      <label class="pg-props-editor__label" :for="`field-${field.key}`">{{ field.label }}</label>
+      <label class="pg-props-editor__label" :for="`field-${field.key}`">{{
+        tx(field.label)
+      }}</label>
 
       <select
         v-if="field.type === 'select'"
@@ -14,7 +16,7 @@
         @change="handleInput(field, $event)"
       >
         <option v-for="option in optionsOf(field)" :key="option" :value="option">
-          {{ option === '' ? '(sin valor)' : option }}
+          {{ optionLabel(field, option) }}
         </option>
       </select>
 
@@ -59,7 +61,7 @@
           type="text"
           class="pg-props-editor__control"
           :value="props.values[field.key]"
-          :aria-label="`${field.label} (hex)`"
+          :aria-label="`${tx(field.label)} (hex)`"
           @input="handleInput(field, $event)"
         />
       </div>
@@ -73,15 +75,25 @@
         @input="handleInput(field, $event)"
       />
 
-      <p v-if="field.description" class="pg-props-editor__hint">{{ field.description }}</p>
+      <p v-if="field.description" class="pg-props-editor__hint">{{ tx(field.description) }}</p>
     </div>
   </form>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { PropField } from '../propTypes'
 import JsonField from './JsonField.vue'
+import type { PropField } from '../propTypes'
+import type { LocalizedText } from '../types'
+import { usePlaygroundText } from '../utils/text'
+
+const TEXT = {
+  noProps: {
+    es: 'Este componente no tiene props editables en el playground.',
+    en: 'This component has no editable props in the playground.',
+  },
+  noValue: { es: '(sin valor)', en: '(no value)' },
+} satisfies Record<string, LocalizedText>
 
 /**
  * Formulario genérico que renderiza un control por cada prop declarada en
@@ -102,12 +114,21 @@ const emit = defineEmits<{
   'update-field': [key: string, value: unknown]
 }>()
 
+const { tx } = usePlaygroundText()
+
 /** Campos editables (los `docOnly` solo se documentan). */
 const editable = computed(() => props.schema.filter((field) => !field.docOnly))
 
 /** Opciones de un select: las calculadas con los valores actuales, si las hay. */
 function optionsOf(field: PropField): string[] {
   return field.optionsFrom?.(props.values) ?? field.options ?? []
+}
+
+/** Texto de una opción: "sin valor" la vacía, su etiqueta si la tiene, o el propio valor. */
+function optionLabel(field: PropField, option: string): string {
+  if (option === '') return tx(TEXT.noValue)
+  const label = field.optionLabels?.[option]
+  return label ? tx(label) : option
 }
 
 function handleInput(field: PropField, event: Event): void {

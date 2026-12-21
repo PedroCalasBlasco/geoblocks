@@ -2,6 +2,11 @@
  * Textos de interfaz de la librería. Las claves son planas
  * (`'<componente>.<texto>'`) y admiten parámetros `{nombre}`.
  *
+ * Un texto que depende de un número es un objeto con una forma por categoría
+ * plural de `Intl.PluralRules` (`one`, `few`, `other`...; `other` siempre):
+ * `t()` elige la forma con el parámetro `count`, que sale además formateado
+ * en el idioma ("12.500 resultados").
+ *
  * El español es la referencia: define todas las claves, y cualquier clave
  * que falte en otro idioma cae al español.
  */
@@ -289,7 +294,7 @@ export const es = {
   'forms.placeholder': 'Selecciona una opción',
   'forms.noOptions': 'Sin resultados',
   'forms.removeOption': 'Quitar {label}',
-  'forms.moreSelected': '{count} más seleccionadas',
+  'forms.moreSelected': { one: '{count} más seleccionada', other: '{count} más seleccionadas' },
   'forms.options': 'Opciones',
   'treeList.empty': 'Sin elementos',
   'treeList.opacity': 'Opacidad de {label}',
@@ -327,9 +332,13 @@ export const es = {
 
   'search.loading': 'Buscando…',
   'search.noResults': 'Sin resultados para «{query}»',
-  'search.results': '{count} resultados',
+  'search.results': { one: '{count} resultado', other: '{count} resultados' },
+  /** @deprecated Sustituida por el plural de `search.results`; se quitará en la 2.0. */
   'search.oneResult': '1 resultado',
-  'search.minChars': 'Escribe al menos {count} caracteres',
+  'search.minChars': {
+    one: 'Escribe al menos {count} carácter',
+    other: 'Escribe al menos {count} caracteres',
+  },
   'search.error': 'No se pudo completar la búsqueda',
   'search.suggestions': 'Sugerencias',
 
@@ -353,7 +362,13 @@ export const es = {
   'detail.noObserved': 'No hay datos observados',
   'detail.noForecast': 'No hay datos de previsión',
   'detail.thresholdSummary': 'Superación de umbrales',
+  'detail.exceedance': {
+    one: '{series}: nivel {level} superado en {count} intervalo. Último: {when}',
+    other: '{series}: nivel {level} superado en {count} intervalos. Último: {when}',
+  },
+  /** @deprecated Sustituida por el plural de `detail.exceedance`; se quitará en la 2.0. */
   'detail.exceedanceOne': '{series}: nivel {level} superado en 1 intervalo. Último: {when}',
+  /** @deprecated Sustituida por el plural de `detail.exceedance`; se quitará en la 2.0. */
   'detail.exceedanceMany': '{series}: nivel {level} superado en {count} intervalos. Último: {when}',
   'detail.noExceedanceObserved': 'Sin superaciones de umbral en el periodo observado',
   'detail.noExceedanceForecast': 'Sin superaciones de umbral en las previsiones',
@@ -367,22 +382,89 @@ export const es = {
   'detail.noThresholds': 'No hay umbrales definidos',
   'detail.thresholdFrom': 'desde {value}',
   'detail.highlightThreshold': 'Resaltar el umbral {level} ({value})',
+
+  // Avisos en consola para el desarrollador (`warnOnce`), no para el usuario final.
+  'warn.chartMaxYAxes': 'GBChart: se admiten hasta {max} ejes Y; se dibujan los {max} primeros.',
+  'warn.iconUnresolved':
+    'GBIcon: el icono «{icon}» no se ha resuelto. Regístralo con provideIcons() o usa un trazado o un componente.',
+  'warn.markerIconNotPath':
+    'El icono «{icon}» del estilo de una capa no se ha podido convertir en un trazado SVG: los marcadores necesitan un trazado (p. ej. de @mdi/js) o un nombre que provideIcons traduzca a { path }.',
+  'warn.autocompleteBlocked':
+    'GBMapAddressSearch: el geocodificador no permite autocompletar (allowsAutocomplete: false), así que solo buscará al enviar.',
+  'warn.maplibreWorker':
+    'GBMap: map-library="maplibre" sin URL del worker de MapLibre. Con un bundler, el worker no arranca y las capas no cargan. Pásala con provideMaplibreWorker(url) o con la prop maplibreWorkerUrl; con Vite: {viteImport}',
+  'warn.engineCss':
+    "GBMap: falta el CSS de {engine} y el mapa se verá descolocado. Impórtalo una vez en la entrada de la app (main.ts): '{importPath}'",
+  'warn.choroplethNoData': 'choropleth necesita `data` o `breaks`; se pinta una sola clase.',
+  'warn.proportionalNoMax': 'proportionalSymbols necesita `max` o `data` con valores positivos.',
+  'warn.tooManyCategories':
+    'styleByCategory tiene {count} categorías; a partir de la {first}.ª van a «Otros».',
 } as const
 
 /** Clave de un texto de la librería. */
 export type MessageKey = keyof typeof es
 
-/** Textos de un idioma. */
-export type Messages = Record<MessageKey, string>
+/**
+ * Texto con una forma por categoría plural de `Intl.PluralRules` del idioma.
+ * `other` es obligatoria: es la que se usa si falta la de la categoría.
+ *
+ * @example
+ * ```ts
+ * { one: '{count} resultat', other: '{count} resultats' }
+ * ```
+ */
+export type PluralMessage = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }
 
+/** Un texto: fijo, o con formas plurales que se eligen con el parámetro `count`. */
+export type Message = string | PluralMessage
+
+/**
+ * Textos de un idioma. Cada clave admite un texto fijo o uno plural, sea
+ * como sea en español: un idioma usa plurales solo donde los necesita.
+ */
+export type Messages = Record<MessageKey, Message>
+
+/**
+ * Textos en inglés (en-GB: ortografía británica, como "centre" o "colour").
+ *
+ * Glosario: cada término del dominio se traduce siempre igual.
+ *
+ * | Español                   | Inglés                     |
+ * | ------------------------- | -------------------------- |
+ * | aforo, estación de aforo  | gauging station            |
+ * | caudal                    | discharge                  |
+ * | nivel                     | level                      |
+ * | embalse                   | reservoir                  |
+ * | entrada / salida          | inflow / outflow           |
+ * | precipitación             | precipitation              |
+ * | acumulado                 | cumulative                 |
+ * | intensidad                | intensity                  |
+ * | pluviómetro               | rain gauge                 |
+ * | cuenca                    | basin                      |
+ * | aviso                     | warning                    |
+ * | nivel de aviso            | warning level              |
+ * | umbral, superación        | threshold, exceedance      |
+ * | observado / previsión     | observed / forecast        |
+ * | año hidrológico           | hydrological year          |
+ * | mapa base                 | basemap                    |
+ * | capa, leyenda             | layer, legend              |
+ * | elemento (del mapa)       | feature                    |
+ * | mapa de situación         | overview map               |
+ * | cortinilla                | comparison slider          |
+ * | perfil de elevación       | elevation profile          |
+ *
+ * Estilo: mayúscula solo al principio ("Zoom in", no "Zoom In"), imperativo
+ * en las acciones ("Download the chart") y la misma puntuación final que el
+ * español (lo comprueba `messages.spec.ts`).
+ */
 export const en: Messages = {
   'map.loadErrorLeaflet':
     'Leaflet could not be loaded. Install the optional dependency: npm i leaflet',
   'map.loadErrorMaplibre':
     'MapLibre GL JS could not be loaded. Install the optional dependency: npm i maplibre-gl',
 
-  'time.previous': 'Previous step',
-  'time.next': 'Next step',
+  'time.previous': 'Previous time step',
+  'time.next': 'Next time step',
   'time.play': 'Play',
   'time.pause': 'Pause',
   'time.position': 'Position in the timeline',
@@ -467,7 +549,7 @@ export const en: Messages = {
   'addressSearch.kind.street': 'Street',
   'addressSearch.kind.building': 'Building',
   'addressSearch.kind.poi': 'Point of interest',
-  'addressSearch.kind.water': 'Water',
+  'addressSearch.kind.water': 'Body of water',
   'addressSearch.kind.transport': 'Transport',
   'addressSearch.kind.nature': 'Natural area',
   'addressSearch.kind.place': 'Place',
@@ -497,8 +579,8 @@ export const en: Messages = {
   'zoomControls.zoomIn': 'Zoom in',
   'zoomControls.zoomOut': 'Zoom out',
   'zoomControls.home': 'Initial view',
-  'zoomControls.resetNorth': 'Reset to north',
-  'zoomControls.resetNorthFrom': 'Reset to north (current bearing: {bearing}°)',
+  'zoomControls.resetNorth': 'Reset bearing to north',
+  'zoomControls.resetNorthFrom': 'Reset bearing to north (currently {bearing}°)',
   'mapCoordinates.group': 'Coordinates',
   'mapCoordinates.latitude': 'Latitude',
   'mapCoordinates.longitude': 'Longitude',
@@ -516,7 +598,7 @@ export const en: Messages = {
   'elevationProfile.draw': 'Draw an elevation profile',
   'elevationProfile.cancel': 'Cancel the profile drawing',
   'elevationProfile.drawing':
-    'Click the map to add points; double-click or Enter to finish, Esc to cancel',
+    'Click the map to add points; double-click or press Enter to finish, or Esc to cancel',
   'elevationProfile.cancelled': 'Profile drawing cancelled',
   'elevationProfile.panel': 'Elevation profile',
   'elevationProfile.close': 'Close the profile',
@@ -531,7 +613,7 @@ export const en: Messages = {
   'elevationProfile.error': 'The elevations could not be obtained',
   'elevationProfile.noData': 'No elevations on this line',
   'elevationProfile.ready': 'Profile ready. {summary}',
-  'mapSwipe.label': 'Comparison swipe',
+  'mapSwipe.label': 'Comparison slider',
   'mapSwipe.valueVertical': 'Left {start}, right {end}',
   'mapSwipe.valueHorizontal': 'Top {start}, bottom {end}',
   'mapSwipe.valueLabeled': '{left} {start}, {right} {end}',
@@ -571,7 +653,7 @@ export const en: Messages = {
   'locate.following': 'Following your location',
   'locate.accuracy': '± {accuracy}',
   'locate.error.denied': 'Permission to access your location was denied',
-  'locate.error.unavailable': 'Your location could not be found: no signal',
+  'locate.error.unavailable': 'Your location could not be found: no signal available',
   'locate.error.timeout': 'Timed out while finding your location',
   'locate.error.insecure': 'Location is only available on secure pages (HTTPS)',
   'locate.error.unsupported': 'This browser cannot find your location',
@@ -588,7 +670,7 @@ export const en: Messages = {
   'chart.downloadMenu': 'Download the chart',
   'chart.selectAll': 'All',
   'chart.focusThreshold': 'Focus on threshold',
-  'chart.focusedThreshold': 'Focused threshold: {level}. Press for the next one',
+  'chart.focusedThreshold': 'Focused threshold: {level}. Press again for the next one',
   'chart.forecasts': 'Forecasts',
   'chart.showBands': 'Show percentiles',
   'chart.hideBands': 'Hide percentiles',
@@ -695,9 +777,12 @@ export const en: Messages = {
 
   'search.loading': 'Searching…',
   'search.noResults': 'No results for "{query}"',
-  'search.results': '{count} results',
+  'search.results': { one: '{count} result', other: '{count} results' },
   'search.oneResult': '1 result',
-  'search.minChars': 'Type at least {count} characters',
+  'search.minChars': {
+    one: 'Type at least {count} character',
+    other: 'Type at least {count} characters',
+  },
   'search.error': 'The search could not be completed',
   'search.suggestions': 'Suggestions',
 
@@ -710,7 +795,7 @@ export const en: Messages = {
   'detail.level.rojo': 'Red',
   'detail.levelName': '{level} level',
   'detail.alertLatest': 'Latest observed status',
-  'detail.alertMax': 'Status according to forecasts',
+  'detail.alertMax': 'Status according to the forecasts',
   'detail.referenceValue': '{value} · {date}',
   'detail.observedSummary': 'Observed data summary',
   'detail.series': 'Series',
@@ -721,6 +806,10 @@ export const en: Messages = {
   'detail.noObserved': 'No observed data',
   'detail.noForecast': 'No forecast data',
   'detail.thresholdSummary': 'Threshold exceedances',
+  'detail.exceedance': {
+    one: '{series}: {level} level exceeded in {count} interval. Latest: {when}',
+    other: '{series}: {level} level exceeded in {count} intervals. Latest: {when}',
+  },
   'detail.exceedanceOne': '{series}: {level} level exceeded in 1 interval. Latest: {when}',
   'detail.exceedanceMany': '{series}: {level} level exceeded in {count} intervals. Latest: {when}',
   'detail.noExceedanceObserved': 'No threshold exceedances in the observed period',
@@ -735,4 +824,36 @@ export const en: Messages = {
   'detail.noThresholds': 'No thresholds defined',
   'detail.thresholdFrom': 'from {value}',
   'detail.highlightThreshold': 'Highlight the {level} threshold ({value})',
+
+  'warn.chartMaxYAxes': 'GBChart: up to {max} Y axes are supported; the first {max} are drawn.',
+  'warn.iconUnresolved':
+    'GBIcon: the icon "{icon}" could not be resolved. Register it with provideIcons() or use a path or a component.',
+  'warn.markerIconNotPath':
+    'The icon "{icon}" in a layer style could not be turned into an SVG path: markers need a path (e.g. from @mdi/js) or a name that provideIcons resolves to { path }.',
+  'warn.autocompleteBlocked':
+    'GBMapAddressSearch: the geocoder does not allow autocomplete (allowsAutocomplete: false), so it will only search on submit.',
+  'warn.maplibreWorker':
+    'GBMap: map-library="maplibre" without a URL for the MapLibre worker. With a bundler, the worker does not start and the layers do not load. Pass it with provideMaplibreWorker(url) or the maplibreWorkerUrl prop; with Vite: {viteImport}',
+  'warn.engineCss':
+    "GBMap: the {engine} CSS is missing, so the map will look broken. Import it once in the app entry (main.ts): '{importPath}'",
+  'warn.choroplethNoData': 'choropleth needs `data` or `breaks`; a single class is painted.',
+  'warn.proportionalNoMax': 'proportionalSymbols needs `max` or `data` with positive values.',
+  'warn.tooManyCategories':
+    'styleByCategory has {count} categories; from the {first}th onwards they go to "Other".',
+}
+
+/**
+ * Textos en inglés de Estados Unidos: los de `en` con ortografía americana
+ * ("center", "color"). Fechas, horas y números cambian por su `intl` (`en-US`),
+ * no aquí.
+ */
+export const enUS: Messages = {
+  ...en,
+  'gotoCoords.done': 'Map centered on {lat}, {lng}',
+  'measure.hint.circle': 'Click the center and then the edge.',
+  'measure.addCenter': 'Add the map center',
+  'mapCoordinates.sourceCenter': 'Map center coordinates',
+  'minimap.hint':
+    'Click to center the map there; drag the box to move it. With the keyboard: arrows to move it, + and − to zoom.',
+  'reverse.useCenter': 'Look up the map center',
 }

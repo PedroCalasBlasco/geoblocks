@@ -1,9 +1,13 @@
 <template>
   <div class="widget-playground">
-    <aside class="widget-playground__left" aria-label="Configuración del compositor">
+    <aside class="widget-playground__left" :aria-label="tx(TEXT.settings)">
       <section class="widget-playground__section">
-        <h2 class="widget-playground__heading">Motor de mapas</h2>
-        <div class="widget-playground__radio-group" role="radiogroup" aria-label="Motor de mapas">
+        <h2 class="widget-playground__heading">{{ tx(TEXT.mapEngine) }}</h2>
+        <div
+          class="widget-playground__radio-group"
+          role="radiogroup"
+          :aria-label="tx(TEXT.mapEngine)"
+        >
           <label
             v-for="lib in ['leaflet', 'maplibre'] as const"
             :key="lib"
@@ -16,9 +20,9 @@
       </section>
 
       <section class="widget-playground__section">
-        <h2 class="widget-playground__heading">Motor de gráficas</h2>
+        <h2 class="widget-playground__heading">{{ tx(TEXT.chartEngine) }}</h2>
         <label class="widget-playground__field">
-          <span>Gráfica de la feature seleccionada</span>
+          <span>{{ tx(TEXT.featureChart) }}</span>
           <select v-model="chartLibrary">
             <option value="echarts">ECharts</option>
             <option value="chartjs">Chart.js</option>
@@ -27,19 +31,19 @@
       </section>
 
       <section class="widget-playground__section">
-        <h2 class="widget-playground__heading">Añadir widget</h2>
+        <h2 class="widget-playground__heading">{{ tx(TEXT.addWidget) }}</h2>
 
         <label class="widget-playground__field">
           <span>Widget</span>
           <select v-model="widgetTypeToAdd">
             <option v-for="entry in widgetRegistry" :key="entry.id" :value="entry.id">
-              {{ entry.label }}
+              {{ tx(entry.label) }}
             </option>
           </select>
         </label>
 
         <label class="widget-playground__field">
-          <span>Posición</span>
+          <span>{{ tx(TEXT.position) }}</span>
           <select v-model="positionToAdd">
             <option v-for="position in positions" :key="position" :value="position">
               {{ position }}
@@ -48,22 +52,22 @@
         </label>
 
         <button type="button" class="widget-playground__add" @click="addWidget">
-          + Añadir al mapa
+          + {{ tx(TEXT.addToMap) }}
         </button>
       </section>
 
       <section class="widget-playground__section">
-        <h2 class="widget-playground__heading">Capas de ejemplo</h2>
+        <h2 class="widget-playground__heading">{{ tx(TEXT.sampleLayers) }}</h2>
         <ul class="widget-playground__layer-list">
           <li v-for="example in layerExamples" :key="example.config.id">
-            <label class="widget-playground__layer" :title="example.description">
+            <label class="widget-playground__layer" :title="tx(example.description)">
               <input
                 type="checkbox"
                 :checked="activeLayerIds.has(example.config.id)"
                 @change="toggleLayerExample(example.config.id)"
               />
               <span class="widget-playground__layer-name">
-                {{ LAYER_TYPE_LABELS[example.config.type] }} — {{ example.config.name }}
+                {{ tx(LAYER_TYPE_LABELS[example.config.type]) }} — {{ example.config.name }}
               </span>
               <span
                 v-if="layerStatus[example.config.id]"
@@ -90,7 +94,7 @@
                   ) as [string, unknown][]
                 )
                   .map(([key]) => key)
-                  .join(', ') || 'sin capacidades especiales'
+                  .join(', ') || tx(TEXT.noCapabilities)
               }}
             </p>
           </li>
@@ -149,7 +153,8 @@ import type { LogEntry } from './EventLog.vue'
 import { widgetRegistry, getWidgetEntry } from '../utils/widgetRegistry'
 import { LAYER_TYPE_LABELS, layerExamples } from '../utils/layerExamples'
 import { basemapExamples } from '../utils/basemapExamples'
-import type { MapLibraryOption, WidgetPlacement } from '@/playground/types'
+import type { LocalizedText, MapLibraryOption, WidgetPlacement } from '@/playground/types'
+import { usePlaygroundText } from '../utils/text'
 import type { WidgetPosition } from '@/core/types/common'
 import type { ChartLibrary } from '@/charts/types/chart'
 import type {
@@ -183,6 +188,17 @@ interface LayerStatus {
   error?: string
 }
 
+const TEXT = {
+  settings: { es: 'Configuración del compositor', en: 'Composer settings' },
+  mapEngine: { es: 'Motor de mapas', en: 'Map engine' },
+  chartEngine: { es: 'Motor de gráficas', en: 'Chart engine' },
+  featureChart: { es: 'Gráfica de la feature seleccionada', en: 'Chart of the selected feature' },
+  addWidget: { es: 'Añadir widget', en: 'Add widget' },
+  position: { es: 'Posición', en: 'Position' },
+  addToMap: { es: 'Añadir al mapa', en: 'Add to the map' },
+  sampleLayers: { es: 'Capas de ejemplo', en: 'Sample layers' },
+  noCapabilities: { es: 'sin capacidades especiales', en: 'no special capabilities' },
+} satisfies Record<string, LocalizedText>
 const positions: WidgetPosition[] = [
   'top-left',
   'top-center',
@@ -191,6 +207,8 @@ const positions: WidgetPosition[] = [
   'bottom-center',
   'bottom-right',
 ]
+
+const { tx } = usePlaygroundText()
 
 const mapLibrary = ref<MapLibraryOption>('leaflet')
 

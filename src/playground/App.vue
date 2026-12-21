@@ -1,6 +1,6 @@
 <template>
   <div class="pg-app" :class="{ 'gb-dark': resolvedMode === 'dark' }">
-    <nav class="pg-view-switch" aria-label="Modo del playground">
+    <nav class="pg-view-switch" :aria-label="tx(TEXT.viewSwitch)">
       <button
         v-for="view in VIEW_MODES"
         :key="view"
@@ -10,11 +10,11 @@
         :aria-pressed="viewMode === view"
         @click="handleViewChange(view)"
       >
-        {{ VIEW_LABELS[view] }}
+        {{ tx(VIEW_LABELS[view]) }}
       </button>
       <!-- Tema e idioma globales: aplican a todas las vistas. -->
       <div class="pg-app__settings">
-        <div class="pg-theme-toggle" role="group" aria-label="Idioma">
+        <div class="pg-theme-toggle" role="group" :aria-label="tx(TEXT.language)">
           <button
             v-for="lang in locales"
             :key="lang"
@@ -27,7 +27,7 @@
             {{ lang.toUpperCase() }}
           </button>
         </div>
-        <div class="pg-theme-toggle" role="group" aria-label="Tema">
+        <div class="pg-theme-toggle" role="group" :aria-label="tx(TEXT.theme)">
           <button
             v-for="m in modes"
             :key="m"
@@ -37,7 +37,7 @@
             :aria-pressed="mode === m"
             @click="setMode(m)"
           >
-            {{ MODE_LABELS[m] }}
+            {{ tx(MODE_LABELS[m]) }}
           </button>
         </div>
       </div>
@@ -55,8 +55,8 @@
         <main class="pg-main">
           <header class="pg-main__header">
             <div>
-              <h1 class="pg-main__title">{{ entry.name }}</h1>
-              <p class="pg-main__category">{{ category.label }}</p>
+              <h1 class="pg-main__title">{{ tx(entry.title ?? entry.name) }}</h1>
+              <p class="pg-main__category">{{ tx(category.label) }}</p>
             </div>
           </header>
 
@@ -64,12 +64,12 @@
             <section
               class="pg-card pg-card--preview"
               :class="{ 'pg-card--wide': category.preview === 'canvas' }"
-              aria-label="Vista previa en vivo"
+              :aria-label="tx(TEXT.livePreview)"
             >
               <h2 class="pg-card__heading">
-                Vista previa
+                {{ tx(TEXT.preview) }}
                 <span v-if="renderedWith" class="pg-engine-badge">
-                  Dibujado con {{ ENGINE_LABELS[renderedWith] ?? renderedWith }}
+                  {{ tx(TEXT.drawnWith) }} {{ engineLabel(renderedWith) }}
                 </span>
               </h2>
               <PreviewCanvas v-if="category.preview === 'canvas'" :key="activeId">
@@ -96,20 +96,20 @@
                   }}</template>
                 </component>
               </div>
-              <h3 class="pg-card__subheading">Eventos emitidos</h3>
+              <h3 class="pg-card__subheading">{{ tx(TEXT.emittedEvents) }}</h3>
               <EventLog :entries="logEntries" />
-              <h3 class="pg-card__subheading">Código</h3>
+              <h3 class="pg-card__subheading">{{ tx(TEXT.code) }}</h3>
               <CodePreview :code="code" />
-              <template v-for="example in entry.examples ?? []" :key="example.title">
-                <h3 class="pg-card__subheading">{{ example.title }}</h3>
+              <template v-for="example in entry.examples ?? []" :key="tx(example.title)">
+                <h3 class="pg-card__subheading">{{ tx(example.title) }}</h3>
                 <p v-if="example.description" class="pg-card__example-note">
-                  {{ example.description }}
+                  {{ tx(example.description) }}
                 </p>
                 <CodePreview :code="example.code" />
               </template>
             </section>
 
-            <section class="pg-card" aria-label="Editor de props">
+            <section class="pg-card" :aria-label="tx(TEXT.propsEditor)">
               <h2 class="pg-card__heading">Props</h2>
               <PropsEditor
                 :schema="entry.propsSchema"
@@ -117,7 +117,9 @@
                 @update-field="updateField"
               />
               <div v-if="entry.slotDefault !== undefined" class="pg-slot-editor">
-                <label class="pg-slot-editor__label" for="slot-content">Contenido (slot)</label>
+                <label class="pg-slot-editor__label" for="slot-content">{{
+                  tx(TEXT.slotContent)
+                }}</label>
                 <input
                   id="slot-content"
                   v-model="slotContent"
@@ -127,8 +129,8 @@
               </div>
             </section>
 
-            <section class="pg-card" aria-label="Documentación">
-              <h2 class="pg-card__heading">Documentación</h2>
+            <section class="pg-card" :aria-label="tx(TEXT.docs)">
+              <h2 class="pg-card__heading">{{ tx(TEXT.docs) }}</h2>
               <DocsPanel :entry="entry" />
             </section>
           </div>
@@ -168,10 +170,29 @@ import { playgroundIcons } from './utils/icons'
 import { provideLocale, type LocaleCode } from '@/core/composables/useLocale'
 import { provideMaplibreWorker } from '@/map/composables/useMaplibreWorker'
 import type { ThemeMode } from '@/core/types/theme'
+import type { LocalizedText } from './types'
+import { usePlaygroundText } from './utils/text'
 
 const modes: ThemeMode[] = ['light', 'dark', 'auto']
-const MODE_LABELS: Record<ThemeMode, string> = { light: 'Claro', dark: 'Oscuro', auto: 'Auto' }
-const locales: LocaleCode[] = ['es', 'en']
+const MODE_LABELS: Record<ThemeMode, LocalizedText> = {
+  light: { es: 'Claro', en: 'Light' },
+  dark: { es: 'Oscuro', en: 'Dark' },
+  auto: { es: 'Auto', en: 'Auto' },
+}
+const TEXT = {
+  viewSwitch: { es: 'Modo del playground', en: 'Playground mode' },
+  language: { es: 'Idioma', en: 'Language' },
+  theme: { es: 'Tema', en: 'Theme' },
+  livePreview: { es: 'Vista previa en vivo', en: 'Live preview' },
+  preview: { es: 'Vista previa', en: 'Preview' },
+  drawnWith: { es: 'Dibujado con', en: 'Drawn with' },
+  emittedEvents: { es: 'Eventos emitidos', en: 'Emitted events' },
+  code: { es: 'Código', en: 'Code' },
+  propsEditor: { es: 'Editor de props', en: 'Props editor' },
+  slotContent: { es: 'Contenido (slot)', en: 'Content (slot)' },
+  docs: { es: 'Documentación', en: 'Documentation' },
+} satisfies Record<string, LocalizedText>
+const locales: LocaleCode[] = ['es', 'en', 'en-US']
 
 /**
  * Alterna entre los dos catálogos (la galería y los componentes básicos), el
@@ -181,12 +202,12 @@ const locales: LocaleCode[] = ['es', 'en']
 type ViewMode = CatalogView | 'composer' | 'tokens' | 'styles'
 /** Vistas, en el orden de la barra superior. */
 const VIEW_MODES: ViewMode[] = ['gallery', 'composer', 'basics', 'tokens', 'styles']
-const VIEW_LABELS: Record<ViewMode, string> = {
-  gallery: 'Galería de componentes',
-  composer: 'Compositor sobre mapa',
-  basics: 'Básicos',
-  tokens: 'Tokens de diseño',
-  styles: 'Estilos',
+const VIEW_LABELS: Record<ViewMode, LocalizedText> = {
+  gallery: { es: 'Galería de componentes', en: 'Component gallery' },
+  composer: { es: 'Compositor sobre mapa', en: 'Map composer' },
+  basics: { es: 'Básicos', en: 'Basics' },
+  tokens: { es: 'Tokens de diseño', en: 'Design tokens' },
+  styles: { es: 'Estilos', en: 'Styles' },
 }
 
 // La vista (y, en los catálogos, el componente) va en el hash para poder enlazar
@@ -199,15 +220,16 @@ const lastIds: Record<CatalogView, string> = {
   basics: firstIdOf('basics'),
 }
 let nextLogId = 0
-const ENGINE_LABELS: Record<string, string> = {
-  echarts: 'ECharts (un lienzo canvas)',
-  chartjs: 'Chart.js (un lienzo canvas por panel)',
+const ENGINE_LABELS: Record<string, LocalizedText> = {
+  echarts: { es: 'ECharts (un lienzo canvas)', en: 'ECharts (one canvas)' },
+  chartjs: { es: 'Chart.js (un lienzo canvas por panel)', en: 'Chart.js (one canvas per panel)' },
 }
 
 const { mode, resolvedMode, setMode } = provideTheme('auto')
 
 // Idioma de los textos y formatos de todos los componentes del playground.
 const { locale, setLocale } = provideLocale('es')
+const { tx } = usePlaygroundText(locale)
 // Iconos por nombre ('mdi:layers', 'tabler:map', 'mdi-layers'), como en un proyecto.
 provideIcons(playgroundIcons)
 provideMaplibreWorker(maplibreWorkerUrl)
@@ -281,6 +303,11 @@ watch([viewMode, activeId], ([view, id]) => {
 
 watch(activeId, resetState, { immediate: true })
 watch(activeId, () => (renderedWith.value = null))
+
+function engineLabel(library: string): string {
+  const label = ENGINE_LABELS[library]
+  return label ? tx(label) : library
+}
 
 function isCatalogView(view: ViewMode): view is CatalogView {
   return view === 'gallery' || view === 'basics'

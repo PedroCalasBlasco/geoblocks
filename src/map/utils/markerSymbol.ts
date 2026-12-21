@@ -1,5 +1,6 @@
 import { isSvgPath } from '@/core/composables/useIcons'
 import type { IconResolver } from '@/core/types/icon'
+import { warnOnce } from '@/core/utils/warn'
 import type { LegendSymbol } from '@/map/types/legend'
 import type { MarkerAnchor, MarkerShape } from '@/map/types/style'
 
@@ -458,19 +459,11 @@ export function parseMarkerImageId(
  * @returns La función que convierte cada icono en un trazado (o `''`).
  */
 export function createIconPathResolver(resolver?: IconResolver): (icon: string) => string {
-  const warned = new Set<string>()
   return (icon) => {
     if (!icon || isSvgPath(icon)) return icon
     const resolved = resolver?.(icon)
     if (resolved && 'path' in resolved) return resolved.path
-    if (!warned.has(icon)) {
-      warned.add(icon)
-      console.warn(
-        `[GeoBlocks] El icono "${icon}" del estilo de una capa no se ha podido convertir en un ` +
-          'trazado SVG: los marcadores necesitan un trazado (p. ej. de @mdi/js) o un nombre que ' +
-          'provideIcons traduzca a { path }.',
-      )
-    }
+    warnOnce('warn.markerIconNotPath', { icon })
     return ''
   }
 }

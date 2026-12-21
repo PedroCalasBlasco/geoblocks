@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), publicada en npm (solo ESM; el playground, en GitHub Pages). Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. **Idiomas del repo**: nombres de código (variables, funciones, tipos, componentes) en **inglés**; JSDoc, comentarios, README y documentación en **español**; commits y nombres de test en **inglés**.
+**GeoBlocks**: librería de componentes **Vue 3 + TypeScript** (`@pedrocalasblasco/geoblocks`), publicada en npm (solo ESM; el playground, en GitHub Pages). Nació para web mapping y va a crecer con gráficas, tablas, paneles de detalle, layout y formularios. **Idiomas del repo**: nombres de código (variables, funciones, tipos, componentes) en **inglés**; JSDoc, comentarios y documentación en **español**; commits y nombres de test en **inglés**. El README va en los dos: `README.md` en **inglés** (el que muestran GitHub y npm) y `README.es.md` en **español**, con el mismo contenido y la misma estructura.
 
 ## Arquitectura
 
@@ -104,6 +104,7 @@ Los widgets flotantes sobre el mapa comparten las props `position`, `offset` (nu
   - Se pide con `const { t } = useLocale()` y `t('<componente>.<texto>', { param })`.
   - Las claves viven en `src/core/i18n/messages.ts`: añade la clave en `es` (la referencia) **y** en `en`.
   - Los textos que vienen de una prop (p. ej. `title`) se resuelven como `props.title ?? t('...')`, sin default en `withDefaults`.
+  - Un texto con un número delante de un sustantivo es plural: `{ one: '{count} resultado', other: '{count} resultados' }`, y se pide con `t(clave, { count })`. Nada de elegir la clave a mano con `count === 1`. Fuera de un componente, `createTranslator()`.
 - **Ningún número, fecha o unidad se formatea a mano**: nada de `toLocaleString`, `Intl.*('es-ES')` ni `format()` de date-fns sin locale. Usa los formateadores de `useLocale()`:
   - `formatNumber`.
   - `formatDate(fecha, preset | opcionesIntl | { pattern })`.
@@ -114,7 +115,7 @@ Los widgets flotantes sobre el mapa comparten las props `position`, `offset` (nu
   Ya van ligados al idioma activo, y fuera de un componente se usan las versiones puras de `src/core/utils/format.ts`.
 - **Idiomas**:
   - `provideLocale(code)` en la raíz de la app. Sin él, español.
-  - `es` y `en` (en-GB) vienen incluidos.
+  - `es`, `en` (en-GB) y `en-US` (los textos de `en` con ortografía americana, en `enUS`) vienen incluidos.
   - ca/eu/gl los define el proyecto con `provideLocale(code, { locales: { ca: { intl, messages, dateFns } } })`. Las claves que falten caen al español.
 - No se usa vue-i18n: la librería necesita pocos textos con interpolación simple, y no debe obligar a cada proyecto a instalar y configurar un plugin.
 
@@ -147,6 +148,7 @@ Decisión y diferencias entre motores en [ADR 0001](docs/adr/0001-motores-grafic
   - `preview: 'map'`: escenario de los widgets de mapa.
   - `preview: 'canvas'`: lienzo neutro a todo el ancho, redimensionable y con presets Móvil/Tableta/Escritorio, para comprobar el responsive de gráficas, tablas, etc.
 - **Tema e idioma del playground** son globales, en la barra superior: `provideTheme` y `provideLocale` en `App.vue`.
+- **Bilingüe**: los textos del playground (descripciones, etiquetas y ayudas del registro, títulos de ejemplos, la interfaz) son `LocalizedText`: `{ es, en }`. Se pintan con `tx()` de `usePlaygroundText()` (`utils/text.ts`), que sigue al idioma de la barra superior. Toda entrada va traducida (`registry.spec.ts` lo comprueba), y su nombre visible, si no es el del componente, va en `title`. Los datos de ejemplo (estaciones, capas, series) y los snippets de código se quedan en español.
 - Los datos de ejemplo son sintéticos y autónomos (sin backend), en `src/playground/utils/`.
 
 ## Tests
@@ -204,7 +206,7 @@ El código existente se está adaptando a estas normas por fases; cada una pasa 
 - Early returns en vez de `if` anidados.
 - Si una función pasa de unas 30 líneas, divídela.
 - Asíncrono siempre con `async/await` y `try/catch`, nunca con `.then()` encadenados. Excepción: los `import()` dinámicos dentro de una expresión.
-- Nada de `console.log` en el código final (los avisos de la librería usan `console.warn`).
+- Nada de `console.log` en el código final. Los avisos de la librería al desarrollador van con `warnOnce('warn.<clave>', params)` de `@/core/utils/warn` (clave en `es` y `en`, prefijo `[GeoBlocks]`, una vez por clave y parámetros), nunca con `console.warn` a mano.
 - JSDoc en composables y utils públicos: qué hacen, qué reciben y qué devuelven.
 
 ### Componentes Vue
@@ -285,5 +287,5 @@ Una tarea no está terminada hasta que se cumple todo esto:
 - [ ] Entrada en `src/playground/registry.ts` (con `composer` si va sobre el mapa) con todas sus props y eventos nuevos.
 - [ ] Funciona en tema claro y oscuro (por prop y heredado de `provideTheme`) y se puede manejar con teclado.
 - [ ] Sin textos ni formatos escritos a mano: `t()` con la clave en `es` y `en`, y los formateadores de `useLocale()`.
-- [ ] README actualizado (lista de componentes y la sección que corresponda).
+- [ ] README actualizado en los dos idiomas, `README.md` (inglés) y `README.es.md` (español): lista de componentes y la sección que corresponda.
 - [ ] Changeset creado (`npx changeset`) con el tipo de bump correcto.

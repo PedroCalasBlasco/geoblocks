@@ -6,9 +6,11 @@ import type { CodeExample } from '../registry'
  */
 export const mapCodeExamples: CodeExample[] = [
   {
-    title: 'GBMap con capas',
-    description:
-      'Las capas van en la prop `layers`: un array de `LayerConfig` ({ id, name, type, visible, options }). Las de GeoJSON, WFS y MVT son vectoriales (sus features emiten feature-selected); WMS, teselas, WMTS y COG son imágenes. Para GeoServer, `geoServerLayer()` arma la URL y el nombre de la capa. El detalle de cada tipo está en la categoría "Capas".',
+    title: { es: 'GBMap con capas', en: 'GBMap with layers' },
+    description: {
+      es: 'Las capas van en la prop `layers`: un array de `LayerConfig` ({ id, name, type, visible, options }). Las de GeoJSON, WFS y MVT son vectoriales (sus features emiten feature-selected); WMS, teselas, WMTS y COG son imágenes. Para GeoServer, `geoServerLayer()` arma la URL y el nombre de la capa. El detalle de cada tipo está en la categoría "Capas".',
+      en: 'Layers go in the `layers` prop: an array of `LayerConfig` ({ id, name, type, visible, options }). GeoJSON, WFS and MVT are vector layers (their features emit feature-selected); WMS, tiles, WMTS and COG are images. For GeoServer, `geoServerLayer()` builds the URL and the layer name. Each type is detailed in the "Layers" category.',
+    },
     code: `<script setup lang="ts">
 import { ref } from 'vue'
 import {
@@ -84,9 +86,11 @@ function toggle(id: string) {
 </template>`,
   },
   {
-    title: 'GBMap con widgets',
-    description:
-      'Los widgets GBMap* van en el slot por defecto de GBMap y se colocan sobre él con `position` (y `offset`). Son controlados: cada uno recibe su estado por props y lo devuelve con v-model, así que se enlazan entre sí a través del componente padre (p. ej. la escala usa el mismo center/zoom que el mapa).',
+    title: { es: 'GBMap con widgets', en: 'GBMap with widgets' },
+    description: {
+      es: 'Los widgets GBMap* van en el slot por defecto de GBMap y se colocan sobre él con `position` (y `offset`). Son controlados: cada uno recibe su estado por props y lo devuelve con v-model, así que se enlazan entre sí a través del componente padre (p. ej. la escala usa el mismo center/zoom que el mapa).',
+      en: "GBMap* widgets go in GBMap's default slot and are placed over it with `position` (and `offset`). They are controlled: each one receives its state through props and returns it with v-model, so they are linked to each other through the parent component (e.g. the scale uses the same center/zoom as the map).",
+    },
     code: `<script setup lang="ts">
 import { ref } from 'vue'
 import {

@@ -10,11 +10,11 @@
           max="1"
           step="0.05"
           :value="stop[0]"
-          :aria-label="`Posición de la parada ${index + 1} (0 a 1)`"
+          :aria-label="tx(TEXT.positionOf, { n: index + 1 })"
           @change="handlePositionChange(index, $event)"
         />
         <StyleColorInput
-          :label="`Color en ${stop[0]}`"
+          :label="tx(TEXT.colorAt, { position: stop[0] })"
           :value="stop[1]"
           @change="handleColorChange(index, $event)"
         />
@@ -22,7 +22,7 @@
           type="button"
           class="st-stops__button"
           :disabled="props.stops.length <= 2"
-          :aria-label="`Quitar la parada en ${stop[0]}`"
+          :aria-label="tx(TEXT.remove, { position: stop[0] })"
           @click="emit('change', removeStop(props.stops, index))"
         >
           ×
@@ -34,14 +34,16 @@
       class="st-stops__button st-stops__add"
       @click="emit('change', addGradientStop(props.stops))"
     >
-      Añadir parada
+      {{ tx(TEXT.add) }}
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import StyleColorInput from './StyleColorInput.vue'
+import type { LocalizedText } from '../types'
 import { addGradientStop, removeStop, updateStop, type GradientStop } from '../utils/styleControls'
+import { usePlaygroundText } from '../utils/text'
 
 /**
  * Paradas de un degradado a lo largo de una línea (`line.gradient`): cada
@@ -52,8 +54,17 @@ import { addGradientStop, removeStop, updateStop, type GradientStop } from '../u
  * <StyleGradientStops :stops="line.gradient" @change="line.gradient = $event" />
  */
 
+const TEXT = {
+  positionOf: { es: 'Posición de la parada {n} (0 a 1)', en: 'Position of stop {n} (0 to 1)' },
+  colorAt: { es: 'Color en {position}', en: 'Color at {position}' },
+  remove: { es: 'Quitar la parada en {position}', en: 'Remove the stop at {position}' },
+  add: { es: 'Añadir parada', en: 'Add stop' },
+} satisfies Record<string, LocalizedText>
+
 const props = defineProps<{ stops: GradientStop[] }>()
 const emit = defineEmits<{ change: [stops: GradientStop[]] }>()
+
+const { tx } = usePlaygroundText()
 
 function handlePositionChange(index: number, event: Event): void {
   const stop = props.stops[index]

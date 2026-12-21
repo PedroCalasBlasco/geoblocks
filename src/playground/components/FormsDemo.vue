@@ -4,8 +4,8 @@
       <GBSearchInput
         v-model="form.search"
         class="demo-form__wide"
-        label="Buscar"
-        placeholder="Estación o municipio"
+        :label="tx(TEXT.search)"
+        :placeholder="tx(TEXT.searchPlaceholder)"
         :fetch-suggestions="fetchSuggestions"
         :size="props.size"
         :disabled="props.disabled"
@@ -13,7 +13,7 @@
       />
       <GBIconButton
         :icon="DEMO_ICONS.filtro!.path"
-        label="Mostrar filtros avanzados"
+        :label="tx(TEXT.showFilters)"
         :pressed="areFiltersShown"
         :size="props.size"
         :disabled="props.disabled"
@@ -26,7 +26,7 @@
       <GBDateRangePicker
         v-model="form.period"
         class="demo-form__wide"
-        label="Periodo"
+        :label="tx(TEXT.period)"
         :max="new Date()"
         clearable
         :size="props.size"
@@ -35,19 +35,19 @@
       />
       <GBSelect
         v-model="form.basin"
-        label="Cuenca"
+        :label="tx(TEXT.basin)"
         :options="BASINS"
         searchable
         required
-        :error="errors.basin"
+        :error="errors.basin && tx(errors.basin)"
         :size="props.size"
         :disabled="props.disabled"
         :theme="props.theme"
       />
       <GBSelect
         v-model="form.types"
-        label="Tipos de estación"
-        :options="TYPES"
+        :label="tx(TEXT.types)"
+        :options="types"
         multiple
         :max-chips="2"
         :size="props.size"
@@ -57,8 +57,8 @@
       <GBSelect
         v-model="form.stations"
         class="demo-form__wide"
-        label="Estaciones"
-        hint="Agrupadas por río; escribe para filtrar"
+        :label="tx(TEXT.stations)"
+        :hint="tx(TEXT.stationsHint)"
         :options="DEMO_STATIONS"
         multiple
         searchable
@@ -70,20 +70,20 @@
       <GBInput
         v-model="form.threshold"
         type="number"
-        label="Umbral de caudal"
+        :label="tx(TEXT.threshold)"
         unit="m³/s"
         :min="0"
         :step="10"
         required
-        :error="errors.threshold"
-        hint="↑/↓ suman o restan 10"
+        :error="errors.threshold && tx(errors.threshold)"
+        :hint="tx(TEXT.thresholdHint)"
         :size="props.size"
         :disabled="props.disabled"
         :theme="props.theme"
       />
       <GBRadioGroup
         v-model="form.source"
-        label="Fuente de datos"
+        :label="tx(TEXT.source)"
         :options="DEMO_SOURCES"
         :size="props.size"
         :disabled="props.disabled"
@@ -94,14 +94,14 @@
     <div class="demo-form__toggles">
       <GBCheckbox
         v-model="form.onlyAlerts"
-        label="Solo estaciones con aviso activo"
+        :label="tx(TEXT.onlyAlerts)"
         :size="props.size"
         :disabled="props.disabled"
         :theme="props.theme"
       />
       <GBSwitch
         v-model="form.autoRefresh"
-        label="Actualizar cada 5 minutos"
+        :label="tx(TEXT.autoRefresh)"
         :size="props.size"
         :disabled="props.disabled"
         :theme="props.theme"
@@ -117,7 +117,7 @@
         :theme="props.theme"
         @click="reset"
       >
-        Restablecer
+        {{ tx(TEXT.reset) }}
       </GBButton>
       <GBButton
         type="submit"
@@ -127,14 +127,14 @@
         :disabled="props.disabled"
         :theme="props.theme"
       >
-        Aplicar filtro
+        {{ tx(TEXT.apply) }}
       </GBButton>
     </div>
   </form>
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import GBButton from '@/forms/components/GBButton.vue'
 import GBIconButton from '@/forms/components/GBIconButton.vue'
 import GBInput from '@/forms/components/GBInput.vue'
@@ -152,6 +152,8 @@ import {
   DEMO_STATIONS,
   demoFetchSuggestions,
 } from '../utils/formsExample'
+import { usePlaygroundText } from '../utils/text'
+import type { LocalizedText } from '../types'
 
 /**
  * Formulario de ejemplo para el playground: un filtro de estaciones con
@@ -164,12 +166,37 @@ const BASINS = [
   { value: 'alberche', label: 'Alberche' },
   { value: 'tietar', label: 'Tiétar' },
 ]
-const TYPES = [
-  { value: 'aforo', label: 'Aforo' },
-  { value: 'embalse', label: 'Embalse' },
-  { value: 'pluviometro', label: 'Pluviómetro' },
-  { value: 'piezometro', label: 'Piezómetro' },
+const TYPES: { value: string; label: LocalizedText }[] = [
+  { value: 'aforo', label: { es: 'Aforo', en: 'Gauge' } },
+  { value: 'embalse', label: { es: 'Embalse', en: 'Reservoir' } },
+  { value: 'pluviometro', label: { es: 'Pluviómetro', en: 'Rain gauge' } },
+  { value: 'piezometro', label: { es: 'Piezómetro', en: 'Piezometer' } },
 ]
+const TEXT = {
+  search: { es: 'Buscar', en: 'Search' },
+  searchPlaceholder: { es: 'Estación o municipio', en: 'Station or municipality' },
+  showFilters: { es: 'Mostrar filtros avanzados', en: 'Show advanced filters' },
+  period: { es: 'Periodo', en: 'Period' },
+  basin: { es: 'Cuenca', en: 'Basin' },
+  types: { es: 'Tipos de estación', en: 'Station types' },
+  stations: { es: 'Estaciones', en: 'Stations' },
+  stationsHint: {
+    es: 'Agrupadas por río; escribe para filtrar',
+    en: 'Grouped by river; type to filter',
+  },
+  threshold: { es: 'Umbral de caudal', en: 'Discharge threshold' },
+  thresholdHint: { es: '↑/↓ suman o restan 10', en: '↑/↓ add or subtract 10' },
+  source: { es: 'Fuente de datos', en: 'Data source' },
+  onlyAlerts: { es: 'Solo estaciones con aviso activo', en: 'Only stations with an active alert' },
+  autoRefresh: { es: 'Actualizar cada 5 minutos', en: 'Refresh every 5 minutes' },
+  reset: { es: 'Restablecer', en: 'Reset' },
+  apply: { es: 'Aplicar filtro', en: 'Apply filter' },
+  basinRequired: { es: 'Elige una cuenca', en: 'Choose a basin' },
+  thresholdInvalid: {
+    es: 'Indica un caudal mayor o igual que 0',
+    en: 'Enter a discharge greater than or equal to 0',
+  },
+} satisfies Record<string, LocalizedText>
 
 interface FilterState {
   search: string
@@ -192,9 +219,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{ submit: [filter: Record<string, unknown>]; reset: [] }>()
 
+const { tx } = usePlaygroundText()
+
 const form = reactive(initial())
-const errors = reactive<{ basin?: string; threshold?: string }>({})
+const errors = reactive<{ basin?: LocalizedText; threshold?: LocalizedText }>({})
 const areFiltersShown = ref(true)
+
+const types = computed(() => TYPES.map((type) => ({ ...type, label: tx(type.label) })))
 
 function initial(): FilterState {
   return {
@@ -211,11 +242,9 @@ function initial(): FilterState {
 }
 
 function submit(): void {
-  errors.basin = form.basin ? undefined : 'Elige una cuenca'
+  errors.basin = form.basin ? undefined : TEXT.basinRequired
   errors.threshold =
-    form.threshold === null || form.threshold < 0
-      ? 'Indica un caudal mayor o igual que 0'
-      : undefined
+    form.threshold === null || form.threshold < 0 ? TEXT.thresholdInvalid : undefined
   if (!errors.basin && !errors.threshold) emit('submit', { ...form })
 }
 

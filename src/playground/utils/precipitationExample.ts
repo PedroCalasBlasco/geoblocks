@@ -80,66 +80,80 @@ const DISPLAYS = ['bar', 'line', 'area']
 export const PRECIPITATION_FIELDS: PropField[] = [
   {
     key: 'showTelemetry',
-    label: "Observado: P. TR (input: 'intensity', cada 10 min)",
+    label: {
+      es: "Observado: P. TR (input: 'intensity', cada 10 min)",
+      en: "Observed: P. TR (input: 'intensity', every 10 min)",
+    },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
   },
   {
     key: 'showAreal',
-    label: "Observado: P. Areal (input: 'depth', horaria)",
+    label: {
+      es: "Observado: P. Areal (input: 'depth', horaria)",
+      en: "Observed: P. Areal (input: 'depth', hourly)",
+    },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
   },
   {
     key: 'showWRF',
-    label: 'Previsión: WRF (horaria, 3 días)',
+    label: { es: 'Previsión: WRF (horaria, 3 días)', en: 'Forecast: WRF (hourly, 3 days)' },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
-    description: 'Las previsiones también se eligen en la barra (selector múltiple).',
+    description: {
+      es: 'Las previsiones también se eligen en la barra (selector múltiple).',
+      en: 'Forecasts are also picked in the toolbar (multiple selector).',
+    },
   },
   {
     key: 'showECMWF',
-    label: 'Previsión: ECMWF (cada 3 h, 7 días)',
+    label: { es: 'Previsión: ECMWF (cada 3 h, 7 días)', en: 'Forecast: ECMWF (every 3 h, 7 days)' },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
   },
   {
     key: 'telemetryCumulative',
-    label: 'Acumulado de P. TR',
+    label: { es: 'Acumulado de P. TR', en: 'P. TR accumulation' },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
   },
   {
     key: 'arealCumulative',
-    label: 'Acumulado de P. Areal',
+    label: { es: 'Acumulado de P. Areal', en: 'P. Areal accumulation' },
     type: 'boolean',
     default: false,
     playgroundOnly: true,
   },
   {
     key: 'forecastCumulative',
-    label: 'Acumulado de cada previsión',
+    label: { es: 'Acumulado de cada previsión', en: 'Accumulation of each forecast' },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
   },
   {
     key: 'continueObserved',
-    label: 'Las previsiones continúan el observado',
+    label: {
+      es: 'Las previsiones continúan el observado',
+      en: 'Forecasts continue the observed one',
+    },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
-    description:
-      'cumulative.continueFrom: por defecto, el primer observado con acumulado; false, desde 0.',
+    description: {
+      es: 'cumulative.continueFrom: por defecto, el primer observado con acumulado; false, desde 0.',
+      en: 'cumulative.continueFrom: by default, the first observed series with accumulation; false, from 0.',
+    },
   },
   {
     key: 'observedDisplay',
-    label: 'Observados: dibujo (display)',
+    label: { es: 'Observados: dibujo (display)', en: 'Observed: drawing (display)' },
     type: 'select',
     options: DISPLAYS,
     default: 'bar',
@@ -147,23 +161,32 @@ export const PRECIPITATION_FIELDS: PropField[] = [
   },
   {
     key: 'forecastDisplay',
-    label: 'Previsiones: dibujo (display)',
+    label: { es: 'Previsiones: dibujo (display)', en: 'Forecasts: drawing (display)' },
     type: 'select',
     options: DISPLAYS,
     default: 'bar',
     playgroundOnly: true,
-    description: 'En columnas, semitransparentes; en área, con degradado.',
+    description: {
+      es: 'En columnas, semitransparentes; en área, con degradado.',
+      en: 'As columns, semi-transparent; as area, with a gradient.',
+    },
   },
   {
     key: 'forecastGradient',
-    label: 'Previsiones en área: degradado (gradient)',
+    label: {
+      es: 'Previsiones en área: degradado (gradient)',
+      en: 'Forecasts as area: gradient (gradient)',
+    },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
   },
   {
     key: 'withThresholds',
-    label: 'Umbrales (intensidad y acumulado)',
+    label: {
+      es: 'Umbrales (intensidad y acumulado)',
+      en: 'Thresholds (intensity and accumulation)',
+    },
     type: 'boolean',
     default: false,
     playgroundOnly: true,
@@ -303,9 +326,14 @@ export function precipitationSnippet(values: Values): string {
 /** Ejemplos: cómo convertir entre mm y mm/h, y el widget de ThingsBoard con datos de una API. */
 export const precipitationExamples: CodeExample[] = [
   {
-    title: 'mm por intervalo o mm/h: input y rate',
-    description:
-      "Cada serie dice cómo llegan sus valores (input: 'depth', mm caídos en el intervalo que termina en cada instante; 'intensity', mm/h) y la gráfica dice qué muestra el eje izquierdo (rate: 'intensity' por defecto, o 'depth'). La librería convierte en los dos sentidos con la duración de cada intervalo (la distancia al punto anterior, o intervalMinutes si la serie tiene huecos). El acumulado se calcula siempre en mm. Las mismas conversiones se exportan como funciones puras para usarlas fuera de la gráfica.",
+    title: {
+      es: 'mm por intervalo o mm/h: input y rate',
+      en: 'mm per interval or mm/h: input and rate',
+    },
+    description: {
+      es: "Cada serie dice cómo llegan sus valores (input: 'depth', mm caídos en el intervalo que termina en cada instante; 'intensity', mm/h) y la gráfica dice qué muestra el eje izquierdo (rate: 'intensity' por defecto, o 'depth'). La librería convierte en los dos sentidos con la duración de cada intervalo (la distancia al punto anterior, o intervalMinutes si la serie tiene huecos). El acumulado se calcula siempre en mm. Las mismas conversiones se exportan como funciones puras para usarlas fuera de la gráfica.",
+      en: "Each series says how its values arrive (input: 'depth', mm fallen in the interval ending at each instant; 'intensity', mm/h) and the chart says what the left axis shows (rate: 'intensity' by default, or 'depth'). The library converts both ways with the duration of each interval (the distance to the previous point, or intervalMinutes if the series has gaps). The accumulation is always computed in mm. The same conversions are exported as pure functions to use them outside the chart.",
+    },
     code: `import { convertPrecipitation, toCumulative, toDepth, toIntensity } from '@pedrocalasblasco/geoblocks/charts'
 
 // La API devuelve mm por hora; quiero mm/h:
@@ -318,9 +346,14 @@ const serie = convertPrecipitation(valores, 'depth', 'intensity')
 const acumulado = toCumulative(mm, { start: totalObservado })`,
   },
   {
-    title: 'Desde una API de predicciones (como el widget de ThingsBoard)',
-    description:
-      'La gráfica no pide datos: el proyecto los trae (con su token) y los pasa en series, con tantos observados y previsiones como haga falta. El selector de previsiones es un elemento propio de la barra; al cambiarlo, el proyecto pide las elegidas.',
+    title: {
+      es: 'Desde una API de predicciones (como el widget de ThingsBoard)',
+      en: 'From a forecast API (like the ThingsBoard widget)',
+    },
+    description: {
+      es: 'La gráfica no pide datos: el proyecto los trae (con su token) y los pasa en series, con tantos observados y previsiones como haga falta. El selector de previsiones es un elemento propio de la barra; al cambiarlo, el proyecto pide las elegidas.',
+      en: 'The chart does not fetch data: the project brings it (with its token) and passes it in series, with as many observed series and forecasts as needed. The forecast selector is a custom toolbar item; when it changes, the project requests the chosen ones.',
+    },
     code: `<script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
 import { GBPrecipitationChart, type PrecipitationSeries } from '@pedrocalasblasco/geoblocks/charts'

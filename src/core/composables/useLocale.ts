@@ -1,7 +1,8 @@
-import { computed, inject, provide, ref, type InjectionKey, type Ref } from 'vue'
+import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
 import type { Locale as DateFnsLocale } from 'date-fns'
-import { enGB as dateFnsEnGB, es as dateFnsEs } from 'date-fns/locale'
-import { en, es, type MessageKey, type Messages } from '@/core/i18n/messages'
+import { enGB as dateFnsEnGB, enUS as dateFnsEnUS, es as dateFnsEs } from 'date-fns/locale'
+import { en, enUS, es, type MessageKey, type Messages } from '@/core/i18n/messages'
+import { createTranslator, type MessageParams } from '@/core/i18n/translate'
 import {
   formatArea,
   formatDate,
@@ -15,9 +16,13 @@ import {
   type MeasureUnit,
   type UnitSystem,
 } from '@/core/utils/format'
+import { setWarningLocale } from '@/core/utils/warn'
 
-/** Código de idioma: `'es'` y `'en'` vienen incluidos; el resto los define el proyecto. */
-export type LocaleCode = 'es' | 'en' | 'ca' | 'eu' | 'gl' | (string & {})
+/**
+ * Código de idioma: `'es'`, `'en'` (británico) y `'en-US'` vienen incluidos;
+ * el resto los define el proyecto.
+ */
+export type LocaleCode = 'es' | 'en' | 'en-US' | 'ca' | 'eu' | 'gl' | (string & {})
 
 /** Todo lo que necesita un idioma. */
 export interface LocaleDefinition {
@@ -29,10 +34,12 @@ export interface LocaleDefinition {
   dateFns?: DateFnsLocale
 }
 
-const BUILT_IN_LOCALES: Record<'es' | 'en', LocaleDefinition> = {
+const BUILT_IN_LOCALES: Record<'es' | 'en' | 'en-US', LocaleDefinition> = {
   es: { intl: 'es-ES', messages: es, dateFns: dateFnsEs },
   // en-GB y no en-US: día antes que mes y reloj de 24 horas, como en el resto de Europa.
   en: { intl: 'en-GB', messages: en, dateFns: dateFnsEnGB },
+  // Mes antes que día, reloj de 12 horas, semana desde el domingo y ortografía americana.
+  'en-US': { intl: 'en-US', messages: enUS, dateFns: dateFnsEnUS },
 }
 
 export interface LocaleContext {
@@ -48,8 +55,17 @@ export interface LocaleContext {
   dateFnsLocale: Readonly<Ref<DateFnsLocale | undefined>>
   /** Cambia el idioma; uno no definido cae al español. */
   setLocale: (locale: LocaleCode) => void
-  /** Texto de la librería en el idioma activo, con `{parámetros}` sustituidos. */
-  t: (key: MessageKey, params?: Record<string, string | number>) => string
+  /**
+   * Texto de la librería en el idioma activo, con `{parámetros}` sustituidos.
+   * Si el texto tiene formas plurales, `count` elige la que toca con
+   * `Intl.PluralRules`, y un `{count}` numérico sale formateado ("12.500").
+   *
+   * @example
+   * ```ts
+   * t('search.results', { count: 1 }) // "1 resultado"
+   * ```
+   */
+  t: (key: MessageKey, params?: MessageParams) => string
   formatNumber: (
     value: number | null | undefined,
     options?: Omit<FormatNumberOptions, 'locale'>,
@@ -83,6 +99,8 @@ function createLocaleContext(
   const locale = ref<LocaleCode>(initial)
   const definition = computed(() => locales[locale.value] ?? BUILT_IN_LOCALES.es)
   const intlLocale = computed(() => definition.value.intl)
+  // Un traductor por idioma: crear sus reglas de plural en cada t() costaría en listas largas.
+  const translator = computed(() => createTranslator(definition.value.messages, intlLocale.value))
 
   return {
     locale,
@@ -91,14 +109,7 @@ function createLocaleContext(
     setLocale: (next) => {
       locale.value = next
     },
-    t: (key, params) => {
-      const template = definition.value.messages[key] ?? es[key] ?? key
-      return params
-        ? template.replace(/\{(\w+)\}/g, (match, name: string) =>
-            name in params ? String(params[name]) : match,
-          )
-        : template
-    },
+    t: (key, params) => translator.value(key, params),
     formatNumber: (value, options) => formatNumber(value, { ...options, locale: intlLocale.value }),
     formatDate: (date, format, options) =>
       formatDate(date, format, {
@@ -119,8 +130,9 @@ function createLocaleContext(
 
 /**
  * Crea y provee el idioma de los componentes descendientes. Llámalo una vez
- * en la raíz de la app. `es` y `en` vienen incluidos; otro idioma (ca, eu,
- * gl...) se añade con `locales`, y las claves que no traduzca caen al español.
+ * en la raíz de la app. `es`, `en` y `en-US` vienen incluidos; otro idioma
+ * (ca, eu, gl...) se añade con `locales`, y las claves que no traduzca caen al
+ * español. Los avisos de consola de la librería siguen también a este idioma.
  *
  * @example
  * ```ts
@@ -134,9 +146,17 @@ export function provideLocale(
   initial: LocaleCode = 'es',
   options: { locales?: Record<string, LocaleDefinition> } = {},
 ): LocaleContext {
-  const context = createLocaleContext(initial, { ...BUILT_IN_LOCALES, ...options.locales })
+  const locales: Record<string, LocaleDefinition> = { ...BUILT_IN_LOCALES, ...options.locales }
+  const context = createLocaleContext(initial, locales)
   provide(LOCALE_INJECTION_KEY, context)
+  watch(context.locale, (code) => followWithWarnings(locales[code]), { immediate: true })
   return context
+}
+
+/** Pasa el idioma a los avisos de consola, que no ven el contexto de Vue. */
+function followWithWarnings(definition: LocaleDefinition | undefined): void {
+  const { messages, intl } = definition ?? BUILT_IN_LOCALES.es
+  setWarningLocale(messages, intl)
 }
 
 /** Contexto por defecto (español) para componentes usados sin `provideLocale`. */

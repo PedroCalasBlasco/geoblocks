@@ -5,6 +5,15 @@ import type { PropField } from './propTypes'
 
 export type { MapLibraryOption }
 
+/** Idiomas de los textos del playground. `en-US` usa los de `en`. */
+export type PlaygroundLanguage = 'es' | 'en'
+
+/**
+ * Texto del playground en sus dos idiomas. Un `string` suelto es un texto
+ * aún sin traducir: se muestra igual en los dos (lo vigila `registry.spec.ts`).
+ */
+export type LocalizedText = string | Record<PlaygroundLanguage, string>
+
 /**
  * Campo editable del compositor de widgets: el mismo de la galería
  * (`PropField`), porque el compositor deriva sus campos de `registry.ts`.
@@ -19,7 +28,7 @@ export interface WidgetRegistryEntry {
   /** Id estable del tipo de widget, usado en `WidgetPlacement.widgetType`. */
   id: string
   /** Nombre legible mostrado en el selector de widgets. */
-  label: string
+  label: LocalizedText
   /** Nombre del componente tal como se importaría (usado al generar el snippet de código). */
   componentName: string
   /** Componente Vue a instanciar sobre el mapa. */
@@ -85,7 +94,7 @@ export interface StyleControlField {
   /** Ruta de la propiedad dentro del estilo, p. ej. `['point', 'stroke', 'width']`. */
   path: readonly string[]
   /** Texto de la etiqueta del control. */
-  label: string
+  label: LocalizedText
   /** Tipo de control. */
   kind: StyleControlKind
   /** Valor que aplica la librería si la propiedad no está en el estilo. */
@@ -109,9 +118,9 @@ export interface StyleControlField {
    * Texto que enseña un deslizador sin valor cuando el de la librería no es un
    * número fijo (p. ej. `'auto'` en la separación de las etiquetas).
    */
-  unsetText?: string
+  unsetText?: LocalizedText
   /** Texto de la opción sin valor de un control `choice`. @default 'Por defecto' */
-  unsetLabel?: string
+  unsetLabel?: LocalizedText
   /** Si una casilla (`boolean`) está marcada sin valor, porque la librería la activa por defecto. */
   defaultChecked?: boolean
   /**
@@ -139,7 +148,7 @@ export interface StyleControlSection {
   /** Identificador estable del grupo. */
   id: string
   /** Título visible del grupo. */
-  title: string
+  title: LocalizedText
   /** Controles del grupo, en orden. */
   fields: StyleControlField[]
   /**
@@ -165,7 +174,7 @@ export interface StyleControlToggle {
   /** Ruta de la pieza, p. ej. `['line', 'casing']`. */
   path: readonly string[]
   /** Texto de la casilla. */
-  label: string
+  label: LocalizedText
   /**
    * Valor que se escribe al activarla (p. ej. `true` o una trama inicial);
    * `undefined` la quita, para las piezas activas por defecto.
@@ -187,7 +196,7 @@ export interface StyleControlToggle {
 /** Un grupo de opciones con título (`<optgroup>`) de un control de la vista "Estilos". */
 export interface StyleControlOptionGroup<T> {
   /** Título del grupo. */
-  label: string
+  label: LocalizedText
   /** Opciones del grupo, en orden. */
   options: StyleControlOption<T>[]
 }
@@ -216,7 +225,7 @@ export interface StylePropertySummary {
 /** Una opción con nombre de un control de la vista "Estilos". */
 export interface StyleControlOption<T> {
   /** Texto de la opción. */
-  label: string
+  label: LocalizedText
   /** Valor que escribe en el estilo. */
   value: T
 }

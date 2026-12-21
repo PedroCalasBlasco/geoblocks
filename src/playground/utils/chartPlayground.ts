@@ -8,6 +8,8 @@ import type {
   HydroVariable,
 } from '@/charts/types/HydrographProps'
 import type { PropField } from '../propTypes'
+import type { LocalizedText } from '../types'
+import { localize } from './text'
 import {
   EXAMPLE_NOW,
   exampleChartAnnotations,
@@ -77,33 +79,36 @@ const DEMO_SERIES = [
 export const CHART_SERIES_FIELDS: PropField[] = [
   {
     key: 'axisCount',
-    label: 'Número de ejes Y',
+    label: { es: 'Número de ejes Y', en: 'Number of Y axes' },
     type: 'number',
     default: 3,
     min: 1,
     max: 4,
     step: 1,
     playgroundOnly: true,
-    description: 'De 1 a 4. Con menos ejes que los pedidos por una serie, la serie va al último.',
+    description: {
+      es: 'De 1 a 4. Con menos ejes que los pedidos por una serie, la serie va al último.',
+      en: 'From 1 to 4. With fewer axes than a series asks for, the series goes to the last one.',
+    },
   },
   ...DEMO_SERIES.flatMap((series, index): PropField[] => [
     {
       key: `${series.key}Name`,
-      label: `Serie ${index + 1}: nombre`,
+      label: { es: `Serie ${index + 1}: nombre`, en: `Series ${index + 1}: name` },
       type: 'string',
       default: series.name,
       playgroundOnly: true,
     },
     {
       key: `${series.key}Color`,
-      label: `Serie ${index + 1}: color`,
+      label: { es: `Serie ${index + 1}: color`, en: `Series ${index + 1}: color` },
       type: 'color',
       default: series.color,
       playgroundOnly: true,
     },
     {
       key: `${series.key}Axis`,
-      label: `Serie ${index + 1}: eje`,
+      label: { es: `Serie ${index + 1}: eje`, en: `Series ${index + 1}: axis` },
       type: 'select',
       options: ['1', '2', '3', '4'],
       default: series.axis,
@@ -214,27 +219,27 @@ const LINE_TYPES = ['solid', 'dashed', 'dotted', 'dashdot']
  */
 function seriesStyleFields(
   prefix: string,
-  title: string,
+  title: LocalizedText,
   defaults: { name: string; color: string; type: string },
 ): PropField[] {
   return [
     {
       key: `${prefix}Name`,
-      label: `${title}: nombre`,
+      label: withTitle(title, { es: 'nombre', en: 'name' }),
       type: 'string',
       default: defaults.name,
       playgroundOnly: true,
     },
     {
       key: `${prefix}Color`,
-      label: `${title}: color`,
+      label: withTitle(title, { es: 'color', en: 'color' }),
       type: 'color',
       default: defaults.color,
       playgroundOnly: true,
     },
     {
       key: `${prefix}Width`,
-      label: `${title}: grosor (px)`,
+      label: withTitle(title, { es: 'grosor (px)', en: 'width (px)' }),
       type: 'number',
       default: 2,
       min: 1,
@@ -244,92 +249,127 @@ function seriesStyleFields(
     },
     {
       key: `${prefix}Type`,
-      label: `${title}: trazo`,
+      label: withTitle(title, { es: 'trazo', en: 'dash' }),
       type: 'select',
       options: LINE_TYPES,
       default: defaults.type,
       playgroundOnly: true,
-      description: 'Continua, discontinua, puntos o punto y raya.',
+      description: {
+        es: 'Continua, discontinua, puntos o punto y raya.',
+        en: 'Solid, dashed, dotted or dash-dot.',
+      },
     },
   ]
 }
 
 /** Campos del formulario para personalizar nombre y estilo de las series del hidrograma. */
 export const HYDROGRAPH_SERIES_FIELDS: PropField[] = [
-  ...seriesStyleFields('observed', 'Observado', {
-    name: 'Observado',
-    color: '#2a78d6',
-    type: 'solid',
-  }),
-  ...seriesStyleFields('harmonie', 'Harmonie', {
-    name: 'Harmonie',
-    color: '#eb6834',
-    type: 'dashed',
-  }),
-  ...seriesStyleFields('eps', 'EPS', { name: 'EPS', color: '#05a873', type: 'dashdot' }),
+  ...seriesStyleFields(
+    'observed',
+    { es: 'Observado', en: 'Observed' },
+    {
+      name: 'Observado',
+      color: '#2a78d6',
+      type: 'solid',
+    },
+  ),
+  ...seriesStyleFields(
+    'harmonie',
+    { es: 'Harmonie', en: 'Harmonie' },
+    {
+      name: 'Harmonie',
+      color: '#eb6834',
+      type: 'dashed',
+    },
+  ),
+  ...seriesStyleFields(
+    'eps',
+    { es: 'EPS', en: 'EPS' },
+    { name: 'EPS', color: '#05a873', type: 'dashdot' },
+  ),
   {
     key: 'gaugings',
-    label: 'Segundo observado (aforos manuales)',
+    label: {
+      es: 'Segundo observado (aforos manuales)',
+      en: 'Second observed series (manual gaugings)',
+    },
     type: 'boolean',
     default: false,
     playgroundOnly: true,
-    description: 'Otra entrada en discharge.observed, con su nombre y su estilo (de puntos).',
+    description: {
+      es: 'Otra entrada en discharge.observed, con su nombre y su estilo (de puntos).',
+      en: 'Another entry in discharge.observed, with its name and style (dotted).',
+    },
   },
   {
     key: 'epsBandColor',
-    label: 'EPS percentiles: color',
+    label: { es: 'EPS percentiles: color', en: 'EPS percentiles: color' },
     type: 'string',
     default: '',
     playgroundOnly: true,
-    description: 'bandStyle[banda].color. Vacío: el color de la línea de EPS.',
+    description: {
+      es: 'bandStyle[banda].color. Vacío: el color de la línea de EPS.',
+      en: 'bandStyle[band].color. Empty: the color of the EPS line.',
+    },
   },
   {
     key: 'epsOuterOpacity',
-    label: 'EPS p10–p90: opacidad',
+    label: { es: 'EPS p10–p90: opacidad', en: 'EPS p10–p90: opacity' },
     type: 'number',
     default: 0.15,
     min: 0.05,
     max: 1,
     step: 0.05,
     playgroundOnly: true,
-    description: "bandStyle['p10-p90'].opacity (la banda más ancha).",
+    description: {
+      es: "bandStyle['p10-p90'].opacity (la banda más ancha).",
+      en: "bandStyle['p10-p90'].opacity (the widest band).",
+    },
   },
   {
     key: 'epsInnerOpacity',
-    label: 'EPS p25–p75: opacidad',
+    label: { es: 'EPS p25–p75: opacidad', en: 'EPS p25–p75: opacity' },
     type: 'number',
     default: 0.3,
     min: 0.05,
     max: 1,
     step: 0.05,
     playgroundOnly: true,
-    description: "bandStyle['p25-p75'].opacity.",
+    description: { es: "bandStyle['p25-p75'].opacity.", en: "bandStyle['p25-p75'].opacity." },
   },
   {
     key: 'epsBandsLegend',
-    label: 'EPS percentiles en la leyenda',
+    label: { es: 'EPS percentiles en la leyenda', en: 'EPS percentiles in the legend' },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
-    description: 'bandStyle[banda].legend.',
+    description: { es: 'bandStyle[banda].legend.', en: 'bandStyle[band].legend.' },
   },
   {
     key: 'precipitationUnit',
-    label: 'Unidad de la precipitación (precipitation.unit)',
+    label: {
+      es: 'Unidad de la precipitación (precipitation.unit)',
+      en: 'Precipitation unit (precipitation.unit)',
+    },
     type: 'select',
     options: ['mm', 'mm/h'],
     default: 'mm',
     playgroundOnly: true,
-    description:
-      'Acumulada por intervalo (mm) o intensidad (mm/h): título del eje, tooltip, tabla y CSV.',
+    description: {
+      es: 'Acumulada por intervalo (mm) o intensidad (mm/h): título del eje, tooltip, tabla y CSV.',
+      en: 'Accumulated per interval (mm) or intensity (mm/h): axis title, tooltip, table and CSV.',
+    },
   },
   {
     key: 'episode',
-    label: 'Marcar el episodio (annotations)',
+    label: { es: 'Marcar el episodio (annotations)', en: 'Mark the event (annotations)' },
     type: 'boolean',
     default: false,
     playgroundOnly: true,
-    description: 'Añade un intervalo en X con `annotations`, igual que en GBChart.',
+    description: {
+      es: 'Añade un intervalo en X con `annotations`, igual que en GBChart.',
+      en: 'Adds an X interval with `annotations`, as in GBChart.',
+    },
   },
 ]
 
@@ -370,53 +410,56 @@ function styleSnippet(values: Values, prefix: string): string {
 export const HYDROGRAPH_VARIABLE_FIELDS: PropField[] = [
   {
     key: 'showDischarge',
-    label: 'Caudal (discharge)',
+    label: { es: 'Caudal (discharge)', en: 'Flow (discharge)' },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
   },
   {
     key: 'showPrecipitation',
-    label: 'Precipitación (precipitation)',
+    label: { es: 'Precipitación (precipitation)', en: 'Precipitation (precipitation)' },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
   },
   {
     key: 'showInflow',
-    label: 'Caudal de entrada (inflow)',
+    label: { es: 'Caudal de entrada (inflow)', en: 'Inflow (inflow)' },
     type: 'boolean',
     default: false,
     playgroundOnly: true,
-    description: 'Mismo eje que el caudal (m³/s).',
+    description: { es: 'Mismo eje que el caudal (m³/s).', en: 'Same axis as the flow (m³/s).' },
   },
   {
     key: 'showOutflow',
-    label: 'Caudal de salida (outflow)',
+    label: { es: 'Caudal de salida (outflow)', en: 'Outflow (outflow)' },
     type: 'boolean',
     default: false,
     playgroundOnly: true,
-    description: 'Mismo eje que el caudal (m³/s).',
+    description: { es: 'Mismo eje que el caudal (m³/s).', en: 'Same axis as the flow (m³/s).' },
   },
   {
     key: 'showVolume',
-    label: 'Volumen (volume)',
+    label: { es: 'Volumen (volume)', en: 'Volume (volume)' },
     type: 'boolean',
     default: false,
     playgroundOnly: true,
-    description: 'Su propio eje, en hm³.',
+    description: { es: 'Su propio eje, en hm³.', en: 'Its own axis, in hm³.' },
   },
   {
     key: 'showLevel',
-    label: 'Nivel (level)',
+    label: { es: 'Nivel (level)', en: 'Level (level)' },
     type: 'boolean',
     default: false,
     playgroundOnly: true,
-    description: 'Su propio eje, con previsión EPS y percentiles.',
+    description: {
+      es: 'Su propio eje, con previsión EPS y percentiles.',
+      en: 'Its own axis, with an EPS forecast and percentiles.',
+    },
   },
   {
     key: 'levelUnit',
-    label: 'Unidad del nivel (level.unit)',
+    label: { es: 'Unidad del nivel (level.unit)', en: 'Level unit (level.unit)' },
     type: 'select',
     options: ['m', 'msnm'],
     default: 'msnm',
@@ -424,11 +467,14 @@ export const HYDROGRAPH_VARIABLE_FIELDS: PropField[] = [
   },
   {
     key: 'reservoirThresholds',
-    label: 'Umbrales de volumen y nivel',
+    label: { es: 'Umbrales de volumen y nivel', en: 'Volume and level thresholds' },
     type: 'boolean',
     default: true,
     playgroundOnly: true,
-    description: "thresholds con variable: 'volume' (resguardo) y 'level' (cota máxima).",
+    description: {
+      es: "thresholds con variable: 'volume' (resguardo) y 'level' (cota máxima).",
+      en: "thresholds with variable: 'volume' (flood reserve) and 'level' (maximum level).",
+    },
   },
 ]
 
@@ -439,88 +485,190 @@ export const HYDROGRAPH_DOC_FIELDS: PropField[] = (
       'discharge',
       'HydroVariable',
       '',
-      'Caudal (o nivel con magnitude="level"): línea, eje a la izquierda. Opcional.',
+      {
+        es: 'Caudal (o nivel con magnitude="level"): línea, eje a la izquierda. Opcional.',
+        en: 'Flow (or level with magnitude="level"): line, axis on the left. Optional.',
+      },
     ],
-    ['inflow', 'HydroVariable', '', 'Caudal de entrada, en el eje del caudal (m³/s).'],
-    ['outflow', 'HydroVariable', '', 'Caudal de salida (desembalse), en el eje del caudal (m³/s).'],
-    ['volume', 'HydroVariable', '', 'Volumen, en su propio eje (hm³ por defecto).'],
-    ['level', 'HydroVariable', '', "Nivel o cota, en su propio eje (m por defecto; unit: 'msnm')."],
+    [
+      'inflow',
+      'HydroVariable',
+      '',
+      {
+        es: 'Caudal de entrada, en el eje del caudal (m³/s).',
+        en: 'Inflow, on the flow axis (m³/s).',
+      },
+    ],
+    [
+      'outflow',
+      'HydroVariable',
+      '',
+      {
+        es: 'Caudal de salida (desembalse), en el eje del caudal (m³/s).',
+        en: 'Outflow (reservoir release), on the flow axis (m³/s).',
+      },
+    ],
+    [
+      'volume',
+      'HydroVariable',
+      '',
+      {
+        es: 'Volumen, en su propio eje (hm³ por defecto).',
+        en: 'Volume, on its own axis (hm³ by default).',
+      },
+    ],
+    [
+      'level',
+      'HydroVariable',
+      '',
+      {
+        es: "Nivel o cota, en su propio eje (m por defecto; unit: 'msnm').",
+        en: "Level or elevation, on its own axis (m by default; unit: 'msnm').",
+      },
+    ],
     [
       'precipitation',
       'HydroVariable',
       '',
-      'Precipitación: barras en su panel o superpuestas (precipitationLayout).',
+      {
+        es: 'Precipitación: barras en su panel o superpuestas (precipitationLayout).',
+        en: 'Precipitation: bars in their panel or overlaid (precipitationLayout).',
+      },
     ],
     [
       'thresholds',
       'HydroThreshold[]',
       '',
-      "Umbrales de aviso; cada uno en el eje de su variable ('discharge', 'volume' o 'level').",
+      {
+        es: "Umbrales de aviso; cada uno en el eje de su variable ('discharge', 'volume' o 'level').",
+        en: "Alert thresholds; each on the axis of its variable ('discharge', 'volume' or 'level').",
+      },
     ],
     [
       'now',
       'Date | boolean',
       'true',
-      'Línea "ahora" entre observado y previsto (true = la hora actual).',
+      {
+        es: 'Línea "ahora" entre observado y previsto (true = la hora actual).',
+        en: '"Now" line between observed and forecast (true = the current time).',
+      },
     ],
     [
       'bands',
       'HydroBand[]',
       "['p10-p90', 'p25-p75']",
-      'Bandas de percentiles a dibujar (v-model:bands). [] las oculta.',
+      {
+        es: 'Bandas de percentiles a dibujar (v-model:bands). [] las oculta.',
+        en: 'Percentile bands to draw (v-model:bands). [] hides them.',
+      },
     ],
     [
       'visibleForecasts',
       'string[]',
       'todas',
-      'Ids de las previsiones visibles en todas las variables (v-model:visible-forecasts).',
+      {
+        es: 'Ids de las previsiones visibles en todas las variables (v-model:visible-forecasts).',
+        en: 'Ids of the forecasts visible in every variable (v-model:visible-forecasts).',
+      },
     ],
-    ['xAxis', "Omit<ChartXAxisConfig, 'type'>", '', 'Eje de tiempo: título, formato y límites.'],
+    [
+      'xAxis',
+      "Omit<ChartXAxisConfig, 'type'>",
+      '',
+      {
+        es: 'Eje de tiempo: título, formato y límites.',
+        en: 'Time axis: title, format and bounds.',
+      },
+    ],
     [
       'annotations',
       'ChartAnnotations',
       '',
-      'Anotaciones extra como en GBChart; las de Y van al eje principal.',
+      {
+        es: 'Anotaciones extra como en GBChart; las de Y van al eje principal.',
+        en: 'Extra annotations as in GBChart; the Y ones go on the main axis.',
+      },
     ],
-    ['extraSeries', 'ChartSeries[]', '', 'Series adicionales (por defecto en el eje principal).'],
+    [
+      'extraSeries',
+      'ChartSeries[]',
+      '',
+      {
+        es: 'Series adicionales (por defecto en el eje principal).',
+        en: 'Additional series (on the main axis by default).',
+      },
+    ],
     [
       'extraYAxes',
       'ChartYAxis[]',
       '',
-      'Ejes Y adicionales: hasta 4 en total con los del hidrograma.',
+      {
+        es: 'Ejes Y adicionales: hasta 4 en total con los del hidrograma.',
+        en: "Additional Y axes: up to 4 in total with the hydrograph's.",
+      },
     ],
     [
       'seriesOverrides',
       'Record<string, Partial<ChartSeries>>',
       '',
-      "Retoques por id: '<variable>-observed', '<variable>-<fuente>', '<variable>-<fuente>-p10-p90'.",
+      {
+        es: "Retoques por id: '<variable>-observed', '<variable>-<fuente>', '<variable>-<fuente>-p10-p90'.",
+        en: "Tweaks by id: '<variable>-observed', '<variable>-<source>', '<variable>-<source>-p10-p90'.",
+      },
     ],
     [
       'yAxisOverrides',
       'Record<string, Partial<ChartYAxis>>',
       '',
-      "Retoques de los ejes 'precipitation', 'discharge', 'volume' y 'level'.",
+      {
+        es: "Retoques de los ejes 'precipitation', 'discharge', 'volume' y 'level'.",
+        en: "Tweaks of the 'precipitation', 'discharge', 'volume' and 'level' axes.",
+      },
     ],
     [
       'currentTime',
       'Date | null',
       '',
-      'Instante seleccionado (v-model:current-time), como en GBChart.',
+      {
+        es: 'Instante seleccionado (v-model:current-time), como en GBChart.',
+        en: 'Selected instant (v-model:current-time), as in GBChart.',
+      },
     ],
-    ['syncGroup', 'string', '', 'Sincroniza cursor y zoom con otras gráficas del mismo grupo.'],
-    ['loading', 'boolean', 'false', 'Muestra el estado de carga.'],
-    ['emptyText', 'string', '', 'Texto sin datos.'],
-    ['error', 'string', '', 'Mensaje de error en lugar de la gráfica.'],
+    [
+      'syncGroup',
+      'string',
+      '',
+      {
+        es: 'Sincroniza cursor y zoom con otras gráficas del mismo grupo.',
+        en: 'Syncs cursor and zoom with other charts of the same group.',
+      },
+    ],
+    [
+      'loading',
+      'boolean',
+      'false',
+      { es: 'Muestra el estado de carga.', en: 'Shows the loading state.' },
+    ],
+    ['emptyText', 'string', '', { es: 'Texto sin datos.', en: 'Text when there is no data.' }],
+    [
+      'error',
+      'string',
+      '',
+      { es: 'Mensaje de error en lugar de la gráfica.', en: 'Error message instead of the chart.' },
+    ],
     [
       'nativeOptions',
       '(options, library) => unknown',
       '',
-      'Vía de escape: retoca las opciones nativas del motor.',
+      {
+        es: 'Vía de escape: retoca las opciones nativas del motor.',
+        en: "Escape hatch: tweaks the engine's native options.",
+      },
     ],
   ] as const
 ).map(([key, docType, defaultText, description]) => ({
   key,
-  label: key,
+  label: { es: key, en: key },
   type: 'string' as const,
   default: defaultText,
   docType,
@@ -682,4 +830,12 @@ export function hydrographToSnippet(values: Values): string {
       : []),
     '/>',
   ].join('\n')
+}
+
+/** Etiqueta "Serie: campo" en los dos idiomas. */
+function withTitle(title: LocalizedText, field: LocalizedText): LocalizedText {
+  return {
+    es: `${localize(title, 'es')}: ${localize(field, 'es')}`,
+    en: `${localize(title, 'en')}: ${localize(field, 'en')}`,
+  }
 }

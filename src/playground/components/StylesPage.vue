@@ -6,17 +6,12 @@
 
     <main class="st-page__main">
       <header class="st-page__header">
-        <h1 class="st-page__title">{{ activePreset.name }}</h1>
-        <p class="st-page__intro">
-          <template v-for="(chunk, index) in descriptionChunks" :key="index">
-            <code v-if="index % 2 === 1">{{ chunk }}</code>
-            <template v-else>{{ chunk }}</template>
-          </template>
-        </p>
+        <h1 class="st-page__title">{{ tx(activePreset.name) }}</h1>
+        <p class="st-page__intro"><CodeText :text="tx(activePreset.description)" /></p>
       </header>
 
       <div class="st-toolbar">
-        <div class="st-toggle" role="group" aria-label="Motor del mapa">
+        <div class="st-toggle" role="group" :aria-label="tx(TEXT.engine)">
           <button
             v-for="mode in ENGINE_MODES"
             :key="mode"
@@ -26,19 +21,19 @@
             :aria-pressed="engineMode === mode"
             @click="engineMode = mode"
           >
-            {{ ENGINE_MODE_LABELS[mode] }}
+            {{ tx(ENGINE_MODE_LABELS[mode]) }}
           </button>
         </div>
         <label class="st-toolbar__field">
-          Datos
+          {{ tx(TEXT.data) }}
           <select v-model="dataset" class="st-toolbar__select">
             <option v-for="option in DATASETS" :key="option" :value="option">
-              {{ TESTBED_DATASET_LABELS[option] }}
+              {{ tx(TESTBED_DATASET_LABELS[option]) }}
             </option>
           </select>
         </label>
         <label class="st-toolbar__field">
-          Mapa base
+          {{ tx(TEXT.basemap) }}
           <select v-model="basemap" class="st-toolbar__select">
             <option v-for="option in basemaps" :key="option.id" :value="option.id">
               {{ option.name }}
@@ -46,11 +41,11 @@
           </select>
         </label>
         <label class="st-toolbar__field">
-          Opacidad de la capa
+          {{ tx(TEXT.opacity) }}
           <input v-model.number="opacity" type="range" min="0" max="1" step="0.05" />
           <output class="st-toolbar__value">{{ opacity.toFixed(2) }}</output>
         </label>
-        <span class="st-toolbar__value">Zoom {{ zoom.toFixed(1) }}</span>
+        <span class="st-toolbar__value">{{ tx(TEXT.zoom, { zoom: zoom.toFixed(1) }) }}</span>
       </div>
 
       <div class="st-page__maps" :class="{ 'st-page__maps--compare': libraries.length > 1 }">
@@ -69,12 +64,10 @@
         />
       </div>
 
-      <section v-if="!isRaster" class="st-page__selection" aria-label="Elemento seleccionado">
-        <h2 class="st-page__heading">Elemento seleccionado</h2>
+      <section v-if="!isRaster" class="st-page__selection" :aria-label="tx(TEXT.selected)">
+        <h2 class="st-page__heading">{{ tx(TEXT.selected) }}</h2>
         <pre v-if="selected" class="st-page__properties">{{ selectedProperties }}</pre>
-        <p v-else class="st-page__hint">
-          Haz clic en un elemento del mapa para ver su estado seleccionado y sus propiedades.
-        </p>
+        <p v-else class="st-page__hint">{{ tx(TEXT.selectHint) }}</p>
       </section>
 
       <CodePreview :code="code" />
@@ -83,10 +76,10 @@
     <aside
       class="st-page__editor"
       :class="{ 'st-page__editor--with-controls': controlSections.length > 0 }"
-      aria-label="Editor del estilo"
+      :aria-label="tx(TEXT.editor)"
     >
       <template v-if="controlSections.length > 0">
-        <h2 class="st-page__heading">Controles</h2>
+        <h2 class="st-page__heading">{{ tx(TEXT.controls) }}</h2>
         <StyleControls
           :style-value="style"
           :sections="controlSections"
@@ -99,7 +92,7 @@
           <label for="st-style-json">LayerStyle (JSON)</label>
         </h2>
         <button type="button" class="st-toggle__button st-page__reset" @click="resetStyle">
-          Restablecer
+          {{ tx(TEXT.reset) }}
         </button>
       </div>
       <JsonField id="st-style-json" :value="style" @change="handleStyleChange" />
@@ -110,6 +103,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import CodePreview from './CodePreview.vue'
+import CodeText from './CodeText.vue'
 import JsonField from './JsonField.vue'
 import StyleControls from './StyleControls.vue'
 import StylePresetCatalog from './StylePresetCatalog.vue'
@@ -117,6 +111,7 @@ import StyleTestbedMap from './StyleTestbedMap.vue'
 import type { FeatureSelectedEvent, LayerConfig } from '@/map/types/layers'
 import type { MapLibraryOption } from '@/map/types/map'
 import type { LayerStyle } from '@/map/types/style'
+import type { LocalizedText } from '../types'
 import { defined } from '@/core/utils/defined'
 import { basemapExamples } from '../utils/basemapExamples'
 import { STYLE_CONTROL_SECTIONS_BY_GROUP } from '../utils/styleControls'
@@ -134,6 +129,7 @@ import {
   isRasterDataset,
   type TestbedDataset,
 } from '../utils/styleTestbedData'
+import { localize, usePlaygroundText } from '../utils/text'
 
 /**
  * Banco de pruebas de estilos (vista "Estilos" del playground): un catálogo
@@ -144,11 +140,26 @@ import {
 /** Un motor, o los dos lado a lado con la vista sincronizada para ver si pintan igual. */
 type EngineMode = MapLibraryOption | 'compare'
 const ENGINE_MODES: EngineMode[] = ['leaflet', 'maplibre', 'compare']
-const ENGINE_MODE_LABELS: Record<EngineMode, string> = {
+const ENGINE_MODE_LABELS: Record<EngineMode, LocalizedText> = {
   leaflet: 'Leaflet',
   maplibre: 'MapLibre',
-  compare: 'Comparar',
+  compare: { es: 'Comparar', en: 'Compare' },
 }
+const TEXT = {
+  engine: { es: 'Motor del mapa', en: 'Map engine' },
+  data: { es: 'Datos', en: 'Data' },
+  basemap: { es: 'Mapa base', en: 'Basemap' },
+  opacity: { es: 'Opacidad de la capa', en: 'Layer opacity' },
+  zoom: { es: 'Zoom {zoom}', en: 'Zoom {zoom}' },
+  selected: { es: 'Elemento seleccionado', en: 'Selected feature' },
+  selectHint: {
+    es: 'Haz clic en un elemento del mapa para ver su estado seleccionado y sus propiedades.',
+    en: 'Click a feature on the map to see its selected state and its properties.',
+  },
+  editor: { es: 'Editor del estilo', en: 'Style editor' },
+  controls: { es: 'Controles', en: 'Controls' },
+  reset: { es: 'Restablecer', en: 'Reset' },
+} satisfies Record<string, LocalizedText>
 const DATASETS = Object.keys(TESTBED_DATASET_LABELS) as TestbedDataset[]
 /** Los mapas base de CARTO ya piden clave de API: aquí solo los que funcionan sin ella. */
 const KEYED_BASEMAPS = new Set(['positron', 'dark-matter'])
@@ -158,6 +169,8 @@ const props = defineProps<{
   /** Preset con el que se abre (del hash `#styles/<id>`). */
   initialPresetId?: string
 }>()
+
+const { tx } = usePlaygroundText()
 
 const activePreset = shallowRef(getStylePreset(props.initialPresetId ?? ''))
 const style = shallowRef<LayerStyle>(structuredClone(activePreset.value.style))
@@ -179,7 +192,7 @@ const libraries = computed<MapLibraryOption[]>(() =>
 const layers = computed<LayerConfig[]>(() => {
   const common = {
     id: LAYER_ID,
-    name: activePreset.value.name,
+    name: tx(activePreset.value.name),
     visible: true,
     opacity: opacity.value,
     style: style.value,
@@ -201,7 +214,6 @@ const isRaster = computed(() => isRasterDataset(dataset.value))
 const imageLayer = computed(() =>
   isRasterDataset(dataset.value) ? TESTBED_IMAGE_LAYERS[dataset.value] : null,
 )
-/** La descripción partida por las comillas invertidas: los trozos impares son código. */
 // Cada grupo de presets enseña sus controles; los que no tienen se editan en el JSON.
 const controlSections = computed(
   () => STYLE_CONTROL_SECTIONS_BY_GROUP[activePreset.value.group] ?? [],
@@ -213,7 +225,6 @@ const dataProperties = computed(() => {
   if (isRasterDataset(dataset.value)) return []
   return summarizeProperties(TESTBED_DATA[dataset.value].features)
 })
-const descriptionChunks = computed(() => activePreset.value.description.split('`'))
 const selectedProperties = computed(() => JSON.stringify(selected.value?.properties ?? {}, null, 2))
 
 /** El ayudante del preset, mientras el estilo sea el que devuelve (sin editar). */
@@ -235,7 +246,8 @@ const code = computed(() => {
     'const layer: LayerConfig = {',
     `  id: '${LAYER_ID}',`,
     `  type: '${imageLayer.value?.type ?? 'geojson'}',`,
-    `  name: '${activePreset.value.name}',`,
+    // El snippet, como todos, en español.
+    `  name: '${localize(activePreset.value.name, 'es')}',`,
     '  visible: true,',
     `  opacity: ${opacity.value},`,
     imageLayer.value
