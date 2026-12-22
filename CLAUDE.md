@@ -21,7 +21,7 @@ src/
 ├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns), engines/ (echarts, chartjs), types/
 ├── forms/            # Entry `/forms`: primitivas (GBButton, GBInput, GBSelect, GBSlider...), fechas (GBDatePicker, GBDateRangePicker), GBSearchInput y piezas de panel (GBCollapsible, GBTreeList; lógica pura en utils/tree.ts); styles/ con los parciales SCSS compartidos (`_control-box`, `_listbox`, `_popover`), que cada componente carga con `@use`
 ├── detail/           # Entry `/detail`: ficha de estación (GBDetailHeader, GBCard, GBStatusBadge) y tarjetas hidrológicas; utils/hydro.ts (alertLevelOf, summarizeSeries...)
-├── layout/           # Entry `/layout`: GBAppShell, que coordina sus piezas GBApp* (TopBar, Brand, Search, UserMenu, Rail, Drawer, DetailPanel, BottomSheet, MobileMenu, PanelHeader); composables/useAppShellContext
+├── layout/           # Entry `/layout`: GBAppShell, que coordina sus piezas GBApp* (TopBar, Brand, Search, UserMenu, Rail, Drawer, DetailPanel, BottomPanel, BottomSheet, MobileMenu, PanelHeader); composables/ con useAppShellContext (público) y usePanelResize, useShellLayout y useSectionPanel (internos)
 ├── map/              # Entry `/map`
 │   ├── index.ts      # Única API pública del dominio (componentes, composables, layers, legend y tipos)
 │   ├── components/   # GBMap + widgets GBMap*

@@ -110,7 +110,8 @@ const style = computed(() => ({
   position: absolute;
   top: 0;
   right: 0;
-  bottom: 0;
+  /* `GBAppShell` lo acorta por encima del panel inferior con `bottomSpan="full"`. */
+  bottom: var(--gb-app-detail-bottom, 0px);
   left: var(--gb-app-detail-offset, 0px);
   z-index: 2;
   display: flex;
@@ -123,6 +124,7 @@ const style = computed(() => ({
   transition:
     transform var(--gb-app-detail-transition),
     left var(--gb-app-detail-transition),
+    bottom var(--gb-app-detail-transition),
     visibility 0s linear 0.2s;
 
   /* Con ancho: pegado a la derecha, sin pasar nunca del borde de los menús. */
@@ -135,7 +137,8 @@ const style = computed(() => ({
     visibility: visible;
     transition:
       transform var(--gb-app-detail-transition),
-      left var(--gb-app-detail-transition);
+      left var(--gb-app-detail-transition),
+      bottom var(--gb-app-detail-transition);
   }
 
   /* Arrastrando, el borde sigue al puntero sin retraso y no se selecciona texto. */

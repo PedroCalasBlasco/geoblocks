@@ -13,6 +13,11 @@ export interface PanelResizeOptions {
   size: () => number | undefined
   /** Tamaño mínimo en px (si cabe). */
   minSize: () => number
+  /**
+   * Tamaño máximo en px, que recibe el tamaño del contenedor (p. ej. para un
+   * porcentaje). Sin él, todo lo disponible.
+   */
+  maxSize?: (containerSize: number) => number
   /** Espacio del contenedor que no se puede ocupar (p. ej. los menús), en px. */
   offset?: () => number
   /** Se llama con cada cambio de tamaño, para emitir el `update:*` del `v-model`. */
@@ -62,11 +67,12 @@ export function usePanelResize(options: PanelResizeOptions): PanelResize {
 
   watch(options.size, (size) => (currentSize.value = size))
 
-  /** Espacio disponible: del `offset` al borde del contenedor. */
+  /** Espacio disponible: del `offset` al borde del contenedor, sin pasar del máximo. */
   function available(): number {
     const container = options.panel.value?.parentElement
     const total = (options.axis === 'x' ? container?.clientWidth : container?.clientHeight) ?? 0
-    return Math.max(0, total - (options.offset?.() ?? 0))
+    const space = Math.max(0, total - (options.offset?.() ?? 0))
+    return Math.min(space, options.maxSize?.(total) ?? Infinity)
   }
 
   function setSize(size: number | undefined): void {

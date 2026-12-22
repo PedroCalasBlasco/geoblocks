@@ -3,7 +3,12 @@ import { nextTick, ref } from 'vue'
 import { usePanelResize, type PanelResizeAxis } from './usePanelResize'
 
 /** Panel dentro de un contenedor de 1000 × 600 px (jsdom no mide). */
-function setup(axis: PanelResizeAxis, size?: number, offset = 100) {
+function setup(
+  axis: PanelResizeAxis,
+  size?: number,
+  offset = 100,
+  maxSize?: (containerSize: number) => number,
+) {
   const container = document.createElement('div')
   const element = document.createElement('div')
   container.append(element)
@@ -19,6 +24,7 @@ function setup(axis: PanelResizeAxis, size?: number, offset = 100) {
     size: () => propSize.value,
     minSize: () => 200,
     offset: () => offset,
+    maxSize,
     onChange,
   })
   return { resize, propSize, onChange }
@@ -48,6 +54,14 @@ describe('usePanelResize', () => {
       const { resize, onChange } = setup('y')
       resize.setSize(5000)
       expect(onChange).toHaveBeenCalledWith(500)
+    })
+
+    it('does not go past the maximum, which gets the container size', () => {
+      const maxSize = vi.fn((containerSize: number) => containerSize * 0.7)
+      const { resize, onChange } = setup('y', undefined, 0, maxSize)
+      resize.setSize(5000)
+      expect(maxSize).toHaveBeenCalledWith(600)
+      expect(onChange).toHaveBeenCalledWith(420)
     })
 
     it('does not notify when the size does not change', () => {

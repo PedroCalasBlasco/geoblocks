@@ -40,7 +40,7 @@
       </template>
     </GBAppTopBar>
 
-    <div class="gb-app-shell__body">
+    <div class="gb-app-shell__body" :style="{ '--gb-app-detail-bottom': detailBottom }">
       <!-- Escritorio: barra de iconos y panel de la sección, que empuja el contenido o lo tapa -->
       <template v-if="!mobile">
         <GBAppRail
@@ -61,9 +61,34 @@
         </GBAppDrawer>
       </template>
 
-      <main class="gb-app-shell__main">
-        <slot />
-      </main>
+      <!-- Contenido principal y, debajo, el panel inferior, que lo encoge o lo tapa -->
+      <div class="gb-app-shell__center" :style="{ '--gb-app-bottom-right': bottomRight }">
+        <main class="gb-app-shell__main">
+          <slot />
+        </main>
+        <GBAppBottomPanel
+          v-if="!mobile"
+          :id="`${id}-bottom`"
+          :open="props.bottomOpen"
+          :collapsed="bottomCollapsed"
+          :height="bottomHeight"
+          :resizable="props.bottomResizable"
+          :min-height="props.bottomMinHeight"
+          :max-height="props.bottomMaxHeight"
+          :mode="props.bottomMode"
+          :label="props.bottomLabel"
+          :close-button="props.bottomCloseButton"
+          :collapsible="props.bottomCollapsible"
+          @update:open="emit('update:bottomOpen', $event)"
+          @update:collapsed="handleBottomCollapsed"
+          @update:height="handleBottomHeight"
+        >
+          <template v-if="$slots['bottom-header']" #header="slotProps">
+            <slot name="bottom-header" v-bind="slotProps" />
+          </template>
+          <template #default="slotProps"><slot name="bottom" v-bind="slotProps" /></template>
+        </GBAppBottomPanel>
+      </div>
 
       <!-- Móvil: menú de secciones encima de la barra, y el panel que sube -->
       <template v-if="mobile">
@@ -100,7 +125,7 @@
         :width="mobile ? undefined : props.detailWidth"
         :resizable="props.detailResizable && !mobile"
         :min-width="props.detailMinWidth"
-        @update:width="emit('update:detailWidth', $event)"
+        @update:width="handleDetailWidth"
         @close="closeDetail"
       >
         <slot name="detail" />
@@ -117,6 +142,7 @@ let instanceCount = 0
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
+import GBAppBottomPanel from './GBAppBottomPanel.vue'
 import GBAppBottomSheet from './GBAppBottomSheet.vue'
 import GBAppDetailPanel from './GBAppDetailPanel.vue'
 import GBAppDrawer from './GBAppDrawer.vue'
@@ -128,6 +154,7 @@ import { useResolvedTheme } from '@/core/composables/useTheme'
 import { provideAppShellContext } from '@/layout/composables/useAppShellContext'
 import { useSectionPanel } from '@/layout/composables/useSectionPanel'
 import { useShellLayout } from '@/layout/composables/useShellLayout'
+import type { AppBottomPanelSlotProps } from '@/layout/types/AppPanelsProps'
 import type {
   AppSection,
   AppShellEmits,
@@ -151,6 +178,12 @@ import { ICONS } from '@/core/icons/icons'
  *   los menús; si el panel lateral se abre o se cierra, se ajusta sin cerrarse.
  *   Con `detailWidth` mide eso y el mapa se ve a su izquierda; con
  *   `detailResizable`, su borde izquierdo se arrastra para cambiar el ancho.
+ * - **Panel inferior** (escritorio, `v-model:bottom-open`): sube desde abajo
+ *   del contenido con el slot `bottom` (una tabla, una serie larga) y encoge
+ *   el mapa, o lo tapa con `bottomMode="overlay"`. Se pliega a su cabecera y,
+ *   con `bottomResizable`, su borde superior cambia la altura. Con
+ *   `bottomSpan="main"` llega hasta el detalle; con `'full'`, el detalle se
+ *   acorta por encima.
  * - **Móvil** (por debajo de `breakpoint`, medido sobre el propio layout):
  *   la barra va abajo; su botón de menú despliega las secciones encima de
  *   ella, y cada sección sube desde abajo (con un asa para ampliarla). El
@@ -161,7 +194,8 @@ import { ICONS } from '@/core/icons/icons'
  *
  * Coordina piezas que también se pueden usar sueltas para montar un layout
  * propio: `GBAppTopBar`, `GBAppRail`, `GBAppDrawer` (panel de sección),
- * `GBAppDetailPanel`, y en móvil `GBAppMobileMenu` y `GBAppBottomSheet`.
+ * `GBAppDetailPanel`, `GBAppBottomPanel`, y en móvil `GBAppMobileMenu` y
+ * `GBAppBottomSheet`.
  *
  * @example
  * ```vue
@@ -191,6 +225,17 @@ const props = withDefaults(defineProps<AppShellProps>(), {
   detailWidth: undefined,
   detailResizable: false,
   detailMinWidth: 320,
+  bottomOpen: false,
+  bottomCollapsed: undefined,
+  bottomHeight: undefined,
+  bottomResizable: false,
+  bottomMinHeight: 120,
+  bottomMaxHeight: '70%',
+  bottomMode: 'push',
+  bottomSpan: 'main',
+  bottomLabel: undefined,
+  bottomCloseButton: true,
+  bottomCollapsible: true,
   height: '100%',
   theme: undefined,
 })
@@ -210,6 +255,10 @@ defineSlots<{
   section?: (props: AppShellSectionSlotProps) => unknown
   /** Contenido del panel de detalle. */
   detail?: () => unknown
+  /** Contenido del panel inferior. */
+  bottom?: (props: AppBottomPanelSlotProps) => unknown
+  /** Cabecera propia del panel inferior (pestañas, acciones...), en lugar del título. */
+  'bottom-header'?: (props: AppBottomPanelSlotProps) => unknown
 }>()
 
 const { t } = useLocale()
@@ -221,14 +270,30 @@ const { shownSection, isPanelOpen } = useSectionPanel({
   switchDelay: () => props.switchDelay,
 })
 
-// Escritorio o móvil, según el ancho del propio layout.
+// El ancho del detalle, la altura del panel inferior y su plegado se copian
+// aquí: los paneles los cambian aunque el proyecto no enlace sus `v-model`, y
+// cada uno se coloca según el otro.
+const detailWidth = ref(props.detailWidth)
+const bottomHeight = ref(props.bottomHeight)
+const bottomCollapsed = ref(props.bottomCollapsed ?? false)
+
+// Escritorio o móvil, según el ancho del propio layout, y dónde va cada panel.
 const root = ref<HTMLElement | null>(null)
-const { mobile, detailLeft } = useShellLayout({
+const { mobile, detailLeft, bottomRight, detailBottom } = useShellLayout({
   root,
   breakpoint: () => props.breakpoint,
   railWidth: () => props.railWidth,
   drawerWidth: () => props.drawerWidth,
   isDrawerOpen: () => isPanelOpen.value,
+  panels: () => ({
+    detailOpen: props.detailOpen,
+    detailWidth: detailWidth.value,
+    bottomOpen: props.bottomOpen,
+    bottomCollapsed: bottomCollapsed.value,
+    bottomHeight: bottomHeight.value,
+    bottomMaxHeight: props.bottomMaxHeight,
+    bottomSpan: props.bottomSpan,
+  }),
 })
 
 // Las piezas de los slots (marca, buscador, menú de usuario) se adaptan solas al móvil.
@@ -247,6 +312,18 @@ const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
     : null,
 )
 
+watch(
+  () => props.detailWidth,
+  (width) => (detailWidth.value = width),
+)
+watch(
+  () => props.bottomHeight,
+  (height) => (bottomHeight.value = height),
+)
+watch(
+  () => props.bottomCollapsed,
+  (collapsed) => (bottomCollapsed.value = collapsed ?? false),
+)
 watch(mobile, () => {
   isMenuOpen.value = false
   isSearchOpen.value = false
@@ -259,9 +336,21 @@ function closeSection(): void {
   emit('update:activeSection', null)
 }
 
-// ── Detalle ──
+// ── Detalle y panel inferior ──
 function closeDetail(): void {
   emit('update:detailOpen', false)
+}
+function handleDetailWidth(width: number | undefined): void {
+  detailWidth.value = width
+  emit('update:detailWidth', width)
+}
+function handleBottomHeight(height: number | undefined): void {
+  bottomHeight.value = height
+  emit('update:bottomHeight', height)
+}
+function handleBottomCollapsed(collapsed: boolean): void {
+  bottomCollapsed.value = collapsed
+  emit('update:bottomCollapsed', collapsed)
 }
 
 function chooseFromMenu(sectionId: string): void {
@@ -308,10 +397,21 @@ function handleKeydown(event: KeyboardEvent): void {
     isolation: isolate;
   }
 
+  /* Columna del contenido y el panel inferior; su capa queda bajo los paneles laterales. */
+  &__center {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    isolation: isolate;
+    z-index: 0;
+  }
+
   &__main {
     position: relative;
     flex: 1 1 auto;
-    min-width: 0;
+    min-height: 0;
     isolation: isolate;
     z-index: 0;
   }

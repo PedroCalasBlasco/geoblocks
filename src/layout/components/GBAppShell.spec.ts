@@ -264,6 +264,150 @@ describe('GBAppShell · móvil', () => {
   })
 })
 
+describe('GBAppShell · bottom panel', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  /** jsdom does not measure: every element measures 1200 × 600 px, so the handles have room. */
+  function stubElementSize() {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
+  }
+
+  /** Shell with a real `v-model:bottom-open` and the `bottom` slot. */
+  function mountWithBottom(props: Record<string, unknown> = {}) {
+    const bottomOpen = ref(true)
+    const detailOpen = ref(Boolean(props.detailOpen))
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            GBAppShell,
+            {
+              sections,
+              ...props,
+              bottomOpen: bottomOpen.value,
+              detailOpen: detailOpen.value,
+              'onUpdate:bottomOpen': (value: boolean) => (bottomOpen.value = value),
+              'onUpdate:detailOpen': (value: boolean) => (detailOpen.value = value),
+            },
+            {
+              default: () => h('div', { class: 'mapa' }, 'Mapa'),
+              bottom: ({ collapsed }: { collapsed: boolean }) =>
+                h('p', { class: 'tabla' }, collapsed ? 'Plegada' : 'Tabla'),
+            },
+          ),
+      }),
+      { attachTo: document.body },
+    )
+    const panel = () => wrapper.find('.gb-app-bottom-panel')
+    return { wrapper, panel, bottomOpen, detailOpen }
+  }
+
+  it('is closed and inert by default, below the main content', () => {
+    const wrapper = mount(GBAppShell, {
+      props: { sections },
+      slots: { default: () => 'Mapa', bottom: () => h('p', { class: 'tabla' }, 'Tabla') },
+    })
+    const center = wrapper.find('.gb-app-shell__center')
+    expect(center.find('main').exists()).toBe(true)
+    const panel = center.find('.gb-app-bottom-panel')
+    expect(panel.attributes('inert')).toBeDefined()
+    expect(panel.find('.tabla').exists()).toBe(true)
+  })
+
+  it('opens with bottomOpen and closes through v-model:bottom-open', async () => {
+    const { wrapper, panel, bottomOpen } = mountWithBottom({ bottomLabel: 'Estaciones' })
+    expect(panel().classes()).toContain('gb-app-bottom-panel--open')
+    expect(panel().attributes('aria-label')).toBe('Estaciones')
+    await wrapper.find('[aria-label="Cerrar panel inferior"]').trigger('click')
+    expect(bottomOpen.value).toBe(false)
+    expect(panel().attributes('inert')).toBeDefined()
+  })
+
+  it('passes mode, height limits and resizing to the panel', () => {
+    const { panel } = mountWithBottom({
+      bottomMode: 'overlay',
+      bottomHeight: 300,
+      bottomMaxHeight: 500,
+      bottomResizable: true,
+      bottomMinHeight: 160,
+    })
+    expect(panel().classes()).toContain('gb-app-bottom-panel--overlay')
+    expect(panel().attributes('style')).toContain('--gb-app-bottom-height: 300px')
+    expect(panel().attributes('style')).toContain('--gb-app-bottom-max: 500px')
+    expect(panel().find('[role="separator"]').attributes('aria-valuemin')).toBe('160')
+  })
+
+  it('emits update:bottomCollapsed and update:bottomHeight, and the slots get collapsed', async () => {
+    stubElementSize()
+    const { wrapper, panel } = mountWithBottom({ bottomResizable: true })
+    const shell = wrapper.findComponent(GBAppShell)
+    await panel().find('[role="separator"]').trigger('keydown', { key: 'End' })
+    expect(shell.emitted('update:bottomHeight')).toEqual([[120]])
+    await panel().find('[aria-expanded]').trigger('click')
+    expect(shell.emitted('update:bottomCollapsed')).toEqual([[true]])
+    expect(panel().find('.tabla').text()).toBe('Plegada')
+  })
+
+  it('uses the bottom-header slot in place of the title', () => {
+    const wrapper = mount(GBAppShell, {
+      props: { sections, bottomOpen: true },
+      slots: { 'bottom-header': () => h('span', { class: 'pestanas' }, 'Pestañas') },
+    })
+    expect(wrapper.find('.gb-app-bottom-panel .pestanas').exists()).toBe(true)
+    expect(wrapper.find('.gb-app-bottom-panel h2').exists()).toBe(false)
+  })
+
+  it('stops at a detail with a fixed width, following its handle without v-model', async () => {
+    stubElementSize()
+    const { wrapper } = mountWithBottom({
+      detailOpen: true,
+      detailWidth: 480,
+      detailResizable: true,
+    })
+    const center = () => wrapper.find('.gb-app-shell__center')
+    expect(center().attributes('style')).toContain('--gb-app-bottom-right: 480px')
+    await wrapper.find('.gb-app-detail-panel [role="separator"]').trigger('keydown', {
+      key: 'End',
+    })
+    expect(center().attributes('style')).toContain('--gb-app-bottom-right: 320px')
+  })
+
+  it("with bottomSpan 'full', shortens the detail above the panel", async () => {
+    const { wrapper, panel, bottomOpen } = mountWithBottom({
+      bottomSpan: 'full',
+      detailOpen: true,
+      detailWidth: 480,
+    })
+    const body = () => wrapper.find('.gb-app-shell__body')
+    expect(wrapper.find('.gb-app-shell__center').attributes('style')).toContain(
+      '--gb-app-bottom-right: 0px',
+    )
+    expect(body().attributes('style')).toContain('--gb-app-detail-bottom: min(40%, 70%)')
+    await panel().find('[aria-expanded]').trigger('click')
+    expect(body().attributes('style')).toContain(
+      '--gb-app-detail-bottom: var(--gb-app-bottom-header-height, 48px)',
+    )
+    bottomOpen.value = false
+    await nextTick()
+    expect(body().attributes('style')).toContain('--gb-app-detail-bottom: 0px')
+  })
+
+  it('Escape with the focus in the panel closes it, not the detail', async () => {
+    const { wrapper, bottomOpen, detailOpen } = mountWithBottom({ detailOpen: true })
+    await wrapper.find('.tabla').trigger('keydown', { key: 'Escape' })
+    expect(bottomOpen.value).toBe(false)
+    expect(detailOpen.value).toBe(true)
+  })
+
+  it('is not shown on mobile yet', async () => {
+    setWidth(375)
+    const { panel } = mountWithBottom()
+    await nextTick()
+    expect(panel().exists()).toBe(false)
+  })
+})
+
 describe('GBAppShell · tema', () => {
   it('sin tema no fuerza ninguno; hereda provideTheme y la prop manda', () => {
     expect(mountShell().wrapper.find('.gb-app-shell').classes()).not.toContain('gb-dark')

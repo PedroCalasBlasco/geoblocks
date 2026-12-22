@@ -10,6 +10,7 @@ export { default as GBAppRail } from './components/GBAppRail.vue'
 export { default as GBAppPanelHeader } from './components/GBAppPanelHeader.vue'
 export { default as GBAppDrawer } from './components/GBAppDrawer.vue'
 export { default as GBAppDetailPanel } from './components/GBAppDetailPanel.vue'
+export { default as GBAppBottomPanel } from './components/GBAppBottomPanel.vue'
 export { default as GBAppBottomSheet } from './components/GBAppBottomSheet.vue'
 export { default as GBAppMobileMenu } from './components/GBAppMobileMenu.vue'
 export { default as GBAppBrand } from './components/GBAppBrand.vue'
@@ -28,6 +29,11 @@ export type { AppTopBarProps } from './types/AppTopBarProps'
 export type { AppRailProps, AppRailEmits } from './types/AppRailProps'
 export type { AppPanelHeaderProps, AppPanelHeaderEmits } from './types/AppPanelHeaderProps'
 export type {
+  AppBottomPanelEmits,
+  AppBottomPanelMaxHeight,
+  AppBottomPanelProps,
+  AppBottomPanelSlotProps,
+  AppBottomPanelSpan,
   AppBottomSheetEmits,
   AppBottomSheetProps,
   AppDetailPanelEmits,
