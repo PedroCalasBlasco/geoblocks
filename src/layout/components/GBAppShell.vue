@@ -52,7 +52,7 @@
         />
         <GBAppDrawer
           :id="`${id}-panel`"
-          :open="panelOpen"
+          :open="isPanelOpen"
           :width="props.drawerWidth"
           :mode="props.drawerMode"
           :label="currentSection?.label"
@@ -74,7 +74,7 @@
           :active-section="props.activeSection"
           @select="chooseFromMenu"
         />
-        <GBAppBottomSheet :id="`${id}-panel`" :open="panelOpen" :label="currentSection?.label">
+        <GBAppBottomSheet :id="`${id}-panel`" :open="isPanelOpen" :label="currentSection?.label">
           <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
         </GBAppBottomSheet>
         <div v-if="isSearchOpen" class="gb-app-shell__mobile-search">
@@ -115,16 +115,7 @@ let instanceCount = 0
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useLocale } from '@/core/composables/useLocale'
-import { useResolvedTheme } from '@/core/composables/useTheme'
-import type {
-  AppSection,
-  AppShellEmits,
-  AppShellProps,
-  AppShellSectionSlotProps,
-} from '@/layout/types/AppShellProps'
-import { ICONS } from '@/core/icons/icons'
+import { computed, ref, watch } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
 import GBAppBottomSheet from './GBAppBottomSheet.vue'
 import GBAppDetailPanel from './GBAppDetailPanel.vue'
@@ -132,7 +123,18 @@ import GBAppDrawer from './GBAppDrawer.vue'
 import GBAppMobileMenu from './GBAppMobileMenu.vue'
 import GBAppRail from './GBAppRail.vue'
 import GBAppTopBar from './GBAppTopBar.vue'
+import { useLocale } from '@/core/composables/useLocale'
+import { useResolvedTheme } from '@/core/composables/useTheme'
 import { provideAppShellContext } from '@/layout/composables/useAppShellContext'
+import { useSectionPanel } from '@/layout/composables/useSectionPanel'
+import { useShellLayout } from '@/layout/composables/useShellLayout'
+import type {
+  AppSection,
+  AppShellEmits,
+  AppShellProps,
+  AppShellSectionSlotProps,
+} from '@/layout/types/AppShellProps'
+import { ICONS } from '@/core/icons/icons'
 
 /**
  * Layout de aplicación de mapa: el contenido principal (el mapa) ocupa
@@ -175,8 +177,6 @@ import { provideAppShellContext } from '@/layout/composables/useAppShellContext'
  * ```
  */
 const id = `gb-app-shell-${++instanceCount}`
-let observer: ResizeObserver | undefined
-let switchTimer: ReturnType<typeof setTimeout> | undefined
 
 const props = withDefaults(defineProps<AppShellProps>(), {
   activeSection: null,
@@ -214,78 +214,42 @@ defineSlots<{
 
 const { t } = useLocale()
 const theme = useResolvedTheme(() => props.theme, null)
+// Lo que se ve del panel va un paso por detrás de la prop: al cambiar de
+// sección, se cierra y se reabre con la nueva.
+const { shownSection, isPanelOpen } = useSectionPanel({
+  activeSection: () => props.activeSection,
+  switchDelay: () => props.switchDelay,
+})
 
-// ── Escritorio o móvil: según el ancho del propio layout ──
+// Escritorio o móvil, según el ancho del propio layout.
 const root = ref<HTMLElement | null>(null)
-const width = ref(Infinity)
+const { mobile, detailLeft } = useShellLayout({
+  root,
+  breakpoint: () => props.breakpoint,
+  railWidth: () => props.railWidth,
+  drawerWidth: () => props.drawerWidth,
+  isDrawerOpen: () => isPanelOpen.value,
+})
 
-// ── Panel de sección ──
-// Lo que se ve (`shownSection`, `panelOpen`) va un paso por detrás de la
-// prop: al cambiar de sección, el panel se cierra y se reabre con la nueva.
-const shownSection = ref<string | null>(props.activeSection)
-const panelOpen = ref(props.activeSection !== null)
+// Las piezas de los slots (marca, buscador, menú de usuario) se adaptan solas al móvil.
+provideAppShellContext({ mobile })
 
 // ── Móvil: menú y buscador ──
 const isMenuOpen = ref(false)
 const isSearchOpen = ref(false)
 
-const mobile = computed(() => width.value < props.breakpoint)
-
-// Las piezas de los slots (marca, buscador, menú de usuario) se adaptan solas al móvil.
-provideAppShellContext({ mobile })
-
 const currentSection = computed<AppSection | undefined>(() =>
   props.sections.find((section) => section.id === shownSection.value),
 )
-/** Borde izquierdo del detalle en escritorio: tras la barra de iconos y, si está abierto, el panel. */
-const detailLeft = computed(() =>
-  mobile.value ? 0 : props.railWidth + (panelOpen.value ? props.drawerWidth : 0),
-)
-
 const sectionSlotProps = computed<AppShellSectionSlotProps | null>(() =>
   currentSection.value
     ? { section: currentSection.value, close: closeSection, mobile: mobile.value }
     : null,
 )
 
-watch(
-  () => props.activeSection,
-  (next, previous) => {
-    clearTimeout(switchTimer)
-    if (next === null) {
-      // El contenido se queda mientras el panel sale.
-      panelOpen.value = false
-      return
-    }
-    if (previous !== null && next !== previous && panelOpen.value) {
-      panelOpen.value = false
-      switchTimer = setTimeout(() => {
-        shownSection.value = next
-        panelOpen.value = true
-      }, props.switchDelay)
-      return
-    }
-    shownSection.value = next
-    panelOpen.value = true
-  },
-)
 watch(mobile, () => {
   isMenuOpen.value = false
   isSearchOpen.value = false
-})
-
-onMounted(() => {
-  if (!root.value || typeof ResizeObserver === 'undefined') return
-  width.value = root.value.clientWidth || Infinity
-  observer = new ResizeObserver(([entry]) => {
-    if (entry) width.value = entry.contentRect.width
-  })
-  observer.observe(root.value)
-})
-
-onBeforeUnmount(() => {
-  clearTimeout(switchTimer)
-  observer?.disconnect()
 })
 
 function toggleSection(sectionId: string): void {
