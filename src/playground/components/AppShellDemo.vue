@@ -68,11 +68,23 @@
       :zoom="7"
       @map-click="emit('update:detailOpen', true)"
     />
+    <button
+      type="button"
+      class="demo-map-button"
+      aria-label="Tabla de estaciones"
+      title="Tabla de estaciones"
+      :aria-pressed="props.bottomOpen"
+      @click="emit('update:bottomOpen', !props.bottomOpen)"
+    >
+      <GBIcon :icon="mdiTable" />
+    </button>
   </GBAppShell>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { mdiTable } from '@mdi/js'
+import GBIcon from '@/core/components/GBIcon.vue'
 import GBAppShell from '@/layout/components/GBAppShell.vue'
 import GBAppPanelHeader from '@/layout/components/GBAppPanelHeader.vue'
 import GBAppBrand from '@/layout/components/GBAppBrand.vue'
@@ -87,7 +99,8 @@ import type { AppShellEmits, AppShellProps } from '@/layout/types/AppShellProps'
  * Ejemplo de `GBAppShell` para el playground: un visor con mapa, secciones
  * de muestra, la marca, el buscador y el menú de usuario en la barra, y el
  * panel de detalle (vacío por ahora), que se abre al hacer clic en el mapa
- * o al elegir una sugerencia del buscador. Los props y v-models del playground pasan tal cual al
+ * o al elegir una sugerencia del buscador. El botón de tabla sobre el mapa
+ * abre el panel inferior (en móvil, en el mismo panel que las secciones). Los props y v-models del playground pasan tal cual al
  * shell; los contenidos de los slots son de ejemplo.
  */
 const fetchSuggestions = appSearchSuggestions()
@@ -124,6 +137,35 @@ const searchText = ref('')
 </script>
 
 <style scoped lang="scss">
+/* Botón de tabla, como un control del mapa en su esquina superior derecha. */
+.demo-map-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: var(--gb-z-map-control, 1000);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: var(--gb-radius, 10px);
+  background: var(--gb-app-chrome, #1d283a);
+  color: var(--gb-app-chrome-text, #ffffff);
+  box-shadow: var(--gb-shadow-md, 0 4px 12px rgba(0, 0, 0, 0.2));
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--gb-color-primary, light-dark(#2563eb, #60a5fa));
+    color: var(--gb-color-primary-contrast, light-dark(#ffffff, #0f172a));
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--gb-focus-ring, 0 0 0 2px #2563eb);
+  }
+}
+
 .demo-list {
   margin: 0;
   padding: 0 16px 16px;

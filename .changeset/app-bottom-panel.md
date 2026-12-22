@@ -10,13 +10,13 @@ Nuevo panel inferior en el layout. `GBAppBottomPanel` sube desde abajo del conte
 - **Teclado**: Escape cierra el panel si el foco está dentro.
 - **`v-model`**: `open`, `collapsed` y `height`. Los dos últimos funcionan aunque no se enlacen.
 
-`GBAppShell` lo integra en escritorio con el slot `#bottom`, el slot `#bottom-header` (pestañas o acciones propias) y estas props:
+`GBAppShell` lo integra con el slot `#bottom`, el slot `#bottom-header` (pestañas o acciones propias) y estas props:
 
 - `bottomOpen`, `bottomCollapsed` y `bottomHeight`, las tres con `v-model`;
 - `bottomResizable`, `bottomMinHeight` y `bottomMaxHeight`;
 - `bottomMode`, `bottomLabel`, `bottomCloseButton` y `bottomCollapsible`;
 - `bottomSpan`: con `'main'` (por defecto), el panel llega hasta el detalle si este tiene ancho fijo; con `'full'`, ocupa todo el ancho y el detalle se acorta por encima.
 
-En móvil, de momento, el panel inferior no se muestra.
+En móvil, el panel inferior sube en el mismo panel que las secciones, con su título y su botón de cerrar, pero sin plegarse. Gana el último que se abre: abrir una sección cierra el panel inferior (`update:bottomOpen` con `false`), y abrir el panel inferior cierra la sección (`update:activeSection` con `null`).
 
 Nuevos tipos: `AppBottomPanelProps`, `AppBottomPanelEmits`, `AppBottomPanelSlotProps`, `AppBottomPanelSpan` y `AppBottomPanelMaxHeight`.

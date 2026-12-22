@@ -5084,8 +5084,8 @@ export const registry: RegistryEntry[] = [
     name: 'GBAppShell',
     category: 'layout',
     description: {
-      es: 'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa) y panel de detalle que entra por la derecha. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo. Usa los presets Móvil/Tableta/Escritorio para verlo.',
-      en: "Map application layout: a corporate bar, an icon bar that opens each section's panel (pushing the map) and a detail panel that comes in from the right. On mobile, the bar goes to the bottom, and sections come from its menu and rise from the bottom. Use the Mobile/Tablet/Desktop presets to see it.",
+      es: 'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa), panel de detalle que entra por la derecha y panel inferior bajo el mapa. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo, igual que el panel inferior. Usa los presets Móvil/Tableta/Escritorio para verlo.',
+      en: "Map application layout: a corporate bar, an icon bar that opens each section's panel (pushing the map), a detail panel that comes in from the right and a bottom panel below the map. On mobile, the bar goes to the bottom, and sections come from its menu and rise from the bottom, like the bottom panel. Use the Mobile/Tablet/Desktop presets to see it.",
     },
     propsSchema: [
       SECTIONS_FIELD,
@@ -5212,8 +5212,8 @@ export const registry: RegistryEntry[] = [
         type: 'boolean',
         default: false,
         description: {
-          es: 'Sube desde abajo del mapa con el slot bottom (en el ejemplo, una tabla de estaciones). Por ahora, solo en escritorio.',
-          en: 'Rises from the bottom of the map with the bottom slot (a table of stations in the example). Desktop only for now.',
+          es: 'Sube desde abajo del mapa con el slot bottom (en el ejemplo, una tabla de estaciones; también se abre con el botón sobre el mapa). En móvil sube como las secciones: abrir uno cierra el otro.',
+          en: 'Rises from the bottom of the map with the bottom slot (a table of stations in the example; the button over the map opens it too). On mobile it rises like the sections: opening one closes the other.',
         },
       },
       {
@@ -5325,8 +5325,8 @@ export const registry: RegistryEntry[] = [
         name: 'update:activeSection',
         payload: 'string | null',
         description: {
-          es: 'Se pulsó una sección (o se cerró el panel): para v-model:active-section.',
-          en: 'A section was clicked (or the panel closed): for v-model:active-section.',
+          es: 'Se pulsó una sección (o se cerró el panel, también al abrir el panel inferior en móvil): para v-model:active-section.',
+          en: 'A section was clicked (or the panel closed, also when the bottom panel opens on mobile): for v-model:active-section.',
         },
       },
       {
@@ -5349,8 +5349,8 @@ export const registry: RegistryEntry[] = [
         name: 'update:bottomOpen',
         payload: 'boolean',
         description: {
-          es: 'Se cerró el panel inferior (botón o Escape con el foco dentro): para v-model:bottom-open.',
-          en: 'The bottom panel closed (button or Escape with the focus inside): for v-model:bottom-open.',
+          es: 'Se cerró el panel inferior (botón, Escape o, en móvil, al abrir una sección): para v-model:bottom-open.',
+          en: 'The bottom panel closed (button, Escape or, on mobile, when a section opens): for v-model:bottom-open.',
         },
       },
       {
