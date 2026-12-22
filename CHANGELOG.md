@@ -1,5 +1,27 @@
 # @pedrocalasblasco/geoblocks
 
+## 1.1.0
+
+### Minor Changes
+
+- 8db7957: Plurales en los textos con `Intl.PluralRules`, sin vue-i18n. Un mensaje puede ser un texto o un objeto con una forma por categoría plural (`{ one, few, other... }`, `other` siempre), y `t()` elige la del idioma activo cuando recibe `count`, que además sale formateado ("12.500 resultados"). Un texto fijo sigue valiendo en cualquier clave, así que los idiomas que ya define el proyecto (ca, eu, gl...) funcionan igual.
+
+  - Pasan a plural `search.results` (antes "1 resultados" según el idioma), `search.minChars`, `forms.moreSelected` y la clave nueva `detail.exceedance`.
+  - `search.oneResult`, `detail.exceedanceOne` y `detail.exceedanceMany` ya no se usan: quedan como obsoletas y se quitarán en la 2.0. Si las traducías, traduce `search.results` y `detail.exceedance` con sus formas plurales.
+  - Nuevo `createTranslator(messages, intl)`: la misma `t` sin Vue, para usar los textos de la librería fuera de un componente. Nuevos tipos `Message`, `PluralMessage`, `MessageParams` y `Translate`.
+  - El tipo `Messages` admite ahora `string | PluralMessage` en cada clave: si tu código leía sus valores como `string`, acota el tipo o usa `createTranslator`.
+
+- deea7d7: Inglés de Estados Unidos incluido y avisos de consola en el idioma activo.
+
+  - `provideLocale('en-US')`: los textos en inglés con ortografía americana ("center"), fechas con el mes delante (`10/18/2026`), reloj de 12 horas y semanas que empiezan en domingo. `en` sigue siendo inglés británico.
+  - Los presets de `formatDate` (`time`, `datetime`, `datetimeShort`) ya no fuerzan el reloj de 24 horas: lo decide el idioma. En `es` y `en` sale igual que antes; en `en-US`, con AM/PM.
+  - Los avisos de consola de la librería (falta el CSS del motor o el worker de MapLibre, un icono sin resolver, estilos temáticos sin datos...) salen en el idioma del último `provideLocale`, una sola vez y con el prefijo `[GeoBlocks]` para poder filtrarlos. Los errores de `GBMap` y `GBChart` en consola llevan también ese prefijo. Los errores que lanza la validación de los estilos siguen en español.
+
+### Patch Changes
+
+- f19a84c: Revisión de los textos en inglés: glosario fijo de términos hidrológicos y meteorológicos, y redacción más clara en algunos controles (paso de tiempo anterior y siguiente, orientar al norte, cortinilla, perfil de elevación, umbral enfocado, masa de agua en la búsqueda de direcciones). Un test comprueba que el inglés tiene las mismas claves, parámetros y puntuación final que el español y que ningún texto se queda sin traducir.
+- 1dfd2c3: El README pasa a estar en inglés (el que muestran npm y GitHub); la versión en español sigue en `README.es.md`, en GitHub.
+
 ## 1.0.0
 
 ### Major Changes
