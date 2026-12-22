@@ -82,7 +82,7 @@
         </GBAppBottomPanel>
       </div>
 
-      <!-- Móvil: menú de secciones encima de la barra, y el panel que sube -->
+      <!-- Móvil: menú de secciones encima de la barra, y el panel que sube (una sección o el inferior) -->
       <template v-if="mobile">
         <GBAppMobileMenu
           :id="`${id}-menu`"
@@ -91,9 +91,23 @@
           :active-section="props.activeSection"
           @select="chooseFromMenu"
         />
-        <GBAppBottomSheet :id="`${id}-panel`" :open="isPanelOpen" :label="currentSection?.label">
-          <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
-        </GBAppBottomSheet>
+        <GBAppShellSheet
+          :id="`${id}-panel`"
+          :open="mobileSheet.isOpen.value"
+          :content="mobileSheet.content.value"
+          :section-label="currentSection?.label"
+          :bottom-label="props.bottomLabel"
+          :bottom-close-button="props.bottomCloseButton"
+          @close-bottom="closeBottom"
+        >
+          <template #section>
+            <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
+          </template>
+          <template v-if="$slots['bottom-header']" #bottom-header="slotProps">
+            <slot name="bottom-header" v-bind="slotProps" />
+          </template>
+          <template #bottom="slotProps"><slot name="bottom" v-bind="slotProps" /></template>
+        </GBAppShellSheet>
         <GBAppMobileSearch v-if="isSearchOpen" @close="isSearchOpen = false">
           <slot name="search" />
         </GBAppMobileSearch>
@@ -126,16 +140,17 @@ let instanceCount = 0
 import { computed, ref, watch } from 'vue'
 import GBAppBarButton from './GBAppBarButton.vue'
 import GBAppBottomPanel from './GBAppBottomPanel.vue'
-import GBAppBottomSheet from './GBAppBottomSheet.vue'
 import GBAppDetailPanel from './GBAppDetailPanel.vue'
 import GBAppDrawer from './GBAppDrawer.vue'
 import GBAppMobileMenu from './GBAppMobileMenu.vue'
 import GBAppMobileSearch from './GBAppMobileSearch.vue'
 import GBAppRail from './GBAppRail.vue'
+import GBAppShellSheet from './GBAppShellSheet.vue'
 import GBAppTopBar from './GBAppTopBar.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import { provideAppShellContext } from '@/layout/composables/useAppShellContext'
+import { useMobileSheet } from '@/layout/composables/useMobileSheet'
 import { useSectionPanel } from '@/layout/composables/useSectionPanel'
 import { useShellLayout } from '@/layout/composables/useShellLayout'
 import type { AppBottomPanelSlotProps } from '@/layout/types/AppPanelsProps'
@@ -162,7 +177,7 @@ import { ICONS } from '@/core/icons/icons'
  *   los menús; si el panel lateral se abre o se cierra, se ajusta sin cerrarse.
  *   Con `detailWidth` mide eso y el mapa se ve a su izquierda; con
  *   `detailResizable`, su borde izquierdo se arrastra para cambiar el ancho.
- * - **Panel inferior** (escritorio, `v-model:bottom-open`): sube desde abajo
+ * - **Panel inferior** (`v-model:bottom-open`): sube desde abajo
  *   del contenido con el slot `bottom` (una tabla, una serie larga) y encoge
  *   el mapa, o lo tapa con `bottomMode="overlay"`. Se pliega a su cabecera y,
  *   con `bottomResizable`, su borde superior cambia la altura. Con
@@ -171,7 +186,9 @@ import { ICONS } from '@/core/icons/icons'
  * - **Móvil** (por debajo de `breakpoint`, medido sobre el propio layout):
  *   la barra va abajo; su botón de menú despliega las secciones encima de
  *   ella, y cada sección sube desde abajo (con un asa para ampliarla). El
- *   detalle ocupa toda la pantalla, siempre con su botón de cerrar.
+ *   panel inferior sube por el mismo sitio: gana el último que se abre y
+ *   abrir uno cierra el otro. El detalle ocupa toda la pantalla, siempre con
+ *   su botón de cerrar.
  *
  * Es controlado: la sección abierta y el detalle van por `v-model`, así que
  * el proyecto decide si los enlaza con la URL (ver el README).
@@ -283,6 +300,16 @@ const { mobile, detailLeft, bottomRight, detailBottom } = useShellLayout({
 // Las piezas de los slots (marca, buscador, menú de usuario) se adaptan solas al móvil.
 provideAppShellContext({ mobile })
 
+// En móvil, la sección y el panel inferior comparten el panel que sube.
+const mobileSheet = useMobileSheet({
+  mobile: () => mobile.value,
+  activeSection: () => props.activeSection,
+  isSectionShown: () => isPanelOpen.value,
+  bottomOpen: () => props.bottomOpen,
+  closeSection,
+  closeBottom,
+})
+
 // ── Móvil: menú y buscador ──
 const isMenuOpen = ref(false)
 const isSearchOpen = ref(false)
@@ -324,6 +351,9 @@ function closeSection(): void {
 function closeDetail(): void {
   emit('update:detailOpen', false)
 }
+function closeBottom(): void {
+  emit('update:bottomOpen', false)
+}
 function handleDetailWidth(width: number | undefined): void {
   detailWidth.value = width
   emit('update:detailWidth', width)
@@ -342,15 +372,26 @@ function chooseFromMenu(sectionId: string): void {
   toggleSection(sectionId)
 }
 
-/** Escape cierra lo que esté encima: menú o buscador, luego el detalle y por último el panel. */
+/**
+ * Escape cierra lo que esté encima: menú o buscador, luego el detalle y por
+ * último el panel (en móvil, el que se ve en el panel que sube). En
+ * escritorio, el panel inferior atiende su propio Escape.
+ */
 function handleKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape') return
   if (isMenuOpen.value) isMenuOpen.value = false
   else if (isSearchOpen.value) isSearchOpen.value = false
   else if (props.detailOpen) closeDetail()
-  else if (props.activeSection !== null) closeSection()
-  else return
+  else if (!closeTopPanel()) return
   event.stopPropagation()
+}
+
+/** Cierra el panel de la sección o, en móvil, lo que se ve en el panel que sube; `false` si no había nada. */
+function closeTopPanel(): boolean {
+  if (mobile.value) return mobileSheet.closeTop()
+  if (props.activeSection === null) return false
+  closeSection()
+  return true
 }
 </script>
 

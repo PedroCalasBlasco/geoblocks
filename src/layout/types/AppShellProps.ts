@@ -106,7 +106,8 @@ export interface AppShellProps {
   /**
    * Panel inferior (`v-model:bottom-open`): sube desde abajo del contenido
    * principal con lo que haya en el slot `bottom` (una tabla, una serie...).
-   * Por ahora, solo en escritorio.
+   * En móvil sube en el mismo panel que las secciones: gana el último que se
+   * abre, y abrir uno cierra el otro.
    * @default false
    */
   bottomOpen?: boolean
@@ -160,7 +161,10 @@ export interface AppShellProps {
 
 /** Eventos de `GBAppShell`. */
 export interface AppShellEmits {
-  /** Para `v-model:active-section`: la sección pulsada, o `null` al cerrar el panel. */
+  /**
+   * Para `v-model:active-section`: la sección pulsada, o `null` al cerrar el
+   * panel (en móvil, también al abrir el panel inferior).
+   */
   'update:activeSection': [section: string | null]
   /** Para `v-model:detail-open`: `false` al cerrar el detalle (botón o Escape). */
   'update:detailOpen': [open: boolean]
@@ -169,7 +173,10 @@ export interface AppShellEmits {
    * `undefined` al volver a ocuparlo todo.
    */
   'update:detailWidth': [width: number | undefined]
-  /** Para `v-model:bottom-open`: `false` al cerrar el panel inferior (botón o Escape con el foco dentro). */
+  /**
+   * Para `v-model:bottom-open`: `false` al cerrar el panel inferior (botón o
+   * Escape con el foco dentro) y, en móvil, al abrir una sección.
+   */
   'update:bottomOpen': [open: boolean]
   /** Para `v-model:bottom-collapsed`: se plegó o desplegó el panel inferior. */
   'update:bottomCollapsed': [collapsed: boolean]

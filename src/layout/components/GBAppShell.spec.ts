@@ -399,12 +399,119 @@ describe('GBAppShell · bottom panel', () => {
     expect(bottomOpen.value).toBe(false)
     expect(detailOpen.value).toBe(true)
   })
+})
 
-  it('is not shown on mobile yet', async () => {
-    setWidth(375)
-    const { panel } = mountWithBottom()
+describe('GBAppShell · bottom panel on mobile', () => {
+  beforeEach(() => setWidth(375))
+
+  /** Shell on mobile with real `v-model`s for the section and the bottom panel. */
+  function mountMobile(
+    initial: { activeSection?: string | null; bottomOpen?: boolean } = {},
+    props: Record<string, unknown> = {},
+    slots: Record<string, unknown> = {},
+  ) {
+    const activeSection = ref<string | null>(initial.activeSection ?? null)
+    const bottomOpen = ref(initial.bottomOpen ?? false)
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            GBAppShell,
+            {
+              sections,
+              ...props,
+              activeSection: activeSection.value,
+              bottomOpen: bottomOpen.value,
+              'onUpdate:activeSection': (value: string | null) => (activeSection.value = value),
+              'onUpdate:bottomOpen': (value: boolean) => (bottomOpen.value = value),
+            },
+            {
+              default: () => h('div', { class: 'mapa' }, 'Mapa'),
+              section: ({ section }: { section: AppSection }) =>
+                h('div', { class: 'panel' }, section.label),
+              bottom: ({ collapsed }: { collapsed: boolean }) =>
+                h('p', { class: 'tabla' }, collapsed ? 'Plegada' : 'Tabla'),
+              ...slots,
+            },
+          ),
+      }),
+      { attachTo: document.body },
+    )
+    const sheet = () => wrapper.find('.gb-app-bottom-sheet')
+    return { wrapper, activeSection, bottomOpen, sheet }
+  }
+
+  it('rises in the shared sheet with its title and close button, never collapsed', async () => {
+    const { wrapper, sheet } = mountMobile({ bottomOpen: true })
     await nextTick()
-    expect(panel().exists()).toBe(false)
+    expect(wrapper.find('.gb-app-bottom-panel').exists()).toBe(false)
+    expect(sheet().classes()).toContain('gb-app-bottom-sheet--open')
+    expect(sheet().attributes('aria-label')).toBe('Panel inferior')
+    expect(sheet().find('h2').text()).toBe('Panel inferior')
+    expect(sheet().find('.tabla').text()).toBe('Tabla')
+    expect(sheet().find('.panel').exists()).toBe(false)
+  })
+
+  it('closes from its close button', async () => {
+    const { wrapper, bottomOpen, sheet } = mountMobile({ bottomOpen: true })
+    await nextTick()
+    await wrapper.find('[aria-label="Cerrar panel inferior"]').trigger('click')
+    expect(bottomOpen.value).toBe(false)
+    expect(sheet().classes()).not.toContain('gb-app-bottom-sheet--open')
+    // El contenido se queda mientras el panel sale.
+    expect(sheet().find('.tabla').exists()).toBe(true)
+  })
+
+  it('opening the bottom panel closes the section, and the other way round', async () => {
+    const { activeSection, bottomOpen, sheet } = mountMobile({ activeSection: 'capas' })
+    await nextTick()
+    expect(sheet().find('.panel').text()).toBe('Capas')
+
+    bottomOpen.value = true
+    await nextTick()
+    await nextTick()
+    expect(activeSection.value).toBeNull()
+    expect(sheet().find('.tabla').exists()).toBe(true)
+
+    activeSection.value = 'avisos'
+    await nextTick()
+    await nextTick()
+    expect(bottomOpen.value).toBe(false)
+    expect(sheet().find('.panel').text()).toBe('Avisos')
+  })
+
+  it('Escape closes the panel the sheet shows', async () => {
+    const { wrapper, activeSection, bottomOpen } = mountMobile({ bottomOpen: true })
+    await nextTick()
+    await wrapper.find('.gb-app-shell').trigger('keydown', { key: 'Escape' })
+    expect(bottomOpen.value).toBe(false)
+    expect(activeSection.value).toBeNull()
+  })
+
+  it('uses bottomLabel and can hide the close button', async () => {
+    const { wrapper, sheet } = mountMobile(
+      { bottomOpen: true },
+      { bottomLabel: 'Estaciones', bottomCloseButton: false },
+    )
+    await nextTick()
+    expect(sheet().attributes('aria-label')).toBe('Estaciones')
+    expect(sheet().find('h2').text()).toBe('Estaciones')
+    expect(wrapper.find('[aria-label="Cerrar panel inferior"]').exists()).toBe(false)
+  })
+
+  it('renders the bottom-header slot, whose close closes the panel', async () => {
+    const { wrapper, bottomOpen } = mountMobile(
+      { bottomOpen: true },
+      {},
+      {
+        'bottom-header': ({ close }: { close: () => void }) =>
+          h('button', { class: 'pestanas', onClick: close }, 'Pestañas'),
+      },
+    )
+    await nextTick()
+    expect(wrapper.find('.gb-app-bottom-sheet h2').exists()).toBe(false)
+    await wrapper.find('.pestanas').trigger('click')
+    expect(bottomOpen.value).toBe(false)
   })
 })
 
