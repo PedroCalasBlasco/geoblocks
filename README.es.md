@@ -1441,19 +1441,21 @@ Para verlo funcionando, abre el compositor del playground (`#composer`). Activa 
   - **Ancho**: por defecto lo tapa todo. Con `v-model:detail-width` (px) se pega a la derecha y el mapa se ve a su izquierda.
   - **Redimensionable** (`detail-resizable`): un asa en su borde izquierdo cambia el ancho arrastrando o con las flechas (Mayús, en pasos mayores); Fin lo lleva al mínimo (`detail-min-width`, 320 px) y doble clic o Inicio lo vuelve a ocupar todo. Funciona sin `v-model:detail-width`; enlázalo si quieres guardar el ancho del usuario.
   - En móvil siempre ocupa toda la pantalla.
-- **Panel inferior** (`v-model:bottom-open`; por ahora, solo en escritorio): sube desde abajo del contenido principal con el slot `#bottom`. Es el sitio habitual de una tabla de atributos, una serie temporal larga o un perfil.
+- **Panel inferior** (`v-model:bottom-open`): sube desde abajo del contenido principal con el slot `#bottom`. Es el sitio habitual de una tabla de atributos, una serie temporal larga o un perfil.
   - Por defecto **empuja** el mapa, que se encoge y se reajusta. Con `bottom-mode="overlay"` lo tapa.
   - **Altura**: por defecto, el 40 % del contenido. `v-model:bottom-height` (px) la fija, y `bottom-resizable` añade un asa en su borde superior. El asa se arrastra o se mueve con las flechas: Inicio vuelve a la altura por defecto y Fin lleva al mínimo (`bottom-min-height`, 120 px). Nunca pasa de `bottom-max-height` (`'70%'` por defecto, o un número de px).
   - **Plegado**: solo se ve su cabecera, como una pestaña en el borde (`v-model:bottom-collapsed`, o con su botón). El slot `#bottom-header` cambia el título por pestañas o acciones propias. Los dos slots reciben `collapsed` y `close`.
   - **Ancho**: con `bottom-span="main"` (por defecto) llega hasta el detalle si este tiene ancho fijo, y el detalle sigue a toda altura. Con `bottom-span="full"` ocupa todo el ancho y el detalle se acorta por encima.
   - Escape con el foco dentro lo cierra.
+  - En móvil sube como las secciones (ver abajo).
 - **Móvil** (por debajo de `breakpoint`, 960 px, medido sobre el propio layout y no sobre la ventana):
   - la barra va abajo, al alcance del pulgar, respetando la zona segura del iPhone;
   - su botón ☰ despliega las secciones encima de ella;
   - cada sección sube desde abajo, al 60 % de alto, con un asa para ampliarla a pantalla completa;
+  - el panel inferior sube por el mismo sitio, con su título (o `#bottom-header`) y su botón de cerrar, pero no se pliega. Gana el último que se abre: abrir una sección cierra el panel inferior (`update:bottomOpen` con `false`) y abrir el panel inferior cierra la sección (`update:activeSection` con `null`);
   - el detalle ocupa toda la pantalla;
   - el buscador se abre con un botón de la barra.
-- **Teclado**: Escape cierra lo que esté encima (menú o buscador, luego el detalle y por último el panel). Los paneles cerrados son inertes.
+- **Teclado**: Escape cierra lo que esté encima (menú o buscador, luego el detalle y por último el panel; en móvil, el que haya subido). Los paneles cerrados son inertes.
 
 ```vue
 <GBAppShell

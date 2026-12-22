@@ -1443,19 +1443,21 @@ To see it working, open the playground's composer (`#composer`). Turn on the sam
   - **Width**: by default it covers everything. With `v-model:detail-width` (px) it sticks to the right and the map shows on its left.
   - **Resizable** (`detail-resizable`): a handle on its left edge changes the width by dragging or with the arrows (Shift, in bigger steps); End takes it to the minimum (`detail-min-width`, 320 px) and double click or Home makes it fill everything again. It works without `v-model:detail-width`; bind it if you want to store the user's width.
   - On mobile it always fills the whole screen.
-- **Bottom panel** (`v-model:bottom-open`; desktop only for now): rises from the bottom of the main content with the `#bottom` slot, the usual place for an attribute table, a long time series or a profile.
+- **Bottom panel** (`v-model:bottom-open`): rises from the bottom of the main content with the `#bottom` slot, the usual place for an attribute table, a long time series or a profile.
   - By default it **pushes** the map, which gets shorter and readjusts. With `bottom-mode="overlay"` it covers the map instead.
   - **Height**: 40% of the content by default. `v-model:bottom-height` (px) fixes it, and `bottom-resizable` adds a handle on its top edge. You can drag the handle or use the arrows: Home goes back to the default height and End to the minimum (`bottom-min-height`, 120 px). It never goes past `bottom-max-height` (`'70%'` by default, or a number of px).
   - **Collapsed**: only its header shows, like a tab on the edge (`v-model:bottom-collapsed`, or its button). The `#bottom-header` slot replaces the title with your own tabs or actions. Both slots get `collapsed` and `close`.
   - **Width**: with `bottom-span="main"` (default) it stops at the detail if the detail has a fixed width, and the detail keeps its full height. With `bottom-span="full"` it takes the whole width and the detail gets shorter above it.
   - Escape with the focus inside closes it.
+  - On mobile it rises like the sections (see below).
 - **Mobile** (below `breakpoint`, 960 px, measured on the layout itself and not on the window):
   - the bar goes to the bottom, within thumb reach, respecting the iPhone's safe area;
   - its ☰ button opens the sections above it;
   - each section rises from the bottom, at 60% height, with a handle to expand it to fullscreen;
+  - the bottom panel rises in the same place, with its title (or `#bottom-header`) and its close button, but it does not collapse. The last one opened wins: opening a section closes the bottom panel (`update:bottomOpen` with `false`) and opening the bottom panel closes the section (`update:activeSection` with `null`);
   - the detail fills the whole screen;
   - the search opens with a button in the bar.
-- **Keyboard**: Escape closes whatever is on top (menu or search, then the detail and finally the panel). Closed panels are inert.
+- **Keyboard**: Escape closes whatever is on top (menu or search, then the detail and finally the panel; on mobile, the one that has risen). Closed panels are inert.
 
 ```vue
 <GBAppShell
