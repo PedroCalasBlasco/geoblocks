@@ -11,7 +11,7 @@ import {
   ICON_VALUE_DOC,
   RESOLVED_ICON_DOC,
 } from './typeDocs'
-import { sectionOptions, SECTIONS_FIELD } from './utils/appShellExample'
+import { sectionOptions, SECTIONS_FIELD, toMaxHeight } from './utils/appShellExample'
 import { formsToSnippet } from './utils/formsExample'
 import {
   appSearchSuggestions,
@@ -292,6 +292,99 @@ const SHEET_SCHEMA: PropField[] = [
     label: { es: 'Nombre accesible', en: 'Accessible name' },
     type: 'string',
     default: 'Capas',
+  },
+]
+
+const BOTTOM_PANEL_SCHEMA: PropField[] = [
+  {
+    key: 'open',
+    label: { es: 'Abierto (v-model)', en: 'Open (v-model)' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'collapsed',
+    label: { es: 'Plegado (v-model)', en: 'Collapsed (v-model)' },
+    type: 'boolean',
+    default: false,
+    description: {
+      es: 'Solo la cabecera, como una pestaña en el borde.',
+      en: 'Only the header, like a tab on the edge.',
+    },
+  },
+  {
+    key: 'height',
+    label: { es: 'Altura (v-model)', en: 'Height (v-model)' },
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 600,
+    step: 20,
+    docType: 'number | undefined',
+    description: {
+      es: '0 = sin prop: el 40 % del contenedor.',
+      en: '0 = no prop: 40% of the container.',
+    },
+  },
+  {
+    key: 'resizable',
+    label: { es: 'Redimensionable', en: 'Resizable' },
+    type: 'boolean',
+    default: false,
+    description: {
+      es: 'Asa en el borde superior: arrastrar o flechas; doble clic o Inicio vuelve a la altura por defecto.',
+      en: 'Handle on the top edge: drag or use the arrows; double-click or Home goes back to the default height.',
+    },
+  },
+  {
+    key: 'minHeight',
+    label: { es: 'Altura mínima', en: 'Minimum height' },
+    type: 'number',
+    default: 120,
+    min: 48,
+    max: 400,
+    step: 20,
+  },
+  {
+    key: 'maxHeight',
+    label: { es: 'Altura máxima', en: 'Maximum height' },
+    type: 'string',
+    default: '70%',
+    docType: 'number | `${number}%`',
+    description: {
+      es: "En porcentaje ('70%') o en px (un número).",
+      en: "As a percentage ('70%') or in px (a number).",
+    },
+  },
+  {
+    key: 'mode',
+    label: { es: 'Modo', en: 'Mode' },
+    type: 'select',
+    options: ['push', 'overlay'],
+    docType: "'push' | 'overlay'",
+    default: 'push',
+    description: {
+      es: 'push: el contenido se encoge. overlay: lo tapa sin cambiarlo de tamaño.',
+      en: 'push: the content shrinks. overlay: covers it without resizing it.',
+    },
+  },
+  {
+    key: 'label',
+    label: { es: 'Título', en: 'Title' },
+    type: 'string',
+    default: 'Estaciones',
+  },
+  {
+    key: 'closeButton',
+    label: { es: 'Botón de cerrar', en: 'Close button' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'collapsible',
+    label: { es: 'Botón de plegar', en: 'Collapse button' },
+    type: 'boolean',
+    default: true,
   },
 ]
 
@@ -619,6 +712,68 @@ export const layoutEntries: RegistryEntry[] = [
       'onUpdate:width': (width) => {
         values.width = width ?? 0
         log('update:width', width)
+      },
+    }),
+  }),
+  pieceEntry({
+    id: 'gb-app-bottom-panel',
+    name: 'GBAppBottomPanel',
+    piece: 'bottom-panel',
+    description: {
+      es: 'Panel inferior: sube desde abajo del contenido (una tabla, una serie larga, un perfil). Abierto, plegado o cerrado.',
+      en: 'Bottom panel: it rises from the bottom of the content (a table, a long series, a profile). Open, collapsed or closed.',
+    },
+    propsSchema: BOTTOM_PANEL_SCHEMA,
+    events: [
+      {
+        name: 'update:open',
+        payload: 'boolean',
+        description: {
+          es: 'Botón de cerrar o Escape con el foco dentro (v-model:open).',
+          en: 'Close button or Escape with the focus inside (v-model:open).',
+        },
+      },
+      {
+        name: 'update:collapsed',
+        payload: 'boolean',
+        description: {
+          es: 'Botón de plegar o desplegar (v-model:collapsed).',
+          en: 'Collapse or expand button (v-model:collapsed).',
+        },
+      },
+      {
+        name: 'update:height',
+        payload: 'number | undefined',
+        description: {
+          es: 'Se arrastró el asa (o undefined al volver a la altura por defecto): para v-model:height.',
+          en: 'The handle was dragged (or undefined when going back to the default height): for v-model:height.',
+        },
+      },
+    ],
+    map: (values) => ({
+      ...values,
+      height: values.height || undefined,
+      maxHeight: toMaxHeight(values.maxHeight),
+    }),
+    toSnippet: formsToSnippet('GBAppBottomPanel', BOTTOM_PANEL_SCHEMA, {
+      slot: () => '<TablaEstaciones />',
+    }),
+    notes: {
+      es: 'En GBAppShell va con las props bottom* y los slots bottom y bottom-header.',
+      en: 'In GBAppShell it comes with the bottom* props and the bottom and bottom-header slots.',
+    },
+    bindings: (values, log) => ({
+      'onUpdate:open': (open) => {
+        values.open = open
+        log('update:open', open)
+      },
+      'onUpdate:collapsed': (collapsed) => {
+        values.collapsed = collapsed
+        log('update:collapsed', collapsed)
+      },
+      'onUpdate:height': (height) => {
+        values.height = height ?? 0
+        log('update:height', height)
       },
     }),
   }),
