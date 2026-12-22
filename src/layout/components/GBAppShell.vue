@@ -10,32 +10,24 @@
   >
     <GBAppTopBar :position="mobile ? 'bottom' : 'top'">
       <template v-if="mobile" #start>
-        <button
-          type="button"
-          class="gb-app-shell__bar-button"
-          :aria-label="t('layout.menu')"
-          :title="t('layout.menu')"
-          :aria-expanded="isMenuOpen"
-          :aria-controls="`${id}-menu`"
+        <GBAppBarButton
+          :icon="ICONS.menu"
+          :label="t('layout.menu')"
+          :expanded="isMenuOpen"
+          :controls="`${id}-menu`"
           @click="isMenuOpen = !isMenuOpen"
-        >
-          <GBIcon :path="ICONS.menu" />
-        </button>
+        />
       </template>
       <template v-if="$slots.brand" #brand><slot name="brand" /></template>
       <template v-if="$slots.search && !mobile" #search><slot name="search" /></template>
       <template v-if="$slots.actions || ($slots.search && mobile)" #actions>
-        <button
+        <GBAppBarButton
           v-if="$slots.search && mobile"
-          type="button"
-          class="gb-app-shell__bar-button"
-          :aria-label="t('layout.search')"
-          :title="t('layout.search')"
-          :aria-expanded="isSearchOpen"
+          :icon="ICONS.magnify"
+          :label="t('layout.search')"
+          :expanded="isSearchOpen"
           @click="isSearchOpen = !isSearchOpen"
-        >
-          <GBIcon :path="ICONS.magnify" />
-        </button>
+        />
         <slot name="actions" />
       </template>
     </GBAppTopBar>
@@ -102,18 +94,9 @@
         <GBAppBottomSheet :id="`${id}-panel`" :open="isPanelOpen" :label="currentSection?.label">
           <slot v-if="sectionSlotProps" name="section" v-bind="sectionSlotProps" />
         </GBAppBottomSheet>
-        <div v-if="isSearchOpen" class="gb-app-shell__mobile-search">
-          <div class="gb-app-shell__mobile-search-field"><slot name="search" /></div>
-          <button
-            type="button"
-            class="gb-app-shell__bar-button"
-            :aria-label="t('layout.closeSearch')"
-            :title="t('layout.closeSearch')"
-            @click="isSearchOpen = false"
-          >
-            <GBIcon :path="ICONS.close" />
-          </button>
-        </div>
+        <GBAppMobileSearch v-if="isSearchOpen" @close="isSearchOpen = false">
+          <slot name="search" />
+        </GBAppMobileSearch>
       </template>
 
       <!-- Detalle: tapa el contenido desde el borde de los menús -->
@@ -141,12 +124,13 @@ let instanceCount = 0
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import GBIcon from '@/core/components/GBIcon.vue'
+import GBAppBarButton from './GBAppBarButton.vue'
 import GBAppBottomPanel from './GBAppBottomPanel.vue'
 import GBAppBottomSheet from './GBAppBottomSheet.vue'
 import GBAppDetailPanel from './GBAppDetailPanel.vue'
 import GBAppDrawer from './GBAppDrawer.vue'
 import GBAppMobileMenu from './GBAppMobileMenu.vue'
+import GBAppMobileSearch from './GBAppMobileSearch.vue'
 import GBAppRail from './GBAppRail.vue'
 import GBAppTopBar from './GBAppTopBar.vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -414,51 +398,6 @@ function handleKeydown(event: KeyboardEvent): void {
     min-height: 0;
     isolation: isolate;
     z-index: 0;
-  }
-
-  /* ── Botones de la barra (menú y buscador en móvil) ── */
-  &__bar-button {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-  }
-  &__bar-button {
-    flex: none;
-    background: transparent;
-    color: var(--gb-app-chrome-text, #ffffff);
-
-    &:hover {
-      background: var(--gb-app-chrome-active, rgba(255, 255, 255, 0.16));
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--gb-app-chrome-text, #ffffff);
-      outline-offset: 2px;
-    }
-  }
-
-  /* ── Móvil: buscador, encima de la barra ── */
-  &__mobile-search {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    gap: var(--gb-space-2, 8px);
-    padding: var(--gb-space-2, 8px) var(--gb-space-3, 12px);
-    background: var(--gb-app-chrome, #1d283a);
-  }
-
-  &__mobile-search-field {
-    flex: 1 1 auto;
-    min-width: 0;
   }
 }
 

@@ -197,7 +197,7 @@ describe('GBAppShell · móvil', () => {
     expect(wrapper.find('.gb-app-rail').exists()).toBe(false)
     expect(wrapper.find('.buscador').exists()).toBe(false)
     await wrapper.find('[aria-label="Buscar"]').trigger('click')
-    expect(wrapper.find('.gb-app-shell__mobile-search .buscador').exists()).toBe(true)
+    expect(wrapper.find('.gb-app-mobile-search .buscador').exists()).toBe(true)
   })
 
   it('el menú despliega las secciones; elegir una lo cierra y la abre desde abajo', async () => {
