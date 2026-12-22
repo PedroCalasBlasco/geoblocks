@@ -125,6 +125,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBAppUserMenu`](src/layout/components/GBAppUserMenu.vue)              | `/layout` | Avatar con el menú del usuario: tema, idioma y cerrar sesión                 | —                                   |
 | [`GBAppDrawer`](src/layout/components/GBAppDrawer.vue)                  | `/layout` | Panel de sección de escritorio que empuja el contenido o lo tapa             | —                                   |
 | [`GBAppDetailPanel`](src/layout/components/GBAppDetailPanel.vue)        | `/layout` | Panel de detalle que entra por la derecha                                    | —                                   |
+| [`GBAppBottomPanel`](src/layout/components/GBAppBottomPanel.vue)        | `/layout` | Panel inferior para una tabla o una serie larga: abierto, plegado o cerrado  | —                                   |
 | [`GBAppBottomSheet`](src/layout/components/GBAppBottomSheet.vue)        | `/layout` | Panel móvil que sube desde abajo, con asa para ampliarlo                     | —                                   |
 | [`GBAppMobileMenu`](src/layout/components/GBAppMobileMenu.vue)          | `/layout` | Menú de secciones del móvil, encima de la barra                              | —                                   |
 | [`GBMenu`](src/forms/components/GBMenu.vue)                             | `/forms`  | Botón que despliega un menú de acciones, casillas y radios                   | —                                   |
@@ -1433,13 +1434,19 @@ Para verlo funcionando, abre el compositor del playground (`#composer`). Activa 
 
 ## Layout (`@pedrocalasblasco/geoblocks/layout`)
 
-**`GBAppShell`** da la estructura de los visores de mapa: el contenido principal (el mapa) ocupa todo, con una **barra corporativa** arriba, una **barra de iconos** a la izquierda que abre el **panel de cada sección**, y un **panel de detalle** que entra por la derecha. Abre y cierra igual que los visores SAIH:
+**`GBAppShell`** da la estructura de los visores de mapa: el contenido principal (el mapa) ocupa todo, con una **barra corporativa** arriba, una **barra de iconos** a la izquierda que abre el **panel de cada sección**, un **panel de detalle** que entra por la derecha y un **panel inferior** que sube bajo el mapa. Abre y cierra igual que los visores SAIH:
 
 - **Panel de sección** (escritorio): junto a la barra de iconos, de 320 px, y **empuja** el mapa (no lo tapa; `GBMap` se reajusta solo). Con `drawer-mode="overlay"` entra **encima** del mapa, que no se mueve ni cambia de tamaño (útil si el reajuste molesta, p. ej. con capas pesadas o animaciones en curso); el panel lleva sombra y los controles del mapa que queden debajo se tapan mientras está abierto. Pulsar la sección abierta lo cierra; pulsar otra lo cierra y lo **vuelve a abrir con la nueva a los 280 ms** (`switch-delay`).
 - **Detalle**: entra por la derecha y tapa el mapa **desde el borde de los menús**; si el panel de sección se abre o se cierra, se ajusta sin cerrarse. Siempre tiene botón de cerrar (`detail-close-button`), y por ahora su contenido es un slot vacío.
   - **Ancho**: por defecto lo tapa todo. Con `v-model:detail-width` (px) se pega a la derecha y el mapa se ve a su izquierda.
   - **Redimensionable** (`detail-resizable`): un asa en su borde izquierdo cambia el ancho arrastrando o con las flechas (Mayús, en pasos mayores); Fin lo lleva al mínimo (`detail-min-width`, 320 px) y doble clic o Inicio lo vuelve a ocupar todo. Funciona sin `v-model:detail-width`; enlázalo si quieres guardar el ancho del usuario.
   - En móvil siempre ocupa toda la pantalla.
+- **Panel inferior** (`v-model:bottom-open`; por ahora, solo en escritorio): sube desde abajo del contenido principal con el slot `#bottom`. Es el sitio habitual de una tabla de atributos, una serie temporal larga o un perfil.
+  - Por defecto **empuja** el mapa, que se encoge y se reajusta. Con `bottom-mode="overlay"` lo tapa.
+  - **Altura**: por defecto, el 40 % del contenido. `v-model:bottom-height` (px) la fija, y `bottom-resizable` añade un asa en su borde superior. El asa se arrastra o se mueve con las flechas: Inicio vuelve a la altura por defecto y Fin lleva al mínimo (`bottom-min-height`, 120 px). Nunca pasa de `bottom-max-height` (`'70%'` por defecto, o un número de px).
+  - **Plegado**: solo se ve su cabecera, como una pestaña en el borde (`v-model:bottom-collapsed`, o con su botón). El slot `#bottom-header` cambia el título por pestañas o acciones propias. Los dos slots reciben `collapsed` y `close`.
+  - **Ancho**: con `bottom-span="main"` (por defecto) llega hasta el detalle si este tiene ancho fijo, y el detalle sigue a toda altura. Con `bottom-span="full"` ocupa todo el ancho y el detalle se acorta por encima.
+  - Escape con el foco dentro lo cierra.
 - **Móvil** (por debajo de `breakpoint`, 960 px, medido sobre el propio layout y no sobre la ventana):
   - la barra va abajo, al alcance del pulgar, respetando la zona segura del iPhone;
   - su botón ☰ despliega las secciones encima de ella;
@@ -1449,7 +1456,12 @@ Para verlo funcionando, abre el compositor del playground (`#composer`). Activa 
 - **Teclado**: Escape cierra lo que esté encima (menú o buscador, luego el detalle y por último el panel). Los paneles cerrados son inertes.
 
 ```vue
-<GBAppShell :sections="secciones" v-model:active-section="seccion" v-model:detail-open="detalle">
+<GBAppShell
+  :sections="secciones"
+  v-model:active-section="seccion"
+  v-model:detail-open="detalle"
+  v-model:bottom-open="tabla"
+>
   <template #brand><GBAppBrand :logos="logos" title="Visor" /></template>
   <template #search>
     <GBAppSearch :fetch-suggestions="buscar" @select="abrirFicha" @suggestion-action="centrar" />
@@ -1463,6 +1475,7 @@ Para verlo funcionando, abre el compositor del playground (`#composer`). Activa 
   </template>
 
   <template #detail><!-- ficha de estación, gráficas... --></template>
+  <template #bottom><TablaEstaciones /></template>
 
   <GBMap :layers="capas" @feature-selected="detalle = true" />
 </GBAppShell>
@@ -1522,6 +1535,7 @@ const detalle = computed({
 | `GBAppRail` | `DesktopRail.vue` | Barra de iconos de sección |
 | `GBAppDrawer` | `SecondaryDrawer.vue` | Panel de sección que empuja el contenido |
 | `GBAppDetailPanel` | `RightNavigation.vue` | Panel de detalle por la derecha, desde `offset` |
+| `GBAppBottomPanel` | — | Panel inferior: empuja o tapa el contenido, se pliega a su cabecera y se puede redimensionar |
 | `GBAppBottomSheet` | `MobileBottomDrawer.vue` | Panel móvil que sube desde abajo, con asa para ampliarlo |
 | `GBAppMobileMenu` | menú móvil de `TopBar.vue` | Secciones encima de la barra móvil |
 | `GBAppPanelHeader` | — | Cabecera de un panel de sección |
