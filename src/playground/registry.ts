@@ -87,6 +87,7 @@ import { formsEntries } from './registryForms'
 import { mapCodeExamples } from './utils/mapCodeExamples'
 import { detailEntries } from './registryDetail'
 import { layoutEntries } from './registryLayout'
+import { tableEntries } from './registryTable'
 import { manualLayoutExample, sectionsExample } from './utils/layoutExample'
 import {
   CHART_SERIES_FIELDS,
@@ -5409,6 +5410,7 @@ export const registry: RegistryEntry[] = [
   ...layoutEntries,
   ...formsEntries,
   ...detailEntries,
+  ...tableEntries,
 ]
 
 export function getEntry(id: string): RegistryEntry | undefined {

@@ -22,6 +22,7 @@ src/
 ├── forms/            # Entry `/forms`: primitivas (GBButton, GBInput, GBSelect, GBSlider...), fechas (GBDatePicker, GBDateRangePicker), GBSearchInput y piezas de panel (GBCollapsible, GBTreeList; lógica pura en utils/tree.ts); styles/ con los parciales SCSS compartidos (`_control-box`, `_listbox`, `_popover`), que cada componente carga con `@use`
 ├── detail/           # Entry `/detail`: ficha de estación (GBDetailHeader, GBCard, GBStatusBadge) y tarjetas hidrológicas; utils/hydro.ts (alertLevelOf, summarizeSeries...)
 ├── layout/           # Entry `/layout`: GBAppShell, que coordina sus piezas GBApp* (TopBar, Brand, Search, UserMenu, Rail, Drawer, DetailPanel, BottomPanel, BottomSheet, MobileMenu, PanelHeader); composables/ con useAppShellContext (público) y usePanelResize, useShellLayout, useSectionPanel y useMobileSheet (internos)
+├── table/            # Entry `/table`: GBTable (genérico sobre el tipo de fila) y su cabecera interna; composables/ con useTableState (público) y useGridNavigation (interno); utils/ con sortRows, formatCell y la selección
 ├── map/              # Entry `/map`
 │   ├── index.ts      # Única API pública del dominio (componentes, composables, layers, legend y tipos)
 │   ├── components/   # GBMap + widgets GBMap*
@@ -35,7 +36,7 @@ src/
 └── vite-env.d.ts
 ```
 
-Cada dominio (`core`, `map`, `charts` y los futuros `table`, `forms`, `detail`, `layout`) tiene la misma forma interna y un `index.ts` como única API pública.
+Cada dominio (`core`, `map`, `charts`, `forms`, `detail`, `layout` y `table`) tiene la misma forma interna y un `index.ts` como única API pública.
 
 **Fronteras entre dominios**:
 

@@ -6,7 +6,7 @@
 
 [English](https://github.com/PedroCalasBlasco/geoblocks/blob/main/README.md) · **Español**
 
-**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts o Chart.js), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas.
+**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts o Chart.js), **layout**, **formularios**, **detalle** (fichas de estación) y **tablas**.
 
 **[Demo y documentación interactiva](https://pedrocalasblasco.github.io/geoblocks/)**: todos los componentes con sus props editables en vivo, un compositor de widgets sobre el mapa y un banco de estilos de capas.
 
@@ -84,6 +84,7 @@ Cada dominio se importa desde su propio subpath, así que un proyecto solo carga
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` y sus piezas `GBApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
 | `@pedrocalasblasco/geoblocks/forms`     | Primitivas de formulario: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, y para paneles `GBCollapsible` y `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | Ficha de una estación: `GBDetailHeader`, `GBCard`, `GBStatusBadge` y tarjetas hidrológicas (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
+| `@pedrocalasblasco/geoblocks/table`     | Tablas de datos: `GBTable` (controlada, sin dependencias), `useTableState` para ordenar en el cliente y las funciones puras `sortRows` y `formatCell` |
 | `@pedrocalasblasco/geoblocks/style.css` | Tokens de tema y estilos de todos los componentes                                               |
 
 Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o MapLibre. Medido en un proyecto de prueba, añade ~1 kB al bundle frente a una app que solo usa Vue.
@@ -151,6 +152,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBThresholdSummary`](src/detail/components/GBThresholdSummary.vue)    | `/detail` | Superaciones de umbral por serie y nivel                                     | —                                   |
 | [`GBValueMatrix`](src/detail/components/GBValueMatrix.vue)              | `/detail` | Tabla de valores por intervalo (mín./media/máx.) teñida por nivel            | —                                   |
 | [`GBThresholdLegend`](src/detail/components/GBThresholdLegend.vue)      | `/detail` | Umbrales con su valor; resalta uno (p. ej. en el hidrograma)                 | —                                   |
+| [`GBTable`](src/table/components/GBTable.vue)                          | `/table`  | Tabla de datos: columnas formateadas, orden, selección, teclado y estados    | —                                   |
 | [`GBIcon`](src/core/components/GBIcon.vue)                              | raíz      | Icono de cualquier librería: trazado (`@mdi/js`), componente o nombre (`provideIcons`) | —                                   |
 
 Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las dependencias de la última columna son motores opcionales que el proyecto instala solo si los usa (ver [Motores opcionales](#motores-opcionales)).
@@ -1712,6 +1714,66 @@ const umbrales: AlertThresholds = { amarillo: 90, naranja: 130, rojo: 180 }
   - la zona de la tabla se enfoca para desplazarla con el teclado.
 - **Enlace con el hidrograma**: `GBThresholdLegend` emite el umbral resaltado; el proyecto se lo pasa a `GBHydrographChart` (en el playground, la "Ficha de estación de ejemplo").
 
+## Tablas (`@pedrocalasblasco/geoblocks/table`)
+
+`GBTable` es una tabla de datos sobre un `<table>` nativo, sin dependencias. Cada columna dice **qué** es su dato, no cómo se pinta, y la tabla lo formatea con el idioma activo.
+
+```ts
+import { GBTable, useTableState, type TableColumn } from '@pedrocalasblasco/geoblocks/table'
+
+const columns: TableColumn<Estacion>[] = [
+  { id: 'nombre', label: 'Estación', field: 'nombre', sortable: true },
+  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, sortable: true },
+  { id: 'fecha', label: 'Actualizado', value: (e) => e.lectura.fecha, format: 'datetime' },
+]
+
+// En el cliente, useTableState ordena las filas.
+const { rows, sort } = useTableState(() => estaciones.value, { columns })
+```
+
+```vue
+<GBTable
+  :columns="columns"
+  :rows="rows"
+  row-key="id"
+  caption="Estaciones de aforo"
+  v-model:sort="sort"
+  v-model:selection="seleccion"
+  selection-mode="multiple"
+  clickable-rows
+  @row-clicked="abrirFicha"
+  @row-hovered="resaltarEnMapa"
+/>
+```
+
+- **Controlada**: pinta las filas tal como llegan y emite lo que pide el usuario (`update:sort`, `update:selection`, `row-clicked`, `row-hovered`). En el cliente, `useTableState` las ordena. Con los datos en un servidor, atiende `update:sort` y pasa las filas que devuelva el servidor.
+- **Filas con tipo**: `GBTable` es genérico. `field` y `row-key` solo admiten propiedades de la fila, y `row-clicked` da la fila con su tipo.
+- **Columnas**:
+  - El dato sale de `field` (una propiedad de la fila) o de `value(fila)`.
+  - `format` es `'number'`, `'date'`, `'datetime'`, `{ unit, decimals? }`, `{ decimals }` o `{ date }` (un preset, opciones de Intl o un patrón de date-fns). Sin él, se reconocen los números y las fechas.
+  - Los números se alinean al final, y los valores que faltan salen como "—".
+  - `width` y `align` son opcionales.
+  - El slot `#cell-<id>` pinta una celda propia; recibe `row`, `column`, `value` y `formatted`.
+- **Orden**: una cabecera ordenable pasa por ascendente, descendente y sin orden, con `aria-sort` y un anuncio para lectores de pantalla. `sortRows`, que usa `useTableState`, compara:
+  - los números como números;
+  - las fechas por su instante;
+  - los textos con el idioma (`Intl.Collator`): "Ávila" junto a "Avilés", y "Estación 9" antes que "Estación 10".
+
+  Los vacíos van siempre al final.
+- **Selección** (`v-model:selection`, con las claves de `row-key`):
+  - `selection-mode="single"` selecciona la fila al pulsarla.
+  - `"multiple"` añade una casilla por fila y otra en la cabecera para todas las visibles. Las filas seleccionadas que no están a la vista siguen seleccionadas.
+- **Teclado**: con selección o `clickable-rows`, la tabla pasa a `role="grid"`, con una sola parada de tabulador.
+  - Las flechas se mueven por las celdas.
+  - Inicio y Fin van a los extremos de la fila, o de la tabla con Ctrl.
+  - Re Pág y Av Pág saltan 10 filas.
+  - Intro pulsa la fila y espacio la selecciona.
+- **Estados**:
+  - `loading`: sin filas, sale el slot `#loading`. Con filas, se quedan y la tabla se anuncia como ocupada.
+  - `error`: el mensaje sustituye a las filas (slot `#error`).
+  - Vacía: `empty-text` o el slot `#empty`.
+- **Aspecto**: la cabecera queda fija al hacer scroll (`max-height`). Hay también `density="compact"`, y `theme`, que se hereda de `provideTheme`.
+
 ## Estructura
 
 ```
@@ -1719,7 +1781,7 @@ src/
 ├── index.ts          # Entry raíz: reexporta core
 ├── core/             # Tema, tokens (styles/tokens.css) y utilidades comunes. No depende de ningún dominio
 ├── map/              # Entry /map: components/, composables/, layers/, legend/, types/, utils/
-├── charts/  layout/  forms/  detail/   # Entries /charts, /layout, /forms y /detail, con la misma forma interna
+├── charts/  layout/  forms/  detail/  table/   # Entries /charts, /layout, /forms, /detail y /table, con la misma forma interna
 └── playground/       # App interactiva: galería de componentes + compositor de widgets sobre un mapa
     ├── registry.ts              # Registro único de componentes (galería + compositor)
     └── utils/widgetRegistry.ts  # Lista del compositor, derivada de registry.ts

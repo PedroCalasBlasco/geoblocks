@@ -69,6 +69,11 @@ const RULES = {
     domains: ['core', 'forms', 'detail'],
     packages: [],
   },
+  // Las tablas no dependen de ningún paquete: <table> nativa y lógica propia.
+  './table': {
+    domains: ['core', 'forms', 'table'],
+    packages: [],
+  },
 }
 
 const IMPORT_RE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g
