@@ -15,6 +15,9 @@ export type {
   TableColumnFormat,
   TableDensity,
   TableField,
+  TableFilterOption,
+  TableFilters,
+  TableFilterType,
   TableRowKey,
   TableSelectionMode,
   TableSort,
@@ -23,6 +26,15 @@ export type {
 export { useTableState, type TableState, type TableStateOptions } from './composables/useTableState'
 export { nextSort, sortRows, type SortRowsOptions } from './utils/sort'
 export { cellValue, formatCell, type CellFormatters } from './utils/cells'
+export {
+  filterKey,
+  filterOptions,
+  filterRows,
+  type FilterOptionsOptions,
+  type FilterRowsOptions,
+} from './utils/filter'
+export { clampPage, pageCount, pageRange, paginate, type PageRange } from './utils/paginate'
+export { tableToCsv, type TableCsvOptions } from './utils/csv'
 export {
   selectionState,
   toggleAllSelection,
