@@ -13,6 +13,7 @@ export type {
   TableSort,
   TableSortDirection,
 } from './types/table'
+export { useTableState, type TableState, type TableStateOptions } from './composables/useTableState'
 export { nextSort, sortRows, type SortRowsOptions } from './utils/sort'
 export { cellValue, formatCell, type CellFormatters } from './utils/cells'
 export {
