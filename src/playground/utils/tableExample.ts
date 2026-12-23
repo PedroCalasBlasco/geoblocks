@@ -42,6 +42,30 @@ export const DEMO_TABLE_STATIONS: DemoStation[] = STATIONS.map((station, index) 
   updated: new Date(LAST_READING - index * TEN_MINUTES),
 }))
 
+/** Ríos de las estaciones sintéticas del ejemplo con muchas filas. */
+const MANY_RIVERS = ['Tajo', 'Henares', 'Jarama', 'Alberche', 'Guadarrama', 'Adaja']
+
+/**
+ * Estaciones de ejemplo para probar la virtualización: las de siempre y, a
+ * continuación, estaciones sintéticas reproducibles hasta llegar a `count`.
+ */
+export function makeDemoStations(count: number): DemoStation[] {
+  if (count <= DEMO_TABLE_STATIONS.length) return DEMO_TABLE_STATIONS.slice(0, count)
+  const extra = Array.from({ length: count - DEMO_TABLE_STATIONS.length }, (_, index) => {
+    const number = index + DEMO_TABLE_STATIONS.length
+    return {
+      code: `9X${String(number).padStart(5, '0')}`,
+      name: `Estación ${number}`,
+      river: MANY_RIVERS[number % MANY_RIVERS.length] ?? 'Tajo',
+      // Valores que varían sin azar, para que el ejemplo sea siempre el mismo.
+      flow: number % 17 === 0 ? null : Math.round(((number * 37) % 5000) / 10) / 10,
+      level: Math.round(((number * 13) % 400) / 4) / 100,
+      updated: new Date(LAST_READING - (number % 144) * TEN_MINUTES),
+    }
+  })
+  return [...DEMO_TABLE_STATIONS, ...extra]
+}
+
 export const DEMO_TABLE_COLUMNS: TableColumn<DemoStation>[] = [
   { id: 'code', label: 'Código', field: 'code', sortable: true, width: 96 },
   { id: 'name', label: 'Estación', field: 'name', sortable: true },
