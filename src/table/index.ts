@@ -3,12 +3,16 @@
  * sin dependencias, y la lógica pura para resolverlas en el cliente.
  */
 export { default as GBTable } from './components/GBTable.vue'
+export { default as GBTableToolbar } from './components/GBTableToolbar.vue'
+export { default as GBTablePagination } from './components/GBTablePagination.vue'
 export type {
   TableCellSlotProps,
   TableEmits,
   TableErrorSlotProps,
   TableProps,
 } from './types/TableProps'
+export type { TableToolbarEmits, TableToolbarProps } from './types/TableToolbarProps'
+export type { TablePaginationEmits, TablePaginationProps } from './types/TablePaginationProps'
 export type {
   TableAlign,
   TableColumn,
