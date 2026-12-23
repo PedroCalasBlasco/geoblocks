@@ -46,6 +46,8 @@ export interface SelectProps extends FieldProps {
   maxChips?: number
   /** Texto de la lista cuando la búsqueda no encuentra nada. Por defecto, "Sin resultados". */
   noOptionsText?: string
+  /** Oculta la etiqueta a la vista (sigue siendo el nombre accesible), p. ej. en una barra de herramientas. */
+  hideLabel?: boolean
 }
 
 /** Eventos de `GBSelect`. */

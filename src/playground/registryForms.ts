@@ -217,6 +217,18 @@ const ICON_BUTTON_SCHEMA: PropField[] = [
   THEME_FIELD,
 ]
 
+/** Etiqueta solo para lectores de pantalla (`GBInput`, `GBSelect`, `GBSlider`). */
+const HIDE_LABEL_FIELD: PropField = {
+  key: 'hideLabel',
+  label: { es: 'Ocultar etiqueta', en: 'Hide label' },
+  type: 'boolean',
+  default: false,
+  description: {
+    es: 'Solo a la vista: los lectores de pantalla la siguen leyendo.',
+    en: 'Only visually: screen readers still read it.',
+  },
+}
+
 const INPUT_SCHEMA: PropField[] = [
   {
     key: 'modelValue',
@@ -236,6 +248,7 @@ const INPUT_SCHEMA: PropField[] = [
     default: 'text',
   },
   ...fieldFields('Nombre de la estación'),
+  HIDE_LABEL_FIELD,
   {
     key: 'placeholder',
     label: { es: 'Placeholder', en: 'Placeholder' },
@@ -278,6 +291,7 @@ const INPUT_SCHEMA: PropField[] = [
 
 const SELECT_SCHEMA: PropField[] = [
   ...fieldFields('Estación'),
+  HIDE_LABEL_FIELD,
   {
     key: 'multiple',
     label: { es: 'Selección múltiple', en: 'Multiple selection' },
@@ -682,16 +696,7 @@ const SLIDER_SCHEMA: PropField[] = [
       en: 'Examples of the format prop: (value) => string. Empty: the number in the active language.',
     },
   },
-  {
-    key: 'hideLabel',
-    label: { es: 'Ocultar etiqueta', en: 'Hide label' },
-    type: 'boolean',
-    default: false,
-    description: {
-      es: 'Solo a la vista: los lectores de pantalla la siguen leyendo.',
-      en: 'Only visually: screen readers still read it.',
-    },
-  },
+  HIDE_LABEL_FIELD,
   {
     key: 'showValue',
     label: { es: 'Mostrar valor', en: 'Show value' },

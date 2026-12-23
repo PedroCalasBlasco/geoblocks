@@ -49,6 +49,8 @@ export interface InputProps extends FieldProps {
   step?: number
   /** Atributo `autocomplete` nativo (`'email'`, `'off'`...). */
   autocomplete?: string
+  /** Oculta la etiqueta a la vista (sigue siendo el nombre accesible), p. ej. en una barra de herramientas. */
+  hideLabel?: boolean
 }
 
 /** Eventos de `GBInput`. */
