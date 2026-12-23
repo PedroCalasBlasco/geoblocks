@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rendimiento de las tablas</title>
+    <style>
+      body {
+        margin: 16px;
+        font-family: system-ui, sans-serif;
+      }
+      #table {
+        width: 1200px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Prueba de rendimiento: ver src/playground/perf/tablePerf.ts. -->
+    <div id="table"></div>
+    <pre id="result"></pre>
+    <script type="module" src="/src/playground/perf/tablePerf.ts"></script>
+  </body>
+</html>
