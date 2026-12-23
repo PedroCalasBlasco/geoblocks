@@ -63,12 +63,13 @@ export function appSearchSuggestions(latency = 300) {
 export const manualLayoutExample: CodeExample = {
   title: { es: 'Layout montado pieza a pieza', en: 'Layout assembled piece by piece' },
   description: {
-    es: 'Lo normal es usar GBAppShell, que coordina las piezas (reapertura al cambiar de sección, Escape, móvil). Si un proyecto necesita otra estructura, las mismas piezas se montan a mano. Aquí, la versión de escritorio: barra con marca, buscador y usuario; barra de iconos; panel de sección que empuja el mapa; y el detalle por la derecha.',
-    en: 'The usual way is GBAppShell, which coordinates the pieces (reopening when switching sections, Escape, mobile). If a project needs another structure, the same pieces can be assembled by hand. Here, the desktop version: a bar with brand, search and user; an icon bar; a section panel that pushes the map; and the detail on the right.',
+    es: 'Lo normal es usar GBAppShell, que coordina las piezas (reapertura al cambiar de sección, Escape, móvil). Si un proyecto necesita otra estructura, las mismas piezas se montan a mano. Aquí, la versión de escritorio: barra con marca, buscador y usuario; barra de iconos; panel de sección que empuja el mapa; el panel inferior bajo el mapa, en la misma columna para que lo encoja; y el detalle por la derecha.',
+    en: 'The usual way is GBAppShell, which coordinates the pieces (reopening when switching sections, Escape, mobile). If a project needs another structure, the same pieces can be assembled by hand. Here, the desktop version: a bar with brand, search and user; an icon bar; a section panel that pushes the map; the bottom panel below the map, in the same column so it makes the map shorter; and the detail on the right.',
   },
   code: `<script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
+  GBAppBottomPanel,
   GBAppBrand,
   GBAppDetailPanel,
   GBAppDrawer,
@@ -84,6 +85,7 @@ import { GBMap } from '@pedrocalasblasco/geoblocks/map'
 const secciones: AppSection[] = [/* { id, label, icon }... */]
 const seccion = ref<string | null>(null)
 const detalle = ref(false)
+const tabla = ref(false)
 const actual = computed(() => secciones.find((s) => s.id === seccion.value))
 const alternar = (id: string) => (seccion.value = seccion.value === id ? null : id)
 </script>
@@ -109,7 +111,13 @@ const alternar = (id: string) => (seccion.value = seccion.value === id ? null : 
         <GBAppPanelHeader v-if="actual" :title="actual.label" @close="seccion = null" />
         <PanelDeSeccion :seccion="seccion" />
       </GBAppDrawer>
-      <main class="app__mapa"><GBMap :center="[40.4, -3.7]" :zoom="7" /></main>
+      <!-- Columna central: el mapa y, debajo, el panel inferior, que lo encoge -->
+      <div class="app__centro">
+        <main class="app__mapa"><GBMap :center="[40.4, -3.7]" :zoom="7" /></main>
+        <GBAppBottomPanel v-model:open="tabla" label="Estaciones" resizable>
+          <TablaEstaciones />
+        </GBAppBottomPanel>
+      </div>
       <!-- RightNavigation.vue -->
       <GBAppDetailPanel :open="detalle" :offset="seccion ? 376 : 56" @close="detalle = false">
         <FichaEstacion />
@@ -121,7 +129,8 @@ const alternar = (id: string) => (seccion.value = seccion.value === id ? null : 
 <style scoped>
 .app { display: flex; flex-direction: column; height: 100vh; }
 .app__cuerpo { position: relative; display: flex; flex: 1; min-height: 0; }
-.app__mapa { flex: 1; min-width: 0; }
+.app__centro { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.app__mapa { flex: 1; min-height: 0; }
 </style>`,
 }
 
