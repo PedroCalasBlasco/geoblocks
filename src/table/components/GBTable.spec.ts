@@ -410,8 +410,10 @@ describe('GBTable', () => {
     it('warns once when the height is not limited', () => {
       resetWarnings()
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      mountVirtual({}, 1000 * ROW)
-      mountVirtual({}, 1000 * ROW)
+      // Lo justo para pasar del umbral de 500 filas pintadas a la vez.
+      const rows = many.slice(0, 510)
+      mountVirtual({ rows }, rows.length * ROW)
+      mountVirtual({ rows }, rows.length * ROW)
       expect(warn).toHaveBeenCalledTimes(1)
       expect(String(warn.mock.calls[0]![0])).toContain('max-height')
     })
