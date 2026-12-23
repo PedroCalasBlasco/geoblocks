@@ -1,0 +1,87 @@
+import type { DateFormat, MeasureUnit } from '@/core/utils/format'
+
+/** Clave de una propiedad de la fila que se puede leer como columna (`field`). */
+export type TableField<Row> = Extract<keyof Row, string>
+
+/** Identificador estable de una fila: lo que da `rowKey`. */
+export type TableRowKey = string | number
+
+/** Alineación del contenido de una columna. */
+export type TableAlign = 'start' | 'center' | 'end'
+
+/**
+ * Qué es el valor de una columna, para formatearlo con el idioma activo:
+ * - `'text'`: tal cual;
+ * - `'number'`: con los separadores del idioma;
+ * - `'date'` / `'datetime'`: fecha, o fecha y hora (el valor puede ser
+ *   `Date`, milisegundos o un texto ISO);
+ * - `{ unit, decimals? }`: magnitud con su unidad ("12,4 m³/s");
+ * - `{ decimals }`: número con esos decimales fijos;
+ * - `{ date }`: fecha con un preset, opciones de Intl o un patrón de date-fns.
+ */
+export type TableColumnFormat =
+  | 'text'
+  | 'number'
+  | 'date'
+  | 'datetime'
+  | { unit: MeasureUnit | (string & {}); decimals?: number }
+  | { decimals: number }
+  | { date: DateFormat }
+
+/**
+ * Columna de `GBTable`: declara qué es el dato (de dónde sale y su formato),
+ * no cómo se pinta. Para pintar algo propio, el slot `#cell-<id>`.
+ *
+ * @example
+ * ```ts
+ * const columns: TableColumn<Estacion>[] = [
+ *   { id: 'nombre', label: 'Estación', field: 'nombre', sortable: true },
+ *   { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, sortable: true },
+ *   { id: 'fecha', label: 'Actualizado', value: (e) => e.lectura.fecha, format: 'datetime' },
+ * ]
+ * ```
+ */
+export interface TableColumn<Row extends object = object> {
+  /** Identificador único de la columna: el del orden (`TableSort`) y el del slot `#cell-<id>`. */
+  id: string
+  /** Texto de la cabecera. */
+  label: string
+  /** Propiedad de la fila que se muestra. Sin ella, `value`. */
+  field?: TableField<Row>
+  /** Valor calculado a partir de la fila (tiene prioridad sobre `field`). */
+  value?(row: Row): unknown
+  /**
+   * Formato del valor. Sin él, los números salen con los separadores del
+   * idioma, las fechas como fecha y hora, y el resto tal cual.
+   */
+  format?: TableColumnFormat
+  /**
+   * Alineación. Sin ella, los números (y las magnitudes) a la derecha y el
+   * resto a la izquierda, según el sentido de escritura.
+   */
+  align?: TableAlign
+  /** Ancho de la columna: un número son px; un string se usa tal cual (`'20%'`, `'12rem'`). */
+  width?: number | string
+  /** La cabecera ordena la tabla al pulsarla (ascendente, descendente y sin orden). */
+  sortable?: boolean
+}
+
+/** Sentido del orden. */
+export type TableSortDirection = 'asc' | 'desc'
+
+/** Orden de la tabla: una columna y su sentido. */
+export interface TableSort {
+  /** `id` de la columna. */
+  column: string
+  /** Sentido. */
+  direction: TableSortDirection
+}
+
+/**
+ * Qué filas se pueden seleccionar: ninguna, una (al pulsar la fila) o varias
+ * (con una casilla en cada fila y otra en la cabecera para todas).
+ */
+export type TableSelectionMode = 'none' | 'single' | 'multiple'
+
+/** Densidad de las filas: holgada o compacta (más filas a la vista). */
+export type TableDensity = 'comfortable' | 'compact'

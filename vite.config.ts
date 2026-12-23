@@ -36,6 +36,7 @@ const entries = {
   layout: 'src/layout/index.ts',
   forms: 'src/forms/index.ts',
   detail: 'src/detail/index.ts',
+  table: 'src/table/index.ts',
 }
 
 /**
@@ -56,6 +57,7 @@ export default defineConfig({
         'src/layout/**/*',
         'src/forms/**/*',
         'src/detail/**/*',
+        'src/table/**/*',
       ],
       exclude: ['src/playground/**/*', 'src/**/*.spec.ts', 'src/**/*.fixtures.ts'],
       rollupTypes: true,

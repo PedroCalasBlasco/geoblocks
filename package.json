@@ -63,6 +63,10 @@
       "types": "./dist/detail.d.ts",
       "default": "./dist/detail.js"
     },
+    "./table": {
+      "types": "./dist/table.d.ts",
+      "default": "./dist/table.js"
+    },
     "./style.css": "./dist/style.css"
   },
   "typesVersions": {
@@ -81,6 +85,9 @@
       ],
       "detail": [
         "./dist/detail.d.ts"
+      ],
+      "table": [
+        "./dist/table.d.ts"
       ]
     }
   },

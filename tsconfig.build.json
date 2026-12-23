@@ -21,7 +21,8 @@
     "src/charts/**/*",
     "src/layout/**/*",
     "src/forms/**/*",
-    "src/detail/**/*"
+    "src/detail/**/*",
+    "src/table/**/*"
   ],
   "exclude": ["src/playground/**/*", "src/**/*.spec.ts", "src/**/*.fixtures.ts"]
 }
