@@ -6,7 +6,7 @@
 
 **English** · [Español](https://github.com/PedroCalasBlasco/geoblocks/blob/main/README.es.md)
 
-**GeoBlocks**: **Vue 3 + TypeScript** components for building map viewers and hydrological data viewers. It includes the **maps** domain (engine-agnostic: Leaflet or MapLibre), **charts** (ECharts or Chart.js), **layout**, **forms** and **detail** (station sheets), and it will grow with tables.
+**GeoBlocks**: **Vue 3 + TypeScript** components for building map viewers and hydrological data viewers. It includes the **maps** domain (engine-agnostic: Leaflet or MapLibre), **charts** (ECharts or Chart.js), **layout**, **forms**, **detail** (station sheets) and **tables**.
 
 **[Demo and interactive docs](https://pedrocalasblasco.github.io/geoblocks/)**: every component with its props editable live, a composer for widgets over the map and a layer style testbed.
 
@@ -86,6 +86,7 @@ Each domain is imported from its own subpath, so a project only loads what it us
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` and its `GBApp*` pieces (bar, brand, search, user menu, icon rail, panels): the structure of map applications |
 | `@pedrocalasblasco/geoblocks/forms`     | Form primitives: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, and for panels `GBCollapsible` and `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | A station sheet: `GBDetailHeader`, `GBCard`, `GBStatusBadge` and hydrological cards (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
+| `@pedrocalasblasco/geoblocks/table`     | Data tables: `GBTable` (controlled, no dependencies), `useTableState` to sort in the client and the pure functions `sortRows` and `formatCell` |
 | `@pedrocalasblasco/geoblocks/style.css` | Theme tokens and the styles of every component                                                 |
 
 Importing only the root loads nothing map-related: neither Leaflet or MapLibre code nor their types. Measured in a test project, it adds ~1 kB to the bundle compared with an app that only uses Vue.
@@ -153,6 +154,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBThresholdSummary`](src/detail/components/GBThresholdSummary.vue)    | `/detail` | Threshold exceedances by series and level                                    | —                                   |
 | [`GBValueMatrix`](src/detail/components/GBValueMatrix.vue)              | `/detail` | Table of values per interval (min./mean/max.) tinted by level                | —                                   |
 | [`GBThresholdLegend`](src/detail/components/GBThresholdLegend.vue)      | `/detail` | Thresholds with their value; highlights one (e.g. in the hydrograph)         | —                                   |
+| [`GBTable`](src/table/components/GBTable.vue)                          | `/table`  | Data table: formatted columns, sorting, selection, keyboard grid and states  | —                                   |
 | [`GBIcon`](src/core/components/GBIcon.vue)                              | root      | Icon from any library: path (`@mdi/js`), component or name (`provideIcons`)  | —                                   |
 
 The `GBMap*` control widgets depend on no map library; the dependencies in the last column are optional engines the project installs only if it uses them (see [Optional engines](#optional-engines)).
@@ -1714,6 +1716,66 @@ const umbrales: AlertThresholds = { amarillo: 90, naranja: 130, rojo: 180 }
   - the table area takes focus so it can be scrolled with the keyboard.
 - **Link with the hydrograph**: `GBThresholdLegend` emits the highlighted threshold; the project passes it to `GBHydrographChart` (in the playground, the "Example station detail").
 
+## Tables (`@pedrocalasblasco/geoblocks/table`)
+
+`GBTable` is a data table on a native `<table>`, with no dependencies. Each column says **what** its data is, not how it is painted, and the table formats it with the active language.
+
+```ts
+import { GBTable, useTableState, type TableColumn } from '@pedrocalasblasco/geoblocks/table'
+
+const columns: TableColumn<Estacion>[] = [
+  { id: 'nombre', label: 'Estación', field: 'nombre', sortable: true },
+  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, sortable: true },
+  { id: 'fecha', label: 'Actualizado', value: (e) => e.lectura.fecha, format: 'datetime' },
+]
+
+// In the client, useTableState sorts the rows.
+const { rows, sort } = useTableState(() => estaciones.value, { columns })
+```
+
+```vue
+<GBTable
+  :columns="columns"
+  :rows="rows"
+  row-key="id"
+  caption="Estaciones de aforo"
+  v-model:sort="sort"
+  v-model:selection="seleccion"
+  selection-mode="multiple"
+  clickable-rows
+  @row-clicked="abrirFicha"
+  @row-hovered="resaltarEnMapa"
+/>
+```
+
+- **Controlled**: it paints the rows as they arrive and emits what the user asks for (`update:sort`, `update:selection`, `row-clicked`, `row-hovered`). In the client, `useTableState` sorts them. With data on a server, handle `update:sort` and pass the rows the server returns.
+- **Typed rows**: `GBTable` is generic. `field` and `row-key` only accept properties of the row, and `row-clicked` gives the row with its type.
+- **Columns**:
+  - The data comes from `field` (a property of the row) or `value(row)`.
+  - `format` is `'number'`, `'date'`, `'datetime'`, `{ unit, decimals? }`, `{ decimals }` or `{ date }` (a preset, Intl options or a date-fns pattern). Without it, numbers and dates are detected.
+  - Numbers align to the end, and missing values show "—".
+  - `width` and `align` are optional.
+  - The `#cell-<id>` slot paints a cell of your own; it gets `row`, `column`, `value` and `formatted`.
+- **Sorting**: a sortable header goes ascending, descending and unsorted, with `aria-sort` and an announcement for screen readers. `sortRows`, which `useTableState` uses, compares:
+  - numbers as numbers;
+  - dates by their time;
+  - text with the language (`Intl.Collator`): "Ávila" next to "Avilés", and "Estación 9" before "Estación 10".
+
+  Empty values always go last.
+- **Selection** (`v-model:selection`, with the keys from `row-key`):
+  - `selection-mode="single"` selects the row on click.
+  - `"multiple"` adds a checkbox per row and one in the header for all the visible rows. Selected rows that are not in view stay selected.
+- **Keyboard**: with selection or `clickable-rows`, the table becomes a `role="grid"` with a single tab stop.
+  - The arrows move between cells.
+  - Home and End go to the edges of the row, or of the table with Ctrl.
+  - Page Up and Page Down jump 10 rows.
+  - Enter clicks the row, and Space selects it.
+- **States**:
+  - `loading`: with no rows, the `#loading` slot shows. With rows, they stay and the table is announced as busy.
+  - `error`: the message replaces the rows (`#error` slot).
+  - Empty: `empty-text` or the `#empty` slot.
+- **Look**: the header stays fixed when the table scrolls (`max-height`). There is also `density="compact"`, and `theme`, inherited from `provideTheme`.
+
 ## Structure
 
 ```
@@ -1721,7 +1783,7 @@ src/
 ├── index.ts          # Root entry: re-exports core
 ├── core/             # Theme, tokens (styles/tokens.css) and shared utilities. Depends on no domain
 ├── map/              # /map entry: components/, composables/, layers/, legend/, types/, utils/
-├── charts/  layout/  forms/  detail/   # /charts, /layout, /forms and /detail entries, with the same internal shape
+├── charts/  layout/  forms/  detail/  table/   # /charts, /layout, /forms, /detail and /table entries, with the same internal shape
 └── playground/       # Interactive app: component gallery + widget composer over a map
     ├── registry.ts              # Single component registry (gallery + composer)
     └── utils/widgetRegistry.ts  # The composer's list, derived from registry.ts
