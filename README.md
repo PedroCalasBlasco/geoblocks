@@ -1776,6 +1776,19 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
   - `loading`: with no rows, the `#loading` slot shows. With rows, they stay and the table is announced as busy.
   - `error`: the message replaces the rows (`#error` slot).
   - Empty: `empty-text` or the `#empty` slot.
+- **Many rows**: with `virtual`, the table only paints the visible rows plus a margin, and puts spacers of the same height in place of the rest, so the scrollbar is the same.
+  - It needs a limited height (`max-height` or a container with a height), and rows of a fixed height: a cell slot must not make its row grow.
+  - The table tells screen readers the total (`aria-rowcount`) and the position of each row (`aria-rowindex`). The keyboard reaches every row: Page Down or Ctrl+End scroll to the row before focusing it.
+  - The header checkbox selects every row, painted or not. The browser's Ctrl+F only finds the painted rows.
+
+  Tested with **10,000 rows** and `useTableState` (`npm run perf:table`; `?virtual=0` measures without virtualizing):
+
+  | 10,000 rows             | `virtual` | Without |
+  | ----------------------- | --------: | ------: |
+  | Mount and first draw    |   0.15 s  |   5.5 s |
+  | Sort by a number column |    85 ms  |   3.4 s |
+  | Search                  |   120 ms  |   2.1 s |
+  | Memory                  |    21 MB  |  262 MB |
 - **Look**: the header stays fixed when the table scrolls (`max-height`). There is also `density="compact"`, and `theme`, inherited from `provideTheme`.
 
 ### Toolbar, filters and pagination
@@ -1968,6 +1981,7 @@ formatNumber(12345.6) // "12.345,6"
 | `npm run test:watch`       | Tests in watch mode.                                                                                          |
 | `npm run test:coverage`    | Tests with a coverage report in `coverage/`. Fails if `src/charts` drops below 80 %.                          |
 | `npm run perf:charts`      | Chart performance test in the browser.                                                                        |
+| `npm run perf:table`       | Table performance test in the browser (10,000 rows).                                                          |
 
 ## Playground
 
