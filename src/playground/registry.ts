@@ -5084,8 +5084,8 @@ export const registry: RegistryEntry[] = [
     name: 'GBAppShell',
     category: 'layout',
     description: {
-      es: 'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa) y panel de detalle que entra por la derecha. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo. Usa los presets Móvil/Tableta/Escritorio para verlo.',
-      en: "Map application layout: a corporate bar, an icon bar that opens each section's panel (pushing the map) and a detail panel that comes in from the right. On mobile, the bar goes to the bottom, and sections come from its menu and rise from the bottom. Use the Mobile/Tablet/Desktop presets to see it.",
+      es: 'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa), panel de detalle que entra por la derecha y panel inferior bajo el mapa. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo, igual que el panel inferior. Usa los presets Móvil/Tableta/Escritorio para verlo.',
+      en: "Map application layout: a corporate bar, an icon bar that opens each section's panel (pushing the map), a detail panel that comes in from the right and a bottom panel below the map. On mobile, the bar goes to the bottom, and sections come from its menu and rise from the bottom, like the bottom panel. Use the Mobile/Tablet/Desktop presets to see it.",
     },
     propsSchema: [
       SECTIONS_FIELD,
@@ -5207,6 +5207,112 @@ export const registry: RegistryEntry[] = [
         step: 20,
       },
       {
+        key: 'bottomOpen',
+        label: { es: 'Panel inferior abierto (v-model)', en: 'Bottom panel open (v-model)' },
+        type: 'boolean',
+        default: false,
+        description: {
+          es: 'Sube desde abajo del mapa con el slot bottom (en el ejemplo, una tabla de estaciones; también se abre con el botón sobre el mapa). En móvil sube como las secciones: abrir uno cierra el otro.',
+          en: 'Rises from the bottom of the map with the bottom slot (a table of stations in the example; the button over the map opens it too). On mobile it rises like the sections: opening one closes the other.',
+        },
+      },
+      {
+        key: 'bottomCollapsed',
+        label: { es: 'Panel inferior plegado (v-model)', en: 'Bottom panel collapsed (v-model)' },
+        type: 'boolean',
+        default: false,
+        description: {
+          es: 'Solo la cabecera, como una pestaña en el borde. También con su botón.',
+          en: 'Only the header, like a tab on the edge. Also with its button.',
+        },
+      },
+      {
+        key: 'bottomHeight',
+        label: { es: 'Altura del panel inferior (v-model)', en: 'Bottom panel height (v-model)' },
+        type: 'number',
+        default: 0,
+        min: 0,
+        max: 800,
+        step: 20,
+        docType: 'number | undefined',
+        description: {
+          es: '0 = sin prop: el 40 % del contenido.',
+          en: '0 = no prop: 40% of the content.',
+        },
+      },
+      {
+        key: 'bottomResizable',
+        label: { es: 'Panel inferior redimensionable', en: 'Resizable bottom panel' },
+        type: 'boolean',
+        default: false,
+        description: {
+          es: 'Asa en su borde superior: arrastrar o flechas; doble clic o Inicio vuelve a la altura por defecto.',
+          en: 'Handle on its top edge: drag or use the arrows; double-click or Home goes back to the default height.',
+        },
+      },
+      {
+        key: 'bottomMinHeight',
+        label: { es: 'Altura mínima del panel inferior', en: 'Bottom panel minimum height' },
+        type: 'number',
+        default: 120,
+        min: 48,
+        max: 400,
+        step: 20,
+      },
+      {
+        key: 'bottomMaxHeight',
+        label: { es: 'Altura máxima del panel inferior', en: 'Bottom panel maximum height' },
+        type: 'string',
+        default: '70%',
+        docType: 'number | `${number}%`',
+        description: {
+          es: "En porcentaje ('70%') o en px (un número).",
+          en: "As a percentage ('70%') or in px (a number).",
+        },
+      },
+      {
+        key: 'bottomMode',
+        label: { es: 'Panel inferior', en: 'Bottom panel' },
+        type: 'select',
+        options: ['push', 'overlay'],
+        docType: "'push' | 'overlay'",
+        default: 'push',
+        description: {
+          es: 'push: encoge el mapa. overlay: lo tapa sin cambiarlo de tamaño.',
+          en: 'push: shrinks the map. overlay: covers it without resizing it.',
+        },
+      },
+      {
+        key: 'bottomSpan',
+        label: { es: 'Ancho del panel inferior', en: 'Bottom panel width' },
+        type: 'select',
+        options: ['main', 'full'],
+        docType: "'main' | 'full'",
+        default: 'main',
+        description: {
+          es: 'main: hasta el detalle, si tiene ancho. full: todo el ancho, y el detalle se acorta por encima.',
+          en: 'main: up to the detail, if it has a width. full: the whole width, and the detail gets shorter above it.',
+        },
+      },
+      {
+        key: 'bottomLabel',
+        label: { es: 'Título del panel inferior', en: 'Bottom panel title' },
+        type: 'string',
+        default: 'Estaciones',
+      },
+      {
+        key: 'bottomCloseButton',
+        label: { es: 'Botón de cerrar el panel inferior', en: 'Bottom panel close button' },
+        type: 'boolean',
+        default: true,
+      },
+      {
+        key: 'bottomCollapsible',
+        label: { es: 'Botón de plegar el panel inferior', en: 'Bottom panel collapse button' },
+        type: 'boolean',
+        default: true,
+      },
+      {
         key: 'height',
         label: { es: 'Alto (CSS)', en: 'Height (CSS)' },
         type: 'string',
@@ -5219,8 +5325,8 @@ export const registry: RegistryEntry[] = [
         name: 'update:activeSection',
         payload: 'string | null',
         description: {
-          es: 'Se pulsó una sección (o se cerró el panel): para v-model:active-section.',
-          en: 'A section was clicked (or the panel closed): for v-model:active-section.',
+          es: 'Se pulsó una sección (o se cerró el panel, también al abrir el panel inferior en móvil): para v-model:active-section.',
+          en: 'A section was clicked (or the panel closed, also when the bottom panel opens on mobile): for v-model:active-section.',
         },
       },
       {
@@ -5237,6 +5343,30 @@ export const registry: RegistryEntry[] = [
         description: {
           es: 'Se arrastró el asa del detalle (o undefined al ocuparlo todo): para v-model:detail-width.',
           en: 'The detail handle was dragged (or undefined when filling everything): for v-model:detail-width.',
+        },
+      },
+      {
+        name: 'update:bottomOpen',
+        payload: 'boolean',
+        description: {
+          es: 'Se cerró el panel inferior (botón, Escape o, en móvil, al abrir una sección): para v-model:bottom-open.',
+          en: 'The bottom panel closed (button, Escape or, on mobile, when a section opens): for v-model:bottom-open.',
+        },
+      },
+      {
+        name: 'update:bottomCollapsed',
+        payload: 'boolean',
+        description: {
+          es: 'Se plegó o desplegó el panel inferior: para v-model:bottom-collapsed.',
+          en: 'The bottom panel was collapsed or expanded: for v-model:bottom-collapsed.',
+        },
+      },
+      {
+        name: 'update:bottomHeight',
+        payload: 'number | undefined',
+        description: {
+          es: 'Se arrastró el asa del panel inferior (o undefined al volver a la altura por defecto): para v-model:bottom-height.',
+          en: 'The bottom panel handle was dragged (or undefined when going back to the default height): for v-model:bottom-height.',
         },
       },
     ],
@@ -5261,6 +5391,18 @@ export const registry: RegistryEntry[] = [
       'onUpdate:detailWidth': (width) => {
         values.detailWidth = width ?? 0
         log('update:detailWidth', width)
+      },
+      'onUpdate:bottomOpen': (open) => {
+        values.bottomOpen = open
+        log('update:bottomOpen', open)
+      },
+      'onUpdate:bottomCollapsed': (collapsed) => {
+        values.bottomCollapsed = collapsed
+        log('update:bottomCollapsed', collapsed)
+      },
+      'onUpdate:bottomHeight': (height) => {
+        values.bottomHeight = height ?? 0
+        log('update:bottomHeight', height)
       },
     }),
   },

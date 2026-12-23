@@ -93,6 +93,106 @@ export interface AppDetailPanelEmits {
 }
 
 /**
+ * Hasta dónde llega el panel inferior en horizontal:
+ * - `'main'`: el ancho del contenido principal, hasta el detalle si está
+ *   abierto con ancho fijo. El detalle sigue a toda altura.
+ * - `'full'`: todo el ancho tras los menús; el detalle se acorta por encima de él.
+ */
+export type AppBottomPanelSpan = 'main' | 'full'
+
+/**
+ * Altura máxima del panel inferior: en px o en porcentaje de su contenedor
+ * (`'70%'`).
+ */
+export type AppBottomPanelMaxHeight = number | `${number}%`
+
+/**
+ * Props de `GBAppBottomPanel`: panel que sube desde abajo del contenido
+ * principal (una tabla de atributos, una serie larga, un perfil), con tres
+ * estados: cerrado, abierto y plegado (solo la cabecera).
+ *
+ * @example
+ * ```vue
+ * <GBAppBottomPanel v-model:open="tabla" v-model:height="altura" resizable label="Estaciones">
+ *   <TablaEstaciones />
+ * </GBAppBottomPanel>
+ * ```
+ */
+export interface AppBottomPanelProps {
+  /** Abierto (`v-model:open`); cerrado, oculto e inerte. */
+  open: boolean
+  /**
+   * Plegado: abierto pero solo con la cabecera, como una pestaña en el borde
+   * (`v-model:collapsed`). Funciona sin enlazarlo: el estado vive también en
+   * el panel y, si el proyecto lo pasa, manda la prop.
+   * @default false
+   */
+  collapsed?: boolean
+  /**
+   * Altura en px (`v-model:height`). Sin ella, el 40 % del contenedor.
+   */
+  height?: number
+  /**
+   * Asa en el borde superior para cambiar la altura arrastrando o con las
+   * flechas del teclado; doble clic (o Inicio) vuelve a la altura por
+   * defecto. Funciona sin `v-model:height`.
+   * @default false
+   */
+  resizable?: boolean
+  /**
+   * Altura mínima al arrastrar, en px.
+   * @default 120
+   */
+  minHeight?: number
+  /**
+   * Altura máxima: en px o en porcentaje del contenedor.
+   * @default '70%'
+   */
+  maxHeight?: AppBottomPanelMaxHeight
+  /**
+   * `'push'` ocupa su sitio y el contenido se encoge; `'overlay'` lo tapa
+   * sin cambiarlo de tamaño (ver `AppDrawerMode`).
+   * @default 'push'
+   */
+  mode?: AppDrawerMode
+  /** Nombre accesible y título de la cabecera. Por defecto, "Panel inferior". */
+  label?: string
+  /**
+   * Botón de cerrar en la cabecera.
+   * @default true
+   */
+  closeButton?: boolean
+  /**
+   * Botón de plegar y desplegar en la cabecera.
+   * @default true
+   */
+  collapsible?: boolean
+  /** Id del panel, para el `aria-controls` de quien lo abre. */
+  id?: string
+}
+
+/** Eventos de `GBAppBottomPanel`. */
+export interface AppBottomPanelEmits {
+  /** Para `v-model:open`: `false` al cerrar (botón o Escape con el foco dentro). */
+  'update:open': [open: boolean]
+  /** Para `v-model:collapsed`: se pulsó el botón de plegar o desplegar. */
+  'update:collapsed': [collapsed: boolean]
+  /**
+   * Para `v-model:height`: la altura al arrastrar el asa o moverla con el
+   * teclado, o `undefined` al volver a la de por defecto.
+   */
+  'update:height': [height: number | undefined]
+}
+
+/** Lo que reciben los slots de `GBAppBottomPanel` (y `bottom`/`bottom-header` de `GBAppShell`). */
+export interface AppBottomPanelSlotProps {
+  /** El panel está plegado. */
+  collapsed: boolean
+  /** Cierra el panel. */
+  close: () => void
+}
+
+/**
  * Props de `GBAppBottomSheet`: panel móvil que sube desde abajo, con un asa
  * para ampliarlo a toda la altura.
  *

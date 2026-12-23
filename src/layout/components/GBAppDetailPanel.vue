@@ -21,12 +21,12 @@
       :title="t('layout.resizeDetail')"
       :aria-valuenow="currentWidth"
       :aria-valuemin="props.minWidth"
-      @pointerdown="handlePointerDown"
-      @pointermove="handlePointerMove"
-      @pointerup="handlePointerUp"
-      @pointercancel="handlePointerUp"
-      @dblclick="setWidth(undefined)"
-      @keydown="handleKeydown"
+      @pointerdown="resize.handlePointerDown"
+      @pointermove="resize.handlePointerMove"
+      @pointerup="resize.handlePointerUp"
+      @pointercancel="resize.handlePointerUp"
+      @dblclick="resize.setSize(undefined)"
+      @keydown="resize.handleKeydown"
     />
     <div class="gb-app-detail-panel__body">
       <button
@@ -45,11 +45,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
-import { ICONS } from '@/core/icons/icons'
 import { useLocale } from '@/core/composables/useLocale'
+import { usePanelResize } from '@/layout/composables/usePanelResize'
 import type { AppDetailPanelEmits, AppDetailPanelProps } from '@/layout/types/AppPanelsProps'
+import { ICONS } from '@/core/icons/icons'
 
 /**
  * Panel de detalle (el `RightNavigation` de los visores SAIH): entra por la
@@ -71,9 +72,6 @@ import type { AppDetailPanelEmits, AppDetailPanelProps } from '@/layout/types/Ap
  * </GBAppDetailPanel>
  * ```
  */
-/** Paso de las flechas del teclado (con Mayús, ×4). */
-const KEY_STEP = 16
-
 const props = withDefaults(defineProps<AppDetailPanelProps>(), {
   offset: 0,
   label: undefined,
@@ -89,66 +87,21 @@ const emit = defineEmits<AppDetailPanelEmits>()
 const { t } = useLocale()
 
 const panel = ref<HTMLElement | null>(null)
-// El ancho vive aquí también: el asa funciona aunque el proyecto no enlace `v-model:width`.
-const currentWidth = ref(props.width)
-const isResizing = ref(false)
+// El ancho vive también en el asa: funciona aunque el proyecto no enlace `v-model:width`.
+const resize = usePanelResize({
+  axis: 'x',
+  panel,
+  size: () => props.width,
+  minSize: () => props.minWidth,
+  offset: () => props.offset,
+  onChange: (width) => emit('update:width', width),
+})
+const { currentSize: currentWidth, isResizing } = resize
 
 const style = computed(() => ({
   '--gb-app-detail-offset': `${props.offset}px`,
   '--gb-app-detail-width': currentWidth.value === undefined ? undefined : `${currentWidth.value}px`,
 }))
-
-watch(
-  () => props.width,
-  (width) => (currentWidth.value = width),
-)
-
-/** Ancho disponible: del `offset` al borde derecho del contenedor. */
-function available(): number {
-  const container = panel.value?.parentElement
-  return Math.max(0, (container?.clientWidth ?? 0) - props.offset)
-}
-
-function setWidth(width: number | undefined): void {
-  const next =
-    width === undefined
-      ? undefined
-      : Math.round(Math.max(Math.min(width, available()), Math.min(props.minWidth, available())))
-  if (next === currentWidth.value) return
-  currentWidth.value = next
-  emit('update:width', next)
-}
-
-/** Ancho que se ve ahora (sin `width`, todo lo disponible). */
-function shownWidth(): number {
-  return Math.min(currentWidth.value ?? Infinity, available())
-}
-
-function handlePointerDown(event: PointerEvent): void {
-  if (event.button !== 0) return
-  event.preventDefault()
-  ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
-  isResizing.value = true
-}
-function handlePointerMove(event: PointerEvent): void {
-  if (!isResizing.value) return
-  const right = panel.value?.parentElement?.getBoundingClientRect().right ?? 0
-  setWidth(right - event.clientX)
-}
-function handlePointerUp(): void {
-  isResizing.value = false
-}
-
-function handleKeydown(event: KeyboardEvent): void {
-  const step = event.shiftKey ? KEY_STEP * 4 : KEY_STEP
-  // El asa está a la izquierda: hacia la izquierda, más ancho.
-  if (event.key === 'ArrowLeft') setWidth(shownWidth() + step)
-  else if (event.key === 'ArrowRight') setWidth(shownWidth() - step)
-  else if (event.key === 'Home') setWidth(undefined)
-  else if (event.key === 'End') setWidth(props.minWidth)
-  else return
-  event.preventDefault()
-}
 </script>
 
 <style scoped lang="scss">
@@ -157,7 +110,8 @@ function handleKeydown(event: KeyboardEvent): void {
   position: absolute;
   top: 0;
   right: 0;
-  bottom: 0;
+  /* `GBAppShell` lo acorta por encima del panel inferior con `bottomSpan="full"`. */
+  bottom: var(--gb-app-detail-bottom, 0px);
   left: var(--gb-app-detail-offset, 0px);
   z-index: 2;
   display: flex;
@@ -170,6 +124,7 @@ function handleKeydown(event: KeyboardEvent): void {
   transition:
     transform var(--gb-app-detail-transition),
     left var(--gb-app-detail-transition),
+    bottom var(--gb-app-detail-transition),
     visibility 0s linear 0.2s;
 
   /* Con ancho: pegado a la derecha, sin pasar nunca del borde de los menús. */
@@ -182,7 +137,8 @@ function handleKeydown(event: KeyboardEvent): void {
     visibility: visible;
     transition:
       transform var(--gb-app-detail-transition),
-      left var(--gb-app-detail-transition);
+      left var(--gb-app-detail-transition),
+      bottom var(--gb-app-detail-transition);
   }
 
   /* Arrastrando, el borde sigue al puntero sin retraso y no se selecciona texto. */

@@ -1,5 +1,5 @@
 import type { IconValue } from '@/core/types/icon'
-import type { AppDrawerMode } from './AppPanelsProps'
+import type { AppBottomPanelMaxHeight, AppBottomPanelSpan, AppDrawerMode } from './AppPanelsProps'
 
 /**
  * Una sección de la aplicación: un icono en la barra lateral (y una línea
@@ -103,6 +103,52 @@ export interface AppShellProps {
   detailResizable?: boolean
   /** Ancho mínimo (px) del detalle al arrastrar. @default 320 */
   detailMinWidth?: number
+  /**
+   * Panel inferior (`v-model:bottom-open`): sube desde abajo del contenido
+   * principal con lo que haya en el slot `bottom` (una tabla, una serie...).
+   * En móvil sube en el mismo panel que las secciones: gana el último que se
+   * abre, y abrir uno cierra el otro.
+   * @default false
+   */
+  bottomOpen?: boolean
+  /**
+   * Panel inferior plegado: solo su cabecera, como una pestaña en el borde
+   * (`v-model:bottom-collapsed`). Funciona sin enlazarlo.
+   * @default false
+   */
+  bottomCollapsed?: boolean
+  /** Altura del panel inferior en px (`v-model:bottom-height`). Sin ella, el 40 % del contenido. */
+  bottomHeight?: number
+  /**
+   * Asa en el borde superior del panel inferior para cambiar su altura
+   * arrastrando o con las flechas; doble clic (o Inicio) vuelve a la de por
+   * defecto. Funciona sin `v-model:bottom-height`.
+   * @default false
+   */
+  bottomResizable?: boolean
+  /** Altura mínima (px) del panel inferior al arrastrar. @default 120 */
+  bottomMinHeight?: number
+  /** Altura máxima del panel inferior: en px o en porcentaje (`'70%'`). @default '70%' */
+  bottomMaxHeight?: AppBottomPanelMaxHeight
+  /**
+   * Cómo se abre el panel inferior: `'push'` encoge el mapa (se reajusta) y
+   * `'overlay'` lo tapa sin cambiarlo de tamaño.
+   * @default 'push'
+   */
+  bottomMode?: AppDrawerMode
+  /**
+   * Ancho del panel inferior: `'main'` llega hasta el detalle si está
+   * abierto con ancho fijo (el detalle sigue a toda altura); `'full'` ocupa
+   * todo el ancho tras los menús y el detalle se acorta por encima.
+   * @default 'main'
+   */
+  bottomSpan?: AppBottomPanelSpan
+  /** Nombre accesible y título del panel inferior. Por defecto, "Panel inferior" (traducido). */
+  bottomLabel?: string
+  /** Botón de cerrar en la cabecera del panel inferior. @default true */
+  bottomCloseButton?: boolean
+  /** Botón de plegar y desplegar en la cabecera del panel inferior. @default true */
+  bottomCollapsible?: boolean
   /** Alto del layout (CSS). @default '100%' */
   height?: string
   /**
@@ -115,7 +161,10 @@ export interface AppShellProps {
 
 /** Eventos de `GBAppShell`. */
 export interface AppShellEmits {
-  /** Para `v-model:active-section`: la sección pulsada, o `null` al cerrar el panel. */
+  /**
+   * Para `v-model:active-section`: la sección pulsada, o `null` al cerrar el
+   * panel (en móvil, también al abrir el panel inferior).
+   */
   'update:activeSection': [section: string | null]
   /** Para `v-model:detail-open`: `false` al cerrar el detalle (botón o Escape). */
   'update:detailOpen': [open: boolean]
@@ -124,6 +173,18 @@ export interface AppShellEmits {
    * `undefined` al volver a ocuparlo todo.
    */
   'update:detailWidth': [width: number | undefined]
+  /**
+   * Para `v-model:bottom-open`: `false` al cerrar el panel inferior (botón o
+   * Escape con el foco dentro) y, en móvil, al abrir una sección.
+   */
+  'update:bottomOpen': [open: boolean]
+  /** Para `v-model:bottom-collapsed`: se plegó o desplegó el panel inferior. */
+  'update:bottomCollapsed': [collapsed: boolean]
+  /**
+   * Para `v-model:bottom-height`: la altura al arrastrar el asa del panel
+   * inferior, o `undefined` al volver a la de por defecto.
+   */
+  'update:bottomHeight': [height: number | undefined]
 }
 
 /** Lo que recibe el slot `section` de `GBAppShell`. */

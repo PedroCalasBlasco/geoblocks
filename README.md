@@ -127,6 +127,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBAppUserMenu`](src/layout/components/GBAppUserMenu.vue)              | `/layout` | Avatar with the user menu: theme, language and sign out                      | —                                   |
 | [`GBAppDrawer`](src/layout/components/GBAppDrawer.vue)                  | `/layout` | Desktop section panel that pushes or covers the content                      | —                                   |
 | [`GBAppDetailPanel`](src/layout/components/GBAppDetailPanel.vue)        | `/layout` | Detail panel that slides in from the right                                   | —                                   |
+| [`GBAppBottomPanel`](src/layout/components/GBAppBottomPanel.vue)        | `/layout` | Bottom panel for a table or a long series: open, collapsed or closed         | —                                   |
 | [`GBAppBottomSheet`](src/layout/components/GBAppBottomSheet.vue)        | `/layout` | Mobile panel that rises from the bottom, with a handle to expand it          | —                                   |
 | [`GBAppMobileMenu`](src/layout/components/GBAppMobileMenu.vue)          | `/layout` | Mobile section menu, above the bar                                           | —                                   |
 | [`GBMenu`](src/forms/components/GBMenu.vue)                             | `/forms`  | Button that opens a menu of actions, checkboxes and radios                   | —                                   |
@@ -1435,23 +1436,36 @@ To see it working, open the playground's composer (`#composer`). Turn on the sam
 
 ## Layout (`@pedrocalasblasco/geoblocks/layout`)
 
-**`GBAppShell`** gives map viewers their structure: the main content (the map) fills everything, with a **corporate bar** at the top, an **icon rail** on the left that opens **each section's panel**, and a **detail panel** that slides in from the right. It opens and closes just like the SAIH viewers:
+**`GBAppShell`** gives map viewers their structure: the main content (the map) fills everything, with a **corporate bar** at the top, an **icon rail** on the left that opens **each section's panel**, a **detail panel** that slides in from the right and a **bottom panel** that rises below the map. It opens and closes just like the SAIH viewers:
 
 - **Section panel** (desktop): next to the icon rail, 320 px wide, and it **pushes** the map (it does not cover it; `GBMap` readjusts on its own). With `drawer-mode="overlay"` it comes in **over** the map, which neither moves nor changes size (useful if the readjustment gets in the way, e.g. with heavy layers or running animations); the panel has a shadow and the map controls underneath are covered while it is open. Clicking the open section closes it; clicking another closes it and **reopens it with the new one after 280 ms** (`switch-delay`).
 - **Detail**: slides in from the right and covers the map **from the edge of the menus**; if the section panel opens or closes, it adjusts without closing. It always has a close button (`detail-close-button`), and for now its content is an empty slot.
   - **Width**: by default it covers everything. With `v-model:detail-width` (px) it sticks to the right and the map shows on its left.
   - **Resizable** (`detail-resizable`): a handle on its left edge changes the width by dragging or with the arrows (Shift, in bigger steps); End takes it to the minimum (`detail-min-width`, 320 px) and double click or Home makes it fill everything again. It works without `v-model:detail-width`; bind it if you want to store the user's width.
   - On mobile it always fills the whole screen.
+- **Bottom panel** (`v-model:bottom-open`): rises from the bottom of the main content with the `#bottom` slot, the usual place for an attribute table, a long time series or a profile.
+  - By default it **pushes** the map, which gets shorter and readjusts. With `bottom-mode="overlay"` it covers the map instead.
+  - **Height**: 40% of the content by default. `v-model:bottom-height` (px) fixes it, and `bottom-resizable` adds a handle on its top edge. You can drag the handle or use the arrows: Home goes back to the default height and End to the minimum (`bottom-min-height`, 120 px). It never goes past `bottom-max-height` (`'70%'` by default, or a number of px).
+  - **Collapsed**: only its header shows, like a tab on the edge (`v-model:bottom-collapsed`, or its button). The `#bottom-header` slot replaces the title with your own tabs or actions. Both slots get `collapsed` and `close`.
+  - **Width**: with `bottom-span="main"` (default) it stops at the detail if the detail has a fixed width, and the detail keeps its full height. With `bottom-span="full"` it takes the whole width and the detail gets shorter above it.
+  - Escape with the focus inside closes it.
+  - On mobile it rises like the sections (see below).
 - **Mobile** (below `breakpoint`, 960 px, measured on the layout itself and not on the window):
   - the bar goes to the bottom, within thumb reach, respecting the iPhone's safe area;
   - its ☰ button opens the sections above it;
   - each section rises from the bottom, at 60% height, with a handle to expand it to fullscreen;
+  - the bottom panel rises in the same place, with its title (or `#bottom-header`) and its close button, but it does not collapse. The last one opened wins: opening a section closes the bottom panel (`update:bottomOpen` with `false`) and opening the bottom panel closes the section (`update:activeSection` with `null`);
   - the detail fills the whole screen;
   - the search opens with a button in the bar.
-- **Keyboard**: Escape closes whatever is on top (menu or search, then the detail and finally the panel). Closed panels are inert.
+- **Keyboard**: Escape closes whatever is on top (menu or search, then the detail and finally the panel; on mobile, the one that has risen). Closed panels are inert.
 
 ```vue
-<GBAppShell :sections="secciones" v-model:active-section="seccion" v-model:detail-open="detalle">
+<GBAppShell
+  :sections="secciones"
+  v-model:active-section="seccion"
+  v-model:detail-open="detalle"
+  v-model:bottom-open="tabla"
+>
   <template #brand><GBAppBrand :logos="logos" title="Visor" /></template>
   <template #search>
     <GBAppSearch :fetch-suggestions="buscar" @select="abrirFicha" @suggestion-action="centrar" />
@@ -1465,6 +1479,7 @@ To see it working, open the playground's composer (`#composer`). Turn on the sam
   </template>
 
   <template #detail><!-- station sheet, charts... --></template>
+  <template #bottom><TablaEstaciones /></template>
 
   <GBMap :layers="capas" @feature-selected="detalle = true" />
 </GBAppShell>
@@ -1524,6 +1539,7 @@ const detalle = computed({
 | `GBAppRail` | `DesktopRail.vue` | The section icon rail |
 | `GBAppDrawer` | `SecondaryDrawer.vue` | Section panel that pushes the content |
 | `GBAppDetailPanel` | `RightNavigation.vue` | Detail panel from the right, starting at `offset` |
+| `GBAppBottomPanel` | — | Bottom panel: pushes or covers the content, collapses to its header and can be resized |
 | `GBAppBottomSheet` | `MobileBottomDrawer.vue` | Mobile panel that rises from the bottom, with a handle to expand it |
 | `GBAppMobileMenu` | mobile menu in `TopBar.vue` | Sections above the mobile bar |
 | `GBAppPanelHeader` | — | Header of a section panel |

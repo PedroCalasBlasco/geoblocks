@@ -58,7 +58,15 @@ export function appShellToProps(values: Values): Values {
     ...values,
     activeSection: values.activeSection || null,
     detailWidth: values.detailWidth || undefined,
+    bottomHeight: values.bottomHeight || undefined,
+    bottomMaxHeight: toMaxHeight(values.bottomMaxHeight),
   }
+}
+
+/** `'70%'` se queda como está; un número escrito en el campo de texto pasa a px. */
+export function toMaxHeight(value: unknown): string | number {
+  const text = String(value ?? '').trim()
+  return /^\d+(\.\d+)?$/.test(text) ? Number(text) : text || '70%'
 }
 
 export function appShellToSnippet(values: Values): string {
@@ -77,6 +85,7 @@ export function appShellToSnippet(values: Values): string {
     attributes.push('v-model:detail-width="anchoDetalle"')
   if (values.detailResizable) attributes.push('detail-resizable')
   if (values.detailMinWidth !== 320) attributes.push(`:detail-min-width="${values.detailMinWidth}"`)
+  attributes.push(...bottomAttributes(values))
   if (values.theme) attributes.push(`theme="${values.theme}"`)
   return [
     '<GBAppShell',
@@ -92,8 +101,29 @@ export function appShellToSnippet(values: Values): string {
     '  </template>',
     '',
     '  <template #detail><!-- ficha de la estación, gráficas... --></template>',
+    '  <template #bottom><TablaEstaciones /></template>',
     '',
     '  <GBMap :layers="capas" @map-click="detalle = true" />',
     '</GBAppShell>',
   ].join('\n')
+}
+
+/** Atributos del panel inferior que se apartan de los valores por defecto. */
+function bottomAttributes(values: Values): string[] {
+  const attributes = ['v-model:bottom-open="tabla"']
+  if (values.bottomCollapsed) attributes.push('v-model:bottom-collapsed="tablaPlegada"')
+  if (values.bottomResizable || values.bottomHeight)
+    attributes.push('v-model:bottom-height="alturaTabla"')
+  if (values.bottomResizable) attributes.push('bottom-resizable')
+  if (values.bottomMinHeight !== 120)
+    attributes.push(`:bottom-min-height="${values.bottomMinHeight}"`)
+  const maxHeight = toMaxHeight(values.bottomMaxHeight)
+  if (typeof maxHeight === 'number') attributes.push(`:bottom-max-height="${maxHeight}"`)
+  else if (maxHeight !== '70%') attributes.push(`bottom-max-height="${maxHeight}"`)
+  if (values.bottomMode === 'overlay') attributes.push('bottom-mode="overlay"')
+  if (values.bottomSpan === 'full') attributes.push('bottom-span="full"')
+  if (values.bottomLabel) attributes.push(`bottom-label="${values.bottomLabel}"`)
+  if (values.bottomCloseButton === false) attributes.push(':bottom-close-button="false"')
+  if (values.bottomCollapsible === false) attributes.push(':bottom-collapsible="false"')
+  return attributes
 }

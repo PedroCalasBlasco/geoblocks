@@ -41,6 +41,14 @@
       ><p class="demo-piece__text">{{ tx(TEXT.detail) }}</p></GBAppDetailPanel
     >
   </div>
+  <div v-else-if="piece === 'bottom-panel'" class="demo-piece demo-piece--column">
+    <p class="demo-piece__main">
+      {{ tx(attrs.mode === 'overlay' ? TEXT.overlay : TEXT.pushUp) }}
+    </p>
+    <GBAppBottomPanel v-bind="attrs"
+      ><p class="demo-piece__text">{{ tx(TEXT.table) }}</p></GBAppBottomPanel
+    >
+  </div>
   <div v-else-if="piece === 'sheet'" class="demo-piece demo-piece--phone">
     <p class="demo-piece__main">{{ tx(TEXT.map) }}</p>
     <GBAppBottomSheet v-bind="attrs"
@@ -55,6 +63,7 @@
 
 <script setup lang="ts">
 import { useAttrs } from 'vue'
+import GBAppBottomPanel from '@/layout/components/GBAppBottomPanel.vue'
 import GBAppBottomSheet from '@/layout/components/GBAppBottomSheet.vue'
 import GBAppBrand from '@/layout/components/GBAppBrand.vue'
 import GBAppDetailPanel from '@/layout/components/GBAppDetailPanel.vue'
@@ -89,6 +98,14 @@ const TEXT = {
     es: 'El contenido principal se desplaza (no queda tapado).',
     en: 'The main content shifts (it is not covered).',
   },
+  pushUp: {
+    es: 'El contenido principal se encoge (no queda tapado).',
+    en: 'The main content shrinks (it is not covered).',
+  },
+  table: {
+    es: 'Contenido del panel: una tabla de atributos, una serie larga, un perfil...',
+    en: 'Panel content: an attribute table, a long series, a profile...',
+  },
   detail: { es: 'Ficha de la estación', en: 'Station detail' },
   map: { es: 'Mapa', en: 'Map' },
 } satisfies Record<string, LocalizedText>
@@ -104,6 +121,7 @@ defineProps<{
     | 'panel-header'
     | 'drawer'
     | 'detail'
+    | 'bottom-panel'
     | 'sheet'
     | 'mobile-menu'
 }>()
@@ -131,6 +149,12 @@ const { tx } = usePlaygroundText()
 
   &--row {
     display: flex;
+  }
+
+  &--column {
+    display: flex;
+    flex-direction: column;
+    height: 400px;
   }
 
   &--panel {
