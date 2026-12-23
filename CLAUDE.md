@@ -17,12 +17,12 @@
 ```
 src/
 ├── index.ts          # Entry raíz `@pedrocalasblasco/geoblocks`: solo reexporta core
-├── core/             # Tema (useTheme), styles/tokens.css, i18n, icons/ + GBIcon, useClickOutside, utils/ (formatos, contraste, tramas...)
+├── core/             # Tema (useTheme), styles/tokens.css, i18n, icons/ + GBIcon, useClickOutside, utils/ (formatos, contraste, tramas, CSV...)
 ├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns), engines/ (echarts, chartjs), types/
 ├── forms/            # Entry `/forms`: primitivas (GBButton, GBInput, GBSelect, GBSlider...), fechas (GBDatePicker, GBDateRangePicker), GBSearchInput y piezas de panel (GBCollapsible, GBTreeList; lógica pura en utils/tree.ts); styles/ con los parciales SCSS compartidos (`_control-box`, `_listbox`, `_popover`), que cada componente carga con `@use`
 ├── detail/           # Entry `/detail`: ficha de estación (GBDetailHeader, GBCard, GBStatusBadge) y tarjetas hidrológicas; utils/hydro.ts (alertLevelOf, summarizeSeries...)
 ├── layout/           # Entry `/layout`: GBAppShell, que coordina sus piezas GBApp* (TopBar, Brand, Search, UserMenu, Rail, Drawer, DetailPanel, BottomPanel, BottomSheet, MobileMenu, PanelHeader); composables/ con useAppShellContext (público) y usePanelResize, useShellLayout, useSectionPanel y useMobileSheet (internos)
-├── table/            # Entry `/table`: GBTable (genérico sobre el tipo de fila) y su cabecera interna; composables/ con useTableState (público) y useGridNavigation (interno); utils/ con sortRows, formatCell y la selección
+├── table/            # Entry `/table`: GBTable (genérico sobre el tipo de fila) y su cabecera interna, GBTableToolbar y GBTablePagination; composables/ con useTableState (público) y useGridNavigation (interno); utils/ con sortRows, formatCell, filterRows, paginate, tableToCsv y la selección
 ├── map/              # Entry `/map`
 │   ├── index.ts      # Única API pública del dominio (componentes, composables, layers, legend y tipos)
 │   ├── components/   # GBMap + widgets GBMap*

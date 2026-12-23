@@ -64,6 +64,36 @@ export interface TableColumn<Row extends object = object> {
   width?: number | string
   /** La cabecera ordena la tabla al pulsarla (ascendente, descendente y sin orden). */
   sortable?: boolean
+  /**
+   * Filtro de la columna en `GBTableToolbar`: `'select'` ofrece sus valores
+   * distintos (para categorías: cuenca, estado, provincia...).
+   */
+  filter?: TableFilterType
+  /**
+   * La búsqueda de la barra mira esta columna (su texto ya formateado).
+   * @default true
+   */
+  searchable?: boolean
+}
+
+/** Tipo de filtro de una columna: por ahora, elegir entre sus valores. */
+export type TableFilterType = 'select'
+
+/**
+ * Filtros activos: por `id` de columna, los valores elegidos (la clave de
+ * cada opción de `TableFilterOption`). Una fila pasa si su valor está entre
+ * los elegidos en todas las columnas filtradas.
+ */
+export type TableFilters = Record<string, readonly string[]>
+
+/** Opción de un filtro `'select'`: un valor distinto de la columna. */
+export interface TableFilterOption {
+  /** Clave del valor (el valor en texto; `''` si falta): lo que se guarda en `TableFilters`. */
+  value: string
+  /** Texto visible: el valor con el formato de la columna. */
+  label: string
+  /** Filas con ese valor entre las que dejan pasar la búsqueda y el resto de filtros. */
+  count: number
 }
 
 /** Sentido del orden. */

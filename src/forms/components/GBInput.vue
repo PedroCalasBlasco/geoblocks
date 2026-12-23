@@ -6,6 +6,7 @@
     :class="attrs.class"
     :style="attrs.style"
     :label="props.label"
+    :hide-label="props.hideLabel"
     :hint="props.hint"
     :error="props.error"
     :required="props.required"

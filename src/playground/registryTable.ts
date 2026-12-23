@@ -1,8 +1,15 @@
 import TableDemo from './components/TableDemo.vue'
-import type { PropField } from './propTypes'
+import TableToolsDemo from './components/TableToolsDemo.vue'
+import type { EventDoc, PropField } from './propTypes'
+import type { LocalizedText } from './types'
 import type { RegistryEntry } from './registry'
 import { formsToSnippet } from './utils/formsExample'
-import { TABLE_SNIPPET_SCRIPT, type DemoStation } from './utils/tableExample'
+import {
+  DEMO_PAGE_SIZES,
+  TABLE_SNIPPET_SCRIPT,
+  TABLE_TOOLS_SNIPPET_SCRIPT,
+  type DemoStation,
+} from './utils/tableExample'
 
 /**
  * Entradas de la categoría "Tablas" (dominio `table`). Van aparte de
@@ -10,6 +17,47 @@ import { TABLE_SNIPPET_SCRIPT, type DemoStation } from './utils/tableExample'
  */
 
 type Values = Record<string, unknown>
+
+/** Prop que solo se documenta (datos o v-model que enlaza el ejemplo). */
+function docField(
+  key: string,
+  docType: string,
+  defaultText: string,
+  description: LocalizedText,
+): PropField {
+  return {
+    key,
+    label: { es: key, en: key },
+    type: 'string',
+    default: defaultText,
+    docType,
+    description,
+    docOnly: true,
+  }
+}
+
+const THEME_TABLE_FIELD: PropField = {
+  key: 'theme',
+  label: { es: 'Tema', en: 'Theme' },
+  type: 'select',
+  options: ['', 'dark', 'light'],
+  default: '',
+  description: {
+    es: 'Vacío: hereda el tema global (provideTheme). Si no hay ninguno, "dark".',
+    en: 'Empty: inherits the global theme (provideTheme). If there is none, "dark".',
+  },
+}
+
+const DISABLED_FIELD: PropField = {
+  key: 'disabled',
+  label: { es: 'Deshabilitada', en: 'Disabled' },
+  type: 'boolean',
+  default: false,
+  description: {
+    es: 'Deshabilita los controles, p. ej. mientras carga.',
+    en: 'Disables the controls, e.g. while loading.',
+  },
+}
 
 const TABLE_SCHEMA: PropField[] = [
   {
@@ -101,18 +149,178 @@ const TABLE_SCHEMA: PropField[] = [
       en: 'Playground only: empties the rows to see the empty or loading state.',
     },
   },
+  THEME_TABLE_FIELD,
+]
+
+const TOOLBAR_SCHEMA: PropField[] = [
+  docField('columns', 'TableColumn<Row>[]', '', {
+    es: "Todas las columnas, también las ocultas. Las que tienen filter: 'select' llevan filtro (en el ejemplo, Río).",
+    en: "Every column, hidden ones included. Those with filter: 'select' get a filter (River, in the example).",
+  }),
+  docField('search', 'string', "''", {
+    es: 'Texto de búsqueda (v-model:search).',
+    en: 'Search text (v-model:search).',
+  }),
+  docField('filters', 'TableFilters', '{}', {
+    es: 'Filtros activos por id de columna (v-model:filters).',
+    en: 'Active filters by column id (v-model:filters).',
+  }),
+  docField('filterOptions', 'Record<string, TableFilterOption[]>', '{}', {
+    es: 'Opciones de cada filtro con su recuento: las calcula useTableState.',
+    en: 'Options of each filter with their count: useTableState computes them.',
+  }),
+  docField('hiddenColumns', 'string[]', '[]', {
+    es: 'Columnas ocultas (v-model:hidden-columns).',
+    en: 'Hidden columns (v-model:hidden-columns).',
+  }),
+  docField('total', 'number', '', {
+    es: 'Filas que pasan la búsqueda y los filtros: se muestra y se anuncia.',
+    en: 'Rows that pass the search and filters: it is shown and announced.',
+  }),
   {
-    key: 'theme',
-    label: { es: 'Tema', en: 'Theme' },
-    type: 'select',
-    options: ['', 'dark', 'light'],
-    default: '',
+    key: 'searchable',
+    label: { es: 'Búsqueda', en: 'Search' },
+    type: 'boolean',
+    default: true,
     description: {
-      es: 'Vacío: hereda el tema global (provideTheme). Si no hay ninguno, "dark".',
-      en: 'Empty: inherits the global theme (provideTheme). If there is none, "dark".',
+      es: 'Sin mayúsculas ni acentos, en el texto que se ve en las columnas visibles.',
+      en: 'Ignoring case and accents, in the text shown in the visible columns.',
+    },
+  },
+  {
+    key: 'columnToggle',
+    label: { es: 'Menú de columnas', en: 'Columns menu' },
+    type: 'boolean',
+    default: true,
+  },
+  {
+    key: 'exportable',
+    label: { es: 'Exportar', en: 'Export' },
+    type: 'boolean',
+    default: true,
+    description: {
+      es: 'Emite export; en el ejemplo descarga el CSV de las filas filtradas (con ; y coma decimal en español).',
+      en: 'Emits export; in the example it downloads the CSV of the filtered rows (with ; and a decimal comma in Spanish).',
+    },
+  },
+  DISABLED_FIELD,
+  THEME_TABLE_FIELD,
+]
+
+const PAGINATION_SCHEMA: PropField[] = [
+  docField('page', 'number', '', {
+    es: 'Página actual, desde 1 (v-model:page).',
+    en: 'Current page, from 1 (v-model:page).',
+  }),
+  docField('pageSize', 'number | null', '', {
+    es: 'Filas por página (v-model:page-size); null, sin paginar.',
+    en: 'Rows per page (v-model:page-size); null, no pagination.',
+  }),
+  docField('total', 'number', '', {
+    es: 'Filas en total (las que pasan la búsqueda y los filtros).',
+    en: 'Total rows (those that pass the search and filters).',
+  }),
+  docField('pageSizes', 'number[]', '[25, 50, 100]', {
+    es: 'Opciones del selector de filas por página; vacío, sin selector. En el ejemplo, [5, 10, 25].',
+    en: 'Options of the rows-per-page selector; empty, no selector. In the example, [5, 10, 25].',
+  }),
+  {
+    key: 'initialPageSize',
+    label: { es: 'Filas por página al empezar', en: 'Initial rows per page' },
+    type: 'select',
+    options: DEMO_PAGE_SIZES.map(String),
+    default: String(DEMO_PAGE_SIZES[0]),
+    playgroundOnly: true,
+    description: {
+      es: 'Del playground: el pageSize con que empieza useTableState.',
+      en: 'Playground only: the pageSize useTableState starts with.',
+    },
+  },
+  DISABLED_FIELD,
+  THEME_TABLE_FIELD,
+]
+
+const TOOLBAR_EVENTS: EventDoc[] = [
+  {
+    name: 'update:search',
+    payload: 'string',
+    description: { es: 'Al escribir en la búsqueda.', en: 'On typing in the search.' },
+  },
+  {
+    name: 'update:filters',
+    payload: 'TableFilters',
+    description: {
+      es: 'Al elegir o quitar valores de un filtro, o al pulsar "Quitar filtros".',
+      en: 'On choosing or removing filter values, or on clicking "Clear filters".',
+    },
+  },
+  {
+    name: 'update:hiddenColumns',
+    payload: 'string[]',
+    description: {
+      es: 'Al mostrar u ocultar una columna en el menú.',
+      en: 'On showing or hiding a column in the menu.',
+    },
+  },
+  {
+    name: 'export',
+    description: { es: 'Se pulsó exportar.', en: 'Export was clicked.' },
+  },
+]
+
+const PAGINATION_EVENTS: EventDoc[] = [
+  {
+    name: 'update:page',
+    payload: 'number',
+    description: { es: 'Nueva página.', en: 'New page.' },
+  },
+  {
+    name: 'update:pageSize',
+    payload: 'number',
+    description: {
+      es: 'Nuevas filas por página; useTableState vuelve a la página 1.',
+      en: 'New rows per page; useTableState goes back to page 1.',
     },
   },
 ]
+
+function toolsProps(values: Values): Values {
+  const { initialPageSize, ...rest } = withoutEmpty(values)
+  return initialPageSize === undefined
+    ? rest
+    : { ...rest, initialPageSize: Number(initialPageSize) }
+}
+
+const toolbarTag = formsToSnippet('GBTableToolbar', TOOLBAR_SCHEMA, {
+  extra: [
+    'v-model:search="search"',
+    'v-model:filters="filters"',
+    'v-model:hidden-columns="hiddenColumns"',
+    ':columns="columns"',
+    ':filter-options="filterOptions"',
+    ':total="total"',
+  ],
+})
+const paginationTag = formsToSnippet('GBTablePagination', PAGINATION_SCHEMA, {
+  extra: ['v-model:page="page"', 'v-model:page-size="pageSize"', ':total="total"'],
+})
+const TOOLS_TABLE_TAG =
+  '<GBTable :columns="visibleColumns" :rows="rows" row-key="codigo" v-model:sort="sort" />'
+
+function toolsSnippet(toolbar: string, pagination: string): string {
+  const tags = [toolbar, TOOLS_TABLE_TAG, pagination].join('\n')
+  return `${TABLE_TOOLS_SNIPPET_SCRIPT}\n\n<template>\n${indent(tags)}\n</template>`
+}
+
+function toolbarSnippet(values: Values): string {
+  const tag = toolbarTag(values)
+  const withExport = values.exportable ? tag.replace(/\s*\/>$/, '\n  @export="exportar"\n/>') : tag
+  return toolsSnippet(withExport, paginationTag({}))
+}
+
+function paginationSnippet(values: Values): string {
+  return toolsSnippet(toolbarTag({}), paginationTag(values))
+}
 
 /** Valores del editor → props: `''` es "sin prop". */
 function withoutEmpty(values: Values): Values {
@@ -203,6 +411,52 @@ export const tableEntries: RegistryEntry[] = [
       'onUpdate:selection': (selection) => log('update:selection', selection),
       onRowClicked: (row) => log('row-clicked', codeOf(row)),
       onRowHovered: (row) => log('row-hovered', codeOf(row)),
+    }),
+  },
+  {
+    id: 'gb-table-toolbar',
+    name: 'GBTableToolbar',
+    category: 'tables',
+    description: {
+      es: "Barra de herramientas controlada para una tabla: búsqueda sin mayúsculas ni acentos, un filtro múltiple por cada columna con filter: 'select' (con el recuento de cada valor), recuento de filas, quitar filtros, menú de columnas visibles y exportar. En el ejemplo, useTableState lo resuelve todo en el cliente.",
+      en: "Controlled toolbar for a table: search ignoring case and accents, a multiple filter for each column with filter: 'select' (with the count of each value), row count, clear filters, a visible-columns menu and export. In the example, useTableState resolves everything in the client.",
+    },
+    propsSchema: TOOLBAR_SCHEMA,
+    events: TOOLBAR_EVENTS,
+    toProps: toolsProps,
+    toSnippet: toolbarSnippet,
+    notes: {
+      es: 'Busca "avila" (encuentra "Ávila") o filtra por río: los recuentos de cada filtro tienen en cuenta la búsqueda y los demás filtros. Ocultar una columna quita su filtro y la saca de la búsqueda y del CSV.',
+      en: 'Search "avila" (it finds "Ávila") or filter by river: the counts of each filter take the search and the other filters into account. Hiding a column removes its filter and takes it out of the search and the CSV.',
+    },
+    component: TableToolsDemo,
+    bindings: (_values, log) => ({
+      'onUpdate:search': (search) => log('update:search', search),
+      'onUpdate:filters': (filters) => log('update:filters', filters),
+      'onUpdate:hiddenColumns': (hidden) => log('update:hiddenColumns', hidden),
+      onExport: () => log('export'),
+    }),
+  },
+  {
+    id: 'gb-table-pagination',
+    name: 'GBTablePagination',
+    category: 'tables',
+    description: {
+      es: 'Paginación controlada para una tabla: rango de filas ("1–5 de 12", anunciado al cambiar), primera, anterior, siguiente y última página, y filas por página. Con datos en un servidor, el proyecto pide la página que toque.',
+      en: 'Controlled pagination for a table: row range ("1–5 of 12", announced when it changes), first, previous, next and last page, and rows per page. With data on a server, the project requests the right page.',
+    },
+    propsSchema: PAGINATION_SCHEMA,
+    events: PAGINATION_EVENTS,
+    toProps: toolsProps,
+    toSnippet: paginationSnippet,
+    notes: {
+      es: 'Al buscar, filtrar, ordenar o cambiar las filas por página, useTableState vuelve a la página 1; si un filtro deja menos páginas, se queda en la última que existe.',
+      en: 'On searching, filtering, sorting or changing the rows per page, useTableState goes back to page 1; if a filter leaves fewer pages, it stays on the last one that exists.',
+    },
+    component: TableToolsDemo,
+    bindings: (_values, log) => ({
+      'onUpdate:page': (page) => log('update:page', page),
+      'onUpdate:pageSize': (size) => log('update:pageSize', size),
     }),
   },
 ]

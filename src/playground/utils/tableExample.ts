@@ -45,7 +45,7 @@ export const DEMO_TABLE_STATIONS: DemoStation[] = STATIONS.map((station, index) 
 export const DEMO_TABLE_COLUMNS: TableColumn<DemoStation>[] = [
   { id: 'code', label: 'Código', field: 'code', sortable: true, width: 96 },
   { id: 'name', label: 'Estación', field: 'name', sortable: true },
-  { id: 'river', label: 'Río', field: 'river', sortable: true },
+  { id: 'river', label: 'Río', field: 'river', sortable: true, filter: 'select' },
   { id: 'flow', label: 'Caudal', field: 'flow', format: { unit: 'm³/s' }, sortable: true },
   {
     id: 'level',
@@ -56,6 +56,9 @@ export const DEMO_TABLE_COLUMNS: TableColumn<DemoStation>[] = [
   },
   { id: 'updated', label: 'Actualizado', field: 'updated', format: 'datetime', sortable: true },
 ]
+
+/** Tamaños de página del ejemplo de paginación: pequeños, porque hay pocas estaciones. */
+export const DEMO_PAGE_SIZES = [5, 10, 25]
 
 /** Script del snippet: las columnas y `useTableState` para ordenar en el cliente. */
 export const TABLE_SNIPPET_SCRIPT = `<script setup lang="ts">
@@ -77,4 +80,42 @@ const columns: TableColumn<Estacion>[] = [
 // En el cliente: useTableState ordena. Con un servidor, atiende update:sort y pasa sus filas.
 const { rows, sort } = useTableState(() => estaciones.value, { columns })
 const seleccion = ref<TableRowKey[]>([])
+</script>`
+
+/** Script del snippet de la barra y la paginación: todo el estado en `useTableState`. */
+export const TABLE_TOOLS_SNIPPET_SCRIPT = `<script setup lang="ts">
+import { downloadCsv } from '@pedrocalasblasco/geoblocks'
+import {
+  GBTable,
+  GBTablePagination,
+  GBTableToolbar,
+  useTableState,
+  type TableColumn,
+} from '@pedrocalasblasco/geoblocks/table'
+
+const columns: TableColumn<Estacion>[] = [
+  { id: 'nombre', label: 'Estación', field: 'nombre', sortable: true },
+  { id: 'rio', label: 'Río', field: 'rio', sortable: true, filter: 'select' },
+  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, sortable: true },
+]
+
+// En el cliente: useTableState busca, filtra, ordena y pagina. Con un servidor,
+// atiende los eventos y pasa sus filas y su total.
+const {
+  rows,
+  total,
+  sort,
+  search,
+  filters,
+  filterOptions,
+  hiddenColumns,
+  visibleColumns,
+  page,
+  pageSize,
+  toCsv,
+} = useTableState(() => estaciones.value, { columns, pageSize: 25 })
+
+function exportar(): void {
+  downloadCsv(toCsv(), 'estaciones')
+}
 </script>`

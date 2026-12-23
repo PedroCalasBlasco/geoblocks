@@ -31,6 +31,16 @@ describe('GBInput', () => {
       expect(wrapper.find('#nombre-hint').text()).toBe('Como en el SAIH')
     })
 
+    it('hides the label visually but keeps it as the accessible name', () => {
+      const wrapper = mountInput({ label: 'Buscar', hideLabel: true, id: 'q' })
+      const label = wrapper.find('label')
+      expect(label.classes()).toContain('gb-form-field__label--hidden')
+      expect(label.attributes('for')).toBe('q')
+      expect(mountInput({ label: 'Buscar' }).find('label').classes()).not.toContain(
+        'gb-form-field__label--hidden',
+      )
+    })
+
     it('genera un id si no se pasa', () => {
       const wrapper = mountInput({ label: 'Nombre' })
       const id = wrapper.find('input').attributes('id')

@@ -1,4 +1,4 @@
-import { formatDate, formatNumber } from '@/core/utils/format'
+import { csvDate, csvNumber, csvSeparators, csvText, joinCsv } from '@/core/utils/csv'
 import type { ChartCsvOptions } from '@/charts/types/chart'
 import type { ResolvedChartSpec, SpecLocale } from './resolveSpec'
 
@@ -73,21 +73,6 @@ export function chartDataTable(spec: ResolvedChartSpec, t: Translate): ChartData
   }
 }
 
-/** Separador decimal del idioma (`,` en español, `.` en inglés). */
-function decimalSeparatorOf(intlLocale: string): '.' | ',' {
-  return formatNumber(1.5, { locale: intlLocale }).includes(',') ? ',' : '.'
-}
-
-/**
- * Celda de texto escapada según RFC 4180. Además, un texto que empieza por
- * `=`, `+`, `-` o `@` se precede de `'`: si no, Excel lo ejecutaría como
- * fórmula (inyección CSV con nombres de serie o categorías hostiles).
- */
-function textCell(text: string, separator: string): string {
-  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text
-  return safe.includes(separator) || /["\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
-}
-
 /**
  * Los datos de la gráfica en CSV:
  *
@@ -106,39 +91,24 @@ export function chartToCsv(
   options: ChartCsvOptions = {},
 ): string {
   const table = chartDataTable(spec, t)
-  const decimal = options.decimalSeparator ?? decimalSeparatorOf(spec.intlLocale)
-  const separator = options.separator ?? (decimal === ',' ? ';' : ',')
-  if (separator === decimal) {
-    throw new Error('[GBChart] El separador de columnas no puede ser el separador decimal.')
-  }
-
-  function number(value: number | null): string {
-    return value === null || !Number.isFinite(value)
-      ? ''
-      : formatNumber(value, {
-          locale: 'en-US',
-          useGrouping: false,
-          maximumFractionDigits: 6,
-        }).replace('.', decimal)
-  }
-
+  const { separator, decimal } = csvSeparators(spec.intlLocale, options)
   const withSeconds =
     spec.xAxis.type === 'time' && table.rows.some(({ x }) => Number(x) % 60_000 !== 0)
-  const pattern = withSeconds ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd HH:mm'
   function xCell(x: number | string): string {
-    return spec.xAxis.type === 'time'
-      ? formatDate(Number(x), { pattern })
-      : spec.xAxis.type === 'value'
-        ? number(Number(x))
-        : textCell(String(x), separator)
+    if (spec.xAxis.type === 'time') return csvDate(Number(x), withSeconds)
+    if (spec.xAxis.type === 'value') return csvNumber(Number(x), decimal)
+    return csvText(String(x), separator)
   }
 
   const header = [
-    textCell(table.xLabel, separator),
+    csvText(table.xLabel, separator),
     ...table.columns.map((column) =>
-      textCell(column.unit ? `${column.label} (${column.unit})` : column.label, separator),
+      csvText(column.unit ? `${column.label} (${column.unit})` : column.label, separator),
     ),
   ]
-  const rows = table.rows.map(({ x, values }) => [xCell(x), ...values.map(number)])
-  return [header, ...rows].map((cells) => cells.join(separator)).join('\r\n')
+  const rows = table.rows.map(({ x, values }) => [
+    xCell(x),
+    ...values.map((value) => csvNumber(value, decimal)),
+  ])
+  return joinCsv([header, ...rows], separator)
 }

@@ -4,6 +4,7 @@
     v-slot="{ describedBy, invalid }"
     class="gb-select"
     :label="props.label"
+    :hide-label="props.hideLabel"
     :hint="props.hint"
     :error="props.error"
     :required="props.required"

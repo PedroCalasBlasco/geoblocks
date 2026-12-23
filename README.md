@@ -80,13 +80,13 @@ Each domain is imported from its own subpath, so a project only loads what it us
 
 | Import                         | Contents                                                                                        |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `@pedrocalasblasco/geoblocks`           | `core`: theme and tokens (`provideTheme`, `readTokens`...), language (`provideLocale`, `useLocale`, `createTranslator`), formatters (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) and `GBIcon` |
+| `@pedrocalasblasco/geoblocks`           | `core`: theme and tokens (`provideTheme`, `readTokens`...), language (`provideLocale`, `useLocale`, `createTranslator`), formatters (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) and `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, the `GBMap*` widgets, layers (`useLayerManager`, `geoServerLayer`...), legends and their types |
 | `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` and `GBPrecipitationChart`, with ECharts or Chart.js (your choice) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` and its `GBApp*` pieces (bar, brand, search, user menu, icon rail, panels): the structure of map applications |
 | `@pedrocalasblasco/geoblocks/forms`     | Form primitives: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, and for panels `GBCollapsible` and `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | A station sheet: `GBDetailHeader`, `GBCard`, `GBStatusBadge` and hydrological cards (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
-| `@pedrocalasblasco/geoblocks/table`     | Data tables: `GBTable` (controlled, no dependencies), `useTableState` to sort in the client and the pure functions `sortRows` and `formatCell` |
+| `@pedrocalasblasco/geoblocks/table`     | Data tables: `GBTable`, `GBTableToolbar` and `GBTablePagination` (controlled, no dependencies), `useTableState` to search, filter, sort and paginate in the client, and pure functions (`sortRows`, `filterRows`, `paginate`, `tableToCsv`...) |
 | `@pedrocalasblasco/geoblocks/style.css` | Theme tokens and the styles of every component                                                 |
 
 Importing only the root loads nothing map-related: neither Leaflet or MapLibre code nor their types. Measured in a test project, it adds ~1 kB to the bundle compared with an app that only uses Vue.
@@ -155,6 +155,8 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBValueMatrix`](src/detail/components/GBValueMatrix.vue)              | `/detail` | Table of values per interval (min./mean/max.) tinted by level                | —                                   |
 | [`GBThresholdLegend`](src/detail/components/GBThresholdLegend.vue)      | `/detail` | Thresholds with their value; highlights one (e.g. in the hydrograph)         | —                                   |
 | [`GBTable`](src/table/components/GBTable.vue)                          | `/table`  | Data table: formatted columns, sorting, selection, keyboard grid and states  | —                                   |
+| [`GBTableToolbar`](src/table/components/GBTableToolbar.vue)            | `/table`  | Table toolbar: search, filters, row count, visible columns and export        | —                                   |
+| [`GBTablePagination`](src/table/components/GBTablePagination.vue)      | `/table`  | Table pagination: row range, page buttons and rows per page                  | —                                   |
 | [`GBIcon`](src/core/components/GBIcon.vue)                              | root      | Icon from any library: path (`@mdi/js`), component or name (`provideIcons`)  | —                                   |
 
 The `GBMap*` control widgets depend on no map library; the dependencies in the last column are optional engines the project installs only if it uses them (see [Optional engines](#optional-engines)).
@@ -1581,7 +1583,7 @@ import { GBButton, GBInput, GBSelect, GBCheckbox } from '@pedrocalasblasco/geobl
 </template>
 ```
 
-- **Props shared by the fields**: `label`, `hint`, `error` (a text, or `true` to mark it without a message), `required`, `disabled`, `size` (`sm`/`md`/`lg`: 28, 36 and 44 px, `--gb-control-height-*` tokens), `id` (generated if missing) and `theme`.
+- **Props shared by the fields**: `label`, `hint`, `error` (a text, or `true` to mark it without a message), `required`, `disabled`, `size` (`sm`/`md`/`lg`: 28, 36 and 44 px, `--gb-control-height-*` tokens), `id` (generated if missing) and `theme`. In `GBInput` and `GBSelect`, `hide-label` hides the label from view and keeps it as the accessible name (e.g. in a toolbar).
 - **`GBInput` with `type="number"`** emits `number | null`, accepts a decimal comma or point while typing (it does not depend on the browser's language) and shows the value with the active language's separator. ↑/↓ add or subtract `step` within `min`/`max`.
 - **`GBSelect`** follows the WAI-ARIA combobox pattern:
   - single options or groups (`{ label, options }`);
@@ -1775,6 +1777,48 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
   - `error`: the message replaces the rows (`#error` slot).
   - Empty: `empty-text` or the `#empty` slot.
 - **Look**: the header stays fixed when the table scrolls (`max-height`). There is also `density="compact"`, and `theme`, inherited from `provideTheme`.
+
+### Toolbar, filters and pagination
+
+`GBTableToolbar` and `GBTablePagination` go above and below the table. They are controlled too, and `useTableState` keeps all the state in the client:
+
+```ts
+import { downloadCsv } from '@pedrocalasblasco/geoblocks'
+import { useTableState } from '@pedrocalasblasco/geoblocks/table'
+
+const columns: TableColumn<Estacion>[] = [
+  { id: 'nombre', label: 'Estación', field: 'nombre', sortable: true },
+  { id: 'rio', label: 'Río', field: 'rio', filter: 'select' },
+  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, sortable: true },
+]
+
+const table = useTableState(() => estaciones.value, { columns, pageSize: 50 })
+const { rows, total, sort, search, filters, filterOptions, hiddenColumns, visibleColumns, page, pageSize } = table
+```
+
+```vue
+<GBTableToolbar
+  v-model:search="search"
+  v-model:filters="filters"
+  v-model:hidden-columns="hiddenColumns"
+  :columns="columns"
+  :filter-options="filterOptions"
+  :total="total"
+  exportable
+  @export="downloadCsv(table.toCsv(), 'estaciones')"
+/>
+<GBTable :columns="visibleColumns" :rows="rows" row-key="id" v-model:sort="sort" />
+<GBTablePagination v-model:page="page" v-model:page-size="pageSize" :total="total" />
+```
+
+- **Search**: it looks in the text the cell shows (the formatted value) of the visible columns, ignoring case and accents ("avila" finds "Ávila"). Every word has to appear. `searchable: false` leaves a column out.
+- **Filters**: a column with `filter: 'select'` gets a multiple select with its distinct values and how many rows have each one. The counts take the search and the other filters into account. `filters` is a `Record<columnId, string[]>`.
+- **Toolbar**: it also has the row count (announced when it changes), "Clear filters", a menu to show or hide columns (the last visible one cannot be hidden) and, with `exportable`, an export button that emits `export`. The `#actions` slot adds your own buttons.
+- **Pagination**: the visible range ("1–50 of 12,500", announced), first, previous, next and last page, and a rows-per-page select (`page-sizes`, `[25, 50, 100]` by default). `useTableState` goes back to page 1 when the search, filters, sort or page size change, and keeps the page within range when the rows shrink. Without `pageSize`, it does not paginate.
+- **Hidden columns** are left out of the search, the filters and the CSV. Sorting by a hidden column keeps working.
+- **CSV**: `tableToCsv(rows, columns, { locale })` and `toCsv()` in `useTableState` write the raw data so a spreadsheet understands it: numbers without thousands separators, dates as `yyyy-mm-dd hh:mm` and the unit in the header ("Caudal (m³/s)"). In Spanish, `;` between columns and a decimal comma. Text that starts like a formula (`=`, `+`, `-`, `@`) is prefixed with `'`. `downloadCsv(csv, name)` (root) downloads it with a BOM so Excel keeps accents. Charts use the same helpers.
+- **With a server**: do not use `useTableState`. Handle `update:search`, `update:filters`, `update:sort` and `update:page`, and pass the page of rows, `total` and `filter-options` the server returns.
+- The pure functions `filterRows`, `filterOptions`, `paginate`, `pageRange` and `tableToCsv` are exported from `/table`.
 
 ## Structure
 
