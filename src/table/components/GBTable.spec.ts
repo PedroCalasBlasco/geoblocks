@@ -319,13 +319,13 @@ describe('GBTable', () => {
   })
 
   describe('virtual', () => {
-    /** 1000 estaciones; jsdom no mide, así que la fila tiene el alto estimado (45 px). */
+    /** 1000 estaciones; jsdom no mide, así que la fila tiene el alto estimado (44 px). */
     const many: Station[] = Array.from({ length: 1000 }, (_, index) => ({
       id: `s${index}`,
       name: `Estación ${index}`,
       flow: index,
     }))
-    const ROW = 45
+    const ROW = 44
 
     /** Tabla virtual en un contenedor de 10 filas de alto. */
     function mountVirtual(props: Record<string, unknown> = {}, viewport = 10 * ROW) {

@@ -141,8 +141,8 @@ import { selectionState, toggleAllSelection, toggleRowSelection } from '@/table/
  * />
  * ```
  */
-/** Alto de una fila antes de poder medirla: el de su densidad más el borde. */
-const ESTIMATED_ROW_HEIGHT: Record<TableDensity, number> = { comfortable: 45, compact: 33 }
+/** Alto de una fila antes de poder medirla: el de su densidad (el borde va dentro). */
+const ESTIMATED_ROW_HEIGHT: Record<TableDensity, number> = { comfortable: 44, compact: 32 }
 /** `aria-rowindex` de la primera fila del cuerpo: la cabecera es la 1. */
 const FIRST_BODY_ROW_INDEX = 2
 
