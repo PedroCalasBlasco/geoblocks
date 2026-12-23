@@ -2,6 +2,13 @@
  * Entry `@pedrocalasblasco/geoblocks/table`: tablas de datos controladas,
  * sin dependencias, y la lógica pura para resolverlas en el cliente.
  */
+export { default as GBTable } from './components/GBTable.vue'
+export type {
+  TableCellSlotProps,
+  TableEmits,
+  TableErrorSlotProps,
+  TableProps,
+} from './types/TableProps'
 export type {
   TableAlign,
   TableColumn,

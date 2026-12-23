@@ -1,0 +1,100 @@
+import type {
+  TableColumn,
+  TableDensity,
+  TableField,
+  TableRowKey,
+  TableSelectionMode,
+  TableSort,
+} from './table'
+
+/**
+ * Props de `GBTable`: una tabla de datos controlada. Pinta las filas tal
+ * como llegan (ya ordenadas, filtradas o paginadas por el proyecto, o por
+ * `useTableState` en el cliente) y avisa de lo que pide el usuario.
+ */
+export interface TableProps<Row extends object = object> {
+  /** Columnas, en orden. */
+  columns: TableColumn<Row>[]
+  /** Filas que se muestran, ya resueltas. */
+  rows: Row[]
+  /**
+   * Identificador estable de cada fila (para la selección y para que Vue no
+   * reutilice filas al reordenar): una propiedad o una función.
+   */
+  rowKey: TableField<Row> | ((row: Row) => TableRowKey)
+  /**
+   * Nombre accesible de la tabla (su `<caption>`, oculto a la vista). Sin él,
+   * nombra la tabla con `aria-label` o `aria-labelledby` desde fuera.
+   */
+  caption?: string
+  /** Orden actual (`v-model:sort`); `null`, sin orden. @default null */
+  sort?: TableSort | null
+  /** Claves de las filas seleccionadas (`v-model:selection`). @default [] */
+  selection?: TableRowKey[]
+  /**
+   * Selección: `'single'` selecciona la fila al pulsarla; `'multiple'` añade
+   * una casilla por fila y otra en la cabecera para todas las visibles.
+   * @default 'none'
+   */
+  selectionMode?: TableSelectionMode
+  /**
+   * Las filas se pueden pulsar (`row-clicked`), también con Intro desde el
+   * teclado: p. ej. para abrir la ficha de una estación.
+   * @default false
+   */
+  clickableRows?: boolean
+  /** Densidad de las filas. @default 'comfortable' */
+  density?: TableDensity
+  /**
+   * Cargando: sin filas, ocupa la tabla el slot `loading` (o un texto); con
+   * filas, se quedan y la tabla se anuncia como ocupada.
+   * @default false
+   */
+  loading?: boolean
+  /**
+   * Mensaje de error: si lo hay, sustituye a las filas (slot `error`). Un
+   * texto vacío muestra el mensaje genérico.
+   */
+  error?: string
+  /** Texto cuando no hay filas. Por defecto, "No hay datos" (traducido). */
+  emptyText?: string
+  /**
+   * Alto máximo (CSS): por encima, la tabla hace scroll con la cabecera fija.
+   * Sin él, crece con sus filas (o llena su contenedor, si este la limita).
+   */
+  maxHeight?: string
+  /**
+   * Tema. Si se omite, hereda el de `provideTheme` y, si no hay ninguno, oscuro.
+   */
+  theme?: 'light' | 'dark'
+}
+
+/** Eventos de `GBTable`. */
+export interface TableEmits<Row extends object = object> {
+  /** Para `v-model:sort`: el usuario pulsó una cabecera ordenable. */
+  'update:sort': [sort: TableSort | null]
+  /** Para `v-model:selection`: las claves seleccionadas tras el cambio. */
+  'update:selection': [selection: TableRowKey[]]
+  /** Se pulsó una fila (con `clickableRows`), con el ratón o con Intro. */
+  'row-clicked': [row: Row]
+  /** El ratón entró en una fila (`null` al salir de la tabla): p. ej. para resaltarla en el mapa. */
+  'row-hovered': [row: Row | null]
+}
+
+/** Lo que recibe el slot `#cell-<id>` de una columna. */
+export interface TableCellSlotProps<Row extends object = object> {
+  /** La fila. */
+  row: Row
+  /** La columna. */
+  column: TableColumn<Row>
+  /** El valor de la celda, sin formatear. */
+  value: unknown
+  /** El valor ya formateado, como lo pintaría la tabla. */
+  formatted: string
+}
+
+/** Lo que recibe el slot `error`. */
+export interface TableErrorSlotProps {
+  /** El mensaje de la prop `error`. */
+  message: string
+}
