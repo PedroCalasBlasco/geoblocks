@@ -306,6 +306,22 @@ function sortAnnouncement(sort: TableSort | null): string {
   &__select {
     width: 1%;
     padding-inline-end: 0;
+
+    /* La casilla es inline-flex y se apoyaría en la línea base: en flex queda centrada en la fila. */
+    & :deep(.gb-checkbox__row) {
+      display: flex;
+    }
+  }
+
+  /* La casilla de "todas", igual que las demás cabeceras (`GBTableHeaderCell`). */
+  & thead &__select {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: var(--gb-table-row-height);
+    padding: 0 0 0 var(--gb-space-4, 16px);
+    border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
+    background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
   }
 
   &__status {
