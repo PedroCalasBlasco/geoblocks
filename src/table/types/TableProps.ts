@@ -64,6 +64,15 @@ export interface TableProps<Row extends object = object> {
    */
   maxHeight?: string
   /**
+   * Virtualiza las filas: solo pinta las visibles (más un margen) y pone
+   * huecos del mismo alto en lugar del resto, para miles de filas. Necesita
+   * un alto limitado (`maxHeight` o un contenedor con alto) y filas de alto
+   * fijo: un slot de celda no debe hacer crecer la fila. La búsqueda del
+   * navegador (Ctrl+F) solo encuentra las filas pintadas.
+   * @default false
+   */
+  virtual?: boolean
+  /**
    * Tema. Si se omite, hereda el de `provideTheme` y, si no hay ninguno, oscuro.
    */
   theme?: 'light' | 'dark'

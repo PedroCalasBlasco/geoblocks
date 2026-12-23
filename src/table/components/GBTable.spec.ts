@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { provideTheme } from '@/core/composables/useTheme'
+import { resetWarnings } from '@/core/utils/warn'
 import { useTableState } from '@/table/composables/useTableState'
 import type { TableColumn, TableRowKey, TableSort } from '@/table/types/table'
 import GBTableGeneric from './GBTable.vue'
@@ -61,6 +62,7 @@ function bodyRows(wrapper: ReturnType<typeof mount>) {
 
 afterEach(() => {
   document.body.innerHTML = ''
+  vi.restoreAllMocks()
 })
 
 describe('GBTable', () => {
@@ -313,6 +315,111 @@ describe('GBTable', () => {
         { error: `<template #error="{ message }"><b>{{ message }}!</b></template>` },
       )
       expect(slotted.find('tbody b').text()).toBe('Servidor caído!')
+    })
+  })
+
+  describe('virtual', () => {
+    /** 1000 estaciones; jsdom no mide, así que la fila tiene el alto estimado (45 px). */
+    const many: Station[] = Array.from({ length: 1000 }, (_, index) => ({
+      id: `s${index}`,
+      name: `Estación ${index}`,
+      flow: index,
+    }))
+    const ROW = 45
+
+    /** Tabla virtual en un contenedor de 10 filas de alto. */
+    function mountVirtual(props: Record<string, unknown> = {}, viewport = 10 * ROW) {
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(viewport)
+      return mountTable({ rows: many, virtual: true, maxHeight: '450px', ...props })
+    }
+
+    function dataRows(wrapper: ReturnType<typeof mount>) {
+      return wrapper.findAll('tbody tr.gb-table__row')
+    }
+
+    async function scrollTo(wrapper: ReturnType<typeof mount>, top: number) {
+      const root = wrapper.find('.gb-table').element as HTMLElement
+      root.scrollTop = top
+      await wrapper.find('.gb-table').trigger('scroll')
+    }
+
+    it('paints only the visible rows plus a margin, with spacers for the rest', async () => {
+      const wrapper = mountVirtual()
+      // El alto visible se lee al montar: la ventana se ajusta en el render siguiente.
+      await flushPromises()
+      const rendered = dataRows(wrapper)
+      expect(rendered).toHaveLength(18)
+      const spacers = wrapper.findAll('.gb-table__spacer')
+      expect(spacers).toHaveLength(1)
+      expect(spacers[0]!.attributes('aria-hidden')).toBe('true')
+      expect(spacers[0]!.find('td').attributes('style')).toContain(`height: ${(1000 - 18) * ROW}px`)
+    })
+
+    it('tells assistive technology the total rows and the position of each one', () => {
+      const wrapper = mountVirtual()
+      expect(wrapper.find('table').attributes('aria-rowcount')).toBe('1001')
+      expect(wrapper.find('thead tr').attributes('aria-rowindex')).toBe('1')
+      expect(dataRows(wrapper)[0]!.attributes('aria-rowindex')).toBe('2')
+    })
+
+    it('follows the scroll', async () => {
+      const wrapper = mountVirtual()
+      await scrollTo(wrapper, 500 * ROW)
+      const rendered = dataRows(wrapper)
+      expect(rendered[0]!.text()).toContain('Estación 492')
+      expect(rendered[0]!.attributes('aria-rowindex')).toBe('494')
+      expect(wrapper.findAll('.gb-table__spacer')).toHaveLength(2)
+    })
+
+    it('reveals the target row before focusing it from the keyboard', async () => {
+      const wrapper = mountVirtual({ clickableRows: true })
+      const table = wrapper.find('table')
+      await table.trigger('keydown', { key: 'ArrowDown' })
+      await table.trigger('keydown', { key: 'End', ctrlKey: true })
+      await flushPromises()
+      expect(document.activeElement?.textContent).toMatch(/^999\s/)
+      expect(wrapper.findAll('[tabindex="0"]')).toHaveLength(1)
+      await table.trigger('keydown', { key: 'Home', ctrlKey: true })
+      await flushPromises()
+      expect(document.activeElement?.tagName).toBe('BUTTON')
+    })
+
+    it('keeps a tab stop in the table when the active row scrolls away', async () => {
+      const wrapper = mountVirtual({ clickableRows: true })
+      await wrapper.find('table').trigger('keydown', { key: 'ArrowDown' })
+      await scrollTo(wrapper, 500 * ROW)
+      const stops = wrapper.findAll('[tabindex="0"]')
+      expect(stops).toHaveLength(1)
+    })
+
+    it('selects every row, painted or not, with the header checkbox', async () => {
+      const { wrapper, selection } = mountWithSelection({
+        rows: many,
+        virtual: true,
+        selectionMode: 'multiple',
+      })
+      await wrapper.find('thead input').setValue(true)
+      expect(selection.value).toHaveLength(1000)
+    })
+
+    it('paints every row without virtual', () => {
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(10 * ROW)
+      expect(dataRows(mountTable({ rows: many }))).toHaveLength(1000)
+    })
+
+    it('warns once when the height is not limited', () => {
+      resetWarnings()
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      mountVirtual({}, 1000 * ROW)
+      mountVirtual({}, 1000 * ROW)
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(String(warn.mock.calls[0]![0])).toContain('max-height')
+    })
+
+    it('shows the status row without row counts when there are no rows', () => {
+      const wrapper = mountVirtual({ rows: [] })
+      expect(wrapper.find('.gb-table__status').exists()).toBe(true)
+      expect(wrapper.find('table').attributes('aria-rowcount')).toBeUndefined()
     })
   })
 

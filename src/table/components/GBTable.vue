@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="root"
     class="gb-table"
     :class="[`gb-table--${resolvedTheme}`, `gb-table--${props.density}`]"
     :style="{ maxHeight: props.maxHeight }"
@@ -10,6 +11,7 @@
       :role="isGrid ? 'grid' : undefined"
       :aria-multiselectable="props.selectionMode === 'multiple' || undefined"
       :aria-busy="props.loading || undefined"
+      :aria-rowcount="isVirtual && !status ? props.rows.length + 1 : undefined"
       @keydown="grid.handleKeydown"
       @focusin="grid.handleFocusin"
     >
@@ -19,7 +21,7 @@
         }}
       </caption>
       <thead>
-        <tr>
+        <tr :aria-rowindex="isVirtual ? 1 : undefined">
           <th v-if="hasCheckboxes" scope="col" class="gb-table__select">
             <GBCheckbox
               :model-value="allState === 'all'"
@@ -54,14 +56,18 @@
           <template v-if="slots.empty" #empty><slot name="empty" /></template>
         </GBTableStatus>
         <template v-else>
+          <tr v-if="range.paddingTop" class="gb-table__spacer" aria-hidden="true">
+            <td :colspan="columnCount" :style="{ height: `${range.paddingTop}px` }" />
+          </tr>
           <GBTableRow
-            v-for="row in props.rows"
+            v-for="(row, index) in shownRows"
             :key="keyOf(row)"
             :row="row"
             :columns="props.columns"
             :selection-mode="props.selectionMode"
             :selected="isSelected(row)"
             :clickable="isClickable"
+            :row-index="isVirtual ? range.start + index + FIRST_BODY_ROW_INDEX : undefined"
             @toggle="toggleRow(row)"
             @click="handleRowClick(row)"
             @hover="emit('row-hovered', row)"
@@ -70,6 +76,9 @@
               <slot :name="name" v-bind="slotProps" />
             </template>
           </GBTableRow>
+          <tr v-if="range.paddingBottom" class="gb-table__spacer" aria-hidden="true">
+            <td :colspan="columnCount" :style="{ height: `${range.paddingBottom}px` }" />
+          </tr>
         </template>
       </tbody>
     </table>
@@ -86,7 +95,8 @@ import GBTableStatus from './GBTableStatus.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import { useGridNavigation, type GridActivationKey } from '@/table/composables/useGridNavigation'
-import type { TableRowKey, TableSort } from '@/table/types/table'
+import { useVirtualRows } from '@/table/composables/useVirtualRows'
+import type { TableDensity, TableRowKey, TableSort } from '@/table/types/table'
 import type {
   TableCellSlotProps,
   TableEmits,
@@ -113,6 +123,9 @@ import { selectionState, toggleAllSelection, toggleRowSelection } from '@/table/
  * tabulador, flechas para moverse por las celdas, Intro para pulsar la fila
  * y espacio para seleccionarla. Un aviso para lectores de pantalla anuncia el orden.
  *
+ * Con `virtual` solo pinta las filas visibles (más un margen), para miles de
+ * filas: necesita un alto limitado (`max-height` o un contenedor con alto).
+ *
  * @example
  * ```vue
  * <GBTable
@@ -128,6 +141,11 @@ import { selectionState, toggleAllSelection, toggleRowSelection } from '@/table/
  * />
  * ```
  */
+/** Alto de una fila antes de poder medirla: el de su densidad más el borde. */
+const ESTIMATED_ROW_HEIGHT: Record<TableDensity, number> = { comfortable: 45, compact: 33 }
+/** `aria-rowindex` de la primera fila del cuerpo: la cabecera es la 1. */
+const FIRST_BODY_ROW_INDEX = 2
+
 const props = withDefaults(defineProps<TableProps<Row>>(), {
   caption: undefined,
   sort: null,
@@ -139,6 +157,7 @@ const props = withDefaults(defineProps<TableProps<Row>>(), {
   error: undefined,
   emptyText: undefined,
   maxHeight: undefined,
+  virtual: false,
   theme: undefined,
 })
 
@@ -158,11 +177,36 @@ const slots = defineSlots<{
 const { t } = useLocale()
 const resolvedTheme = useResolvedTheme(() => props.theme)
 
+const root = ref<HTMLElement | null>(null)
 const table = ref<HTMLTableElement | null>(null)
 const announcement = ref('')
 
+const { range, reveal } = useVirtualRows({
+  container: root,
+  count: () => props.rows.length,
+  isEnabled: () => props.virtual,
+  estimatedRowHeight: () => ESTIMATED_ROW_HEIGHT[props.density],
+  measureRow: () =>
+    table.value?.tBodies[0]?.querySelector('.gb-table__row')?.getBoundingClientRect().height ?? 0,
+  headerHeight: () => table.value?.tHead?.offsetHeight ?? 0,
+})
+const grid = useGridNavigation({
+  table,
+  isEnabled: () => isGrid.value,
+  onActivate: handleActivate,
+  virtual: {
+    isEnabled: () => isVirtual.value,
+    rowCount: () => props.rows.length + 1,
+    reveal: (rowIndex) => reveal(rowIndex - 1),
+  },
+})
+
 const isGrid = computed(() => props.selectionMode !== 'none' || props.clickableRows)
-const grid = useGridNavigation({ table, isEnabled: () => isGrid.value, onActivate: handleActivate })
+const isVirtual = computed(() => props.virtual && !status.value)
+const shownRows = computed(() =>
+  props.virtual ? props.rows.slice(range.value.start, range.value.end) : props.rows,
+)
+const selectedKeys = computed(() => new Set(props.selection))
 
 const hasCheckboxes = computed(() => props.selectionMode === 'multiple')
 const isClickable = computed(() => props.clickableRows || props.selectionMode === 'single')
@@ -189,7 +233,7 @@ function keyOf(row: Row): TableRowKey {
   return rowKeyOf(row, props.rowKey)
 }
 function isSelected(row: Row): boolean {
-  return props.selection.includes(keyOf(row))
+  return selectedKeys.value.has(keyOf(row))
 }
 
 function handleSort(column: string): void {
@@ -225,6 +269,8 @@ function sortAnnouncement(sort: TableSort | null): string {
 .gb-table {
   --gb-table-row-height: 44px;
   overflow: auto;
+  /* El foco por teclado no deja la celda bajo la cabecera fija. */
+  scroll-padding-top: var(--gb-table-row-height);
   border: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
   border-radius: var(--gb-radius, 10px);
   background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
@@ -263,6 +309,12 @@ function sortAnnouncement(sort: TableSort | null): string {
     & :deep(.gb-checkbox__row) {
       display: flex;
     }
+  }
+
+  /* Hueco de las filas sin pintar al virtualizar: solo ocupa su alto. */
+  &__spacer td {
+    padding: 0;
+    border: none;
   }
 
   &__sr-only {

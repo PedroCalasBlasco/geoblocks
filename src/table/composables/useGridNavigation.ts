@@ -1,12 +1,28 @@
-import { onMounted, onUpdated, type Ref } from 'vue'
+import { nextTick, onMounted, onUpdated, type Ref } from 'vue'
 
 /** Filas que salta Re Pág / Av Pág. */
 const PAGE_ROWS = 10
 /** Controles que reciben el foco en lugar de su celda (patrón grid de WAI-ARIA). */
 const CONTROL_SELECTOR = 'input, button, a[href], select, textarea'
+/** Fila que no cuenta (los huecos de una tabla virtualizada). */
+const NO_ROW = -1
 
 /** Tecla de activación de una celda de datos. */
 export type GridActivationKey = 'Enter' | ' '
+
+/**
+ * Para una tabla virtualizada, donde no todas las filas están en el DOM:
+ * cada `<tr>` lleva su posición en `aria-rowindex` (desde 1, con la cabecera)
+ * y la tabla sabe cuántas hay y cómo pintar una que no se ve.
+ */
+export interface GridVirtualRows {
+  /** La tabla está virtualizada ahora. */
+  isEnabled: () => boolean
+  /** Filas en total, con las de cabecera. */
+  rowCount: () => number
+  /** Lleva a la vista (y al DOM) la fila `rowIndex`, desde 0 y con las de cabecera. */
+  reveal: (rowIndex: number) => void
+}
 
 /** Qué necesita `useGridNavigation`. */
 export interface GridNavigationOptions {
@@ -19,6 +35,8 @@ export interface GridNavigationOptions {
    * botón o una casilla actúan ellos). `rowIndex` cuenta desde la primera fila del cuerpo.
    */
   onActivate: (rowIndex: number, key: GridActivationKey) => void
+  /** Filas virtualizadas; sin ellas, todas las filas están en el DOM. */
+  virtual?: GridVirtualRows
 }
 
 /** Manejadores que la tabla conecta a su `<table>`. */
@@ -35,8 +53,10 @@ export interface GridNavigation {
  * que contiene) y las flechas para moverse. Lee la tabla del DOM
  * (`table.rows` / `row.cells`), así que vale para cualquier número de filas
  * de cabecera, y la fila de estado (vacía, cargando) también se recorre.
+ * Virtualizada, cuenta las filas por su `aria-rowindex` y pide pintar la de
+ * destino antes de darle el foco.
  *
- * @param options - La tabla, si está activa y qué hacer al activar una celda.
+ * @param options - La tabla, si está activa, qué hacer al activar una celda y las filas virtuales.
  * @returns Los manejadores de teclado y de foco.
  */
 export function useGridNavigation(options: GridNavigationOptions): GridNavigation {
@@ -50,10 +70,10 @@ export function useGridNavigation(options: GridNavigationOptions): GridNavigatio
     const table = options.table.value
     if (!table || !options.isEnabled()) return
     if (event.key === 'Enter' || event.key === ' ') return activate(event, table)
-    const target = targetOf(event, table.rows.length)
+    const target = targetOf(event, rowCount())
     if (!target) return
     event.preventDefault()
-    moveTo(target.row, target.column)
+    void moveTo(target.row, target.column)
   }
 
   function handleFocusin(event: FocusEvent): void {
@@ -61,7 +81,9 @@ export function useGridNavigation(options: GridNavigationOptions): GridNavigatio
     const cell = event.target.closest('td, th')
     const row = cell?.parentElement
     if (!(cell instanceof HTMLTableCellElement) || !(row instanceof HTMLTableRowElement)) return
-    activeRow = row.rowIndex
+    const index = indexOf(row)
+    if (index === NO_ROW) return
+    activeRow = index
     activeColumn = cell.cellIndex
     sync()
   }
@@ -69,9 +91,9 @@ export function useGridNavigation(options: GridNavigationOptions): GridNavigatio
   /** Celda de destino de una tecla de movimiento; `undefined` si la tecla no mueve. */
   function targetOf(
     event: KeyboardEvent,
-    rowCount: number,
+    count: number,
   ): { row: number; column: number } | undefined {
-    const last = rowCount - 1
+    const last = count - 1
     const isCtrl = event.ctrlKey || event.metaKey
     switch (event.key) {
       case 'ArrowRight':
@@ -104,32 +126,77 @@ export function useGridNavigation(options: GridNavigationOptions): GridNavigatio
     options.onActivate(activeRow - headerRows, event.key as GridActivationKey)
   }
 
-  function moveTo(row: number, column: number): void {
-    const rows = options.table.value?.rows
-    if (!rows?.length) return
-    activeRow = clamp(row, rows.length - 1)
-    activeColumn = clamp(column, (rows[activeRow]?.cells.length ?? 1) - 1)
+  async function moveTo(row: number, column: number): Promise<void> {
+    const count = rowCount()
+    if (!count) return
+    activeRow = clamp(row, count - 1)
+    if (!rowAt(activeRow) && isVirtual()) {
+      options.virtual?.reveal(activeRow)
+      await nextTick()
+    }
+    activeColumn = clamp(column, (rowAt(activeRow)?.cells.length ?? 1) - 1)
     sync()
-    focusTargetOf(cellAt(activeRow, activeColumn))?.focus()
+    focusTargetOf(rowAt(activeRow)?.cells[activeColumn])?.focus()
   }
 
-  /** Deja una sola parada de tabulador: la de la celda activa. */
+  /**
+   * Deja una sola parada de tabulador: la de la celda activa. Si su fila no
+   * está pintada (se apartó con el scroll), la de la fila pintada más cercana,
+   * para que el tabulador siga entrando en la tabla.
+   */
   function sync(): void {
     const table = options.table.value
     if (!table) return
     const isEnabled = options.isEnabled()
-    activeRow = clamp(activeRow, table.rows.length - 1)
-    activeColumn = clamp(activeColumn, (table.rows[activeRow]?.cells.length ?? 1) - 1)
+    activeRow = clamp(activeRow, rowCount() - 1)
+    const tabRow = rowAt(activeRow) ?? nearestRow(table, activeRow)
+    const tabColumn = clamp(activeColumn, (tabRow?.cells.length ?? 1) - 1)
     for (const row of Array.from(table.rows)) {
+      const isRow = row === tabRow
       for (const cell of Array.from(row.cells)) {
-        const isActive = row.rowIndex === activeRow && cell.cellIndex === activeColumn
-        setTabStop(cell, isEnabled, isActive)
+        setTabStop(
+          cell,
+          isEnabled && indexOf(row) !== NO_ROW,
+          isRow && cell.cellIndex === tabColumn,
+        )
       }
     }
   }
 
-  function cellAt(row: number, column: number): HTMLTableCellElement | undefined {
-    return options.table.value?.rows[row]?.cells[column]
+  function isVirtual(): boolean {
+    return options.virtual?.isEnabled() ?? false
+  }
+
+  function rowCount(): number {
+    if (isVirtual()) return options.virtual?.rowCount() ?? 0
+    return options.table.value?.rows.length ?? 0
+  }
+
+  /** Posición de una fila en la tabla entera (desde 0); `NO_ROW` en los huecos. */
+  function indexOf(row: HTMLTableRowElement): number {
+    if (!isVirtual()) return row.rowIndex
+    const index = Number(row.getAttribute('aria-rowindex'))
+    return index > 0 ? index - 1 : NO_ROW
+  }
+
+  /** La fila `index` si está en el DOM. */
+  function rowAt(index: number): HTMLTableRowElement | undefined {
+    const rows = options.table.value?.rows
+    if (!rows) return undefined
+    if (!isVirtual()) return rows[index]
+    return Array.from(rows).find((row) => indexOf(row) === index)
+  }
+
+  function nearestRow(table: HTMLTableElement, index: number): HTMLTableRowElement | undefined {
+    let nearest: HTMLTableRowElement | undefined
+    for (const row of Array.from(table.rows)) {
+      const position = indexOf(row)
+      if (position === NO_ROW) continue
+      if (!nearest || Math.abs(position - index) < Math.abs(indexOf(nearest) - index)) {
+        nearest = row
+      }
+    }
+    return nearest
   }
 
   return { handleKeydown, handleFocusin }
