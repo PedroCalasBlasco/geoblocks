@@ -58,7 +58,7 @@
               :name="`cell-${layout.title.id}`"
               v-bind="cellSlotProps(row, layout.title, locale)"
             >
-              {{ titleText(row) }}
+              <GBTableCell :row="row" :column="layout.title" />
             </slot>
           </component>
         </div>
@@ -67,7 +67,7 @@
             <dt class="gb-table-cards__label">{{ column.label }}</dt>
             <dd class="gb-table-cards__value">
               <slot :name="`cell-${column.id}`" v-bind="cellSlotProps(row, column, locale)">
-                {{ formatCell(cellValue(row, column), column.format, locale) }}
+                <GBTableCell :row="row" :column="column" />
               </slot>
             </dd>
           </div>
@@ -81,6 +81,7 @@
 import { computed } from 'vue'
 import GBCheckbox from '@/forms/components/GBCheckbox.vue'
 import GBSelect from '@/forms/components/GBSelect.vue'
+import GBTableCell from './GBTableCell.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import type { SelectOption, SelectValue } from '@/forms/types/common'
 import type { TableCardsEmits, TableCardsProps } from '@/table/types/TableCardsProps'

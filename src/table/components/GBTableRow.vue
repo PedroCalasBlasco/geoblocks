@@ -31,7 +31,7 @@
       :style="cellStyle(props.layouts?.columns[index])"
     >
       <slot :name="`cell-${column.id}`" v-bind="cellSlotProps(props.row, column, locale)">
-        {{ formatCell(cellValue(props.row, column), column.format, locale) }}
+        <GBTableCell :row="props.row" :column="column" />
       </slot>
     </td>
   </tr>
@@ -40,6 +40,7 @@
 <script setup lang="ts" generic="Row extends object">
 import { computed } from 'vue'
 import GBCheckbox from '@/forms/components/GBCheckbox.vue'
+import GBTableCell from './GBTableCell.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import type { TableCellSlotProps } from '@/table/types/TableProps'
 import type { TableRowEmits, TableRowProps } from '@/table/types/TableRowProps'
