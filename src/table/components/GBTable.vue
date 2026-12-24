@@ -41,11 +41,11 @@
         :label="props.caption"
         :theme="resolvedTheme"
         :aria-busy="props.loading || undefined"
-        @toggle="toggleRow"
-        @click="handleRowClick"
+        @toggle="rowSelection.toggleRow"
+        @click="rowSelection.clickRow"
         @hover="emit('row-hovered', $event)"
         @sort="emit('update:sort', $event)"
-        @toggle-all="handleToggleAll"
+        @toggle-all="rowSelection.toggleAll"
       >
         <template v-for="name in cellSlotNames" :key="name" #[name]="slotProps">
           <slot :name="name" v-bind="slotProps" />
@@ -78,7 +78,7 @@
         :resizable="props.resizable"
         :row-index="isVirtual ? 1 : undefined"
         @sort="handleSort"
-        @toggle-all="handleToggleAll"
+        @toggle-all="rowSelection.toggleAll"
         @resize="handleResize"
       />
       <tbody @mouseleave="emit('row-hovered', null)">
@@ -105,12 +105,12 @@
             :row="row"
             :columns="props.columns"
             :selection-mode="props.selectionMode"
-            :selected="isSelected(row)"
+            :selected="rowSelection.isSelected(row)"
             :clickable="isClickable"
             :layouts="layouts"
             :row-index="isVirtual ? range.start + index + FIRST_BODY_ROW_INDEX : undefined"
-            @toggle="toggleRow(row)"
-            @click="handleRowClick(row)"
+            @toggle="rowSelection.toggleRow(row)"
+            @click="rowSelection.clickRow(row)"
             @hover="emit('row-hovered', row)"
           >
             <template v-for="name in cellSlotNames" :key="name" #[name]="slotProps">
@@ -139,7 +139,9 @@ import { useGridNavigation, type GridActivationKey } from '@/table/composables/u
 import { useVirtualRows } from '@/table/composables/useVirtualRows'
 import { useColumnLayout } from '@/table/composables/useColumnLayout'
 import { useCardMode } from '@/table/composables/useCardMode'
-import type { TableDensity, TableRowKey, TableSort } from '@/table/types/table'
+import { useTableSelection } from '@/table/composables/useTableSelection'
+import { provideColumnExtents } from '@/table/composables/useColumnExtents'
+import type { TableDensity, TableSort } from '@/table/types/table'
 import type {
   TableCellSlotProps,
   TableEmits,
@@ -147,9 +149,7 @@ import type {
   TableProps,
 } from '@/table/types/TableProps'
 import type { TableStatus } from '@/table/types/TableStatusProps'
-import { rowKeyOf } from '@/table/utils/cells'
 import { nextSort } from '@/table/utils/sort'
-import { selectionState, toggleAllSelection, toggleRowSelection } from '@/table/utils/selection'
 
 /**
  * Tabla de datos sobre un `<table>` nativo, con la cabecera fija al hacer
@@ -227,6 +227,21 @@ const slots = defineSlots<{
 const { t } = useLocale()
 const resolvedTheme = useResolvedTheme(() => props.theme)
 
+const rowSelection = useTableSelection({
+  rows: () => props.rows,
+  selection: () => props.selection,
+  mode: () => props.selectionMode,
+  clickableRows: () => props.clickableRows,
+  rowKey: () => props.rowKey,
+  onSelect: (keys) => emit('update:selection', keys),
+  onRowClick: (row) => emit('row-clicked', row),
+})
+const { selectedKeys, allState, hasCheckboxes, isClickable, keyOf } = rowSelection
+provideColumnExtents(
+  () => props.rows,
+  () => props.columns,
+)
+
 const root = ref<HTMLElement | null>(null)
 const isCards = useCardMode({ container: root, below: () => props.cardsBelow })
 const table = ref<HTMLTableElement | null>(null)
@@ -266,17 +281,11 @@ const shownRows = computed(() =>
     ? props.rows.slice(range.value.start, range.value.end)
     : props.rows,
 )
-const selectedKeys = computed(() => new Set(props.selection))
-
-const hasCheckboxes = computed(() => props.selectionMode === 'multiple')
-const isClickable = computed(() => props.clickableRows || props.selectionMode === 'single')
 /** Slots `#cell-<id>` que trae el proyecto, para pasárselos a cada fila. */
 const cellSlotNames = computed(
   () => Object.keys(slots).filter((name) => name.startsWith('cell-')) as `cell-${string}`[],
 )
 const columnCount = computed(() => props.columns.length + (hasCheckboxes.value ? 1 : 0))
-const visibleKeys = computed(() => props.rows.map(keyOf))
-const allState = computed(() => selectionState(props.selection, visibleKeys.value))
 /** Lo que ocupa el cuerpo en lugar de las filas: el error, la carga o el vacío. */
 const status = computed<TableStatus | null>(() => {
   if (props.error !== undefined) return 'error'
@@ -289,13 +298,6 @@ watch(
   (sort) => (announcement.value = sortAnnouncement(sort)),
 )
 
-function keyOf(row: Row): TableRowKey {
-  return rowKeyOf(row, props.rowKey)
-}
-function isSelected(row: Row): boolean {
-  return selectedKeys.value.has(keyOf(row))
-}
-
 function handleSort(column: string): void {
   emit('update:sort', nextSort(props.sort, column))
 }
@@ -303,22 +305,10 @@ function handleResize(column: string, width: number | null): void {
   const { [column]: _previous, ...others } = props.columnWidths
   emit('update:columnWidths', width === null ? others : { ...others, [column]: width })
 }
-function handleToggleAll(): void {
-  emit('update:selection', toggleAllSelection(props.selection, visibleKeys.value))
-}
-function toggleRow(row: Row): void {
-  emit('update:selection', toggleRowSelection(props.selection, keyOf(row), props.selectionMode))
-}
-function handleRowClick(row: Row): void {
-  if (props.selectionMode === 'single') toggleRow(row)
-  if (props.clickableRows) emit('row-clicked', row)
-}
-/** Intro pulsa la fila (o la selecciona, si no es pulsable); espacio la selecciona. */
+/** Intro o espacio sobre una fila del grid (por su índice entre las filas). */
 function handleActivate(rowIndex: number, key: GridActivationKey): void {
   const row = status.value ? undefined : props.rows[rowIndex]
-  if (!row) return
-  if (key === 'Enter' && props.clickableRows) emit('row-clicked', row)
-  else if (props.selectionMode !== 'none') toggleRow(row)
+  if (row) rowSelection.activate(row, key)
 }
 
 function sortAnnouncement(sort: TableSort | null): string {

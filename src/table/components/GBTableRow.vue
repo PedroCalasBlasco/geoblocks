@@ -31,7 +31,11 @@
       :style="cellStyle(props.layouts?.columns[index])"
     >
       <slot :name="`cell-${column.id}`" v-bind="cellSlotProps(props.row, column, locale)">
-        {{ formatCell(cellValue(props.row, column), column.format, locale) }}
+        <!-- El texto, en línea: un componente por celda encarece las tablas largas. -->
+        <GBTableCell v-if="isRichCell(column)" :row="props.row" :column="column" />
+        <template v-else>{{
+          formatCell(cellValue(props.row, column), column.format, locale)
+        }}</template>
       </slot>
     </td>
   </tr>
@@ -40,11 +44,13 @@
 <script setup lang="ts" generic="Row extends object">
 import { computed } from 'vue'
 import GBCheckbox from '@/forms/components/GBCheckbox.vue'
+import GBTableCell from './GBTableCell.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import type { TableCellSlotProps } from '@/table/types/TableProps'
 import type { TableRowEmits, TableRowProps } from '@/table/types/TableRowProps'
 import { cellSlotProps, cellValue, columnAlign, formatCell } from '@/table/utils/cells'
 import { cellClasses, cellStyle } from '@/table/utils/columns'
+import { isRichCell } from '@/table/utils/richCells'
 
 /**
  * Una fila del cuerpo de `GBTable`: su casilla (en selección múltiple) y sus

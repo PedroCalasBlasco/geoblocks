@@ -6,7 +6,7 @@
 
 export { default as GBDetailHeader } from './components/GBDetailHeader.vue'
 export { default as GBCard } from './components/GBCard.vue'
-export { default as GBStatusBadge } from './components/GBStatusBadge.vue'
+export { default as GBStatusBadge } from '@/core/components/GBStatusBadge.vue'
 export { default as GBAlertStatus } from './components/GBAlertStatus.vue'
 export { default as GBObservedSummary } from './components/GBObservedSummary.vue'
 export { default as GBThresholdSummary } from './components/GBThresholdSummary.vue'
@@ -33,7 +33,7 @@ export type {
   TimePoint,
 } from './types/hydro'
 export type { CardProps } from './types/CardProps'
-export type { StatusBadgeProps } from './types/StatusBadgeProps'
+export type { StatusBadgeProps } from '@/core/types/StatusBadgeProps'
 export type { DetailHeaderEmits, DetailHeaderProps, DetailTag } from './types/DetailHeaderProps'
 export type {
   AlertStatusProps,

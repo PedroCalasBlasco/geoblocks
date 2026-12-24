@@ -1,3 +1,4 @@
+import type { AlertLevel } from '@/core/types/theme'
 import type { DateFormat, MeasureUnit } from '@/core/utils/format'
 
 /** Clave de una propiedad de la fila que se puede leer como columna (`field`). */
@@ -51,6 +52,11 @@ export interface TableColumn<Row extends object = object> {
   /** Valor calculado a partir de la fila (tiene prioridad sobre `field`). */
   value?(row: Row): unknown
   /**
+   * Cómo se pinta la celda: texto (por defecto), una píldora, un nivel de
+   * aviso, una barra, un sparkline o un enlace. Ver `TableCell`.
+   */
+  cell?: TableCell<Row>
+  /**
    * Formato del valor. Sin él, los números salen con los separadores del
    * idioma, las fechas como fecha y hora, y el resto tal cual.
    */
@@ -86,9 +92,89 @@ export interface TableColumn<Row extends object = object> {
   filter?: TableFilterType
   /**
    * La búsqueda de la barra mira esta columna (su texto ya formateado).
-   * @default true
+   * @default true (false con `cell: 'sparkline'`)
    */
   searchable?: boolean
+}
+
+/**
+ * Cómo se pinta una celda. El valor sigue saliendo de `field` o `value`, y
+ * el formato de `format`; el orden, la búsqueda y el CSV no cambian, salvo
+ * donde se dice:
+ * - `'text'`: el valor formateado (por defecto);
+ * - `'badge'`: el valor formateado en una píldora neutra (estado, tipo, categoría);
+ * - `'alert'`: el valor es un nivel de aviso (`AlertLevel`) y sale su nombre
+ *   en la píldora de su color; ordena por gravedad. Con `{ type: 'alert', level }`,
+ *   el valor formateado en la píldora del nivel que diga `level(row)`;
+ * - `'bar'`: el valor formateado junto a una barra (ver `TableBarCell`);
+ * - `'sparkline'`: el valor es una serie (`(number | null)[]`) y sale como
+ *   `GBSparkline` (ver `TableSparklineCell`). No entra en la búsqueda ni en el CSV;
+ * - `'link'`: el valor es una URL y sale como enlace. Con `{ type: 'link', href }`,
+ *   el valor formateado enlazado a `href(row)`.
+ *
+ * @example
+ * ```ts
+ * { id: 'estado', label: 'Aviso', field: 'nivel', cell: 'alert', sortable: true }
+ * { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' },
+ *   cell: { type: 'alert', level: (e) => e.nivel } }
+ * { id: 'llenado', label: 'Llenado', field: 'llenado', format: { unit: '%' },
+ *   cell: { type: 'bar', max: 100 } }
+ * { id: 'serie', label: 'Últimas 24 h', field: 'serie', cell: 'sparkline' }
+ * ```
+ */
+export type TableCell<Row extends object = object> =
+  TableCellType | TableAlertCell<Row> | TableBarCell | TableSparklineCell | TableLinkCell<Row>
+
+/** Nombre de cada tipo de celda. */
+export type TableCellType = 'text' | 'badge' | 'alert' | 'bar' | 'sparkline' | 'link'
+
+/** Celda de aviso: el valor formateado, en la píldora del nivel de la fila. */
+export interface TableAlertCell<Row extends object = object> {
+  type: 'alert'
+  /** Nivel de la fila (p. ej. el de su caudal); sin nivel, texto normal. */
+  level: (row: Row) => AlertLevel | null | undefined
+}
+
+/**
+ * Celda de barra: el valor formateado y una barra de su magnitud, con el
+ * color secuencial de los datos (`--gb-data-seq-*`). La escala va de `min` a
+ * `max`; por defecto, de 0 (o el mínimo de la columna, si es negativo) al
+ * máximo de la columna en las filas que recibe la tabla.
+ */
+export interface TableBarCell {
+  type: 'bar'
+  /** Inicio de la escala. */
+  min?: number
+  /** Fin de la escala. */
+  max?: number
+}
+
+/** Celda de sparkline: la serie de la fila como `GBSparkline`. */
+export interface TableSparklineCell {
+  type: 'sparkline'
+  /**
+   * Escala vertical: `'row'`, la de cada serie (se ve su forma); `'column'`,
+   * la misma para todas (se comparan entre filas). `min`/`max` la fijan.
+   * @default 'row'
+   */
+  scale?: 'row' | 'column'
+  /** Mínimo fijo de la escala. */
+  min?: number
+  /** Máximo fijo de la escala. */
+  max?: number
+  /** Color CSS de la línea. Por defecto, `--gb-data-cat-1`. */
+  color?: string
+  /** Rellena el área bajo la línea. @default false */
+  area?: boolean
+}
+
+/** Celda de enlace: el valor formateado, enlazado a `href(row)`. */
+export interface TableLinkCell<Row extends object = object> {
+  type: 'link'
+  /** Dirección del enlace; sin ella, texto normal. */
+  href: (row: Row) => string | null | undefined
+  /** Se abre en otra pestaña (`target="_blank"`, y se anuncia). @default false */
+  external?: boolean
 }
 
 /** Tipo de filtro de una columna: por ahora, elegir entre sus valores. */

@@ -61,7 +61,7 @@
 import { ref } from 'vue'
 import GBButton from '@/forms/components/GBButton.vue'
 import GBChart from '@/charts/components/GBChart.vue'
-import GBStatusBadge from '@/detail/components/GBStatusBadge.vue'
+import GBStatusBadge from '@/core/components/GBStatusBadge.vue'
 import GBMap from '@/map/components/GBMap.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import type { ChartSeries, ChartYAxis } from '@/charts/types/chart'

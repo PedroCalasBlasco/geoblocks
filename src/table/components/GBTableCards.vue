@@ -58,7 +58,8 @@
               :name="`cell-${layout.title.id}`"
               v-bind="cellSlotProps(row, layout.title, locale)"
             >
-              {{ titleText(row) }}
+              <GBTableCell v-if="isRichCell(layout.title)" :row="row" :column="layout.title" />
+              <template v-else>{{ titleText(row) }}</template>
             </slot>
           </component>
         </div>
@@ -67,7 +68,10 @@
             <dt class="gb-table-cards__label">{{ column.label }}</dt>
             <dd class="gb-table-cards__value">
               <slot :name="`cell-${column.id}`" v-bind="cellSlotProps(row, column, locale)">
-                {{ formatCell(cellValue(row, column), column.format, locale) }}
+                <GBTableCell v-if="isRichCell(column)" :row="row" :column="column" />
+                <template v-else>{{
+                  formatCell(cellValue(row, column), column.format, locale)
+                }}</template>
               </slot>
             </dd>
           </div>
@@ -81,12 +85,14 @@
 import { computed } from 'vue'
 import GBCheckbox from '@/forms/components/GBCheckbox.vue'
 import GBSelect from '@/forms/components/GBSelect.vue'
+import GBTableCell from './GBTableCell.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import type { SelectOption, SelectValue } from '@/forms/types/common'
 import type { TableCardsEmits, TableCardsProps } from '@/table/types/TableCardsProps'
 import type { TableCellSlotProps } from '@/table/types/TableProps'
 import { UNSORTED_KEY, cardLayout, sortFromKey, sortKey } from '@/table/utils/cards'
 import { cellSlotProps, cellValue, formatCell } from '@/table/utils/cells'
+import { isRichCell } from '@/table/utils/richCells'
 
 /**
  * Las filas de `GBTable` como tarjetas, para contenedores estrechos: la

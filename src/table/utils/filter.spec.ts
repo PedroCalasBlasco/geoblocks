@@ -61,6 +61,20 @@ describe('filterKey', () => {
 
 describe('filterRows', () => {
   describe('search', () => {
+    it('leaves sparkline columns out unless they are searchable', () => {
+      const withSeries = [{ ...stations[0]!, series: [7, 8] }]
+      const series: TableColumn<Station & { series: number[] }> = {
+        id: 'series',
+        label: 'Serie',
+        field: 'series',
+        cell: 'sparkline',
+      }
+      expect(filterRows(withSeries, [series], { search: '7', formatters: es })).toEqual([])
+      expect(
+        filterRows(withSeries, [{ ...series, searchable: true }], { search: '7', formatters: es }),
+      ).toHaveLength(1)
+    })
+
     it('ignores case and accents', () => {
       expect(ids(filterRows(stations, columns, { search: 'JALON', formatters: es }))).toEqual(['a'])
       expect(ids(filterRows(stations, columns, { search: 'avila', formatters: es }))).toEqual(['d'])

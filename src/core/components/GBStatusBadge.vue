@@ -14,13 +14,18 @@
 import { computed } from 'vue'
 import { useLocale } from '@/core/composables/useLocale'
 import type { MessageKey } from '@/core/i18n/messages'
-import type { StatusBadgeProps } from '@/detail/types/StatusBadgeProps'
+import type { StatusBadgeProps } from '@/core/types/StatusBadgeProps'
 
 /**
  * Píldora de un nivel de aviso (normal, amarillo, naranja, rojo) con los
  * colores reservados de los tokens `--gb-alert-*`. Siempre lleva texto: el
  * nombre del nivel o, con `label`, otro texto (un valor) más el nivel
  * oculto para los lectores de pantalla.
+ *
+ * Vive en `core` porque la usan la ficha (`/detail`) y las celdas de aviso
+ * de la tabla (`/table`); `/detail` la sigue exportando. Sus textos
+ * conservan las claves `detail.level.*` para no romper las traducciones
+ * que ya tengan los proyectos.
  *
  * @example
  * ```vue

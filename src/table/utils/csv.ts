@@ -8,6 +8,7 @@ import {
 } from '@/core/utils/csv'
 import type { TableColumn } from '@/table/types/table'
 import { cellValue } from './cells'
+import { cellType } from './richCells'
 
 /** Opciones de `tableToCsv`. */
 export interface TableCsvOptions extends CsvSeparatorOptions {
@@ -26,7 +27,8 @@ const DAY_LENGTH = 10
  * fórmulas. En español, `;` entre columnas y coma decimal.
  *
  * @param rows - Las filas que se exportan (normalmente, las filtradas y ordenadas).
- * @param columns - Las columnas que se exportan (normalmente, las visibles).
+ * @param columns - Las columnas que se exportan (normalmente, las visibles). Las de
+ *   `cell: 'sparkline'` se saltan: una serie no cabe en una celda de hoja de cálculo.
  * @param options - Idioma y separadores.
  * @returns El texto del CSV, con CRLF entre filas y sin BOM (lo añade `downloadCsv`).
  *
@@ -37,13 +39,14 @@ const DAY_LENGTH = 10
  */
 export function tableToCsv<Row extends object>(
   rows: readonly Row[],
-  columns: readonly TableColumn<Row>[],
+  allColumns: readonly TableColumn<Row>[],
   { locale = 'es-ES', ...separators }: TableCsvOptions = {},
 ): string {
   const { separator, decimal } = csvSeparators(locale, separators)
-  const header = columns.map((column) => csvText(headerLabel(column), separator))
+  const exported = allColumns.filter((column) => cellType(column) !== 'sparkline')
+  const header = exported.map((column) => csvText(headerLabel(column), separator))
   const body = rows.map((row) =>
-    columns.map((column) => csvCell(cellValue(row, column), column, separator, decimal)),
+    exported.map((column) => csvCell(cellValue(row, column), column, separator, decimal)),
   )
   return joinCsv([header, ...body], separator)
 }

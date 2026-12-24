@@ -1,5 +1,6 @@
 import { startOfDay } from 'date-fns'
 import type { AlertLevel } from '@/core/types/theme'
+import { ALERT_LEVELS } from '@/core/utils/alert'
 import type {
   AlertThresholds,
   ExceedanceSegment,
@@ -9,8 +10,8 @@ import type {
   TimePoint,
 } from '@/detail/types/hydro'
 
-/** Niveles de aviso de menor a mayor gravedad. */
-export const ALERT_LEVELS: AlertLevel[] = ['normal', 'amarillo', 'naranja', 'rojo']
+/** Niveles de aviso de menor a mayor gravedad (viven en `core`, que también los usa la tabla). */
+export { ALERT_LEVELS }
 
 /** Niveles superables, de mayor a menor gravedad (el orden en que se comprueban y se listan). */
 export const EXCEEDED_LEVELS: ExceededLevel[] = ['rojo', 'naranja', 'amarillo']

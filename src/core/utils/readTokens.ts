@@ -6,12 +6,12 @@ import type {
   ThemeTokens,
   ZIndexLayer,
 } from '@/core/types/theme'
+import { ALERT_LEVELS } from './alert'
 
 const FONT_SIZES: FontSizeToken[] = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']
 const SPACES: SpaceToken[] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16]
 const SEQUENTIAL_STEPS = Array.from({ length: 13 }, (_, i) => 100 + i * 50)
 const DIVERGING = ['cool-3', 'cool-2', 'cool-1', 'mid', 'warm-1', 'warm-2', 'warm-3']
-const ALERT_LEVELS: AlertLevel[] = ['normal', 'amarillo', 'naranja', 'rojo']
 const Z_LAYERS: Record<ZIndexLayer, string> = {
   base: 'base',
   mapControl: 'map-control',
@@ -146,7 +146,10 @@ export function readTokens(element: Element = document.documentElement): ThemeTo
   }
 }
 
-function fromKeys<K extends string | number, V>(keys: K[], value: (key: K) => V): Record<K, V> {
+function fromKeys<K extends string | number, V>(
+  keys: readonly K[],
+  value: (key: K) => V,
+): Record<K, V> {
   return Object.fromEntries(keys.map((key) => [key, value(key)])) as Record<K, V>
 }
 
