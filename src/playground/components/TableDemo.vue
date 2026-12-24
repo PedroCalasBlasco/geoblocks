@@ -19,7 +19,7 @@ import GBTable from '@/table/components/GBTable.vue'
 import { useTableState } from '@/table/composables/useTableState'
 import type { TableRowKey, TableSelectionMode, TableDensity } from '@/table/types/table'
 import type { TableEmits } from '@/table/types/TableProps'
-import { DEMO_TABLE_COLUMNS, DEMO_TABLE_STATIONS, type DemoStation } from '../utils/tableExample'
+import { DEMO_TABLE_COLUMNS, makeDemoStations, type DemoStation } from '../utils/tableExample'
 
 /**
  * Ejemplo de `GBTable` para el playground: estaciones de ejemplo ordenadas en
@@ -27,6 +27,9 @@ import { DEMO_TABLE_COLUMNS, DEMO_TABLE_STATIONS, type DemoStation } from '../ut
  * proyecto. Las props del editor pasan tal cual; `empty` vacía las filas para
  * ver el estado sin datos. Reemite los eventos para el registro.
  */
+/** Las estaciones de siempre, sin las sintéticas. */
+const DEFAULT_ROW_COUNT = 12
+
 const props = defineProps<{
   caption?: string
   selectionMode?: TableSelectionMode
@@ -36,18 +39,22 @@ const props = defineProps<{
   error?: string
   emptyText?: string
   maxHeight?: string
+  virtual?: boolean
   theme?: 'light' | 'dark'
   /** Del playground: sin filas, para ver el estado vacío o el de carga. */
   empty?: boolean
+  /** Del playground: cuántas estaciones, para probar la virtualización. */
+  rowCount?: string
 }>()
 const emit = defineEmits<TableEmits<DemoStation>>()
 
-const { rows, sort } = useTableState(DEMO_TABLE_STATIONS, { columns: DEMO_TABLE_COLUMNS })
+const stations = computed(() => makeDemoStations(Number(props.rowCount ?? DEFAULT_ROW_COUNT)))
+const { rows, sort } = useTableState(stations, { columns: DEMO_TABLE_COLUMNS })
 const selection = ref<TableRowKey[]>([])
 
 const shownRows = computed(() => (props.empty ? [] : rows.value))
 const tableProps = computed(() => {
-  const { empty: _empty, ...rest } = props
+  const { empty: _empty, rowCount: _rowCount, ...rest } = props
   return rest
 })
 

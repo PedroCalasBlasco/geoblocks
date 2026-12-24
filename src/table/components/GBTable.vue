@@ -1,11 +1,8 @@
 <template>
   <div
+    ref="root"
     class="gb-table"
-    :class="[
-      `gb-table--${resolvedTheme}`,
-      `gb-table--${props.density}`,
-      { 'gb-table--clickable': props.clickableRows || props.selectionMode === 'single' },
-    ]"
+    :class="[`gb-table--${resolvedTheme}`, `gb-table--${props.density}`]"
     :style="{ maxHeight: props.maxHeight }"
   >
     <table
@@ -14,6 +11,7 @@
       :role="isGrid ? 'grid' : undefined"
       :aria-multiselectable="props.selectionMode === 'multiple' || undefined"
       :aria-busy="props.loading || undefined"
+      :aria-rowcount="isVirtual && !status ? props.rows.length + 1 : undefined"
       @keydown="grid.handleKeydown"
       @focusin="grid.handleFocusin"
     >
@@ -23,7 +21,7 @@
         }}
       </caption>
       <thead>
-        <tr>
+        <tr :aria-rowindex="isVirtual ? 1 : undefined">
           <th v-if="hasCheckboxes" scope="col" class="gb-table__select">
             <GBCheckbox
               :model-value="allState === 'all'"
@@ -44,45 +42,42 @@
         </tr>
       </thead>
       <tbody @mouseleave="emit('row-hovered', null)">
-        <tr v-if="status">
-          <td
-            :colspan="columnCount"
-            class="gb-table__status"
-            :class="`gb-table__status--${status}`"
-          >
-            <slot v-if="status === 'error'" name="error" :message="props.error ?? ''">
-              {{ props.error || t('table.error') }}
-            </slot>
-            <slot v-else-if="status === 'loading'" name="loading">{{ t('table.loading') }}</slot>
-            <slot v-else name="empty">{{ props.emptyText ?? t('table.empty') }}</slot>
-          </td>
-        </tr>
+        <GBTableStatus
+          v-if="status"
+          :status="status"
+          :colspan="columnCount"
+          :error="props.error"
+          :empty-text="props.emptyText"
+        >
+          <template v-if="slots.error" #error="slotProps">
+            <slot name="error" v-bind="slotProps" />
+          </template>
+          <template v-if="slots.loading" #loading><slot name="loading" /></template>
+          <template v-if="slots.empty" #empty><slot name="empty" /></template>
+        </GBTableStatus>
         <template v-else>
-          <tr
-            v-for="row in props.rows"
+          <tr v-if="range.paddingTop" class="gb-table__spacer" aria-hidden="true">
+            <td :colspan="columnCount" :style="{ height: `${range.paddingTop}px` }" />
+          </tr>
+          <GBTableRow
+            v-for="(row, index) in shownRows"
             :key="keyOf(row)"
-            class="gb-table__row"
-            :class="{ 'gb-table__row--selected': isSelected(row) }"
-            :aria-selected="props.selectionMode === 'none' ? undefined : isSelected(row)"
+            :row="row"
+            :columns="props.columns"
+            :selection-mode="props.selectionMode"
+            :selected="isSelected(row)"
+            :clickable="isClickable"
+            :row-index="isVirtual ? range.start + index + FIRST_BODY_ROW_INDEX : undefined"
+            @toggle="toggleRow(row)"
             @click="handleRowClick(row)"
-            @mouseenter="emit('row-hovered', row)"
+            @hover="emit('row-hovered', row)"
           >
-            <td v-if="hasCheckboxes" class="gb-table__select" @click.stop>
-              <GBCheckbox :model-value="isSelected(row)" @update:model-value="toggleRow(row)">
-                <span class="gb-table__sr-only">{{
-                  t('table.selectRow', { row: rowLabel(row) })
-                }}</span>
-              </GBCheckbox>
-            </td>
-            <td
-              v-for="column in props.columns"
-              :key="column.id"
-              :class="`gb-table__cell--${columnAlign(column)}`"
-            >
-              <slot :name="`cell-${column.id}`" v-bind="cellSlotProps(row, column)">
-                {{ cellText(row, column) }}
-              </slot>
-            </td>
+            <template v-for="name in cellSlotNames" :key="name" #[name]="slotProps">
+              <slot :name="name" v-bind="slotProps" />
+            </template>
+          </GBTableRow>
+          <tr v-if="range.paddingBottom" class="gb-table__spacer" aria-hidden="true">
+            <td :colspan="columnCount" :style="{ height: `${range.paddingBottom}px` }" />
           </tr>
         </template>
       </tbody>
@@ -95,17 +90,21 @@
 import { computed, ref, watch } from 'vue'
 import GBCheckbox from '@/forms/components/GBCheckbox.vue'
 import GBTableHeaderCell from './GBTableHeaderCell.vue'
+import GBTableRow from './GBTableRow.vue'
+import GBTableStatus from './GBTableStatus.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import { useGridNavigation, type GridActivationKey } from '@/table/composables/useGridNavigation'
-import type { TableColumn, TableRowKey, TableSort } from '@/table/types/table'
+import { useVirtualRows } from '@/table/composables/useVirtualRows'
+import type { TableDensity, TableRowKey, TableSort } from '@/table/types/table'
 import type {
   TableCellSlotProps,
   TableEmits,
   TableErrorSlotProps,
   TableProps,
 } from '@/table/types/TableProps'
-import { cellValue, columnAlign, formatCell, rowKeyOf } from '@/table/utils/cells'
+import type { TableStatus } from '@/table/types/TableStatusProps'
+import { rowKeyOf } from '@/table/utils/cells'
 import { nextSort } from '@/table/utils/sort'
 import { selectionState, toggleAllSelection, toggleRowSelection } from '@/table/utils/selection'
 
@@ -124,6 +123,9 @@ import { selectionState, toggleAllSelection, toggleRowSelection } from '@/table/
  * tabulador, flechas para moverse por las celdas, Intro para pulsar la fila
  * y espacio para seleccionarla. Un aviso para lectores de pantalla anuncia el orden.
  *
+ * Con `virtual` solo pinta las filas visibles (más un margen), para miles de
+ * filas: necesita un alto limitado (`max-height` o un contenedor con alto).
+ *
  * @example
  * ```vue
  * <GBTable
@@ -139,6 +141,11 @@ import { selectionState, toggleAllSelection, toggleRowSelection } from '@/table/
  * />
  * ```
  */
+/** Alto de una fila antes de poder medirla: el de su densidad (el borde va dentro). */
+const ESTIMATED_ROW_HEIGHT: Record<TableDensity, number> = { comfortable: 44, compact: 32 }
+/** `aria-rowindex` de la primera fila del cuerpo: la cabecera es la 1. */
+const FIRST_BODY_ROW_INDEX = 2
+
 const props = withDefaults(defineProps<TableProps<Row>>(), {
   caption: undefined,
   sort: null,
@@ -150,12 +157,13 @@ const props = withDefaults(defineProps<TableProps<Row>>(), {
   error: undefined,
   emptyText: undefined,
   maxHeight: undefined,
+  virtual: false,
   theme: undefined,
 })
 
 const emit = defineEmits<TableEmits<Row>>()
 
-defineSlots<{
+const slots = defineSlots<{
   /** Celda a medida de la columna `<id>`. */
   [key: `cell-${string}`]: ((props: TableCellSlotProps<Row>) => unknown) | undefined
   /** Contenido cuando no hay filas. */
@@ -166,22 +174,51 @@ defineSlots<{
   error?: (props: TableErrorSlotProps) => unknown
 }>()
 
-const locale = useLocale()
-const { t } = locale
+const { t } = useLocale()
 const resolvedTheme = useResolvedTheme(() => props.theme)
 
+const root = ref<HTMLElement | null>(null)
 const table = ref<HTMLTableElement | null>(null)
 const announcement = ref('')
 
+const { range, reveal } = useVirtualRows({
+  container: root,
+  count: () => props.rows.length,
+  isEnabled: () => props.virtual,
+  estimatedRowHeight: () => ESTIMATED_ROW_HEIGHT[props.density],
+  measureRow: () =>
+    table.value?.tBodies[0]?.querySelector('.gb-table__row')?.getBoundingClientRect().height ?? 0,
+  headerHeight: () => table.value?.tHead?.offsetHeight ?? 0,
+})
+const grid = useGridNavigation({
+  table,
+  isEnabled: () => isGrid.value,
+  onActivate: handleActivate,
+  virtual: {
+    isEnabled: () => isVirtual.value,
+    rowCount: () => props.rows.length + 1,
+    reveal: (rowIndex) => reveal(rowIndex - 1),
+  },
+})
+
 const isGrid = computed(() => props.selectionMode !== 'none' || props.clickableRows)
-const grid = useGridNavigation({ table, isEnabled: () => isGrid.value, onActivate: handleActivate })
+const isVirtual = computed(() => props.virtual && !status.value)
+const shownRows = computed(() =>
+  props.virtual ? props.rows.slice(range.value.start, range.value.end) : props.rows,
+)
+const selectedKeys = computed(() => new Set(props.selection))
 
 const hasCheckboxes = computed(() => props.selectionMode === 'multiple')
+const isClickable = computed(() => props.clickableRows || props.selectionMode === 'single')
+/** Slots `#cell-<id>` que trae el proyecto, para pasárselos a cada fila. */
+const cellSlotNames = computed(
+  () => Object.keys(slots).filter((name) => name.startsWith('cell-')) as `cell-${string}`[],
+)
 const columnCount = computed(() => props.columns.length + (hasCheckboxes.value ? 1 : 0))
 const visibleKeys = computed(() => props.rows.map(keyOf))
 const allState = computed(() => selectionState(props.selection, visibleKeys.value))
 /** Lo que ocupa el cuerpo en lugar de las filas: el error, la carga o el vacío. */
-const status = computed(() => {
+const status = computed<TableStatus | null>(() => {
   if (props.error !== undefined) return 'error'
   if (props.rows.length > 0) return null
   return props.loading ? 'loading' : 'empty'
@@ -196,19 +233,7 @@ function keyOf(row: Row): TableRowKey {
   return rowKeyOf(row, props.rowKey)
 }
 function isSelected(row: Row): boolean {
-  return props.selection.includes(keyOf(row))
-}
-/** Nombre de la fila para su casilla: el texto de su primera columna. */
-function rowLabel(row: Row): string {
-  const first = props.columns[0]
-  return first ? formatCell(cellValue(row, first), first.format, locale) : String(keyOf(row))
-}
-function cellText(row: Row, column: TableColumn<Row>): string {
-  return formatCell(cellValue(row, column), column.format, locale)
-}
-function cellSlotProps(row: Row, column: TableColumn<Row>): TableCellSlotProps<Row> {
-  const value = cellValue(row, column)
-  return { row, column, value, formatted: formatCell(value, column.format, locale) }
+  return selectedKeys.value.has(keyOf(row))
 }
 
 function handleSort(column: string): void {
@@ -244,6 +269,8 @@ function sortAnnouncement(sort: TableSort | null): string {
 .gb-table {
   --gb-table-row-height: 44px;
   overflow: auto;
+  /* El foco por teclado no deja la celda bajo la cabecera fija. */
+  scroll-padding-top: var(--gb-table-row-height);
   border: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
   border-radius: var(--gb-radius, 10px);
   background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
@@ -268,51 +295,6 @@ function sortAnnouncement(sort: TableSort | null): string {
     font-variant-numeric: tabular-nums;
   }
 
-  & td {
-    height: var(--gb-table-row-height);
-    padding: 0 var(--gb-space-4, 16px);
-    border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: inset var(--gb-focus-ring, 0 0 0 2px #2563eb);
-    }
-  }
-
-  & tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  &__row:hover td {
-    background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-  }
-  &--clickable &__row {
-    cursor: pointer;
-  }
-  &__row--selected td {
-    background: color-mix(in srgb, var(--gb-color-primary, #2563eb) 14%, transparent);
-  }
-
-  &__cell--start {
-    text-align: start;
-  }
-  &__cell--center {
-    text-align: center;
-  }
-  &__cell--end {
-    text-align: end;
-  }
-
-  &__select {
-    width: 1%;
-    padding-inline-end: 0;
-
-    /* La casilla es inline-flex y se apoyaría en la línea base: en flex queda centrada en la fila. */
-    & :deep(.gb-checkbox__row) {
-      display: flex;
-    }
-  }
-
   /* La casilla de "todas", igual que las demás cabeceras (`GBTableHeaderCell`). */
   & thead &__select {
     position: sticky;
@@ -322,15 +304,17 @@ function sortAnnouncement(sort: TableSort | null): string {
     padding: 0 0 0 var(--gb-space-4, 16px);
     border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
     background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
+    width: 1%;
+
+    & :deep(.gb-checkbox__row) {
+      display: flex;
+    }
   }
 
-  &__status {
-    padding: var(--gb-space-6, 24px) var(--gb-space-4, 16px);
-    text-align: center;
-    color: var(--gb-color-text-muted, light-dark(#64748b, #94a3b8));
-  }
-  &__status--error {
-    color: var(--gb-color-danger, light-dark(#b91c1c, #f87171));
+  /* Hueco de las filas sin pintar al virtualizar: solo ocupa su alto. */
+  &__spacer td {
+    padding: 0;
+    border: none;
   }
 
   &__sr-only {

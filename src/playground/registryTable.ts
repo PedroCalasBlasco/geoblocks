@@ -109,6 +109,28 @@ const TABLE_SCHEMA: PropField[] = [
     },
   },
   {
+    key: 'virtual',
+    label: { es: 'Virtualizar', en: 'Virtualize' },
+    type: 'boolean',
+    default: false,
+    description: {
+      es: 'Solo pinta las filas visibles (más un margen): para miles de filas. Necesita un alto limitado (max-height). Pruébalo con 10 000 filas.',
+      en: 'Only paints the visible rows (plus a margin): for thousands of rows. It needs a limited height (max-height). Try it with 10,000 rows.',
+    },
+  },
+  {
+    key: 'rowCount',
+    label: { es: 'Número de filas', en: 'Number of rows' },
+    type: 'select',
+    options: ['12', '1000', '10000'],
+    default: '12',
+    playgroundOnly: true,
+    description: {
+      es: 'Del playground: añade estaciones sintéticas para probar la virtualización.',
+      en: 'Playground only: adds synthetic stations to try the virtualization.',
+    },
+  },
+  {
     key: 'loading',
     label: { es: 'Cargando', en: 'Loading' },
     type: 'boolean',

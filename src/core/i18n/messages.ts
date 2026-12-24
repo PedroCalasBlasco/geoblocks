@@ -414,6 +414,8 @@ export const es = {
 
   // Avisos en consola para el desarrollador (`warnOnce`), no para el usuario final.
   'warn.chartMaxYAxes': 'GBChart: se admiten hasta {max} ejes Y; se dibujan los {max} primeros.',
+  'warn.tableVirtualHeight':
+    'GBTable: `virtual` necesita un alto limitado (`max-height` o un contenedor con alto); sin él se pintan todas las filas.',
   'warn.iconUnresolved':
     'GBIcon: el icono «{icon}» no se ha resuelto. Regístralo con provideIcons() o usa un trazado o un componente.',
   'warn.markerIconNotPath':
@@ -884,6 +886,8 @@ export const en: Messages = {
   'detail.highlightThreshold': 'Highlight the {level} threshold ({value})',
 
   'warn.chartMaxYAxes': 'GBChart: up to {max} Y axes are supported; the first {max} are drawn.',
+  'warn.tableVirtualHeight':
+    'GBTable: `virtual` needs a limited height (`max-height` or a container with a height); without it every row is painted.',
   'warn.iconUnresolved':
     'GBIcon: the icon "{icon}" could not be resolved. Register it with provideIcons() or use a path or a component.',
   'warn.markerIconNotPath':

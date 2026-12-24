@@ -1774,6 +1774,19 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
   - `loading`: sin filas, sale el slot `#loading`. Con filas, se quedan y la tabla se anuncia como ocupada.
   - `error`: el mensaje sustituye a las filas (slot `#error`).
   - Vacía: `empty-text` o el slot `#empty`.
+- **Muchas filas**: con `virtual`, la tabla solo pinta las filas visibles más un margen, y pone huecos del mismo alto en lugar del resto, así la barra de scroll es la misma.
+  - Necesita un alto limitado (`max-height` o un contenedor con alto) y filas de alto fijo: un slot de celda no debe hacer crecer su fila.
+  - La tabla dice a los lectores de pantalla el total (`aria-rowcount`) y la posición de cada fila (`aria-rowindex`). El teclado llega a todas las filas: Av Pág o Ctrl+Fin hacen scroll hasta la fila antes de darle el foco.
+  - La casilla de la cabecera selecciona todas las filas, pintadas o no. La búsqueda del navegador (Ctrl+F) solo encuentra las pintadas.
+
+  Probado con **10 000 filas** y `useTableState` (`npm run perf:table`; `?virtual=0` mide sin virtualizar):
+
+  | 10 000 filas                  | `virtual` | Sin    |
+  | ----------------------------- | --------: | -----: |
+  | Montar y primer dibujo        |   0,15 s  |  5,5 s |
+  | Ordenar por columna numérica  |    85 ms  |  3,4 s |
+  | Buscar                        |   120 ms  |  2,1 s |
+  | Memoria                       |    21 MB  | 262 MB |
 - **Aspecto**: la cabecera queda fija al hacer scroll (`max-height`). Hay también `density="compact"`, y `theme`, que se hereda de `provideTheme`.
 
 ### Barra, filtros y paginación
@@ -1966,6 +1979,7 @@ formatNumber(12345.6) // "12.345,6"
 | `npm run test:watch`       | Tests en modo vigilancia.                                                                                     |
 | `npm run test:coverage`    | Tests con informe de cobertura en `coverage/`. Falla si `src/charts` baja del 80 %.                          |
 | `npm run perf:charts`      | Prueba de rendimiento de las gráficas en el navegador.                                                              |
+| `npm run perf:table`       | Prueba de rendimiento de las tablas en el navegador (10 000 filas).                                                 |
 
 ## Playground
 
