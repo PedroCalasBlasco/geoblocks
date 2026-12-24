@@ -623,6 +623,46 @@ describe('GBTable', () => {
     })
   })
 
+  describe('rich cells', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    const flowBar: TableColumn<Station> = {
+      id: 'flow',
+      label: 'Caudal',
+      field: 'flow',
+      format: { unit: 'm³/s' },
+      cell: 'bar',
+    }
+
+    it('scales a bar to the largest value of all the rows', () => {
+      const fills = mountTable({ columns: [columns[0], flowBar] })
+        .findAll('.gb-table-cell__bar-fill')
+        .map((fill) => fill.attributes('style'))
+      // 48,2 es el máximo; Toledo no tiene caudal y no lleva barra.
+      expect(fills).toHaveLength(2)
+      expect(fills[0]).toContain('inline-size: 100%')
+      expect(fills[1]).toContain(`inline-size: ${(12.6 / 48.2) * 100}%`)
+    })
+
+    it('renders them in the cards too', async () => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private callback: ResizeObserverCallback) {}
+          observe() {
+            this.callback([{ contentRect: { width: 300 } } as ResizeObserverEntry], this as never)
+          }
+          disconnect() {}
+        },
+      )
+      const wrapper = mountTable({ columns: [columns[0], flowBar], cardsBelow: 480 })
+      await flushPromises()
+      expect(wrapper.find('.gb-table-cards__card .gb-table-cell__bar').exists()).toBe(true)
+    })
+  })
+
   describe('theme', () => {
     it('is dark by default, inherits provideTheme and the prop wins', () => {
       expect(mountTable().classes()).toContain('gb-table--dark')

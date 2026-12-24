@@ -29,6 +29,29 @@ function ids(sorted: Row[]): number[] {
 }
 
 describe('sortRows', () => {
+  it('sorts alert levels by severity with cell alert', () => {
+    const levels = [
+      { id: 1, level: 'naranja' },
+      { id: 2, level: 'normal' },
+      { id: 3, level: 'rojo' },
+      { id: 4, level: 'amarillo' },
+    ]
+    const level: TableColumn<(typeof levels)[number]> = {
+      id: 'level',
+      label: 'Aviso',
+      field: 'level',
+      cell: 'alert',
+    }
+    const sorted = sortRows(levels, [level], { column: 'level', direction: 'desc' })
+    expect(sorted.map((row) => row.level)).toEqual(['rojo', 'naranja', 'amarillo', 'normal'])
+    // Sin cell: 'alert', es texto y va por orden alfabético.
+    const text = sortRows(levels, [{ ...level, cell: undefined }], {
+      column: 'level',
+      direction: 'asc',
+    })
+    expect(text.map((row) => row.level)).toEqual(['amarillo', 'naranja', 'normal', 'rojo'])
+  })
+
   it('sorts numbers as numbers, with missing values last', () => {
     expect(ids(sortRows(rows, columns, { column: 'flow', direction: 'asc' }))).toEqual([
       6, 1, 4, 3, 5, 2,

@@ -140,6 +140,7 @@ import { useVirtualRows } from '@/table/composables/useVirtualRows'
 import { useColumnLayout } from '@/table/composables/useColumnLayout'
 import { useCardMode } from '@/table/composables/useCardMode'
 import { useTableSelection } from '@/table/composables/useTableSelection'
+import { provideColumnExtents } from '@/table/composables/useColumnExtents'
 import type { TableDensity, TableSort } from '@/table/types/table'
 import type {
   TableCellSlotProps,
@@ -236,6 +237,10 @@ const rowSelection = useTableSelection({
   onRowClick: (row) => emit('row-clicked', row),
 })
 const { selectedKeys, allState, hasCheckboxes, isClickable, keyOf } = rowSelection
+provideColumnExtents(
+  () => props.rows,
+  () => props.columns,
+)
 
 const root = ref<HTMLElement | null>(null)
 const isCards = useCardMode({ container: root, below: () => props.cardsBelow })

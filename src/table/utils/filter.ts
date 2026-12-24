@@ -1,5 +1,6 @@
 import type { TableColumn, TableFilterOption, TableFilters } from '@/table/types/table'
 import { cellValue, formatCell, type CellFormatters } from './cells'
+import { cellType } from './richCells'
 
 /** Opciones de `filterRows`. */
 export interface FilterRowsOptions {
@@ -69,7 +70,10 @@ export function filterRows<Row extends object>(
   { search = '', filters = {}, formatters }: FilterRowsOptions,
 ): Row[] {
   const words = normalizeSearch(search).split(/\s+/).filter(Boolean)
-  const searchable = columns.filter((column) => column.searchable !== false)
+  // Un sparkline es una serie, no un texto: no se busca salvo que se pida.
+  const searchable = columns.filter(
+    (column) => column.searchable ?? cellType(column) !== 'sparkline',
+  )
   const active = columns
     .filter((column) => (filters[column.id]?.length ?? 0) > 0)
     .map((column) => ({ column, keys: new Set(filters[column.id]) }))

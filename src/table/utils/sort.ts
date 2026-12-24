@@ -1,4 +1,5 @@
 import type { TableColumn, TableSort } from '@/table/types/table'
+import { ALERT_LEVELS, isAlertLevel } from '@/core/utils/alert'
 import { cellValue } from './cells'
 
 /** Opciones de `sortRows`. */
@@ -35,7 +36,8 @@ export function sortRows<Row extends object>(
   if (!sort || !column) return [...rows]
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
   const sign = sort.direction === 'asc' ? 1 : -1
-  const keyed = rows.map((row) => ({ row, value: comparable(cellValue(row, column)) }))
+  const isAlert = column.cell === 'alert'
+  const keyed = rows.map((row) => ({ row, value: comparable(cellValue(row, column), isAlert) }))
   keyed.sort((a, b) => {
     if (a.value === null || b.value === null) return nullsLast(a.value, b.value)
     return sign * compareValues(a.value, b.value, collator)
@@ -59,8 +61,10 @@ export function nextSort(current: TableSort | null, column: string): TableSort |
 /** Valor con el que se compara: número, texto o `null` si falta. */
 type Comparable = number | string | null
 
-function comparable(value: unknown): Comparable {
+/** Valor con el que se compara; un nivel de aviso (con `cell: 'alert'`), por su gravedad. */
+function comparable(value: unknown, isAlert: boolean): Comparable {
   if (value === null || value === undefined || value === '') return null
+  if (isAlert && isAlertLevel(value)) return ALERT_LEVELS.indexOf(value)
   if (typeof value === 'number') return Number.isNaN(value) ? null : value
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.getTime()
   if (typeof value === 'boolean') return value ? 1 : 0

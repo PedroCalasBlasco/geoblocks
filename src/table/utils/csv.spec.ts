@@ -65,6 +65,17 @@ describe('tableToCsv', () => {
     expect(tableToCsv(rows.slice(0, 1), plain).split('\r\n')[1]).toBe('2,25;2026-12-22 06:00')
   })
 
+  it('skips sparkline columns', () => {
+    const csv = tableToCsv(
+      [{ name: 'Tajo', series: [1, 2] }],
+      [
+        { id: 'name', label: 'Estación', field: 'name' },
+        { id: 'series', label: 'Serie', field: 'series', cell: 'sparkline' },
+      ],
+    )
+    expect(csv).toBe('Estación\r\nTajo')
+  })
+
   it('writes only the header for no rows', () => {
     expect(tableToCsv([], columns.slice(0, 2))).toBe('Estación;Caudal (m³/s)')
   })
