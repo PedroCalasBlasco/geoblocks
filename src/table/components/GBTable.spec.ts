@@ -501,7 +501,9 @@ describe('GBTable', () => {
 
     it('paints every row without virtual', () => {
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(10 * ROW)
-      expect(dataRows(mountTable({ rows: many }))).toHaveLength(1000)
+      // Muchas más de las que caben a la vista (10), sin pintar mil en jsdom.
+      const rows = many.slice(0, 200)
+      expect(dataRows(mountTable({ rows }))).toHaveLength(200)
     })
 
     it('warns once when the height is not limited', () => {
