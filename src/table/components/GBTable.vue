@@ -31,9 +31,11 @@
         :all-state="allState"
         :has-rows="props.rows.length > 0"
         :layouts="layouts"
+        :resizable="props.resizable"
         :row-index="isVirtual ? 1 : undefined"
         @sort="handleSort"
         @toggle-all="handleToggleAll"
+        @resize="handleResize"
       />
       <tbody @mouseleave="emit('row-hovered', null)">
         <GBTableStatus
@@ -153,6 +155,8 @@ const props = withDefaults(defineProps<TableProps<Row>>(), {
   emptyText: undefined,
   maxHeight: undefined,
   virtual: false,
+  resizable: false,
+  columnWidths: () => ({}),
   theme: undefined,
 })
 
@@ -189,7 +193,7 @@ const { layouts, isScrolledStart, hasMoreEnd } = useColumnLayout({
   container: root,
   table,
   columns: () => props.columns,
-  widths: () => ({}),
+  widths: () => props.columnWidths,
   hasSelect: () => props.selectionMode === 'multiple',
 })
 const grid = useGridNavigation({
@@ -240,6 +244,10 @@ function isSelected(row: Row): boolean {
 
 function handleSort(column: string): void {
   emit('update:sort', nextSort(props.sort, column))
+}
+function handleResize(column: string, width: number | null): void {
+  const { [column]: _previous, ...others } = props.columnWidths
+  emit('update:columnWidths', width === null ? others : { ...others, [column]: width })
 }
 function handleToggleAll(): void {
   emit('update:selection', toggleAllSelection(props.selection, visibleKeys.value))

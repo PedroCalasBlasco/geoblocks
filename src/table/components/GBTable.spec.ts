@@ -380,6 +380,41 @@ describe('GBTable', () => {
     })
   })
 
+  describe('resizing', () => {
+    it('adds a resize handle to each header when resizable, unless a column opts out', () => {
+      expect(mountTable().find('[role="separator"]').exists()).toBe(false)
+      const optOut: TableColumn<Station>[] = [
+        defined(columns[0]),
+        { ...defined(columns[1]), resizable: false },
+      ]
+      const wrapper = mountTable({ resizable: true, columns: optOut })
+      const handles = wrapper.findAll('[role="separator"]')
+      expect(handles).toHaveLength(1)
+      expect(handles[0]!.attributes('aria-label')).toBe('Ancho de Estación')
+    })
+
+    it('emits update:columnWidths with the other widths kept, and removes one on reset', async () => {
+      const wrapper = mountTable({ resizable: true, columnWidths: { flow: 90 } })
+      const handle = wrapper.find('[role="separator"]')
+      await handle.trigger('keydown', { key: 'Home' })
+      expect(wrapper.emitted('update:columnWidths')).toEqual([[{ flow: 90, name: 64 }]])
+      await wrapper.findAll('[role="separator"]')[1]!.trigger('dblclick')
+      expect(wrapper.emitted('update:columnWidths')?.at(-1)).toEqual([{}])
+    })
+
+    it('gives a resized column an exact width in the header and the rows', () => {
+      const wrapper = mountTable({ columnWidths: { flow: 90 } })
+      for (const cell of [
+        wrapper.find('thead th:last-child'),
+        wrapper.find('tbody td:last-child'),
+      ]) {
+        const style = (cell.element as HTMLElement).style
+        expect([style.width, style.minWidth, style.maxWidth]).toEqual(['90px', '90px', '90px'])
+      }
+      expect(wrapper.find('tbody td:last-child').classes()).toContain('gb-table__cell--exact')
+    })
+  })
+
   describe('virtual', () => {
     /** 1000 estaciones; jsdom no mide, así que la fila tiene el alto estimado (44 px). */
     const many: Station[] = Array.from({ length: 1000 }, (_, index) => ({

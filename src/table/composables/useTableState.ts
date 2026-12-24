@@ -29,6 +29,8 @@ export interface TableStateOptions<Row extends object> {
   hiddenColumns?: readonly string[]
   /** Filas por página. Sin él, no se pagina: `rows` las trae todas. */
   pageSize?: number
+  /** Anchos iniciales de las columnas, en px, por `id`. @default {} */
+  columnWidths?: Record<string, number>
 }
 
 /** Estado de una tabla resuelta en el cliente. */
@@ -52,6 +54,8 @@ export interface TableState<Row extends object> {
    * búsqueda y los filtros no miran las ocultas (su filtro tampoco se ve en la barra).
    */
   hiddenColumns: Ref<string[]>
+  /** Anchos de las columnas redimensionadas: para `v-model:column-widths` de `GBTable`. */
+  columnWidths: Ref<Record<string, number>>
   /** Las columnas sin las ocultas: para la prop `columns` de `GBTable`. */
   visibleColumns: ComputedRef<TableColumn<Row>[]>
   /** Página actual, desde 1: para `v-model:page`. Vuelve a 1 al cambiar la búsqueda, los filtros o el orden. */
@@ -109,6 +113,7 @@ export function useTableState<Row extends object>(
   const hiddenColumns = ref<string[]>([...(options.hiddenColumns ?? [])])
   const page = ref(1)
   const pageSize = ref<number | null>(options.pageSize ?? null)
+  const columnWidths = ref<Record<string, number>>({ ...options.columnWidths })
 
   const visibleColumns = computed(() => {
     const hidden = new Set(hiddenColumns.value)
@@ -146,6 +151,7 @@ export function useTableState<Row extends object>(
     filters,
     filterOptions,
     hiddenColumns,
+    columnWidths,
     visibleColumns,
     page,
     pageSize,

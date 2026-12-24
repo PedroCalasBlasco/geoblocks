@@ -16,6 +16,8 @@ export interface TableHeadProps<Row extends object = object> {
   hasRows: boolean
   /** Ancho y fijación de las casillas y de cada columna. */
   layouts?: ColumnLayouts
+  /** Las columnas se pueden redimensionar (salvo las que digan otra cosa). */
+  resizable?: boolean
   /** `aria-rowindex` de la fila de cabecera; solo al virtualizar. */
   rowIndex?: number
 }
@@ -26,4 +28,6 @@ export interface TableHeadEmits {
   sort: [column: string]
   /** Se pulsó la casilla de "todas". */
   'toggle-all': []
+  /** Nuevo ancho de una columna, en px; `null`, el automático. */
+  resize: [column: string, width: number | null]
 }

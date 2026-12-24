@@ -69,6 +69,10 @@ export interface TableColumn<Row extends object = object> {
    * lo declara, la primera queda fija al inicio; `false` en la primera lo evita.
    */
   pinned?: TablePinSide | false
+  /** Se puede cambiar su ancho. Sin él, lo que diga la prop `resizable` de la tabla. */
+  resizable?: boolean
+  /** Ancho mínimo al redimensionar, en px. @default 64 */
+  minWidth?: number
   /**
    * Filtro de la columna en `GBTableToolbar`: `'select'` ofrece sus valores
    * distintos (para categorías: cuenca, estado, provincia...).

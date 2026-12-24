@@ -9,10 +9,14 @@ export interface TableHeaderCellProps<Row extends object = object> {
   sort: TableSort | null
   /** Ancho y fijación de la columna; sin él, solo su `width`. */
   layout?: ColumnLayout
+  /** Lleva el tirador para cambiar su ancho. */
+  resizable?: boolean
 }
 
 /** Eventos de `GBTableHeaderCell`. */
 export interface TableHeaderCellEmits {
   /** Se pulsó la cabecera ordenable: el `id` de su columna. */
   sort: [column: string]
+  /** Nuevo ancho al redimensionar, en px; `null`, el automático. */
+  resize: [width: number | null]
 }

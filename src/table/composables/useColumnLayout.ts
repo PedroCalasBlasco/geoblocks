@@ -33,8 +33,6 @@ export interface ColumnLayoutState {
   isScrolledStart: Ref<boolean>
   /** Quedan columnas por ver al final (pasan por debajo de las fijas al final). */
   hasMoreEnd: Ref<boolean>
-  /** Ancho medido de una columna, en px (`0` si no se conoce). */
-  measuredWidth: (id: string) => number
 }
 
 /**
@@ -44,7 +42,7 @@ export interface ColumnLayoutState {
  * por debajo. Uso interno de `GBTable`.
  *
  * @param options - Contenedor, tabla, columnas, anchos fijados y si hay casillas.
- * @returns La colocación, el estado del scroll y los anchos medidos.
+ * @returns La colocación y el estado del scroll.
  */
 export function useColumnLayout<Row extends object>(
   options: ColumnLayoutOptions<Row>,
@@ -84,7 +82,7 @@ export function useColumnLayout<Row extends object>(
     observer?.disconnect()
   })
 
-  return { layouts, isScrolledStart, hasMoreEnd, measuredWidth }
+  return { layouts, isScrolledStart, hasMoreEnd }
 
   function measure(): void {
     const cells = options.table.value?.tHead?.rows[0]?.cells
@@ -104,11 +102,5 @@ export function useColumnLayout<Row extends object>(
     const scrolled = Math.abs(container.scrollLeft)
     isScrolledStart.value = scrolled > 0
     hasMoreEnd.value = container.scrollWidth - container.clientWidth - scrolled > 1
-  }
-
-  function measuredWidth(id: string): number {
-    const index = options.columns().findIndex((column) => column.id === id)
-    if (index < 0) return 0
-    return measured.value[index + (options.hasSelect() ? 1 : 0)] ?? 0
   }
 }

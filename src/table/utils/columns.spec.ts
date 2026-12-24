@@ -58,26 +58,27 @@ describe('columnLayouts', () => {
     expect(columnLayouts({ columns, widths: {}, measured, selectWidth: 48 }).select).toEqual({
       isExact: false,
       isPinEdge: false,
+      size: 48,
     })
   })
 
   it('uses the resized width, exact, before the declared width', () => {
     const columns = [{ ...A, width: 120 }, { ...B, width: '20%' }, C]
     const { columns: layouts } = columnLayouts({ columns, widths: { a: 200 }, measured })
-    expect(layouts.map(({ width, isExact }) => ({ width, isExact }))).toEqual([
-      { width: '200px', isExact: true },
-      { width: '20%', isExact: false },
-      { width: undefined, isExact: false },
+    expect(layouts.map(({ width, isExact, size }) => ({ width, isExact, size }))).toEqual([
+      { width: '200px', isExact: true, size: 200 },
+      { width: '20%', isExact: false, size: 80 },
+      { width: undefined, isExact: false, size: 60 },
     ])
   })
 })
 
 describe('cellStyle', () => {
   it('sets the width, exact when resized', () => {
-    expect(cellStyle({ width: '120px', isExact: false, isPinEdge: false })).toEqual({
+    expect(cellStyle({ width: '120px', isExact: false, isPinEdge: false, size: 0 })).toEqual({
       width: '120px',
     })
-    expect(cellStyle({ width: '200px', isExact: true, isPinEdge: false })).toEqual({
+    expect(cellStyle({ width: '200px', isExact: true, isPinEdge: false, size: 0 })).toEqual({
       width: '200px',
       minWidth: '200px',
       maxWidth: '200px',
@@ -88,7 +89,9 @@ describe('cellStyle', () => {
     ['start', { insetInlineStart: '48px' }],
     ['end', { insetInlineEnd: '48px' }],
   ] as const)('offsets a %s column', (pinned, expected) => {
-    expect(cellStyle({ pinned, offset: 48, isExact: false, isPinEdge: false })).toEqual(expected)
+    expect(cellStyle({ pinned, offset: 48, isExact: false, isPinEdge: false, size: 0 })).toEqual(
+      expected,
+    )
   })
 
   it('is empty without a layout', () => {
@@ -99,13 +102,16 @@ describe('cellStyle', () => {
 describe('cellClasses', () => {
   it('names the pinned side, the edge and the exact width', () => {
     expect(
-      cellClasses({ pinned: 'start', offset: 0, isPinEdge: true, isExact: true }, 'gb-table'),
+      cellClasses(
+        { pinned: 'start', offset: 0, isPinEdge: true, isExact: true, size: 0 },
+        'gb-table',
+      ),
     ).toEqual([
       'gb-table--pinned',
       'gb-table--pinned-start',
       'gb-table--pin-edge-start',
       'gb-table--exact',
     ])
-    expect(cellClasses({ isExact: false, isPinEdge: false }, 'gb-table')).toEqual([])
+    expect(cellClasses({ isExact: false, isPinEdge: false, size: 0 }, 'gb-table')).toEqual([])
   })
 })

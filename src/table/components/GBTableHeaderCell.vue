@@ -21,12 +21,20 @@
       />
     </button>
     <template v-else>{{ props.column.label }}</template>
+    <GBTableColumnResizer
+      v-if="props.resizable"
+      :label="props.column.label"
+      :width="props.layout?.size ?? 0"
+      :min-width="props.column.minWidth ?? MIN_WIDTH"
+      @resize="emit('resize', $event)"
+    />
   </th>
 </template>
 
 <script setup lang="ts" generic="Row extends object">
 import { computed } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
+import GBTableColumnResizer from './GBTableColumnResizer.vue'
 import type { TableHeaderCellEmits, TableHeaderCellProps } from '@/table/types/TableHeaderCellProps'
 import { columnAlign, columnWidth } from '@/table/utils/cells'
 import { cellClasses, cellStyle } from '@/table/utils/columns'
@@ -44,6 +52,8 @@ import { ICONS } from '@/core/icons/icons'
  */
 /** Bloque BEM de la celda, para las clases de colocación. */
 const BLOCK = 'gb-table-header-cell'
+/** Ancho mínimo de una columna al redimensionar, si no dice otro. */
+const MIN_WIDTH = 64
 
 const props = defineProps<TableHeaderCellProps<Row>>()
 const emit = defineEmits<TableHeaderCellEmits>()

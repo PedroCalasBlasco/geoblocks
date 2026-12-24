@@ -166,6 +166,15 @@ describe('useTableState', () => {
     })
   })
 
+  describe('column widths', () => {
+    it('keeps the widths, starting from the given ones', () => {
+      const state = setup(() => STATIONS, { columnWidths: { name: 200 } })
+      expect(state.columnWidths.value).toEqual({ name: 200 })
+      state.columnWidths.value = { name: 180, flow: 90 }
+      expect(state.columnWidths.value).toEqual({ name: 180, flow: 90 })
+    })
+  })
+
   describe('toCsv', () => {
     it('exports the filtered rows and visible columns with the locale separators', () => {
       const state = setup(() => STATIONS, { search: 'ebro', hiddenColumns: ['basin'] })

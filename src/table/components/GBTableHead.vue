@@ -22,8 +22,10 @@
         :key="column.id"
         :column="column"
         :layout="props.layouts?.columns[index]"
+        :resizable="column.resizable ?? props.resizable"
         :sort="props.sort"
         @sort="emit('sort', $event)"
+        @resize="emit('resize', column.id, $event)"
       />
     </tr>
   </thead>

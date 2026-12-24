@@ -17,6 +17,8 @@ export interface ColumnLayout {
   offset?: number
   /** Es la última fija de su lado: lleva la sombra que la separa de las que pasan por debajo. */
   isPinEdge: boolean
+  /** Ancho actual en px: el fijado o, si no, el medido (`0` si no se conoce). */
+  size: number
 }
 
 /** Lo que necesita `columnLayouts`. */
@@ -71,7 +73,9 @@ export function columnLayouts<Row extends object>({
 }: ColumnLayoutsInput<Row>): ColumnLayouts {
   const sides = pinnedSides(columns)
   const hasStart = sides.includes('start')
-  const layouts = columns.map((column) => widthLayout(column, widths[column.id]))
+  const layouts = columns.map((column, index) =>
+    widthLayout(column, widths[column.id], measured[index] ?? 0),
+  )
 
   let start = hasStart ? (selectWidth ?? 0) : 0
   sides.forEach((side, index) => {
@@ -98,8 +102,8 @@ export function columnLayouts<Row extends object>({
     selectWidth === undefined
       ? undefined
       : hasStart
-        ? { isExact: false, pinned: 'start', offset: 0, isPinEdge: false }
-        : { isExact: false, isPinEdge: false }
+        ? { isExact: false, pinned: 'start', offset: 0, isPinEdge: false, size: selectWidth }
+        : { isExact: false, isPinEdge: false, size: selectWidth }
   return { select, columns: layouts }
 }
 
@@ -144,9 +148,12 @@ export function cellClasses(layout: ColumnLayout | undefined, block: string): st
 function widthLayout<Row extends object>(
   column: TableColumn<Row>,
   fixed: number | undefined,
+  measured: number,
 ): ColumnLayout {
-  if (fixed !== undefined) return { width: `${fixed}px`, isExact: true, isPinEdge: false }
-  return { width: columnWidth(column.width), isExact: false, isPinEdge: false }
+  if (fixed !== undefined) {
+    return { width: `${fixed}px`, isExact: true, isPinEdge: false, size: fixed }
+  }
+  return { width: columnWidth(column.width), isExact: false, isPinEdge: false, size: measured }
 }
 
 function markEdge(layouts: ColumnLayout[], index: number): void {
