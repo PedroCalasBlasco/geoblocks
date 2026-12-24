@@ -10,7 +10,7 @@
     <span class="gb-table-cell__bar-track" aria-hidden="true">
       <span class="gb-table-cell__bar-fill" :style="{ inlineSize: `${barFill * 100}%` }" />
     </span>
-    <span>{{ text }}</span>
+    <span class="gb-table-cell__bar-value">{{ text }}</span>
   </span>
   <GBSparkline
     v-else-if="series"
@@ -136,10 +136,19 @@ function formatValue(point: number): string {
     white-space: nowrap;
   }
 
+  /* Toda la celda: las pistas empiezan a la misma altura en todas las filas y el valor va al final. */
   &__bar {
-    display: inline-flex;
+    display: flex;
+    /* En una tarjeta el campo es ancho: sin tope, el valor quedaría lejos de su barra. */
+    max-inline-size: 14rem;
     align-items: center;
     gap: var(--gb-space-2, 8px);
+  }
+
+  &__bar-value {
+    flex: 1;
+    text-align: end;
+    white-space: nowrap;
   }
 
   &__bar-track {
