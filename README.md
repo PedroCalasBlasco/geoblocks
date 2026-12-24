@@ -148,7 +148,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBFormField`](src/forms/components/GBFormField.vue)                   | `/forms`  | Label, help and error linked to any control                                  | —                                   |
 | [`GBDetailHeader`](src/detail/components/GBDetailHeader.vue)            | `/detail` | Header of a sheet: title, tags and close, sticky at the top                  | —                                   |
 | [`GBCard`](src/detail/components/GBCard.vue)                            | `/detail` | Card with title, actions, loading skeleton and a no-data text                | —                                   |
-| [`GBStatusBadge`](src/detail/components/GBStatusBadge.vue)              | `/detail` | Pill for an alert level (normal, yellow, orange, red)                        | —                                   |
+| [`GBStatusBadge`](src/core/components/GBStatusBadge.vue)              | `/detail` | Pill for an alert level (normal, yellow, orange, red)                        | —                                   |
 | [`GBAlertStatus`](src/detail/components/GBAlertStatus.vue)              | `/detail` | Current (observed) or forecast (maximum of the forecasts) alert level        | —                                   |
 | [`GBObservedSummary`](src/detail/components/GBObservedSummary.vue)      | `/detail` | Latest and maximum observed values, with their date and level                | —                                   |
 | [`GBThresholdSummary`](src/detail/components/GBThresholdSummary.vue)    | `/detail` | Threshold exceedances by series and level                                    | —                                   |

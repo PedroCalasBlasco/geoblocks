@@ -22,7 +22,7 @@ import { useMeasureFormat } from '@/detail/composables/useMeasureFormat'
 import type { AlertStatusProps } from '@/detail/types/HydroCardsProps'
 import { alertLevelOf, summarizeSeries, worstLevel } from '@/detail/utils/hydro'
 import GBCard from './GBCard.vue'
-import GBStatusBadge from './GBStatusBadge.vue'
+import GBStatusBadge from '@/core/components/GBStatusBadge.vue'
 
 /**
  * Nivel de aviso de una estación: compara con los umbrales el último valor

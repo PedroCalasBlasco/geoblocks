@@ -92,7 +92,7 @@ import {
   hasThresholds,
 } from '@/detail/utils/hydro'
 import GBCard from './GBCard.vue'
-import GBStatusBadge from './GBStatusBadge.vue'
+import GBStatusBadge from '@/core/components/GBStatusBadge.vue'
 import SegmentedControl from './SegmentedControl.vue'
 
 /**
