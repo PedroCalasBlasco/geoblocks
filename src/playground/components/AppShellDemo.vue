@@ -35,39 +35,39 @@
     </template>
 
     <template #detail>
-      <p class="demo-detail">
-        Panel de detalle (por ahora vacío). Se abre al hacer clic en el mapa; aquí irán las fichas
-        de estación, hidrogramas, avisos...
+      <ViewerStationDetail v-if="selectedStation" :station="selectedStation" />
+      <p v-else class="demo-detail">
+        {{
+          tx({
+            es: 'Elige una estación en el mapa o en la tabla para ver su ficha.',
+            en: 'Pick a station on the map or in the table to see its card.',
+          })
+        }}
       </p>
     </template>
 
     <template #bottom>
-      <table class="demo-table">
-        <thead>
-          <tr>
-            <th scope="col">Código</th>
-            <th scope="col">Estación</th>
-            <th scope="col">Río</th>
-            <th scope="col" class="demo-table__number">Caudal</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="station in DEMO_STATIONS" :key="station.code">
-            <td>{{ station.code }}</td>
-            <td>{{ station.name }}</td>
-            <td>{{ station.river }}</td>
-            <td class="demo-table__number">{{ formatUnit(station.flow, 'm³/s') }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <GBTable
+        :columns="VIEWER_TABLE_COLUMNS"
+        :rows="VIEWER_STATIONS"
+        row-key="code"
+        density="compact"
+        selection-mode="single"
+        :cards-below="CARDS_BELOW"
+        :selection="selection"
+        :caption="tx({ es: 'Estaciones de aforo', en: 'Gauging stations' })"
+        @update:selection="handleSelection"
+        @row-hovered="hoveredCode = $event?.code ?? null"
+      />
     </template>
 
-    <GBMap
-      map-library="leaflet"
-      :center="[40.2, -4]"
-      :zoom="7"
-      @map-click="emit('update:detailOpen', true)"
-    />
+    <GBMap map-library="leaflet" :center="[40.2, -4]" :zoom="7" :layers="VIEWER_LAYERS">
+      <ViewerStationsBridge
+        :hovered="hoveredCode"
+        :selected="selectedCode"
+        @select="selectStation"
+      />
+    </GBMap>
     <button
       type="button"
       class="demo-map-button"
@@ -82,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { mdiTable } from '@mdi/js'
 import GBIcon from '@/core/components/GBIcon.vue'
 import GBAppShell from '@/layout/components/GBAppShell.vue'
@@ -92,16 +92,23 @@ import GBAppSearch from '@/layout/components/GBAppSearch.vue'
 import GBAppUserMenu from '@/layout/components/GBAppUserMenu.vue'
 import { appSearchSuggestions, DEMO_LOGOS, DEMO_USER } from '../utils/layoutExample'
 import GBMap from '@/map/components/GBMap.vue'
-import { useLocale } from '@/core/composables/useLocale'
+import GBTable from '@/table/components/GBTable.vue'
+import ViewerStationDetail from './ViewerStationDetail.vue'
+import ViewerStationsBridge from './ViewerStationsBridge.vue'
+import { usePlaygroundText } from '../utils/text'
 import type { AppShellEmits, AppShellProps } from '@/layout/types/AppShellProps'
+import type { TableRowKey } from '@/table/types/table'
+import { VIEWER_LAYER, VIEWER_STATIONS, VIEWER_TABLE_COLUMNS } from '../utils/viewerExample'
 
 /**
  * Ejemplo de `GBAppShell` para el playground: un visor con mapa, secciones
- * de muestra, la marca, el buscador y el menú de usuario en la barra, y el
- * panel de detalle (vacío por ahora), que se abre al hacer clic en el mapa
- * o al elegir una sugerencia del buscador. El botón de tabla sobre el mapa
- * abre el panel inferior (en móvil, en el mismo panel que las secciones). Los props y v-models del playground pasan tal cual al
- * shell; los contenidos de los slots son de ejemplo.
+ * de muestra, la marca, el buscador y el menú de usuario en la barra. El
+ * botón de tabla sobre el mapa abre el panel inferior (en móvil, en el mismo
+ * panel que las secciones) con una `GBTable` de estaciones enlazada con el
+ * mapa: pasar por una fila resalta su punto, y elegir una estación en la
+ * tabla o en el mapa abre su ficha en el panel de detalle y centra el mapa.
+ * Los props y v-models del playground pasan tal cual al shell; los
+ * contenidos de los slots son de ejemplo.
  */
 const fetchSuggestions = appSearchSuggestions()
 const DEMO_ITEMS: Record<string, string[]> = {
@@ -111,17 +118,9 @@ const DEMO_ITEMS: Record<string, string[]> = {
   mapasbase: ['IGN', 'OpenStreetMap', 'Satélite', 'Oscuro'],
   ajustes: ['Unidades', 'Idioma', 'Tema'],
 }
-/** Estaciones de ejemplo para el panel inferior (provisional hasta que llegue `GBTable`). */
-const DEMO_STATIONS = [
-  { code: '3E01', name: 'Talavera de la Reina', river: 'Tajo', flow: 48.2 },
-  { code: '3E02', name: 'Aranjuez', river: 'Tajo', flow: 12.6 },
-  { code: '3E14', name: 'Toledo', river: 'Tajo', flow: 21.9 },
-  { code: '3E21', name: 'Bolarque', river: 'Tajo', flow: 7.4 },
-  { code: '3A05', name: 'Alcalá de Henares', river: 'Henares', flow: 3.1 },
-  { code: '3A11', name: 'Guadalajara', river: 'Henares', flow: 2.4 },
-  { code: '3B02', name: 'Puente Largo', river: 'Jarama', flow: 15.8 },
-  { code: '3C07', name: 'Navalcarnero', river: 'Guadarrama', flow: 1.2 },
-]
+const VIEWER_LAYERS = [VIEWER_LAYER]
+/** Por debajo de este ancho (el panel inferior en móvil), la tabla pasa a tarjetas. */
+const CARDS_BELOW = 480
 
 // Los booleanos sin valor serían false: se fijan los mismos valores por defecto que el shell.
 const props = withDefaults(defineProps<AppShellProps>(), {
@@ -131,9 +130,36 @@ const props = withDefaults(defineProps<AppShellProps>(), {
   bottomCollapsible: true,
 })
 const emit = defineEmits<AppShellEmits>()
-const { formatUnit } = useLocale()
+const { tx } = usePlaygroundText()
 
 const searchText = ref('')
+/** Estación bajo el puntero en la tabla, que el mapa resalta. */
+const hoveredCode = ref<string | null>(null)
+/** Estación elegida (en la tabla o en el mapa), cuya ficha se muestra. */
+const selectedCode = ref<string | null>(null)
+
+const selection = computed<TableRowKey[]>(() => (selectedCode.value ? [selectedCode.value] : []))
+const selectedStation = computed(
+  () => VIEWER_STATIONS.find((station) => station.code === selectedCode.value) ?? null,
+)
+
+// Al cerrar el panel de detalle se suelta la estación, para que el mapa deje de señalarla.
+watch(
+  () => props.detailOpen,
+  (open) => {
+    if (!open) selectedCode.value = null
+  },
+)
+
+function selectStation(code: string | null): void {
+  selectedCode.value = code
+  if (code) emit('update:detailOpen', true)
+}
+
+function handleSelection(keys: TableRowKey[]): void {
+  const [key] = keys
+  selectStation(typeof key === 'string' ? key : null)
+}
 </script>
 
 <style scoped lang="scss">
@@ -176,32 +202,6 @@ const searchText = ref('')
     padding: 12px 16px;
     border-radius: 4px;
     background: var(--gb-app-panel-surface, light-dark(#ffffff, #393939));
-  }
-}
-
-.demo-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--gb-font-size-sm, 0.875rem);
-
-  & th,
-  & td {
-    padding: 8px 16px;
-    border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
-    text-align: left;
-  }
-
-  & th {
-    position: sticky;
-    top: 0;
-    background: var(--gb-app-panel-bg, light-dark(#e7e7e7, #212121));
-    font-weight: var(--gb-font-weight-semibold, 600);
-  }
-
-  /* Más específico que th/td, para que la columna se alinee a la derecha. */
-  & .demo-table__number {
-    font-variant-numeric: tabular-nums;
-    text-align: right;
   }
 }
 
