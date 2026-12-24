@@ -1,4 +1,5 @@
 import type { TableColumn, TableSelectionMode } from './table'
+import type { ColumnLayouts } from '@/table/utils/columns'
 
 /** Props de `GBTableRow`, una fila del cuerpo (pieza interna de `GBTable`). */
 export interface TableRowProps<Row extends object = object> {
@@ -12,6 +13,8 @@ export interface TableRowProps<Row extends object = object> {
   selected: boolean
   /** La fila se puede pulsar (cursor de mano). */
   clickable: boolean
+  /** Ancho y fijación de las casillas y de cada columna. */
+  layouts?: ColumnLayouts
   /**
    * Posición de la fila en la tabla entera, desde 1 y contando la cabecera
    * (`aria-rowindex`). Solo al virtualizar, cuando no están todas en el DOM.

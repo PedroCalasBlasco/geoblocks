@@ -10,15 +10,25 @@
     @click="emit('click')"
     @mouseenter="emit('hover')"
   >
-    <td v-if="props.selectionMode === 'multiple'" class="gb-table__select" @click.stop>
+    <td
+      v-if="props.selectionMode === 'multiple'"
+      class="gb-table__select"
+      :class="cellClasses(props.layouts?.select, 'gb-table__cell')"
+      :style="cellStyle(props.layouts?.select)"
+      @click.stop
+    >
       <GBCheckbox :model-value="props.selected" @update:model-value="emit('toggle')">
         <span class="gb-table__sr-only">{{ t('table.selectRow', { row: label }) }}</span>
       </GBCheckbox>
     </td>
     <td
-      v-for="column in props.columns"
+      v-for="(column, index) in props.columns"
       :key="column.id"
-      :class="`gb-table__cell--${columnAlign(column)}`"
+      :class="[
+        `gb-table__cell--${columnAlign(column)}`,
+        ...cellClasses(props.layouts?.columns[index], 'gb-table__cell'),
+      ]"
+      :style="cellStyle(props.layouts?.columns[index])"
     >
       <slot :name="`cell-${column.id}`" v-bind="cellSlotProps(column)">
         {{ formatCell(cellValue(props.row, column), column.format, locale) }}
@@ -35,6 +45,7 @@ import type { TableColumn } from '@/table/types/table'
 import type { TableCellSlotProps } from '@/table/types/TableProps'
 import type { TableRowEmits, TableRowProps } from '@/table/types/TableRowProps'
 import { cellValue, columnAlign, formatCell } from '@/table/utils/cells'
+import { cellClasses, cellStyle } from '@/table/utils/columns'
 
 /**
  * Una fila del cuerpo de `GBTable`: su casilla (en selección múltiple) y sus
@@ -73,6 +84,8 @@ function cellSlotProps(column: TableColumn<Row>): TableCellSlotProps<Row> {
 .gb-table__row {
   & td {
     height: var(--gb-table-row-height, 44px);
+    /* Fondo propio: una celda fija tapa las que pasan por debajo al hacer scroll. */
+    background: var(--gb-color-surface, light-dark(#ffffff, #1e293b));
     padding: 0 var(--gb-space-4, 16px);
     border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
 
@@ -94,9 +107,34 @@ function cellSlotProps(column: TableColumn<Row>): TableCellSlotProps<Row> {
     cursor: pointer;
   }
 
+  /* Opaco (mezclado con la superficie): las celdas fijas tapan lo que pasa por debajo. */
   &--selected td {
-    background: color-mix(in srgb, var(--gb-color-primary, #2563eb) 14%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--gb-color-primary, #2563eb) 14%,
+      var(--gb-color-surface, light-dark(#ffffff, #1e293b))
+    );
   }
+}
+
+.gb-table__cell--pinned {
+  position: sticky;
+  z-index: 1;
+}
+.gb-table__cell--pin-edge-start {
+  border-inline-end: 1px solid transparent;
+}
+.gb-table__cell--pin-edge-end {
+  border-inline-start: 1px solid transparent;
+}
+:global(.gb-table--scrolled-start) .gb-table__cell--pin-edge-start,
+:global(.gb-table--more-end) .gb-table__cell--pin-edge-end {
+  border-inline-color: var(--gb-color-border, light-dark(#cbd5e1, #475569));
+}
+.gb-table__cell--exact {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .gb-table__cell--start {

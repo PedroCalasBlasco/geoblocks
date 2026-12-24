@@ -2,8 +2,8 @@
   <th
     scope="col"
     class="gb-table-header-cell"
-    :class="`gb-table-header-cell--${align}`"
-    :style="{ width: columnWidth(props.column.width) }"
+    :class="[`gb-table-header-cell--${align}`, ...cellClasses(props.layout, BLOCK)]"
+    :style="style"
     :aria-sort="ariaSort"
   >
     <button
@@ -29,6 +29,7 @@ import { computed } from 'vue'
 import GBIcon from '@/core/components/GBIcon.vue'
 import type { TableHeaderCellEmits, TableHeaderCellProps } from '@/table/types/TableHeaderCellProps'
 import { columnAlign, columnWidth } from '@/table/utils/cells'
+import { cellClasses, cellStyle } from '@/table/utils/columns'
 import { ICONS } from '@/core/icons/icons'
 
 /**
@@ -41,10 +42,16 @@ import { ICONS } from '@/core/icons/icons'
  * <GBTableHeaderCell :column="columna" :sort="orden" @sort="ordenar" />
  * ```
  */
+/** Bloque BEM de la celda, para las clases de colocación. */
+const BLOCK = 'gb-table-header-cell'
+
 const props = defineProps<TableHeaderCellProps<Row>>()
 const emit = defineEmits<TableHeaderCellEmits>()
 
 const align = computed(() => columnAlign(props.column))
+const style = computed(() =>
+  props.layout ? cellStyle(props.layout) : { width: columnWidth(props.column.width) },
+)
 const direction = computed(() =>
   props.sort?.column === props.column.id ? props.sort.direction : undefined,
 )
@@ -75,6 +82,21 @@ const ariaSort = computed(() => {
   }
   &--end {
     text-align: end;
+  }
+
+  &--pinned {
+    z-index: 2;
+  }
+  /* Borde de las fijas: transparente hasta que pasa algo por debajo (así no mueve nada). */
+  &--pin-edge-start {
+    border-inline-end: 1px solid transparent;
+  }
+  &--pin-edge-end {
+    border-inline-start: 1px solid transparent;
+  }
+  &--exact {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__sort {
@@ -113,6 +135,11 @@ const ariaSort = computed(() => {
   &__arrow--asc {
     transform: rotate(180deg);
   }
+}
+
+:global(.gb-table--scrolled-start) .gb-table-header-cell--pin-edge-start,
+:global(.gb-table--more-end) .gb-table-header-cell--pin-edge-end {
+  border-inline-color: var(--gb-color-border, light-dark(#cbd5e1, #475569));
 }
 
 @media (prefers-reduced-motion: reduce) {

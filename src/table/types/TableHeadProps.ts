@@ -1,4 +1,5 @@
 import type { TableColumn, TableSelectionMode, TableSort } from './table'
+import type { ColumnLayouts } from '@/table/utils/columns'
 import type { SelectionState } from '@/table/utils/selection'
 
 /** Props de `GBTableHead`, la cabecera de la tabla (pieza interna de `GBTable`). */
@@ -13,6 +14,8 @@ export interface TableHeadProps<Row extends object = object> {
   allState: SelectionState
   /** Hay filas (sin ellas, la casilla de "todas" se deshabilita). */
   hasRows: boolean
+  /** Ancho y fijación de las casillas y de cada columna. */
+  layouts?: ColumnLayouts
   /** `aria-rowindex` de la fila de cabecera; solo al virtualizar. */
   rowIndex?: number
 }

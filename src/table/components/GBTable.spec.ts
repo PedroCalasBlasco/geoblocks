@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { provideTheme } from '@/core/composables/useTheme'
 import { resetWarnings } from '@/core/utils/warn'
+import { defined } from '@/core/utils/defined'
 import { useTableState } from '@/table/composables/useTableState'
 import type { TableColumn, TableRowKey, TableSort } from '@/table/types/table'
 import GBTableGeneric from './GBTable.vue'
@@ -315,6 +316,67 @@ describe('GBTable', () => {
         { error: `<template #error="{ message }"><b>{{ message }}!</b></template>` },
       )
       expect(slotted.find('tbody b').text()).toBe('Servidor caído!')
+    })
+  })
+
+  describe('pinned columns', () => {
+    function pinnedClasses(wrapper: ReturnType<typeof mount>, selector: string) {
+      return wrapper
+        .findAll(selector)
+        .map((cell) => cell.classes().some((c) => c.endsWith('--pinned')))
+    }
+
+    it('pins the first column by default, in the header and the rows', () => {
+      const wrapper = mountTable()
+      expect(pinnedClasses(wrapper, 'thead th')).toEqual([true, false])
+      expect(pinnedClasses(wrapper, 'tbody tr:first-child td')).toEqual([true, false])
+    })
+
+    it('pins the declared columns, and the checkboxes before a start column', () => {
+      const declared: TableColumn<Station>[] = [
+        { ...defined(columns[0]), pinned: false },
+        { ...defined(columns[1]), pinned: 'end' },
+      ]
+      const wrapper = mountTable({ columns: declared, selectionMode: 'multiple' })
+      expect(pinnedClasses(wrapper, 'thead th')).toEqual([false, false, true])
+      expect(wrapper.find('thead th:last-child').classes()).toContain(
+        'gb-table-header-cell--pinned-end',
+      )
+    })
+
+    it('offsets the pinned columns by the measured width of those before them', async () => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        width: 48,
+        height: 44,
+      } as DOMRect)
+      const twoPinned: TableColumn<Station>[] = [
+        { ...defined(columns[0]), pinned: 'start' },
+        { ...defined(columns[1]), pinned: 'start' },
+      ]
+      const wrapper = mountTable({ columns: twoPinned, selectionMode: 'multiple' })
+      await flushPromises()
+      const offsets = wrapper
+        .findAll('tbody tr:first-child td')
+        .map((cell) => (cell.element as HTMLElement).style.getPropertyValue('inset-inline-start'))
+      expect(offsets).toEqual(['0px', '48px', '96px'])
+    })
+
+    it('marks the scroll so the edge of the pinned columns shows', async () => {
+      const wrapper = mountTable()
+      const root = wrapper.find('.gb-table')
+      const element = root.element as HTMLElement
+      Object.defineProperties(element, {
+        scrollWidth: { value: 1000, configurable: true },
+        clientWidth: { value: 400, configurable: true },
+      })
+      element.scrollLeft = 0
+      await root.trigger('scroll')
+      expect(root.classes()).not.toContain('gb-table--scrolled-start')
+      expect(root.classes()).toContain('gb-table--more-end')
+      element.scrollLeft = 600
+      await root.trigger('scroll')
+      expect(root.classes()).toContain('gb-table--scrolled-start')
+      expect(root.classes()).not.toContain('gb-table--more-end')
     })
   })
 

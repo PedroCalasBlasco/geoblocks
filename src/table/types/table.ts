@@ -65,6 +65,11 @@ export interface TableColumn<Row extends object = object> {
   /** La cabecera ordena la tabla al pulsarla (ascendente, descendente y sin orden). */
   sortable?: boolean
   /**
+   * Fija la columna a un lado al hacer scroll horizontal. Si ninguna columna
+   * lo declara, la primera queda fija al inicio; `false` en la primera lo evita.
+   */
+  pinned?: TablePinSide | false
+  /**
    * Filtro de la columna en `GBTableToolbar`: `'select'` ofrece sus valores
    * distintos (para categorías: cuenca, estado, provincia...).
    */
@@ -95,6 +100,9 @@ export interface TableFilterOption {
   /** Filas con ese valor entre las que dejan pasar la búsqueda y el resto de filtros. */
   count: number
 }
+
+/** Lado en que queda fija una columna: el inicio o el final de la fila (según el sentido de escritura). */
+export type TablePinSide = 'start' | 'end'
 
 /** Sentido del orden. */
 export type TableSortDirection = 'asc' | 'desc'

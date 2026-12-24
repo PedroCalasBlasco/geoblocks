@@ -1,7 +1,13 @@
 <template>
   <thead class="gb-table-head">
     <tr :aria-rowindex="props.rowIndex">
-      <th v-if="props.selectionMode === 'multiple'" scope="col" class="gb-table-head__select">
+      <th
+        v-if="props.selectionMode === 'multiple'"
+        scope="col"
+        class="gb-table-head__select"
+        :class="cellClasses(props.layouts?.select, 'gb-table-head__select')"
+        :style="cellStyle(props.layouts?.select)"
+      >
         <GBCheckbox
           :model-value="props.allState === 'all'"
           :indeterminate="props.allState === 'some'"
@@ -12,9 +18,10 @@
         </GBCheckbox>
       </th>
       <GBTableHeaderCell
-        v-for="column in props.columns"
+        v-for="(column, index) in props.columns"
         :key="column.id"
         :column="column"
+        :layout="props.layouts?.columns[index]"
         :sort="props.sort"
         @sort="emit('sort', $event)"
       />
@@ -27,6 +34,7 @@ import GBCheckbox from '@/forms/components/GBCheckbox.vue'
 import GBTableHeaderCell from './GBTableHeaderCell.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import type { TableHeadEmits, TableHeadProps } from '@/table/types/TableHeadProps'
+import { cellClasses, cellStyle } from '@/table/utils/columns'
 
 /**
  * Cabecera de `GBTable`: la casilla de "seleccionar todas" (en selección
@@ -59,6 +67,10 @@ const { t } = useLocale()
     /* La casilla es inline-flex y se apoyaría en la línea base: en flex queda centrada. */
     & :deep(.gb-checkbox__row) {
       display: flex;
+    }
+
+    &--pinned {
+      z-index: 2;
     }
   }
 

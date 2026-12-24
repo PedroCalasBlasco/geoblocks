@@ -2,7 +2,11 @@
   <div
     ref="root"
     class="gb-table"
-    :class="[`gb-table--${resolvedTheme}`, `gb-table--${props.density}`]"
+    :class="[
+      `gb-table--${resolvedTheme}`,
+      `gb-table--${props.density}`,
+      { 'gb-table--scrolled-start': isScrolledStart, 'gb-table--more-end': hasMoreEnd },
+    ]"
     :style="{ maxHeight: props.maxHeight }"
   >
     <table
@@ -26,6 +30,7 @@
         :selection-mode="props.selectionMode"
         :all-state="allState"
         :has-rows="props.rows.length > 0"
+        :layouts="layouts"
         :row-index="isVirtual ? 1 : undefined"
         @sort="handleSort"
         @toggle-all="handleToggleAll"
@@ -56,6 +61,7 @@
             :selection-mode="props.selectionMode"
             :selected="isSelected(row)"
             :clickable="isClickable"
+            :layouts="layouts"
             :row-index="isVirtual ? range.start + index + FIRST_BODY_ROW_INDEX : undefined"
             @toggle="toggleRow(row)"
             @click="handleRowClick(row)"
@@ -84,6 +90,7 @@ import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import { useGridNavigation, type GridActivationKey } from '@/table/composables/useGridNavigation'
 import { useVirtualRows } from '@/table/composables/useVirtualRows'
+import { useColumnLayout } from '@/table/composables/useColumnLayout'
 import type { TableDensity, TableRowKey, TableSort } from '@/table/types/table'
 import type {
   TableCellSlotProps,
@@ -177,6 +184,13 @@ const { range, reveal } = useVirtualRows({
   measureRow: () =>
     table.value?.tBodies[0]?.querySelector('.gb-table__row')?.getBoundingClientRect().height ?? 0,
   headerHeight: () => table.value?.tHead?.offsetHeight ?? 0,
+})
+const { layouts, isScrolledStart, hasMoreEnd } = useColumnLayout({
+  container: root,
+  table,
+  columns: () => props.columns,
+  widths: () => ({}),
+  hasSelect: () => props.selectionMode === 'multiple',
 })
 const grid = useGridNavigation({
   table,
@@ -276,8 +290,14 @@ function sortAnnouncement(sort: TableSort | null): string {
     --gb-table-row-height: 32px;
   }
 
+  /*
+   * Tan ancha como pida su contenido, y al menos como el contenedor: si no
+   * cabe, scroll horizontal con las columnas fijas a la vista (en vez de
+   * apretar las celdas en varias líneas).
+   */
   &__table {
-    width: 100%;
+    width: max-content;
+    min-width: 100%;
     border-collapse: separate;
     border-spacing: 0;
     font-variant-numeric: tabular-nums;
