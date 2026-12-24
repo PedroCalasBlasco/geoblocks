@@ -117,6 +117,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts` o `chart.js` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
+| [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Serie pequeña sin ejes para tablas y tarjetas (SVG puro, sin motor)          | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Layout de aplicación de mapa: barra, iconos, panel de sección y de detalle; escritorio y móvil | —                  |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Barra superior corporativa (marca, buscador, acciones)                       | —                                   |
 | [`GBAppRail`](src/layout/components/GBAppRail.vue)                      | `/layout` | Barra vertical de iconos de sección                                          | —                                   |
@@ -1302,6 +1303,21 @@ Probado con **5 series de 100 000 puntos** (`npm run perf:charts`):
 
 Para series grandes, pasa los datos en un `shallowRef`: con `ref`, montar tarda el doble.
 
+### Sparkline: `GBSparkline`
+
+Una serie pequeña sin ejes, para tablas, tarjetas y fichas. Es **SVG puro, sin motor de gráficas**: cabe en cada fila de una tabla larga y no necesita ni ECharts ni Chart.js.
+
+```vue
+<GBSparkline :values="caudales24h" :format="(v) => formatUnit(v, 'm³/s')" area />
+```
+
+- `values` es `(number | null)[]`: un `null` corta la línea.
+- `min` y `max` fijan la escala, para comparar varias series (por defecto, cada serie usa la suya).
+- `width` y `height` (96 × 24 px), `color` (`--gb-data-cat-1` por defecto), `area` y `showLast` (un punto en el último valor).
+- Para lectores de pantalla es una imagen con un resumen traducido: último valor, mínimo, máximo y tendencia ("al alza", "a la baja" o "estable"). `format` da formato a sus valores, y `label` lo sustituye.
+- Sin `theme`, sigue el esquema de color de lo que lo rodea (la tabla, la tarjeta), como `GBChart`.
+- Se exportan también las funciones puras `sparklineGeometry` y `sparklineTrend`.
+
 ### Barra de herramientas
 
 Con `toolbar`, la gráfica muestra a la derecha, como iconos con su nombre accesible y tooltip:
@@ -1802,6 +1818,22 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
     :cards-below="520"
   />
   ```
+- **Celdas ricas**: `cell` dice cómo se pinta una columna. El valor sigue saliendo de `field` o `value`, y su texto de `format`.
+
+  ```ts
+  { id: 'rio', label: 'Río', field: 'rio', cell: 'badge' },
+  { id: 'aviso', label: 'Aviso', field: 'nivel', cell: 'alert', sortable: true },
+  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, cell: 'bar' },
+  { id: 'serie', label: 'Últimas 24 h', field: 'serie', format: { unit: 'm³/s' }, cell: 'sparkline' },
+  { id: 'ficha', label: 'Ficha', field: 'nombre', cell: { type: 'link', href: (e) => e.url } },
+  ```
+
+  - `'badge'`: el valor formateado en una píldora neutra.
+  - `'alert'`: el valor es un nivel de aviso (`'normal'`, `'amarillo'`, `'naranja'`, `'rojo'`) y sale su nombre en la píldora de su color (`GBStatusBadge`, que ahora también se exporta desde la raíz). Ordena por gravedad. `{ type: 'alert', level: (fila) => ... }` pone en su lugar el valor formateado en la píldora del nivel de la fila (p. ej. el caudal, con el color de su aviso).
+  - `'bar'`: el valor junto a una barra con el color secuencial de los datos (`--gb-data-seq-*`). La escala va de 0 (o del mínimo de la columna, si es negativo) al máximo de la columna en todas las filas; `{ type: 'bar', min, max }` la fija.
+  - `'sparkline'`: el valor es una serie (`(number | null)[]`) y sale como `GBSparkline`. `{ type: 'sparkline', scale: 'column' }` da a todas las filas la misma escala; también `min`, `max`, `color` y `area`. Las columnas de sparkline no entran en la búsqueda ni en el CSV.
+  - `'link'`: el valor es una URL. `{ type: 'link', href, external }` enlaza el valor formateado a `href(fila)`; `external` abre otra pestaña y lo anuncia a los lectores de pantalla. Solo se enlazan direcciones relativas, `http(s)`, `mailto` y `tel`. Pulsar un enlace no pulsa la fila.
+  - Las celdas ricas también salen en las tarjetas. El slot `#cell-<id>` sigue teniendo prioridad sobre `cell`.
 - **Aspecto**: la cabecera queda fija al hacer scroll (`max-height`). Hay también `density="compact"`, y `theme`, que se hereda de `provideTheme`.
 
 ### Barra, filtros y paginación
