@@ -7,6 +7,7 @@ import type {
   TableField,
   TableRowKey,
 } from '@/table/types/table'
+import type { TableCellSlotProps } from '@/table/types/TableProps'
 
 /** Formateadores ligados al idioma que necesita una celda (los de `useLocale()`). */
 export type CellFormatters = Pick<LocaleContext, 'formatNumber' | 'formatDate' | 'formatUnit'>
@@ -23,6 +24,24 @@ export function cellValue<Row extends object>(row: Row, column: TableColumn<Row>
   if (column.value) return column.value(row)
   if (column.field === undefined) return undefined
   return readField(row, column.field)
+}
+
+/**
+ * Lo que recibe el slot `#cell-<id>` de una celda: la fila, la columna y su
+ * valor, crudo y ya formateado.
+ *
+ * @param row - La fila.
+ * @param column - La columna.
+ * @param formatters - Los formateadores de `useLocale()`.
+ * @returns Las props del slot.
+ */
+export function cellSlotProps<Row extends object>(
+  row: Row,
+  column: TableColumn<Row>,
+  formatters: CellFormatters,
+): TableCellSlotProps<Row> {
+  const value = cellValue(row, column)
+  return { row, column, value, formatted: formatCell(value, column.format, formatters) }
 }
 
 /**

@@ -74,6 +74,12 @@ export interface TableColumn<Row extends object = object> {
   /** Ancho mínimo al redimensionar, en px. @default 64 */
   minWidth?: number
   /**
+   * Importancia en el modo tarjetas (`cardsBelow`): ordena los campos de cada
+   * tarjeta, de menor a mayor; los que no la declaran van detrás, en su
+   * orden. La primera columna siempre es el título de la tarjeta.
+   */
+  priority?: number
+  /**
    * Filtro de la columna en `GBTableToolbar`: `'select'` ofrece sus valores
    * distintos (para categorías: cuenca, estado, provincia...).
    */

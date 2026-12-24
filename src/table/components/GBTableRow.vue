@@ -30,7 +30,7 @@
       ]"
       :style="cellStyle(props.layouts?.columns[index])"
     >
-      <slot :name="`cell-${column.id}`" v-bind="cellSlotProps(column)">
+      <slot :name="`cell-${column.id}`" v-bind="cellSlotProps(props.row, column, locale)">
         {{ formatCell(cellValue(props.row, column), column.format, locale) }}
       </slot>
     </td>
@@ -41,10 +41,9 @@
 import { computed } from 'vue'
 import GBCheckbox from '@/forms/components/GBCheckbox.vue'
 import { useLocale } from '@/core/composables/useLocale'
-import type { TableColumn } from '@/table/types/table'
 import type { TableCellSlotProps } from '@/table/types/TableProps'
 import type { TableRowEmits, TableRowProps } from '@/table/types/TableRowProps'
-import { cellValue, columnAlign, formatCell } from '@/table/utils/cells'
+import { cellSlotProps, cellValue, columnAlign, formatCell } from '@/table/utils/cells'
 import { cellClasses, cellStyle } from '@/table/utils/columns'
 
 /**
@@ -73,11 +72,6 @@ const label = computed(() => {
   const first = props.columns[0]
   return first ? formatCell(cellValue(props.row, first), first.format, locale) : ''
 })
-
-function cellSlotProps(column: TableColumn<Row>): TableCellSlotProps<Row> {
-  const value = cellValue(props.row, column)
-  return { row: props.row, column, value, formatted: formatCell(value, column.format, locale) }
-}
 </script>
 
 <style scoped lang="scss">

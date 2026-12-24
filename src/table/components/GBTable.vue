@@ -5,11 +5,55 @@
     :class="[
       `gb-table--${resolvedTheme}`,
       `gb-table--${props.density}`,
-      { 'gb-table--scrolled-start': isScrolledStart, 'gb-table--more-end': hasMoreEnd },
+      {
+        'gb-table--cards': isCards,
+        'gb-table--scrolled-start': isScrolledStart,
+        'gb-table--more-end': hasMoreEnd,
+      },
     ]"
     :style="{ maxHeight: props.maxHeight }"
   >
+    <template v-if="isCards">
+      <GBTableStatus
+        v-if="status"
+        block
+        :status="status"
+        :colspan="columnCount"
+        :error="props.error"
+        :empty-text="props.emptyText"
+      >
+        <template v-if="slots.error" #error="slotProps">
+          <slot name="error" v-bind="slotProps" />
+        </template>
+        <template v-if="slots.loading" #loading><slot name="loading" /></template>
+        <template v-if="slots.empty" #empty><slot name="empty" /></template>
+      </GBTableStatus>
+      <GBTableCards
+        v-else
+        :rows="props.rows"
+        :columns="props.columns"
+        :row-key="keyOf"
+        :selected-keys="selectedKeys"
+        :selection-mode="props.selectionMode"
+        :all-state="allState"
+        :clickable="isClickable"
+        :sort="props.sort"
+        :label="props.caption"
+        :theme="resolvedTheme"
+        :aria-busy="props.loading || undefined"
+        @toggle="toggleRow"
+        @click="handleRowClick"
+        @hover="emit('row-hovered', $event)"
+        @sort="emit('update:sort', $event)"
+        @toggle-all="handleToggleAll"
+      >
+        <template v-for="name in cellSlotNames" :key="name" #[name]="slotProps">
+          <slot :name="name" v-bind="slotProps" />
+        </template>
+      </GBTableCards>
+    </template>
     <table
+      v-else
       ref="table"
       class="gb-table__table"
       :role="isGrid ? 'grid' : undefined"
@@ -85,6 +129,7 @@
 
 <script setup lang="ts" generic="Row extends object">
 import { computed, ref, watch } from 'vue'
+import GBTableCards from './GBTableCards.vue'
 import GBTableHead from './GBTableHead.vue'
 import GBTableRow from './GBTableRow.vue'
 import GBTableStatus from './GBTableStatus.vue'
@@ -93,6 +138,7 @@ import { useResolvedTheme } from '@/core/composables/useTheme'
 import { useGridNavigation, type GridActivationKey } from '@/table/composables/useGridNavigation'
 import { useVirtualRows } from '@/table/composables/useVirtualRows'
 import { useColumnLayout } from '@/table/composables/useColumnLayout'
+import { useCardMode } from '@/table/composables/useCardMode'
 import type { TableDensity, TableRowKey, TableSort } from '@/table/types/table'
 import type {
   TableCellSlotProps,
@@ -122,6 +168,10 @@ import { selectionState, toggleAllSelection, toggleRowSelection } from '@/table/
  *
  * Con `virtual` solo pinta las filas visibles (más un margen), para miles de
  * filas: necesita un alto limitado (`max-height` o un contenedor con alto).
+ *
+ * Si no cabe, hace scroll horizontal con la primera columna fija (o las que
+ * digan `pinned`). Con `cards-below`, por debajo de ese ancho del contenedor
+ * pinta tarjetas en lugar de filas.
  *
  * @example
  * ```vue
@@ -157,6 +207,7 @@ const props = withDefaults(defineProps<TableProps<Row>>(), {
   virtual: false,
   resizable: false,
   columnWidths: () => ({}),
+  cardsBelow: undefined,
   theme: undefined,
 })
 
@@ -177,13 +228,14 @@ const { t } = useLocale()
 const resolvedTheme = useResolvedTheme(() => props.theme)
 
 const root = ref<HTMLElement | null>(null)
+const isCards = useCardMode({ container: root, below: () => props.cardsBelow })
 const table = ref<HTMLTableElement | null>(null)
 const announcement = ref('')
 
 const { range, reveal } = useVirtualRows({
   container: root,
   count: () => props.rows.length,
-  isEnabled: () => props.virtual,
+  isEnabled: () => props.virtual && !isCards.value,
   estimatedRowHeight: () => ESTIMATED_ROW_HEIGHT[props.density],
   measureRow: () =>
     table.value?.tBodies[0]?.querySelector('.gb-table__row')?.getBoundingClientRect().height ?? 0,
@@ -198,7 +250,7 @@ const { layouts, isScrolledStart, hasMoreEnd } = useColumnLayout({
 })
 const grid = useGridNavigation({
   table,
-  isEnabled: () => isGrid.value,
+  isEnabled: () => isGrid.value && !isCards.value,
   onActivate: handleActivate,
   virtual: {
     isEnabled: () => isVirtual.value,
@@ -208,9 +260,11 @@ const grid = useGridNavigation({
 })
 
 const isGrid = computed(() => props.selectionMode !== 'none' || props.clickableRows)
-const isVirtual = computed(() => props.virtual && !status.value)
+const isVirtual = computed(() => props.virtual && !isCards.value && !status.value)
 const shownRows = computed(() =>
-  props.virtual ? props.rows.slice(range.value.start, range.value.end) : props.rows,
+  props.virtual && !isCards.value
+    ? props.rows.slice(range.value.start, range.value.end)
+    : props.rows,
 )
 const selectedKeys = computed(() => new Set(props.selection))
 

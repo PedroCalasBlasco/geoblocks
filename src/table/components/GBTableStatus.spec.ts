@@ -20,6 +20,14 @@ describe('GBTableStatus', () => {
     expect(mountStatus({ status: 'empty', colspan: 4 }).find('td').attributes('colspan')).toBe('4')
   })
 
+  it('renders a paragraph instead of a row as a block', () => {
+    const wrapper = mount(GBTableStatus, { props: { status: 'empty', colspan: 4, block: true } })
+    expect(wrapper.find('tr').exists()).toBe(false)
+    const paragraph = wrapper.find('p.gb-table__status')
+    expect(paragraph.text()).toBe('No hay datos')
+    expect(paragraph.attributes('colspan')).toBeUndefined()
+  })
+
   it.each([
     [{ status: 'empty', colspan: 1 }, 'No hay datos'],
     [{ status: 'empty', colspan: 1, emptyText: 'Sin estaciones' }, 'Sin estaciones'],

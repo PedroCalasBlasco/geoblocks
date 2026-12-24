@@ -5,6 +5,7 @@ import {
   onUpdated,
   ref,
   shallowRef,
+  watch,
   type ComputedRef,
   type Ref,
 } from 'vue'
@@ -64,17 +65,12 @@ export function useColumnLayout<Row extends object>(
     })
   })
 
+  // La tabla puede aparecer o irse después de montar (el modo tarjetas la quita).
+  watch(options.table, observe, { flush: 'post' })
+
   onMounted(() => {
     options.container.value?.addEventListener('scroll', updateScroll, { passive: true })
-    if (typeof ResizeObserver !== 'undefined' && options.table.value) {
-      observer = new ResizeObserver(() => {
-        measure()
-        updateScroll()
-      })
-      observer.observe(options.table.value)
-    }
-    measure()
-    updateScroll()
+    observe(options.table.value)
   })
   onUpdated(measure)
   onBeforeUnmount(() => {
@@ -83,6 +79,20 @@ export function useColumnLayout<Row extends object>(
   })
 
   return { layouts, isScrolledStart, hasMoreEnd }
+
+  function observe(table: HTMLTableElement | null): void {
+    observer?.disconnect()
+    observer = undefined
+    if (table && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        measure()
+        updateScroll()
+      })
+      observer.observe(table)
+    }
+    measure()
+    updateScroll()
+  }
 
   function measure(): void {
     const cells = options.table.value?.tHead?.rows[0]?.cells

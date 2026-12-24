@@ -522,6 +522,105 @@ describe('GBTable', () => {
     })
   })
 
+  describe('cards', () => {
+    const CARDS_BELOW = 480
+
+    /** ResizeObserver de prueba: da el ancho al observar y guarda los callbacks para cambiarlo. */
+    function stubWidth(width: number) {
+      const callbacks: ResizeObserverCallback[] = []
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private callback: ResizeObserverCallback) {
+            callbacks.push(callback)
+          }
+          observe() {
+            this.callback([{ contentRect: { width } } as ResizeObserverEntry], this as never)
+          }
+          disconnect() {}
+        },
+      )
+      return (next: number) =>
+        callbacks.forEach((callback) =>
+          callback([{ contentRect: { width: next } } as ResizeObserverEntry], {} as never),
+        )
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('stays a table without cardsBelow, however narrow', async () => {
+      stubWidth(200)
+      const wrapper = mountTable()
+      await flushPromises()
+      expect(wrapper.find('table').exists()).toBe(true)
+      expect(wrapper.find('.gb-table-cards').exists()).toBe(false)
+    })
+
+    it('renders cards below cardsBelow and the table again from it', async () => {
+      const resize = stubWidth(CARDS_BELOW - 1)
+      const wrapper = mountTable({ cardsBelow: CARDS_BELOW })
+      await flushPromises()
+      expect(wrapper.find('table').exists()).toBe(false)
+      expect(wrapper.classes()).toContain('gb-table--cards')
+      expect(wrapper.find('.gb-table-cards__list').attributes('aria-label')).toBe('Estaciones')
+      expect(wrapper.findAll('.gb-table-cards__title').map((title) => title.text())).toEqual([
+        'Talavera',
+        'Aranjuez',
+        'Toledo',
+      ])
+      resize(CARDS_BELOW)
+      await flushPromises()
+      expect(wrapper.find('table').exists()).toBe(true)
+    })
+
+    it('forwards clicks, selection and sort from the cards', async () => {
+      stubWidth(CARDS_BELOW - 1)
+      const wrapper = mountTable({
+        cardsBelow: CARDS_BELOW,
+        clickableRows: true,
+        selectionMode: 'multiple',
+      })
+      await flushPromises()
+      await wrapper.findAll('.gb-table-cards__card')[1]!.trigger('click')
+      expect(wrapper.emitted('row-clicked')).toEqual([[rows[1]]])
+      await wrapper.find('.gb-table-cards__card input[type="checkbox"]').setValue(true)
+      expect(wrapper.emitted('update:selection')).toEqual([[['a']]])
+      wrapper.findComponent({ name: 'GBSelect' }).vm.$emit('update:modelValue', 'flow:desc')
+      expect(wrapper.emitted('update:sort')).toEqual([[{ column: 'flow', direction: 'desc' }]])
+    })
+
+    it('renders the cell slots in the cards', async () => {
+      stubWidth(CARDS_BELOW - 1)
+      const wrapper = mountTable(
+        { cardsBelow: CARDS_BELOW },
+        { 'cell-flow': ({ value }: { value: number | null }) => h('b', `${value ?? 0}`) },
+      )
+      await flushPromises()
+      expect(wrapper.find('dd b').text()).toBe('48.2')
+    })
+
+    it('shows the state as a paragraph without rows', async () => {
+      stubWidth(CARDS_BELOW - 1)
+      const wrapper = mountTable({ cardsBelow: CARDS_BELOW, rows: [] })
+      await flushPromises()
+      expect(wrapper.find('p.gb-table__status').text()).toBe('No hay datos')
+    })
+
+    it('renders every card even with virtual', async () => {
+      stubWidth(CARDS_BELOW - 1)
+      const many = Array.from({ length: 100 }, (_, index) => ({
+        id: `s${index}`,
+        name: `Estación ${index}`,
+        flow: index,
+      }))
+      const wrapper = mountTable({ cardsBelow: CARDS_BELOW, rows: many, virtual: true })
+      await flushPromises()
+      expect(wrapper.findAll('.gb-table-cards__card')).toHaveLength(100)
+    })
+  })
+
   describe('theme', () => {
     it('is dark by default, inherits provideTheme and the prop wins', () => {
       expect(mountTable().classes()).toContain('gb-table--dark')

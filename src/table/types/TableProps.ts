@@ -87,6 +87,14 @@ export interface TableProps<Row extends object = object> {
    */
   columnWidths?: Record<string, number>
   /**
+   * Ancho del contenedor, en px, por debajo del cual las filas pasan a ser
+   * tarjetas: la primera columna como título y el resto como pares
+   * etiqueta–valor (en el orden de su `priority`), con un selector para
+   * ordenar. Sin ella, la tabla siempre hace scroll horizontal. En tarjetas
+   * no se virtualiza: conviene paginar si hay muchas filas.
+   */
+  cardsBelow?: number
+  /**
    * Tema. Si se omite, hereda el de `provideTheme` y, si no hay ninguno, oscuro.
    */
   theme?: 'light' | 'dark'
