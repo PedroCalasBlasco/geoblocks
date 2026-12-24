@@ -33,10 +33,13 @@ export function toggleAllSelection(
   selection: readonly TableRowKey[],
   visibleKeys: readonly TableRowKey[],
 ): TableRowKey[] {
+  // Con conjuntos: con miles de filas, `includes` en cada una sería cuadrático.
   if (selectionState(selection, visibleKeys) === 'all') {
-    return selection.filter((key) => !visibleKeys.includes(key))
+    const visible = new Set(visibleKeys)
+    return selection.filter((key) => !visible.has(key))
   }
-  return [...selection, ...visibleKeys.filter((key) => !selection.includes(key))]
+  const selected = new Set(selection)
+  return [...selection, ...visibleKeys.filter((key) => !selected.has(key))]
 }
 
 /** Cuántas filas visibles están seleccionadas, para la casilla de la cabecera. */
@@ -53,7 +56,8 @@ export function selectionState(
   selection: readonly TableRowKey[],
   visibleKeys: readonly TableRowKey[],
 ): SelectionState {
-  const count = visibleKeys.filter((key) => selection.includes(key)).length
+  const selected = new Set(selection)
+  const count = visibleKeys.filter((key) => selected.has(key)).length
   if (count === 0) return 'none'
   return count === visibleKeys.length ? 'all' : 'some'
 }
