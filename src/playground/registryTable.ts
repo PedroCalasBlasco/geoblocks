@@ -109,6 +109,40 @@ const TABLE_SCHEMA: PropField[] = [
     },
   },
   {
+    key: 'resizable',
+    label: { es: 'Redimensionables', en: 'Resizable' },
+    type: 'boolean',
+    default: true,
+    description: {
+      es: 'Arrastra el borde de una cabecera (o ←/→ con el foco en él) para cambiar el ancho; doble clic vuelve al automático (v-model:column-widths).',
+      en: "Drag a header's edge (or ←/→ with focus on it) to change the width; double-click goes back to automatic (v-model:column-widths).",
+    },
+  },
+  {
+    key: 'cardsBelow',
+    label: { es: 'Tarjetas por debajo de (px)', en: 'Cards below (px)' },
+    type: 'number',
+    default: 520,
+    min: 0,
+    max: 1200,
+    step: 20,
+    description: {
+      es: 'Por debajo de ese ancho del contenedor, cada fila es una tarjeta (prueba el lienzo en Móvil). Los campos siguen la priority de cada columna. 0: siempre tabla.',
+      en: 'Below that container width, each row is a card (try the canvas on Mobile). The fields follow each column priority. 0: always a table.',
+    },
+  },
+  {
+    key: 'pinLast',
+    label: { es: 'Fijar la última columna', en: 'Pin the last column' },
+    type: 'boolean',
+    default: false,
+    playgroundOnly: true,
+    description: {
+      es: "Del playground: pinned: 'end' en Actualizado. La primera columna ya queda fija al hacer scroll horizontal.",
+      en: "Playground only: pinned: 'end' on Updated. The first column is already pinned when scrolling horizontally.",
+    },
+  },
+  {
     key: 'virtual',
     label: { es: 'Virtualizar', en: 'Virtualize' },
     type: 'boolean',
@@ -354,11 +388,10 @@ const tagSnippet = formsToSnippet('GBTable', TABLE_SCHEMA, {
 })
 
 function tableSnippet(values: Values): string {
-  const withSelection = values.selectionMode !== 'none'
-  const tag = tagSnippet(values).replace(
-    'v-model:sort="sort"',
-    withSelection ? 'v-model:sort="sort"\n  v-model:selection="seleccion"' : 'v-model:sort="sort"',
-  )
+  const models = ['v-model:sort="sort"']
+  if (values.selectionMode !== 'none') models.push('v-model:selection="seleccion"')
+  if (values.resizable) models.push('v-model:column-widths="columnWidths"')
+  const tag = tagSnippet(values).replace('v-model:sort="sort"', models.join('\n  '))
   const handlers = values.clickableRows
     ? tag.replace(/\s*\/>$/, '\n  @row-clicked="abrirFicha"\n/>')
     : tag
@@ -383,8 +416,8 @@ export const tableEntries: RegistryEntry[] = [
     name: 'GBTable',
     category: 'tables',
     description: {
-      es: 'Tabla de datos controlada sobre un <table> nativo: cada columna declara qué es su dato (field o value, y su format) y la tabla lo formatea con el idioma. Orden por columna, selección, filas pulsables, estados vacío/cargando/error y cabecera fija. En el ejemplo, useTableState ordena en el cliente.',
-      en: 'Controlled data table on a native <table>: each column declares what its data is (field or value, and its format) and the table formats it with the locale. Sorting by column, selection, clickable rows, empty/loading/error states and a sticky header. In the example, useTableState sorts in the client.',
+      es: 'Tabla de datos controlada sobre un <table> nativo: cada columna declara qué es su dato (field o value, y su format) y la tabla lo formatea con el idioma. Orden por columna, selección, filas pulsables, estados vacío/cargando/error, cabecera fija, columnas fijas y redimensionables, y tarjetas en contenedores estrechos. En el ejemplo, useTableState ordena en el cliente.',
+      en: 'Controlled data table on a native <table>: each column declares what its data is (field or value, and its format) and the table formats it with the locale. Sorting by column, selection, clickable rows, empty/loading/error states, a sticky header, pinned and resizable columns, and cards in narrow containers. In the example, useTableState sorts in the client.',
     },
     propsSchema: TABLE_SCHEMA,
     events: [
@@ -402,6 +435,14 @@ export const tableEntries: RegistryEntry[] = [
         description: {
           es: 'Las claves seleccionadas tras el cambio (v-model:selection).',
           en: 'The selected keys after the change (v-model:selection).',
+        },
+      },
+      {
+        name: 'update:columnWidths',
+        payload: 'Record<string, number>',
+        description: {
+          es: 'Los anchos fijados, en px por id de columna, tras redimensionar una (v-model:column-widths).',
+          en: 'The fixed widths, in px by column id, after resizing one (v-model:column-widths).',
         },
       },
       {
@@ -431,6 +472,7 @@ export const tableEntries: RegistryEntry[] = [
     bindings: (_values, log) => ({
       'onUpdate:sort': (sort) => log('update:sort', sort),
       'onUpdate:selection': (selection) => log('update:selection', selection),
+      'onUpdate:columnWidths': (widths) => log('update:columnWidths', widths),
       onRowClicked: (row) => log('row-clicked', codeOf(row)),
       onRowHovered: (row) => log('row-hovered', codeOf(row)),
     }),

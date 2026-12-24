@@ -67,16 +67,25 @@ export function makeDemoStations(count: number): DemoStation[] {
 }
 
 export const DEMO_TABLE_COLUMNS: TableColumn<DemoStation>[] = [
-  { id: 'code', label: 'Código', field: 'code', sortable: true, width: 96 },
+  // La primera queda fija al hacer scroll y es el título de cada tarjeta.
   { id: 'name', label: 'Estación', field: 'name', sortable: true },
-  { id: 'river', label: 'Río', field: 'river', sortable: true, filter: 'select' },
-  { id: 'flow', label: 'Caudal', field: 'flow', format: { unit: 'm³/s' }, sortable: true },
+  { id: 'code', label: 'Código', field: 'code', sortable: true, width: 96 },
+  { id: 'river', label: 'Río', field: 'river', sortable: true, filter: 'select', priority: 3 },
+  {
+    id: 'flow',
+    label: 'Caudal',
+    field: 'flow',
+    format: { unit: 'm³/s' },
+    sortable: true,
+    priority: 1,
+  },
   {
     id: 'level',
     label: 'Nivel',
     field: 'level',
     format: { unit: 'm', decimals: 2 },
     sortable: true,
+    priority: 2,
   },
   { id: 'updated', label: 'Actualizado', field: 'updated', format: 'datetime', sortable: true },
 ]
@@ -95,14 +104,16 @@ import {
 } from '@pedrocalasblasco/geoblocks/table'
 
 const columns: TableColumn<Estacion>[] = [
-  { id: 'codigo', label: 'Código', field: 'codigo', sortable: true, width: 96 },
+  // La primera queda fija al hacer scroll y es el título de cada tarjeta.
   { id: 'nombre', label: 'Estación', field: 'nombre', sortable: true },
-  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, sortable: true },
+  { id: 'codigo', label: 'Código', field: 'codigo', sortable: true, width: 96 },
+  // priority: el orden de los campos en las tarjetas (cards-below).
+  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, sortable: true, priority: 1 },
   { id: 'fecha', label: 'Actualizado', field: 'fecha', format: 'datetime', sortable: true },
 ]
 
 // En el cliente: useTableState ordena. Con un servidor, atiende update:sort y pasa sus filas.
-const { rows, sort } = useTableState(() => estaciones.value, { columns })
+const { rows, sort, columnWidths } = useTableState(() => estaciones.value, { columns })
 const seleccion = ref<TableRowKey[]>([])
 </script>`
 
