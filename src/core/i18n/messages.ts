@@ -214,6 +214,11 @@ export const es = {
   'locate.error.unsupported': 'Este navegador no puede obtener tu ubicación',
 
   'chart.now': 'Ahora',
+  'sparkline.summary': 'Último valor {last}; mínimo {min}, máximo {max}; {trend}',
+  'sparkline.empty': 'Sin datos',
+  'sparkline.trend.up': 'al alza',
+  'sparkline.trend.down': 'a la baja',
+  'sparkline.trend.flat': 'estable',
   'chart.resetZoom': 'Restablecer zoom',
   'chart.download': 'Descargar',
   'chart.downloadPng': 'Descargar imagen PNG',
@@ -694,6 +699,11 @@ export const en: Messages = {
   'locate.error.unsupported': 'This browser cannot find your location',
 
   'chart.now': 'Now',
+  'sparkline.summary': 'Last value {last}; minimum {min}, maximum {max}; {trend}',
+  'sparkline.empty': 'No data',
+  'sparkline.trend.up': 'rising',
+  'sparkline.trend.down': 'falling',
+  'sparkline.trend.flat': 'steady',
   'chart.resetZoom': 'Reset zoom',
   'chart.download': 'Download',
   'chart.downloadPng': 'Download PNG image',
