@@ -20,27 +20,16 @@
           props.caption
         }}
       </caption>
-      <thead>
-        <tr :aria-rowindex="isVirtual ? 1 : undefined">
-          <th v-if="hasCheckboxes" scope="col" class="gb-table__select">
-            <GBCheckbox
-              :model-value="allState === 'all'"
-              :indeterminate="allState === 'some'"
-              :disabled="props.rows.length === 0"
-              @update:model-value="handleToggleAll"
-            >
-              <span class="gb-table__sr-only">{{ t('table.selectAll') }}</span>
-            </GBCheckbox>
-          </th>
-          <GBTableHeaderCell
-            v-for="column in props.columns"
-            :key="column.id"
-            :column="column"
-            :sort="props.sort"
-            @sort="handleSort"
-          />
-        </tr>
-      </thead>
+      <GBTableHead
+        :columns="props.columns"
+        :sort="props.sort"
+        :selection-mode="props.selectionMode"
+        :all-state="allState"
+        :has-rows="props.rows.length > 0"
+        :row-index="isVirtual ? 1 : undefined"
+        @sort="handleSort"
+        @toggle-all="handleToggleAll"
+      />
       <tbody @mouseleave="emit('row-hovered', null)">
         <GBTableStatus
           v-if="status"
@@ -88,8 +77,7 @@
 
 <script setup lang="ts" generic="Row extends object">
 import { computed, ref, watch } from 'vue'
-import GBCheckbox from '@/forms/components/GBCheckbox.vue'
-import GBTableHeaderCell from './GBTableHeaderCell.vue'
+import GBTableHead from './GBTableHead.vue'
 import GBTableRow from './GBTableRow.vue'
 import GBTableStatus from './GBTableStatus.vue'
 import { useLocale } from '@/core/composables/useLocale'
@@ -293,22 +281,6 @@ function sortAnnouncement(sort: TableSort | null): string {
     border-collapse: separate;
     border-spacing: 0;
     font-variant-numeric: tabular-nums;
-  }
-
-  /* La casilla de "todas", igual que las demás cabeceras (`GBTableHeaderCell`). */
-  & thead &__select {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    height: var(--gb-table-row-height);
-    padding: 0 0 0 var(--gb-space-4, 16px);
-    border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
-    background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-    width: 1%;
-
-    & :deep(.gb-checkbox__row) {
-      display: flex;
-    }
   }
 
   /* Hueco de las filas sin pintar al virtualizar: solo ocupa su alto. */
