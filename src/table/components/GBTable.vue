@@ -2,10 +2,58 @@
   <div
     ref="root"
     class="gb-table"
-    :class="[`gb-table--${resolvedTheme}`, `gb-table--${props.density}`]"
+    :class="[
+      `gb-table--${resolvedTheme}`,
+      `gb-table--${props.density}`,
+      {
+        'gb-table--cards': isCards,
+        'gb-table--scrolled-start': isScrolledStart,
+        'gb-table--more-end': hasMoreEnd,
+      },
+    ]"
     :style="{ maxHeight: props.maxHeight }"
   >
+    <template v-if="isCards">
+      <GBTableStatus
+        v-if="status"
+        block
+        :status="status"
+        :colspan="columnCount"
+        :error="props.error"
+        :empty-text="props.emptyText"
+      >
+        <template v-if="slots.error" #error="slotProps">
+          <slot name="error" v-bind="slotProps" />
+        </template>
+        <template v-if="slots.loading" #loading><slot name="loading" /></template>
+        <template v-if="slots.empty" #empty><slot name="empty" /></template>
+      </GBTableStatus>
+      <GBTableCards
+        v-else
+        :rows="props.rows"
+        :columns="props.columns"
+        :row-key="keyOf"
+        :selected-keys="selectedKeys"
+        :selection-mode="props.selectionMode"
+        :all-state="allState"
+        :clickable="isClickable"
+        :sort="props.sort"
+        :label="props.caption"
+        :theme="resolvedTheme"
+        :aria-busy="props.loading || undefined"
+        @toggle="toggleRow"
+        @click="handleRowClick"
+        @hover="emit('row-hovered', $event)"
+        @sort="emit('update:sort', $event)"
+        @toggle-all="handleToggleAll"
+      >
+        <template v-for="name in cellSlotNames" :key="name" #[name]="slotProps">
+          <slot :name="name" v-bind="slotProps" />
+        </template>
+      </GBTableCards>
+    </template>
     <table
+      v-else
       ref="table"
       class="gb-table__table"
       :role="isGrid ? 'grid' : undefined"
@@ -20,27 +68,19 @@
           props.caption
         }}
       </caption>
-      <thead>
-        <tr :aria-rowindex="isVirtual ? 1 : undefined">
-          <th v-if="hasCheckboxes" scope="col" class="gb-table__select">
-            <GBCheckbox
-              :model-value="allState === 'all'"
-              :indeterminate="allState === 'some'"
-              :disabled="props.rows.length === 0"
-              @update:model-value="handleToggleAll"
-            >
-              <span class="gb-table__sr-only">{{ t('table.selectAll') }}</span>
-            </GBCheckbox>
-          </th>
-          <GBTableHeaderCell
-            v-for="column in props.columns"
-            :key="column.id"
-            :column="column"
-            :sort="props.sort"
-            @sort="handleSort"
-          />
-        </tr>
-      </thead>
+      <GBTableHead
+        :columns="props.columns"
+        :sort="props.sort"
+        :selection-mode="props.selectionMode"
+        :all-state="allState"
+        :has-rows="props.rows.length > 0"
+        :layouts="layouts"
+        :resizable="props.resizable"
+        :row-index="isVirtual ? 1 : undefined"
+        @sort="handleSort"
+        @toggle-all="handleToggleAll"
+        @resize="handleResize"
+      />
       <tbody @mouseleave="emit('row-hovered', null)">
         <GBTableStatus
           v-if="status"
@@ -67,6 +107,7 @@
             :selection-mode="props.selectionMode"
             :selected="isSelected(row)"
             :clickable="isClickable"
+            :layouts="layouts"
             :row-index="isVirtual ? range.start + index + FIRST_BODY_ROW_INDEX : undefined"
             @toggle="toggleRow(row)"
             @click="handleRowClick(row)"
@@ -88,14 +129,16 @@
 
 <script setup lang="ts" generic="Row extends object">
 import { computed, ref, watch } from 'vue'
-import GBCheckbox from '@/forms/components/GBCheckbox.vue'
-import GBTableHeaderCell from './GBTableHeaderCell.vue'
+import GBTableCards from './GBTableCards.vue'
+import GBTableHead from './GBTableHead.vue'
 import GBTableRow from './GBTableRow.vue'
 import GBTableStatus from './GBTableStatus.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useResolvedTheme } from '@/core/composables/useTheme'
 import { useGridNavigation, type GridActivationKey } from '@/table/composables/useGridNavigation'
 import { useVirtualRows } from '@/table/composables/useVirtualRows'
+import { useColumnLayout } from '@/table/composables/useColumnLayout'
+import { useCardMode } from '@/table/composables/useCardMode'
 import type { TableDensity, TableRowKey, TableSort } from '@/table/types/table'
 import type {
   TableCellSlotProps,
@@ -125,6 +168,10 @@ import { selectionState, toggleAllSelection, toggleRowSelection } from '@/table/
  *
  * Con `virtual` solo pinta las filas visibles (más un margen), para miles de
  * filas: necesita un alto limitado (`max-height` o un contenedor con alto).
+ *
+ * Si no cabe, hace scroll horizontal con la primera columna fija (o las que
+ * digan `pinned`). Con `cards-below`, por debajo de ese ancho del contenedor
+ * pinta tarjetas en lugar de filas.
  *
  * @example
  * ```vue
@@ -158,6 +205,9 @@ const props = withDefaults(defineProps<TableProps<Row>>(), {
   emptyText: undefined,
   maxHeight: undefined,
   virtual: false,
+  resizable: false,
+  columnWidths: () => ({}),
+  cardsBelow: undefined,
   theme: undefined,
 })
 
@@ -178,21 +228,29 @@ const { t } = useLocale()
 const resolvedTheme = useResolvedTheme(() => props.theme)
 
 const root = ref<HTMLElement | null>(null)
+const isCards = useCardMode({ container: root, below: () => props.cardsBelow })
 const table = ref<HTMLTableElement | null>(null)
 const announcement = ref('')
 
 const { range, reveal } = useVirtualRows({
   container: root,
   count: () => props.rows.length,
-  isEnabled: () => props.virtual,
+  isEnabled: () => props.virtual && !isCards.value,
   estimatedRowHeight: () => ESTIMATED_ROW_HEIGHT[props.density],
   measureRow: () =>
     table.value?.tBodies[0]?.querySelector('.gb-table__row')?.getBoundingClientRect().height ?? 0,
   headerHeight: () => table.value?.tHead?.offsetHeight ?? 0,
 })
+const { layouts, isScrolledStart, hasMoreEnd } = useColumnLayout({
+  container: root,
+  table,
+  columns: () => props.columns,
+  widths: () => props.columnWidths,
+  hasSelect: () => props.selectionMode === 'multiple',
+})
 const grid = useGridNavigation({
   table,
-  isEnabled: () => isGrid.value,
+  isEnabled: () => isGrid.value && !isCards.value,
   onActivate: handleActivate,
   virtual: {
     isEnabled: () => isVirtual.value,
@@ -202,9 +260,11 @@ const grid = useGridNavigation({
 })
 
 const isGrid = computed(() => props.selectionMode !== 'none' || props.clickableRows)
-const isVirtual = computed(() => props.virtual && !status.value)
+const isVirtual = computed(() => props.virtual && !isCards.value && !status.value)
 const shownRows = computed(() =>
-  props.virtual ? props.rows.slice(range.value.start, range.value.end) : props.rows,
+  props.virtual && !isCards.value
+    ? props.rows.slice(range.value.start, range.value.end)
+    : props.rows,
 )
 const selectedKeys = computed(() => new Set(props.selection))
 
@@ -238,6 +298,10 @@ function isSelected(row: Row): boolean {
 
 function handleSort(column: string): void {
   emit('update:sort', nextSort(props.sort, column))
+}
+function handleResize(column: string, width: number | null): void {
+  const { [column]: _previous, ...others } = props.columnWidths
+  emit('update:columnWidths', width === null ? others : { ...others, [column]: width })
 }
 function handleToggleAll(): void {
   emit('update:selection', toggleAllSelection(props.selection, visibleKeys.value))
@@ -288,27 +352,17 @@ function sortAnnouncement(sort: TableSort | null): string {
     --gb-table-row-height: 32px;
   }
 
+  /*
+   * Tan ancha como pida su contenido, y al menos como el contenedor: si no
+   * cabe, scroll horizontal con las columnas fijas a la vista (en vez de
+   * apretar las celdas en varias líneas).
+   */
   &__table {
-    width: 100%;
+    width: max-content;
+    min-width: 100%;
     border-collapse: separate;
     border-spacing: 0;
     font-variant-numeric: tabular-nums;
-  }
-
-  /* La casilla de "todas", igual que las demás cabeceras (`GBTableHeaderCell`). */
-  & thead &__select {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    height: var(--gb-table-row-height);
-    padding: 0 0 0 var(--gb-space-4, 16px);
-    border-bottom: 1px solid var(--gb-color-border, light-dark(#cbd5e1, #475569));
-    background: var(--gb-color-surface-muted, light-dark(#f1f5f9, #334155));
-    width: 1%;
-
-    & :deep(.gb-checkbox__row) {
-      display: flex;
-    }
   }
 
   /* Hueco de las filas sin pintar al virtualizar: solo ocupa su alto. */

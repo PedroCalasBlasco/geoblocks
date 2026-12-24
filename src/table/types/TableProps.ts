@@ -73,6 +73,28 @@ export interface TableProps<Row extends object = object> {
    */
   virtual?: boolean
   /**
+   * Las columnas se pueden redimensionar: arrastrando el borde de su
+   * cabecera, o con ←/→ desde el teclado; doble clic vuelve al ancho
+   * automático. Cada columna puede decir lo contrario con su `resizable`.
+   * @default false
+   */
+  resizable?: boolean
+  /**
+   * Anchos fijados al redimensionar, en px, por `id` de columna
+   * (`v-model:column-widths`). Tienen prioridad sobre el `width` de la
+   * columna, y una celda más estrecha que su texto lo corta con "…".
+   * @default {}
+   */
+  columnWidths?: Record<string, number>
+  /**
+   * Ancho del contenedor, en px, por debajo del cual las filas pasan a ser
+   * tarjetas: la primera columna como título y el resto como pares
+   * etiqueta–valor (en el orden de su `priority`), con un selector para
+   * ordenar. Sin ella, la tabla siempre hace scroll horizontal. En tarjetas
+   * no se virtualiza: conviene paginar si hay muchas filas.
+   */
+  cardsBelow?: number
+  /**
    * Tema. Si se omite, hereda el de `provideTheme` y, si no hay ninguno, oscuro.
    */
   theme?: 'light' | 'dark'
@@ -82,6 +104,8 @@ export interface TableProps<Row extends object = object> {
 export interface TableEmits<Row extends object = object> {
   /** Para `v-model:sort`: el usuario pulsó una cabecera ordenable. */
   'update:sort': [sort: TableSort | null]
+  /** Para `v-model:column-widths`: los anchos tras redimensionar una columna. */
+  'update:columnWidths': [widths: Record<string, number>]
   /** Para `v-model:selection`: las claves seleccionadas tras el cambio. */
   'update:selection': [selection: TableRowKey[]]
   /** Se pulsó una fila (con `clickableRows`), con el ratón o con Intro. */

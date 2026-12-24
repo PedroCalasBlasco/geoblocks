@@ -154,7 +154,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBThresholdSummary`](src/detail/components/GBThresholdSummary.vue)    | `/detail` | Threshold exceedances by series and level                                    | —                                   |
 | [`GBValueMatrix`](src/detail/components/GBValueMatrix.vue)              | `/detail` | Table of values per interval (min./mean/max.) tinted by level                | —                                   |
 | [`GBThresholdLegend`](src/detail/components/GBThresholdLegend.vue)      | `/detail` | Thresholds with their value; highlights one (e.g. in the hydrograph)         | —                                   |
-| [`GBTable`](src/table/components/GBTable.vue)                          | `/table`  | Data table: formatted columns, sorting, selection, keyboard grid and states  | —                                   |
+| [`GBTable`](src/table/components/GBTable.vue)                          | `/table`  | Data table: sorting, selection, keyboard, pinned and resizable columns, cards | —                                   |
 | [`GBTableToolbar`](src/table/components/GBTableToolbar.vue)            | `/table`  | Table toolbar: search, filters, row count, visible columns and export        | —                                   |
 | [`GBTablePagination`](src/table/components/GBTablePagination.vue)      | `/table`  | Table pagination: row range, page buttons and rows per page                  | —                                   |
 | [`GBIcon`](src/core/components/GBIcon.vue)                              | root      | Icon from any library: path (`@mdi/js`), component or name (`provideIcons`)  | —                                   |
@@ -1789,6 +1789,21 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
   | Sort by a number column |    85 ms  |   3.4 s |
   | Search                  |   120 ms  |   2.1 s |
   | Memory                  |    21 MB  |  262 MB |
+- **Narrow spaces**: the table is as wide as its content needs, and at least as wide as its container. If it does not fit, it scrolls horizontally instead of squeezing the cells onto several lines.
+  - **Pinned columns**: the first column stays in view while scrolling. `pinned: 'start'` or `'end'` pins other columns, and `pinned: false` on the first one unpins it. The pinned edge only shows a border when something passes beneath it.
+  - **Resizing**: with `resizable` (or `resizable` on a column), drag the edge of a header to change its width. With the focus on it, ←/→ move 16 px (64 px with Shift) and Home goes to the minimum (`minWidth`, 64 px by default). A double click goes back to the automatic width. The widths are a `v-model:column-widths` (px by column `id`), and `useTableState` keeps them in `columnWidths`. A cell narrower than its text cuts it with "…".
+  - **Cards**: with `cards-below` (px), when the **container** is narrower than that, each row becomes a card. The first column is the title, and the rest are label–value pairs in the order of each column's `priority` (lowest first; the ones without it go after, in their order). A select replaces the sortable headers, and multiple selection keeps a "select all" checkbox. The table follows its own width with a `ResizeObserver`, so it works in a side panel as well as on a phone. Cards are not virtualized: paginate if there are many rows.
+
+  ```vue
+  <GBTable
+    :columns="columns"
+    :rows="rows"
+    row-key="id"
+    resizable
+    v-model:column-widths="anchos"
+    :cards-below="520"
+  />
+  ```
 - **Look**: the header stays fixed when the table scrolls (`max-height`). There is also `density="compact"`, and `theme`, inherited from `provideTheme`.
 
 ### Toolbar, filters and pagination

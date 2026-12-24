@@ -152,7 +152,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBThresholdSummary`](src/detail/components/GBThresholdSummary.vue)    | `/detail` | Superaciones de umbral por serie y nivel                                     | —                                   |
 | [`GBValueMatrix`](src/detail/components/GBValueMatrix.vue)              | `/detail` | Tabla de valores por intervalo (mín./media/máx.) teñida por nivel            | —                                   |
 | [`GBThresholdLegend`](src/detail/components/GBThresholdLegend.vue)      | `/detail` | Umbrales con su valor; resalta uno (p. ej. en el hidrograma)                 | —                                   |
-| [`GBTable`](src/table/components/GBTable.vue)                          | `/table`  | Tabla de datos: columnas formateadas, orden, selección, teclado y estados    | —                                   |
+| [`GBTable`](src/table/components/GBTable.vue)                          | `/table`  | Tabla de datos: orden, selección, teclado, columnas fijas y redimensionables, tarjetas | —                                   |
 | [`GBTableToolbar`](src/table/components/GBTableToolbar.vue)            | `/table`  | Barra de una tabla: búsqueda, filtros, recuento, columnas visibles y exportar | —                                   |
 | [`GBTablePagination`](src/table/components/GBTablePagination.vue)      | `/table`  | Paginación de una tabla: rango de filas, botones de página y filas por página | —                                   |
 | [`GBIcon`](src/core/components/GBIcon.vue)                              | raíz      | Icono de cualquier librería: trazado (`@mdi/js`), componente o nombre (`provideIcons`) | —                                   |
@@ -1787,6 +1787,21 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
   | Ordenar por columna numérica  |    85 ms  |  3,4 s |
   | Buscar                        |   120 ms  |  2,1 s |
   | Memoria                       |    21 MB  | 262 MB |
+- **Espacios estrechos**: la tabla es tan ancha como pide su contenido, y al menos como su contenedor. Si no cabe, hace scroll horizontal en vez de apretar las celdas en varias líneas.
+  - **Columnas fijas**: la primera columna queda a la vista al hacer scroll. `pinned: 'start'` o `'end'` fija otras columnas, y `pinned: false` en la primera la suelta. El borde de las fijas solo se marca cuando algo pasa por debajo.
+  - **Redimensionar**: con `resizable` (o `resizable` en una columna), arrastra el borde de una cabecera para cambiar su ancho. Con el foco en él, ←/→ mueven 16 px (64 px con Mayús) e Inicio va al mínimo (`minWidth`, 64 px por defecto). Doble clic vuelve al ancho automático. Los anchos son un `v-model:column-widths` (px por `id` de columna), y `useTableState` los guarda en `columnWidths`. Una celda más estrecha que su texto lo corta con "…".
+  - **Tarjetas**: con `cards-below` (px), cuando el **contenedor** es más estrecho, cada fila pasa a ser una tarjeta. La primera columna es el título, y el resto, pares etiqueta–valor en el orden de la `priority` de cada columna (de menor a mayor; las que no la tienen van detrás, en su orden). Un selector sustituye a las cabeceras ordenables, y la selección múltiple mantiene la casilla de "todas". La tabla sigue su propio ancho con un `ResizeObserver`, así que vale igual en un panel lateral que en un móvil. Las tarjetas no se virtualizan: pagina si hay muchas filas.
+
+  ```vue
+  <GBTable
+    :columns="columns"
+    :rows="rows"
+    row-key="id"
+    resizable
+    v-model:column-widths="anchos"
+    :cards-below="520"
+  />
+  ```
 - **Aspecto**: la cabecera queda fija al hacer scroll (`max-height`). Hay también `density="compact"`, y `theme`, que se hereda de `provideTheme`.
 
 ### Barra, filtros y paginación

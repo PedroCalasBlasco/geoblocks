@@ -65,6 +65,21 @@ export interface TableColumn<Row extends object = object> {
   /** La cabecera ordena la tabla al pulsarla (ascendente, descendente y sin orden). */
   sortable?: boolean
   /**
+   * Fija la columna a un lado al hacer scroll horizontal. Si ninguna columna
+   * lo declara, la primera queda fija al inicio; `false` en la primera lo evita.
+   */
+  pinned?: TablePinSide | false
+  /** Se puede cambiar su ancho. Sin él, lo que diga la prop `resizable` de la tabla. */
+  resizable?: boolean
+  /** Ancho mínimo al redimensionar, en px. @default 64 */
+  minWidth?: number
+  /**
+   * Importancia en el modo tarjetas (`cardsBelow`): ordena los campos de cada
+   * tarjeta, de menor a mayor; los que no la declaran van detrás, en su
+   * orden. La primera columna siempre es el título de la tarjeta.
+   */
+  priority?: number
+  /**
    * Filtro de la columna en `GBTableToolbar`: `'select'` ofrece sus valores
    * distintos (para categorías: cuenca, estado, provincia...).
    */
@@ -95,6 +110,9 @@ export interface TableFilterOption {
   /** Filas con ese valor entre las que dejan pasar la búsqueda y el resto de filtros. */
   count: number
 }
+
+/** Lado en que queda fija una columna: el inicio o el final de la fila (según el sentido de escritura). */
+export type TablePinSide = 'start' | 'end'
 
 /** Sentido del orden. */
 export type TableSortDirection = 'asc' | 'desc'

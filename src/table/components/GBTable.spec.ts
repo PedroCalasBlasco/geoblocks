@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { provideTheme } from '@/core/composables/useTheme'
 import { resetWarnings } from '@/core/utils/warn'
+import { defined } from '@/core/utils/defined'
 import { useTableState } from '@/table/composables/useTableState'
 import type { TableColumn, TableRowKey, TableSort } from '@/table/types/table'
 import GBTableGeneric from './GBTable.vue'
@@ -318,6 +319,102 @@ describe('GBTable', () => {
     })
   })
 
+  describe('pinned columns', () => {
+    function pinnedClasses(wrapper: ReturnType<typeof mount>, selector: string) {
+      return wrapper
+        .findAll(selector)
+        .map((cell) => cell.classes().some((c) => c.endsWith('--pinned')))
+    }
+
+    it('pins the first column by default, in the header and the rows', () => {
+      const wrapper = mountTable()
+      expect(pinnedClasses(wrapper, 'thead th')).toEqual([true, false])
+      expect(pinnedClasses(wrapper, 'tbody tr:first-child td')).toEqual([true, false])
+    })
+
+    it('pins the declared columns, and the checkboxes before a start column', () => {
+      const declared: TableColumn<Station>[] = [
+        { ...defined(columns[0]), pinned: false },
+        { ...defined(columns[1]), pinned: 'end' },
+      ]
+      const wrapper = mountTable({ columns: declared, selectionMode: 'multiple' })
+      expect(pinnedClasses(wrapper, 'thead th')).toEqual([false, false, true])
+      expect(wrapper.find('thead th:last-child').classes()).toContain(
+        'gb-table-header-cell--pinned-end',
+      )
+    })
+
+    it('offsets the pinned columns by the measured width of those before them', async () => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        width: 48,
+        height: 44,
+      } as DOMRect)
+      const twoPinned: TableColumn<Station>[] = [
+        { ...defined(columns[0]), pinned: 'start' },
+        { ...defined(columns[1]), pinned: 'start' },
+      ]
+      const wrapper = mountTable({ columns: twoPinned, selectionMode: 'multiple' })
+      await flushPromises()
+      const offsets = wrapper
+        .findAll('tbody tr:first-child td')
+        .map((cell) => (cell.element as HTMLElement).style.getPropertyValue('inset-inline-start'))
+      expect(offsets).toEqual(['0px', '48px', '96px'])
+    })
+
+    it('marks the scroll so the edge of the pinned columns shows', async () => {
+      const wrapper = mountTable()
+      const root = wrapper.find('.gb-table')
+      const element = root.element as HTMLElement
+      Object.defineProperties(element, {
+        scrollWidth: { value: 1000, configurable: true },
+        clientWidth: { value: 400, configurable: true },
+      })
+      element.scrollLeft = 0
+      await root.trigger('scroll')
+      expect(root.classes()).not.toContain('gb-table--scrolled-start')
+      expect(root.classes()).toContain('gb-table--more-end')
+      element.scrollLeft = 600
+      await root.trigger('scroll')
+      expect(root.classes()).toContain('gb-table--scrolled-start')
+      expect(root.classes()).not.toContain('gb-table--more-end')
+    })
+  })
+
+  describe('resizing', () => {
+    it('adds a resize handle to each header when resizable, unless a column opts out', () => {
+      expect(mountTable().find('[role="separator"]').exists()).toBe(false)
+      const optOut: TableColumn<Station>[] = [
+        defined(columns[0]),
+        { ...defined(columns[1]), resizable: false },
+      ]
+      const wrapper = mountTable({ resizable: true, columns: optOut })
+      const handles = wrapper.findAll('[role="separator"]')
+      expect(handles).toHaveLength(1)
+      expect(handles[0]!.attributes('aria-label')).toBe('Ancho de Estación')
+    })
+
+    it('emits update:columnWidths with the other widths kept, and removes one on reset', async () => {
+      const wrapper = mountTable({ resizable: true, columnWidths: { flow: 90 } })
+      const handle = wrapper.find('[role="separator"]')
+      await handle.trigger('keydown', { key: 'Home' })
+      expect(wrapper.emitted('update:columnWidths')).toEqual([[{ flow: 90, name: 64 }]])
+      await wrapper.findAll('[role="separator"]')[1]!.trigger('dblclick')
+      expect(wrapper.emitted('update:columnWidths')?.at(-1)).toEqual([{}])
+    })
+
+    it('gives a resized column an exact width in the header and the rows', () => {
+      const wrapper = mountTable({ columnWidths: { flow: 90 } })
+      for (const cell of [
+        wrapper.find('thead th:last-child'),
+        wrapper.find('tbody td:last-child'),
+      ]) {
+        const style = (cell.element as HTMLElement).style
+        expect([style.width, style.minWidth, style.maxWidth]).toEqual(['90px', '90px', '90px'])
+      }
+      expect(wrapper.find('tbody td:last-child').classes()).toContain('gb-table__cell--exact')
+    })
+  })
+
   describe('virtual', () => {
     /** 1000 estaciones; jsdom no mide, así que la fila tiene el alto estimado (44 px). */
     const many: Station[] = Array.from({ length: 1000 }, (_, index) => ({
@@ -404,7 +501,9 @@ describe('GBTable', () => {
 
     it('paints every row without virtual', () => {
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(10 * ROW)
-      expect(dataRows(mountTable({ rows: many }))).toHaveLength(1000)
+      // Muchas más de las que caben a la vista (10), sin pintar mil en jsdom.
+      const rows = many.slice(0, 200)
+      expect(dataRows(mountTable({ rows }))).toHaveLength(200)
     })
 
     it('warns once when the height is not limited', () => {
@@ -422,6 +521,105 @@ describe('GBTable', () => {
       const wrapper = mountVirtual({ rows: [] })
       expect(wrapper.find('.gb-table__status').exists()).toBe(true)
       expect(wrapper.find('table').attributes('aria-rowcount')).toBeUndefined()
+    })
+  })
+
+  describe('cards', () => {
+    const CARDS_BELOW = 480
+
+    /** ResizeObserver de prueba: da el ancho al observar y guarda los callbacks para cambiarlo. */
+    function stubWidth(width: number) {
+      const callbacks: ResizeObserverCallback[] = []
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private callback: ResizeObserverCallback) {
+            callbacks.push(callback)
+          }
+          observe() {
+            this.callback([{ contentRect: { width } } as ResizeObserverEntry], this as never)
+          }
+          disconnect() {}
+        },
+      )
+      return (next: number) =>
+        callbacks.forEach((callback) =>
+          callback([{ contentRect: { width: next } } as ResizeObserverEntry], {} as never),
+        )
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('stays a table without cardsBelow, however narrow', async () => {
+      stubWidth(200)
+      const wrapper = mountTable()
+      await flushPromises()
+      expect(wrapper.find('table').exists()).toBe(true)
+      expect(wrapper.find('.gb-table-cards').exists()).toBe(false)
+    })
+
+    it('renders cards below cardsBelow and the table again from it', async () => {
+      const resize = stubWidth(CARDS_BELOW - 1)
+      const wrapper = mountTable({ cardsBelow: CARDS_BELOW })
+      await flushPromises()
+      expect(wrapper.find('table').exists()).toBe(false)
+      expect(wrapper.classes()).toContain('gb-table--cards')
+      expect(wrapper.find('.gb-table-cards__list').attributes('aria-label')).toBe('Estaciones')
+      expect(wrapper.findAll('.gb-table-cards__title').map((title) => title.text())).toEqual([
+        'Talavera',
+        'Aranjuez',
+        'Toledo',
+      ])
+      resize(CARDS_BELOW)
+      await flushPromises()
+      expect(wrapper.find('table').exists()).toBe(true)
+    })
+
+    it('forwards clicks, selection and sort from the cards', async () => {
+      stubWidth(CARDS_BELOW - 1)
+      const wrapper = mountTable({
+        cardsBelow: CARDS_BELOW,
+        clickableRows: true,
+        selectionMode: 'multiple',
+      })
+      await flushPromises()
+      await wrapper.findAll('.gb-table-cards__card')[1]!.trigger('click')
+      expect(wrapper.emitted('row-clicked')).toEqual([[rows[1]]])
+      await wrapper.find('.gb-table-cards__card input[type="checkbox"]').setValue(true)
+      expect(wrapper.emitted('update:selection')).toEqual([[['a']]])
+      wrapper.findComponent({ name: 'GBSelect' }).vm.$emit('update:modelValue', 'flow:desc')
+      expect(wrapper.emitted('update:sort')).toEqual([[{ column: 'flow', direction: 'desc' }]])
+    })
+
+    it('renders the cell slots in the cards', async () => {
+      stubWidth(CARDS_BELOW - 1)
+      const wrapper = mountTable(
+        { cardsBelow: CARDS_BELOW },
+        { 'cell-flow': ({ value }: { value: number | null }) => h('b', `${value ?? 0}`) },
+      )
+      await flushPromises()
+      expect(wrapper.find('dd b').text()).toBe('48.2')
+    })
+
+    it('shows the state as a paragraph without rows', async () => {
+      stubWidth(CARDS_BELOW - 1)
+      const wrapper = mountTable({ cardsBelow: CARDS_BELOW, rows: [] })
+      await flushPromises()
+      expect(wrapper.find('p.gb-table__status').text()).toBe('No hay datos')
+    })
+
+    it('renders every card even with virtual', async () => {
+      stubWidth(CARDS_BELOW - 1)
+      const many = Array.from({ length: 100 }, (_, index) => ({
+        id: `s${index}`,
+        name: `Estación ${index}`,
+        flow: index,
+      }))
+      const wrapper = mountTable({ cardsBelow: CARDS_BELOW, rows: many, virtual: true })
+      await flushPromises()
+      expect(wrapper.findAll('.gb-table-cards__card')).toHaveLength(100)
     })
   })
 
