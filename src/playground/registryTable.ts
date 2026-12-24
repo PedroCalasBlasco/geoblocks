@@ -416,8 +416,8 @@ export const tableEntries: RegistryEntry[] = [
     name: 'GBTable',
     category: 'tables',
     description: {
-      es: 'Tabla de datos controlada sobre un <table> nativo: cada columna declara qué es su dato (field o value, y su format) y la tabla lo formatea con el idioma. Orden por columna, selección, filas pulsables, estados vacío/cargando/error, cabecera fija, columnas fijas y redimensionables, y tarjetas en contenedores estrechos. En el ejemplo, useTableState ordena en el cliente.',
-      en: 'Controlled data table on a native <table>: each column declares what its data is (field or value, and its format) and the table formats it with the locale. Sorting by column, selection, clickable rows, empty/loading/error states, a sticky header, pinned and resizable columns, and cards in narrow containers. In the example, useTableState sorts in the client.',
+      es: 'Tabla de datos controlada sobre un <table> nativo: cada columna declara qué es su dato (field o value, y su format) y la tabla lo formatea con el idioma. Orden por columna, selección, filas pulsables, estados vacío/cargando/error, cabecera fija, columnas fijas y redimensionables, tarjetas en contenedores estrechos y celdas ricas (cell: píldora, aviso, barra, sparkline o enlace). En el ejemplo, useTableState ordena en el cliente.',
+      en: 'Controlled data table on a native <table>: each column declares what its data is (field or value, and its format) and the table formats it with the locale. Sorting by column, selection, clickable rows, empty/loading/error states, a sticky header, pinned and resizable columns, cards in narrow containers and rich cells (cell: badge, alert, bar, sparkline or link). In the example, useTableState sorts in the client.',
     },
     propsSchema: TABLE_SCHEMA,
     events: [
