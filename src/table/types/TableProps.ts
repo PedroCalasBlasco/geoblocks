@@ -112,6 +112,8 @@ export interface TableEmits<Row extends object = object> {
   'row-clicked': [row: Row]
   /** El ratón entró en una fila (`null` al salir de la tabla): p. ej. para resaltarla en el mapa. */
   'row-hovered': [row: Row | null]
+  /** Se pulsó un botón de una columna de acciones (`cell: { type: 'actions' }`). */
+  'row-action': [action: string, row: Row]
 }
 
 /** Lo que recibe el slot `#cell-<id>` de una columna. */

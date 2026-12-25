@@ -138,8 +138,19 @@ const TABLE_SCHEMA: PropField[] = [
     default: false,
     playgroundOnly: true,
     description: {
-      es: "Del playground: pinned: 'end' en Actualizado. La primera columna ya queda fija al hacer scroll horizontal.",
-      en: "Playground only: pinned: 'end' on Updated. The first column is already pinned when scrolling horizontally.",
+      es: "Del playground: pinned: 'end' en Acciones. La primera columna ya queda fija al hacer scroll horizontal.",
+      en: "Playground only: pinned: 'end' on Actions. The first column is already pinned when scrolling horizontally.",
+    },
+  },
+  {
+    key: 'showCellTypes',
+    label: { es: 'Mostrar el tipo de celda', en: 'Show the cell type' },
+    type: 'boolean',
+    default: false,
+    playgroundOnly: true,
+    description: {
+      es: 'Del playground: pone bajo cada cabecera el tipo de su cell (text, badge, alert, bar, sparkline, link o actions).',
+      en: 'Playground only: shows under each header the type of its cell (text, badge, alert, bar, sparkline, link or actions).',
     },
   },
   {
@@ -392,9 +403,9 @@ function tableSnippet(values: Values): string {
   if (values.selectionMode !== 'none') models.push('v-model:selection="seleccion"')
   if (values.resizable) models.push('v-model:column-widths="columnWidths"')
   const tag = tagSnippet(values).replace('v-model:sort="sort"', models.join('\n  '))
-  const handlers = values.clickableRows
-    ? tag.replace(/\s*\/>$/, '\n  @row-clicked="abrirFicha"\n/>')
-    : tag
+  const events = ['@row-action="handleAction"']
+  if (values.clickableRows) events.unshift('@row-clicked="abrirFicha"')
+  const handlers = tag.replace(/\s*\/>$/, `\n  ${events.join('\n  ')}\n/>`)
   return `${TABLE_SNIPPET_SCRIPT}\n\n<template>\n${indent(handlers)}\n</template>`
 }
 
@@ -416,8 +427,8 @@ export const tableEntries: RegistryEntry[] = [
     name: 'GBTable',
     category: 'tables',
     description: {
-      es: 'Tabla de datos controlada sobre un <table> nativo: cada columna declara qué es su dato (field o value, y su format) y la tabla lo formatea con el idioma. Orden por columna, selección, filas pulsables, estados vacío/cargando/error, cabecera fija, columnas fijas y redimensionables, tarjetas en contenedores estrechos y celdas ricas (cell: píldora, aviso, barra, sparkline o enlace). En el ejemplo, useTableState ordena en el cliente.',
-      en: 'Controlled data table on a native <table>: each column declares what its data is (field or value, and its format) and the table formats it with the locale. Sorting by column, selection, clickable rows, empty/loading/error states, a sticky header, pinned and resizable columns, cards in narrow containers and rich cells (cell: badge, alert, bar, sparkline or link). In the example, useTableState sorts in the client.',
+      es: 'Tabla de datos controlada sobre un <table> nativo: cada columna declara qué es su dato (field o value, y su format) y la tabla lo formatea con el idioma. Orden por columna, selección, filas pulsables, estados vacío/cargando/error, cabecera fija, columnas fijas y redimensionables, tarjetas en contenedores estrechos y celdas ricas (cell: píldora, aviso, barra, sparkline, enlace o botones de acción). En el ejemplo, useTableState ordena en el cliente.',
+      en: 'Controlled data table on a native <table>: each column declares what its data is (field or value, and its format) and the table formats it with the locale. Sorting by column, selection, clickable rows, empty/loading/error states, a sticky header, pinned and resizable columns, cards in narrow containers and rich cells (cell: badge, alert, bar, sparkline, link or action buttons). In the example, useTableState sorts in the client.',
     },
     propsSchema: TABLE_SCHEMA,
     events: [
@@ -461,12 +472,20 @@ export const tableEntries: RegistryEntry[] = [
           en: 'The mouse entered a row, or null when leaving the table: e.g. to highlight it on the map.',
         },
       },
+      {
+        name: 'row-action',
+        payload: '[action: string, row: Row]',
+        description: {
+          es: "Se pulsó un botón de una columna de acciones (cell: { type: 'actions' }), sin pulsar ni seleccionar la fila. En el registro, la acción y el código.",
+          en: "A button of an actions column was clicked (cell: { type: 'actions' }), without clicking or selecting the row. In the log, the action and the code.",
+        },
+      },
     ],
     toProps: withoutEmpty,
     toSnippet: tableSnippet,
     notes: {
-      es: 'Prueba el teclado con selección o filas pulsables: Tab entra en la tabla, las flechas se mueven por las celdas, Inicio/Fin y Re Pág/Av Pág saltan, Intro pulsa la fila y espacio la selecciona. Los vacíos van siempre al final al ordenar, y los textos se comparan con el idioma ("Ávila" junto a "Avilés").',
-      en: 'Try the keyboard with selection or clickable rows: Tab enters the table, the arrows move between cells, Home/End and Page Up/Page Down jump, Enter clicks the row and Space selects it. Empty values always go last when sorting, and text is compared with the locale ("Ávila" next to "Avilés").',
+      es: 'Prueba el teclado: Tab entra en la tabla, las flechas se mueven por las celdas (y entre los botones de Acciones), Inicio/Fin y Re Pág/Av Pág saltan, Intro pulsa la fila y espacio la selecciona. Los vacíos van siempre al final al ordenar, y los textos se comparan con el idioma ("Ávila" junto a "Avilés").',
+      en: 'Try the keyboard: Tab enters the table, the arrows move between cells (and between the Actions buttons), Home/End and Page Up/Page Down jump, Enter clicks the row and Space selects it. Empty values always go last when sorting, and text is compared with the locale ("Ávila" next to "Avilés").',
     },
     component: TableDemo,
     bindings: (_values, log) => ({
@@ -475,6 +494,7 @@ export const tableEntries: RegistryEntry[] = [
       'onUpdate:columnWidths': (widths) => log('update:columnWidths', widths),
       onRowClicked: (row) => log('row-clicked', codeOf(row)),
       onRowHovered: (row) => log('row-hovered', codeOf(row)),
+      onRowAction: (action, row) => log('row-action', [action, codeOf(row)]),
     }),
   },
   {

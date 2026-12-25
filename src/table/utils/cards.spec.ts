@@ -42,7 +42,19 @@ describe('cardLayout', () => {
   })
 
   it('has no title without columns', () => {
-    expect(cardLayout([])).toEqual({ title: undefined, fields: [] })
+    expect(cardLayout([])).toEqual({ title: undefined, fields: [], actions: [] })
+  })
+
+  it('puts the actions columns apart, never as title or field', () => {
+    const actions: TableColumn<Row> = {
+      id: 'actions',
+      label: 'Actions',
+      cell: { type: 'actions', actions: [{ id: 'zoom', label: 'Zoom' }] },
+    }
+    const layout = cardLayout([actions, column('name'), column('flow')])
+    expect(layout.title?.id).toBe('name')
+    expect(ids(layout.fields)).toEqual(['flow'])
+    expect(ids(layout.actions)).toEqual(['actions'])
   })
 })
 

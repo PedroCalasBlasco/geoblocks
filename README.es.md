@@ -1764,7 +1764,7 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
 />
 ```
 
-- **Controlada**: pinta las filas tal como llegan y emite lo que pide el usuario (`update:sort`, `update:selection`, `row-clicked`, `row-hovered`). En el cliente, `useTableState` las ordena. Con los datos en un servidor, atiende `update:sort` y pasa las filas que devuelva el servidor.
+- **Controlada**: pinta las filas tal como llegan y emite lo que pide el usuario (`update:sort`, `update:selection`, `row-clicked`, `row-hovered`, `row-action`). En el cliente, `useTableState` las ordena. Con los datos en un servidor, atiende `update:sort` y pasa las filas que devuelva el servidor.
 - **Filas con tipo**: `GBTable` es genérico. `field` y `row-key` solo admiten propiedades de la fila, y `row-clicked` da la fila con su tipo.
 - **Columnas**:
   - El dato sale de `field` (una propiedad de la fila) o de `value(fila)`.
@@ -1781,8 +1781,8 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
 - **Selección** (`v-model:selection`, con las claves de `row-key`):
   - `selection-mode="single"` selecciona la fila al pulsarla.
   - `"multiple"` añade una casilla por fila y otra en la cabecera para todas las visibles. Las filas seleccionadas que no están a la vista siguen seleccionadas.
-- **Teclado**: con selección o `clickable-rows`, la tabla pasa a `role="grid"`, con una sola parada de tabulador.
-  - Las flechas se mueven por las celdas.
+- **Teclado**: con selección, `clickable-rows` o una columna de acciones, la tabla pasa a `role="grid"`, con una sola parada de tabulador.
+  - Las flechas se mueven por las celdas. En una celda de acciones, izquierda y derecha recorren antes sus botones.
   - Inicio y Fin van a los extremos de la fila, o de la tabla con Ctrl.
   - Re Pág y Av Pág saltan 10 filas.
   - Intro pulsa la fila y espacio la selecciona.
@@ -1826,6 +1826,17 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
   { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, cell: 'bar' },
   { id: 'serie', label: 'Últimas 24 h', field: 'serie', format: { unit: 'm³/s' }, cell: 'sparkline' },
   { id: 'ficha', label: 'Ficha', field: 'nombre', cell: { type: 'link', href: (e) => e.url } },
+  {
+    id: 'acciones',
+    label: 'Acciones',
+    cell: {
+      type: 'actions',
+      actions: [
+        { id: 'centrar', label: 'Centrar en el mapa', icon: mdiCrosshairsGps },
+        { id: 'borrar', label: 'Borrar', icon: mdiDelete, disabled: (e) => e.bloqueada },
+      ],
+    },
+  },
   ```
 
   - `'badge'`: el valor formateado en una píldora neutra.
@@ -1833,7 +1844,8 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
   - `'bar'`: el valor junto a una barra con el color secuencial de los datos (`--gb-data-seq-*`). La escala va de 0 (o del mínimo de la columna, si es negativo) al máximo de la columna en todas las filas; `{ type: 'bar', min, max }` la fija.
   - `'sparkline'`: el valor es una serie (`(number | null)[]`) y sale como `GBSparkline`. `{ type: 'sparkline', scale: 'column' }` da a todas las filas la misma escala; también `min`, `max`, `color` y `area`. Las columnas de sparkline no entran en la búsqueda ni en el CSV.
   - `'link'`: el valor es una URL. `{ type: 'link', href, external }` enlaza el valor formateado a `href(fila)`; `external` abre otra pestaña y lo anuncia a los lectores de pantalla. Solo se enlazan direcciones relativas, `http(s)`, `mailto` y `tel`. Pulsar un enlace no pulsa la fila.
-  - Las celdas ricas también salen en las tarjetas. El slot `#cell-<id>` sigue teniendo prioridad sobre `cell`.
+  - `{ type: 'actions', actions }`: un botón por acción, que actúa sobre la fila. Con `icon`, un botón solo con el icono, cuyo `label` es su nombre accesible y su tooltip; sin él, un botón con el texto. `disabled(fila)` desactiva una acción y `hidden(fila)` la quita en esa fila. Pulsar uno emite `row-action` con el `id` de la acción y la fila, sin pulsar ni seleccionar la fila. La columna no tiene valor: no entra en la búsqueda ni en el CSV. En las tarjetas, las acciones van al pie.
+  - Las celdas ricas también salen en las tarjetas. El slot `#cell-<id>` sigue teniendo prioridad sobre `cell`. Los tipos de celda (`TableCell`, `TableBarCell`, `TableActionsCell`, `TableRowAction`...) se exportan para tipar las columnas.
 - **Aspecto**: la cabecera queda fija al hacer scroll (`max-height`). Hay también `density="compact"`, y `theme`, que se hereda de `provideTheme`.
 
 ### Barra, filtros y paginación

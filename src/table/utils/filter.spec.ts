@@ -75,6 +75,16 @@ describe('filterRows', () => {
       ).toHaveLength(1)
     })
 
+    it('leaves actions columns out', () => {
+      const actions: TableColumn<Station> = {
+        id: 'actions',
+        label: 'Acciones',
+        value: () => 'Borrar',
+        cell: { type: 'actions', actions: [{ id: 'delete', label: 'Borrar' }] },
+      }
+      expect(filterRows(stations, [actions], { search: 'borrar', formatters: es })).toEqual([])
+    })
+
     it('ignores case and accents', () => {
       expect(ids(filterRows(stations, columns, { search: 'JALON', formatters: es }))).toEqual(['a'])
       expect(ids(filterRows(stations, columns, { search: 'avila', formatters: es }))).toEqual(['d'])

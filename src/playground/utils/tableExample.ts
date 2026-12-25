@@ -1,3 +1,4 @@
+import { mdiAlertOutline, mdiChartLine, mdiInformationOutline } from '@mdi/js'
 import type { AlertLevel } from '@/core/types/theme'
 import type { TableColumn } from '@/table/types/table'
 
@@ -150,12 +151,41 @@ export const DEMO_TABLE_COLUMNS: TableColumn<DemoStation>[] = [
   { id: 'updated', label: 'Actualizado', field: 'updated', format: 'datetime', sortable: true },
 ]
 
+/**
+ * Columna de acciones del ejemplo de `GBTable`: una siempre, otra
+ * desactivada en las estaciones sin nivel y otra oculta en las que no
+ * tienen aviso (la última, para que las demás no bailen de una fila a otra).
+ */
+export const DEMO_ACTIONS_COLUMN: TableColumn<DemoStation> = {
+  id: 'actions',
+  label: 'Acciones',
+  cell: {
+    type: 'actions',
+    actions: [
+      { id: 'details', label: 'Ver ficha', icon: mdiInformationOutline },
+      {
+        id: 'level-chart',
+        label: 'Gráfica de nivel',
+        icon: mdiChartLine,
+        disabled: (station) => station.level === null,
+      },
+      {
+        id: 'alerts',
+        label: 'Ver avisos',
+        icon: mdiAlertOutline,
+        hidden: (station) => station.alert === 'normal',
+      },
+    ],
+  },
+}
+
 /** Tamaños de página del ejemplo de paginación: pequeños, porque hay pocas estaciones. */
 export const DEMO_PAGE_SIZES = [5, 10, 25]
 
 /** Script del snippet: las columnas y `useTableState` para ordenar en el cliente. */
 export const TABLE_SNIPPET_SCRIPT = `<script setup lang="ts">
 import { ref } from 'vue'
+import { mdiAlertOutline, mdiChartLine, mdiInformationOutline } from '@mdi/js'
 import {
   GBTable,
   useTableState,
@@ -167,13 +197,30 @@ const columns: TableColumn<Estacion>[] = [
   // La primera queda fija al hacer scroll y es el título de cada tarjeta.
   { id: 'nombre', label: 'Estación', field: 'nombre', sortable: true },
   { id: 'codigo', label: 'Código', field: 'codigo', sortable: true, width: 96 },
-  // cell: cómo se pinta (píldora, aviso, barra, sparkline, enlace).
+  // cell: cómo se pinta (píldora, aviso, barra, sparkline, enlace, acciones).
   // priority: el orden de los campos en las tarjetas (cards-below).
   { id: 'aviso', label: 'Aviso', field: 'nivel', cell: 'alert', sortable: true, priority: 1 },
   { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, cell: 'bar', sortable: true, priority: 2 },
   { id: 'serie', label: 'Últimas 24 h', field: 'serie', format: { unit: 'm³/s' }, cell: { type: 'sparkline', area: true } },
   { id: 'fecha', label: 'Actualizado', field: 'fecha', format: 'datetime', sortable: true },
+  // Acciones: un botón por acción; al pulsarlo, la tabla emite row-action(id, fila).
+  {
+    id: 'acciones',
+    label: 'Acciones',
+    cell: {
+      type: 'actions',
+      actions: [
+        { id: 'ficha', label: 'Ver ficha', icon: mdiInformationOutline },
+        { id: 'nivel', label: 'Gráfica de nivel', icon: mdiChartLine, disabled: (e) => e.nivel === null },
+        { id: 'avisos', label: 'Ver avisos', icon: mdiAlertOutline, hidden: (e) => e.aviso === 'normal' },
+      ],
+    },
+  },
 ]
+
+function handleAction(accion: string, estacion: Estacion): void {
+  if (accion === 'ficha') abrirFicha(estacion)
+}
 
 // En el cliente: useTableState ordena. Con un servidor, atiende update:sort y pasa sus filas.
 const { rows, sort, columnWidths } = useTableState(() => estaciones.value, { columns })

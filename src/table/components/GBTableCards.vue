@@ -76,6 +76,13 @@
             </dd>
           </div>
         </dl>
+        <div v-if="layout.actions.length" class="gb-table-cards__actions">
+          <template v-for="column in layout.actions" :key="column.id">
+            <slot :name="`cell-${column.id}`" v-bind="cellSlotProps(row, column, locale)">
+              <GBTableCell :row="row" :column="column" />
+            </slot>
+          </template>
+        </div>
       </li>
     </ul>
   </div>
@@ -97,7 +104,7 @@ import { isRichCell } from '@/table/utils/richCells'
 /**
  * Las filas de `GBTable` como tarjetas, para contenedores estrechos: la
  * primera columna es el título y el resto, pares etiqueta–valor en el orden
- * de su `priority`. Encima, la casilla de "todas" (en selección múltiple) y
+ * de su `priority`, con las acciones al pie. Encima, la casilla de "todas" (en selección múltiple) y
  * un selector de orden, porque no hay cabecera que pulsar. Con selección
  * simple o filas pulsables, el título es un botón y la tarjeta entera se
  * puede pulsar. Pieza interna de la tabla; no se exporta.
@@ -252,6 +259,14 @@ function handleSortChange(value: SelectValue | SelectValue[] | null): void {
     grid-template-columns: minmax(6rem, max-content) 1fr;
     gap: var(--gb-space-1, 4px) var(--gb-space-4, 16px);
     margin: var(--gb-space-2, 8px) 0 0;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--gb-space-2, 8px);
+    margin-block-start: var(--gb-space-2, 8px);
   }
 
   /* Cada par es una fila de la rejilla: la etiqueta y el valor quedan alineados entre campos. */
