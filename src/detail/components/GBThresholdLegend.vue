@@ -32,7 +32,7 @@ import type { ThresholdLegendEmits, ThresholdLegendProps } from '@/detail/types/
 import type { ExceededLevel } from '@/detail/types/hydro'
 import { EXCEEDED_LEVELS, hasThresholds } from '@/detail/utils/hydro'
 import GBCard from './GBCard.vue'
-import GBStatusBadge from './GBStatusBadge.vue'
+import GBStatusBadge from '@/core/components/GBStatusBadge.vue'
 
 /**
  * Umbrales de aviso de una magnitud (amarillo, naranja y rojo) con su

@@ -1,6 +1,6 @@
 import GBDetailHeader from '@/detail/components/GBDetailHeader.vue'
 import GBCard from '@/detail/components/GBCard.vue'
-import GBStatusBadge from '@/detail/components/GBStatusBadge.vue'
+import GBStatusBadge from '@/core/components/GBStatusBadge.vue'
 import GBAlertStatus from '@/detail/components/GBAlertStatus.vue'
 import GBObservedSummary from '@/detail/components/GBObservedSummary.vue'
 import GBThresholdSummary from '@/detail/components/GBThresholdSummary.vue'

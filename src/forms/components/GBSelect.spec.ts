@@ -66,6 +66,12 @@ describe('GBSelect', () => {
       expect(wrapper.find('[role="listbox"]').isVisible()).toBe(false)
     })
 
+    it('hides the label visually but keeps it as the accessible name', () => {
+      const wrapper = mountSelect({ hideLabel: true })
+      expect(wrapper.find('#s-label').classes()).toContain('gb-form-field__label--hidden')
+      expect(combobox(wrapper).attributes('aria-labelledby')).toBe('s-label')
+    })
+
     it('grupos con título (role="group") y opciones con aria-selected', async () => {
       const wrapper = mountSelect({ modelValue: 'E03' })
       await combobox(wrapper).trigger('click')

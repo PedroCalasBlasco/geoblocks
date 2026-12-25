@@ -17,11 +17,12 @@
 ```
 src/
 ├── index.ts          # Entry raíz `@pedrocalasblasco/geoblocks`: solo reexporta core
-├── core/             # Tema (useTheme), styles/tokens.css, i18n, icons/ + GBIcon, useClickOutside, utils/ (formatos, contraste, tramas...)
-├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns), engines/ (echarts, chartjs), types/
+├── core/             # Tema (useTheme), styles/tokens.css, i18n, icons/ + GBIcon, GBStatusBadge (la comparten detail y table), useClickOutside, utils/ (formatos, contraste, tramas, CSV, niveles de aviso...)
+├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns, sparkline), engines/ (echarts, chartjs), types/. `GBSparkline` es SVG puro, sin motor (lo usa table)
 ├── forms/            # Entry `/forms`: primitivas (GBButton, GBInput, GBSelect, GBSlider...), fechas (GBDatePicker, GBDateRangePicker), GBSearchInput y piezas de panel (GBCollapsible, GBTreeList; lógica pura en utils/tree.ts); styles/ con los parciales SCSS compartidos (`_control-box`, `_listbox`, `_popover`), que cada componente carga con `@use`
 ├── detail/           # Entry `/detail`: ficha de estación (GBDetailHeader, GBCard, GBStatusBadge) y tarjetas hidrológicas; utils/hydro.ts (alertLevelOf, summarizeSeries...)
 ├── layout/           # Entry `/layout`: GBAppShell, que coordina sus piezas GBApp* (TopBar, Brand, Search, UserMenu, Rail, Drawer, DetailPanel, BottomPanel, BottomSheet, MobileMenu, PanelHeader); composables/ con useAppShellContext (público) y usePanelResize, useShellLayout, useSectionPanel y useMobileSheet (internos)
+├── table/            # Entry `/table`: GBTable (genérico sobre el tipo de fila) y sus piezas internas (GBTableHead, GBTableHeaderCell, GBTableColumnResizer, GBTableRow, GBTableCell, GBTableActions, GBTableCards, GBTableStatus), GBTableToolbar y GBTablePagination; composables/ con useTableState (público) y useGridNavigation, useVirtualRows, useColumnLayout, useCardMode, useTableSelection, useColumnExtents y useRowActions (internos); utils/ con sortRows, formatCell, filterRows, paginate, tableToCsv, la selección, columns (columnas fijas), cards y richCells (celdas ricas)
 ├── map/              # Entry `/map`
 │   ├── index.ts      # Única API pública del dominio (componentes, composables, layers, legend y tipos)
 │   ├── components/   # GBMap + widgets GBMap*
@@ -35,7 +36,7 @@ src/
 └── vite-env.d.ts
 ```
 
-Cada dominio (`core`, `map`, `charts` y los futuros `table`, `forms`, `detail`, `layout`) tiene la misma forma interna y un `index.ts` como única API pública.
+Cada dominio (`core`, `map`, `charts`, `forms`, `detail`, `layout` y `table`) tiene la misma forma interna y un `index.ts` como única API pública.
 
 **Fronteras entre dominios**:
 

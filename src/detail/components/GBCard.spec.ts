@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue'
 import { provideTheme } from '@/core/composables/useTheme'
 import GBCard from './GBCard.vue'
 import GBDetailHeader from './GBDetailHeader.vue'
-import GBStatusBadge from './GBStatusBadge.vue'
+import GBStatusBadge from '@/core/components/GBStatusBadge.vue'
 
 describe('GBCard', () => {
   it('una section con el título como nombre accesible, acciones y contenido', () => {

@@ -87,6 +87,8 @@ import { formsEntries } from './registryForms'
 import { mapCodeExamples } from './utils/mapCodeExamples'
 import { detailEntries } from './registryDetail'
 import { layoutEntries } from './registryLayout'
+import { tableEntries } from './registryTable'
+import { chartEntries } from './registryCharts'
 import { manualLayoutExample, sectionsExample } from './utils/layoutExample'
 import {
   CHART_SERIES_FIELDS,
@@ -5084,8 +5086,8 @@ export const registry: RegistryEntry[] = [
     name: 'GBAppShell',
     category: 'layout',
     description: {
-      es: 'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa), panel de detalle que entra por la derecha y panel inferior bajo el mapa. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo, igual que el panel inferior. Usa los presets Móvil/Tableta/Escritorio para verlo.',
-      en: "Map application layout: a corporate bar, an icon bar that opens each section's panel (pushing the map), a detail panel that comes in from the right and a bottom panel below the map. On mobile, the bar goes to the bottom, and sections come from its menu and rise from the bottom, like the bottom panel. Use the Mobile/Tablet/Desktop presets to see it.",
+      es: 'Layout de aplicación de mapa: barra corporativa, barra de iconos que abre el panel de cada sección (empuja el mapa), panel de detalle que entra por la derecha y panel inferior bajo el mapa. En móvil, la barra va abajo, las secciones salen de su menú y suben desde abajo, igual que el panel inferior. El ejemplo enlaza la tabla de estaciones del panel inferior con el mapa: al pasar por una fila se resalta su punto, y al elegir una estación (en la tabla o en el mapa) se abre su ficha. Usa los presets Móvil/Tableta/Escritorio para verlo.',
+      en: "Map application layout: a corporate bar, an icon bar that opens each section's panel (pushing the map), a detail panel that comes in from the right and a bottom panel below the map. On mobile, the bar goes to the bottom, and sections come from its menu and rise from the bottom, like the bottom panel. The example links the stations table in the bottom panel with the map: hovering a row highlights its point, and picking a station (in the table or on the map) opens its card. Use the Mobile/Tablet/Desktop presets to see it.",
     },
     propsSchema: [
       SECTIONS_FIELD,
@@ -5177,7 +5179,7 @@ export const registry: RegistryEntry[] = [
         key: 'detailWidth',
         label: { es: 'Ancho del detalle (v-model)', en: 'Detail width (v-model)' },
         type: 'number',
-        default: 0,
+        default: 380,
         min: 0,
         max: 1200,
         step: 20,
@@ -5409,6 +5411,8 @@ export const registry: RegistryEntry[] = [
   ...layoutEntries,
   ...formsEntries,
   ...detailEntries,
+  ...tableEntries,
+  ...chartEntries,
 ]
 
 export function getEntry(id: string): RegistryEntry | undefined {

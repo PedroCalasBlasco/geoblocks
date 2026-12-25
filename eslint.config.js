@@ -11,7 +11,7 @@ const DOMAIN_DEPENDENCIES = {
   core: [],
   map: ['core', 'forms'],
   charts: ['core', 'forms'],
-  table: ['core'],
+  table: ['core', 'forms', 'charts'],
   forms: ['core'],
   detail: ['core', 'forms', 'charts'],
   layout: ['core', 'forms'],

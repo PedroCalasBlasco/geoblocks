@@ -126,6 +126,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useSlots } from 'vue'
 import { ICONS } from '@/core/icons/icons'
 import { useLocale } from '@/core/composables/useLocale'
 import { defined } from '@/core/utils/defined'
+import { downloadCsv } from '@/core/utils/csv'
 import GBButton from '@/forms/components/GBButton.vue'
 import GBIconButton from '@/forms/components/GBIconButton.vue'
 import GBMenu from '@/forms/components/GBMenu.vue'
@@ -362,20 +363,17 @@ async function toggleFullscreen(): Promise<void> {
 }
 
 async function download(format: ChartImageFormat | 'csv'): Promise<void> {
-  let url: string
+  const fileName = props.fileName ?? t('chart.fileName')
   if (format === 'csv') {
-    // Con BOM: sin él, Excel abre el UTF-8 como ANSI y estropea tildes y "m³/s".
-    const blob = new Blob(['﻿', exportData()], { type: 'text/csv;charset=utf-8' })
-    url = URL.createObjectURL(blob)
-  } else {
-    url = await exportImage(format)
+    downloadCsv(exportData(), fileName)
+    return
   }
+  const url = await exportImage(format)
   if (!url) return
   const link = document.createElement('a')
   link.href = url
-  link.download = `${props.fileName ?? t('chart.fileName')}.${format}`
+  link.download = `${fileName}.${format}`
   link.click()
-  if (format === 'csv') setTimeout(() => URL.revokeObjectURL(url))
 }
 
 function handleKeydown(event: KeyboardEvent): void {

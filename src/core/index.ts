@@ -41,8 +41,20 @@ export {
   type UnitSystem,
 } from './utils/format'
 export { readTokens, resolveCssColor } from './utils/readTokens'
+export {
+  csvSeparators,
+  csvText,
+  csvNumber,
+  csvDate,
+  joinCsv,
+  downloadCsv,
+  type CsvSeparators,
+  type CsvSeparatorOptions,
+} from './utils/csv'
 export { default as GBIcon } from './components/GBIcon.vue'
 export type { IconProps } from './types/IconProps'
+export { default as GBStatusBadge } from './components/GBStatusBadge.vue'
+export type { StatusBadgeProps } from './types/StatusBadgeProps'
 export { provideIcons, useIconResolver, isSvgPath } from './composables/useIcons'
 export type { IconComponentValue, IconResolver, IconValue, ResolvedIcon } from './types/icon'
 export { nearestTimeIndex } from './utils/time'

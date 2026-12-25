@@ -6,7 +6,7 @@
 
 [English](https://github.com/PedroCalasBlasco/geoblocks/blob/main/README.md) · **Español**
 
-**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts o Chart.js), **layout**, **formularios** y **detalle** (fichas de estación), y crecerá con tablas.
+**GeoBlocks**: componentes **Vue 3 + TypeScript** para construir visores de mapas y de datos hidrológicos. Incluye los dominios de **mapas** (agnóstico del motor: Leaflet o MapLibre), **gráficas** (ECharts o Chart.js), **layout**, **formularios**, **detalle** (fichas de estación) y **tablas**.
 
 **[Demo y documentación interactiva](https://pedrocalasblasco.github.io/geoblocks/)**: todos los componentes con sus props editables en vivo, un compositor de widgets sobre el mapa y un banco de estilos de capas.
 
@@ -78,12 +78,13 @@ Cada dominio se importa desde su propio subpath, así que un proyecto solo carga
 
 | Import                         | Contenido                                                                                       |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`, `createTranslator`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`) y `GBIcon` |
+| `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`, `createTranslator`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) y `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, widgets `GBMap*`, capas (`useLayerManager`, `geoServerLayer`...), leyendas y sus tipos |
 | `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` y `GBPrecipitationChart`, con ECharts o Chart.js (a elegir) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` y sus piezas `GBApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
 | `@pedrocalasblasco/geoblocks/forms`     | Primitivas de formulario: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, y para paneles `GBCollapsible` y `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | Ficha de una estación: `GBDetailHeader`, `GBCard`, `GBStatusBadge` y tarjetas hidrológicas (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
+| `@pedrocalasblasco/geoblocks/table`     | Tablas de datos: `GBTable`, `GBTableToolbar` y `GBTablePagination` (controladas, sin dependencias), `useTableState` para buscar, filtrar, ordenar y paginar en el cliente, y funciones puras (`sortRows`, `filterRows`, `paginate`, `tableToCsv`...) |
 | `@pedrocalasblasco/geoblocks/style.css` | Tokens de tema y estilos de todos los componentes                                               |
 
 Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o MapLibre. Medido en un proyecto de prueba, añade ~1 kB al bundle frente a una app que solo usa Vue.
@@ -116,6 +117,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Gráfica cartesiana: líneas, barras, áreas, bandas y dispersión; 1–4 ejes Y, paneles | `echarts` o `chart.js` (a elegir) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
+| [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Serie pequeña sin ejes para tablas y tarjetas (SVG puro, sin motor)          | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Layout de aplicación de mapa: barra, iconos, panel de sección y de detalle; escritorio y móvil | —                  |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Barra superior corporativa (marca, buscador, acciones)                       | —                                   |
 | [`GBAppRail`](src/layout/components/GBAppRail.vue)                      | `/layout` | Barra vertical de iconos de sección                                          | —                                   |
@@ -145,12 +147,15 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBFormField`](src/forms/components/GBFormField.vue)                   | `/forms`  | Etiqueta, ayuda y error enlazados a cualquier control                        | —                                   |
 | [`GBDetailHeader`](src/detail/components/GBDetailHeader.vue)            | `/detail` | Cabecera de una ficha: título, etiquetas y cerrar, fija arriba               | —                                   |
 | [`GBCard`](src/detail/components/GBCard.vue)                            | `/detail` | Tarjeta con título, acciones, esqueleto de carga y texto sin datos           | —                                   |
-| [`GBStatusBadge`](src/detail/components/GBStatusBadge.vue)              | `/detail` | Píldora de un nivel de aviso (normal, amarillo, naranja, rojo)               | —                                   |
+| [`GBStatusBadge`](src/core/components/GBStatusBadge.vue)              | `/detail` | Píldora de un nivel de aviso (normal, amarillo, naranja, rojo)               | —                                   |
 | [`GBAlertStatus`](src/detail/components/GBAlertStatus.vue)              | `/detail` | Nivel de aviso actual (observado) o previsto (máximo de las previsiones)     | —                                   |
 | [`GBObservedSummary`](src/detail/components/GBObservedSummary.vue)      | `/detail` | Último valor y máximo observados, con su fecha y su nivel                    | —                                   |
 | [`GBThresholdSummary`](src/detail/components/GBThresholdSummary.vue)    | `/detail` | Superaciones de umbral por serie y nivel                                     | —                                   |
 | [`GBValueMatrix`](src/detail/components/GBValueMatrix.vue)              | `/detail` | Tabla de valores por intervalo (mín./media/máx.) teñida por nivel            | —                                   |
 | [`GBThresholdLegend`](src/detail/components/GBThresholdLegend.vue)      | `/detail` | Umbrales con su valor; resalta uno (p. ej. en el hidrograma)                 | —                                   |
+| [`GBTable`](src/table/components/GBTable.vue)                          | `/table`  | Tabla de datos: orden, selección, teclado, columnas fijas y redimensionables, tarjetas | —                                   |
+| [`GBTableToolbar`](src/table/components/GBTableToolbar.vue)            | `/table`  | Barra de una tabla: búsqueda, filtros, recuento, columnas visibles y exportar | —                                   |
+| [`GBTablePagination`](src/table/components/GBTablePagination.vue)      | `/table`  | Paginación de una tabla: rango de filas, botones de página y filas por página | —                                   |
 | [`GBIcon`](src/core/components/GBIcon.vue)                              | raíz      | Icono de cualquier librería: trazado (`@mdi/js`), componente o nombre (`provideIcons`) | —                                   |
 
 Los widgets de control `GBMap*` no dependen de ninguna librería de mapas; las dependencias de la última columna son motores opcionales que el proyecto instala solo si los usa (ver [Motores opcionales](#motores-opcionales)).
@@ -1298,6 +1303,21 @@ Probado con **5 series de 100 000 puntos** (`npm run perf:charts`):
 
 Para series grandes, pasa los datos en un `shallowRef`: con `ref`, montar tarda el doble.
 
+### Sparkline: `GBSparkline`
+
+Una serie pequeña sin ejes, para tablas, tarjetas y fichas. Es **SVG puro, sin motor de gráficas**: cabe en cada fila de una tabla larga y no necesita ni ECharts ni Chart.js.
+
+```vue
+<GBSparkline :values="caudales24h" :format="(v) => formatUnit(v, 'm³/s')" area />
+```
+
+- `values` es `(number | null)[]`: un `null` corta la línea.
+- `min` y `max` fijan la escala, para comparar varias series (por defecto, cada serie usa la suya).
+- `width` y `height` (96 × 24 px), `color` (`--gb-data-cat-1` por defecto), `area` y `showLast` (un punto en el último valor).
+- Para lectores de pantalla es una imagen con un resumen traducido: último valor, mínimo, máximo y tendencia ("al alza", "a la baja" o "estable"). `format` da formato a sus valores, y `label` lo sustituye.
+- Sin `theme`, sigue el esquema de color de lo que lo rodea (la tabla, la tarjeta), como `GBChart`.
+- Se exportan también las funciones puras `sparklineGeometry` y `sparklineTrend`.
+
 ### Barra de herramientas
 
 Con `toolbar`, la gráfica muestra a la derecha, como iconos con su nombre accesible y tooltip:
@@ -1577,7 +1597,7 @@ import { GBButton, GBInput, GBSelect, GBCheckbox } from '@pedrocalasblasco/geobl
 </template>
 ```
 
-- **Props comunes de los campos**: `label`, `hint`, `error` (texto, o `true` para marcarlo sin mensaje), `required`, `disabled`, `size` (`sm`/`md`/`lg`: 28, 36 y 44 px, tokens `--gb-control-height-*`), `id` (si no, se genera) y `theme`.
+- **Props comunes de los campos**: `label`, `hint`, `error` (texto, o `true` para marcarlo sin mensaje), `required`, `disabled`, `size` (`sm`/`md`/`lg`: 28, 36 y 44 px, tokens `--gb-control-height-*`), `id` (si no, se genera) y `theme`. En `GBInput` y `GBSelect`, `hide-label` oculta la etiqueta a la vista y la mantiene como nombre accesible (p. ej. en una barra de herramientas).
 - **`GBInput` con `type="number"`** emite `number | null`, admite coma o punto decimal al escribir (no depende del idioma del navegador) y muestra el valor con el separador del idioma activo. ↑/↓ suman o restan `step` dentro de `min`/`max`.
 - **`GBSelect`** sigue el patrón combobox de WAI-ARIA:
   - opciones sueltas o en grupos (`{ label, options }`);
@@ -1712,6 +1732,164 @@ const umbrales: AlertThresholds = { amarillo: 90, naranja: 130, rojo: 180 }
   - la zona de la tabla se enfoca para desplazarla con el teclado.
 - **Enlace con el hidrograma**: `GBThresholdLegend` emite el umbral resaltado; el proyecto se lo pasa a `GBHydrographChart` (en el playground, la "Ficha de estación de ejemplo").
 
+## Tablas (`@pedrocalasblasco/geoblocks/table`)
+
+`GBTable` es una tabla de datos sobre un `<table>` nativo, sin dependencias. Cada columna dice **qué** es su dato, no cómo se pinta, y la tabla lo formatea con el idioma activo.
+
+```ts
+import { GBTable, useTableState, type TableColumn } from '@pedrocalasblasco/geoblocks/table'
+
+const columns: TableColumn<Estacion>[] = [
+  { id: 'nombre', label: 'Estación', field: 'nombre', sortable: true },
+  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, sortable: true },
+  { id: 'fecha', label: 'Actualizado', value: (e) => e.lectura.fecha, format: 'datetime' },
+]
+
+// En el cliente, useTableState ordena las filas.
+const { rows, sort } = useTableState(() => estaciones.value, { columns })
+```
+
+```vue
+<GBTable
+  :columns="columns"
+  :rows="rows"
+  row-key="id"
+  caption="Estaciones de aforo"
+  v-model:sort="sort"
+  v-model:selection="seleccion"
+  selection-mode="multiple"
+  clickable-rows
+  @row-clicked="abrirFicha"
+  @row-hovered="resaltarEnMapa"
+/>
+```
+
+- **Controlada**: pinta las filas tal como llegan y emite lo que pide el usuario (`update:sort`, `update:selection`, `row-clicked`, `row-hovered`, `row-action`). En el cliente, `useTableState` las ordena. Con los datos en un servidor, atiende `update:sort` y pasa las filas que devuelva el servidor.
+- **Filas con tipo**: `GBTable` es genérico. `field` y `row-key` solo admiten propiedades de la fila, y `row-clicked` da la fila con su tipo.
+- **Columnas**:
+  - El dato sale de `field` (una propiedad de la fila) o de `value(fila)`.
+  - `format` es `'number'`, `'date'`, `'datetime'`, `{ unit, decimals? }`, `{ decimals }` o `{ date }` (un preset, opciones de Intl o un patrón de date-fns). Sin él, se reconocen los números y las fechas.
+  - Los números se alinean al final, y los valores que faltan salen como "—".
+  - `width` y `align` son opcionales.
+  - El slot `#cell-<id>` pinta una celda propia; recibe `row`, `column`, `value` y `formatted`.
+- **Orden**: una cabecera ordenable pasa por ascendente, descendente y sin orden, con `aria-sort` y un anuncio para lectores de pantalla. `sortRows`, que usa `useTableState`, compara:
+  - los números como números;
+  - las fechas por su instante;
+  - los textos con el idioma (`Intl.Collator`): "Ávila" junto a "Avilés", y "Estación 9" antes que "Estación 10".
+
+  Los vacíos van siempre al final.
+- **Selección** (`v-model:selection`, con las claves de `row-key`):
+  - `selection-mode="single"` selecciona la fila al pulsarla.
+  - `"multiple"` añade una casilla por fila y otra en la cabecera para todas las visibles. Las filas seleccionadas que no están a la vista siguen seleccionadas.
+- **Teclado**: con selección, `clickable-rows` o una columna de acciones, la tabla pasa a `role="grid"`, con una sola parada de tabulador.
+  - Las flechas se mueven por las celdas. En una celda de acciones, izquierda y derecha recorren antes sus botones.
+  - Inicio y Fin van a los extremos de la fila, o de la tabla con Ctrl.
+  - Re Pág y Av Pág saltan 10 filas.
+  - Intro pulsa la fila y espacio la selecciona.
+- **Estados**:
+  - `loading`: sin filas, sale el slot `#loading`. Con filas, se quedan y la tabla se anuncia como ocupada.
+  - `error`: el mensaje sustituye a las filas (slot `#error`).
+  - Vacía: `empty-text` o el slot `#empty`.
+- **Muchas filas**: con `virtual`, la tabla solo pinta las filas visibles más un margen, y pone huecos del mismo alto en lugar del resto, así la barra de scroll es la misma.
+  - Necesita un alto limitado (`max-height` o un contenedor con alto) y filas de alto fijo: un slot de celda no debe hacer crecer su fila.
+  - La tabla dice a los lectores de pantalla el total (`aria-rowcount`) y la posición de cada fila (`aria-rowindex`). El teclado llega a todas las filas: Av Pág o Ctrl+Fin hacen scroll hasta la fila antes de darle el foco.
+  - La casilla de la cabecera selecciona todas las filas, pintadas o no. La búsqueda del navegador (Ctrl+F) solo encuentra las pintadas.
+
+  Probado con **10 000 filas** y `useTableState` (`npm run perf:table`; `?virtual=0` mide sin virtualizar):
+
+  | 10 000 filas                  | `virtual` | Sin    |
+  | ----------------------------- | --------: | -----: |
+  | Montar y primer dibujo        |   0,15 s  |  5,5 s |
+  | Ordenar por columna numérica  |    85 ms  |  3,4 s |
+  | Buscar                        |   120 ms  |  2,1 s |
+  | Memoria                       |    21 MB  | 262 MB |
+- **Espacios estrechos**: la tabla es tan ancha como pide su contenido, y al menos como su contenedor. Si no cabe, hace scroll horizontal en vez de apretar las celdas en varias líneas.
+  - **Columnas fijas**: la primera columna queda a la vista al hacer scroll. `pinned: 'start'` o `'end'` fija otras columnas, y `pinned: false` en la primera la suelta. El borde de las fijas solo se marca cuando algo pasa por debajo.
+  - **Redimensionar**: con `resizable` (o `resizable` en una columna), arrastra el borde de una cabecera para cambiar su ancho. Con el foco en él, ←/→ mueven 16 px (64 px con Mayús) e Inicio va al mínimo (`minWidth`, 64 px por defecto). Doble clic vuelve al ancho automático. Los anchos son un `v-model:column-widths` (px por `id` de columna), y `useTableState` los guarda en `columnWidths`. Una celda más estrecha que su texto lo corta con "…".
+  - **Tarjetas**: con `cards-below` (px), cuando el **contenedor** es más estrecho, cada fila pasa a ser una tarjeta. La primera columna es el título, y el resto, pares etiqueta–valor en el orden de la `priority` de cada columna (de menor a mayor; las que no la tienen van detrás, en su orden). Un selector sustituye a las cabeceras ordenables, y la selección múltiple mantiene la casilla de "todas". La tabla sigue su propio ancho con un `ResizeObserver`, así que vale igual en un panel lateral que en un móvil. Las tarjetas no se virtualizan: pagina si hay muchas filas.
+
+  ```vue
+  <GBTable
+    :columns="columns"
+    :rows="rows"
+    row-key="id"
+    resizable
+    v-model:column-widths="anchos"
+    :cards-below="520"
+  />
+  ```
+- **Celdas ricas**: `cell` dice cómo se pinta una columna. El valor sigue saliendo de `field` o `value`, y su texto de `format`.
+
+  ```ts
+  { id: 'rio', label: 'Río', field: 'rio', cell: 'badge' },
+  { id: 'aviso', label: 'Aviso', field: 'nivel', cell: 'alert', sortable: true },
+  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, cell: 'bar' },
+  { id: 'serie', label: 'Últimas 24 h', field: 'serie', format: { unit: 'm³/s' }, cell: 'sparkline' },
+  { id: 'ficha', label: 'Ficha', field: 'nombre', cell: { type: 'link', href: (e) => e.url } },
+  {
+    id: 'acciones',
+    label: 'Acciones',
+    cell: {
+      type: 'actions',
+      actions: [
+        { id: 'centrar', label: 'Centrar en el mapa', icon: mdiCrosshairsGps },
+        { id: 'borrar', label: 'Borrar', icon: mdiDelete, disabled: (e) => e.bloqueada },
+      ],
+    },
+  },
+  ```
+
+  - `'badge'`: el valor formateado en una píldora neutra.
+  - `'alert'`: el valor es un nivel de aviso (`'normal'`, `'amarillo'`, `'naranja'`, `'rojo'`) y sale su nombre en la píldora de su color (`GBStatusBadge`, que ahora también se exporta desde la raíz). Ordena por gravedad. `{ type: 'alert', level: (fila) => ... }` pone en su lugar el valor formateado en la píldora del nivel de la fila (p. ej. el caudal, con el color de su aviso).
+  - `'bar'`: el valor junto a una barra con el color secuencial de los datos (`--gb-data-seq-*`). La escala va de 0 (o del mínimo de la columna, si es negativo) al máximo de la columna en todas las filas; `{ type: 'bar', min, max }` la fija.
+  - `'sparkline'`: el valor es una serie (`(number | null)[]`) y sale como `GBSparkline`. `{ type: 'sparkline', scale: 'column' }` da a todas las filas la misma escala; también `min`, `max`, `color` y `area`. Las columnas de sparkline no entran en la búsqueda ni en el CSV.
+  - `'link'`: el valor es una URL. `{ type: 'link', href, external }` enlaza el valor formateado a `href(fila)`; `external` abre otra pestaña y lo anuncia a los lectores de pantalla. Solo se enlazan direcciones relativas, `http(s)`, `mailto` y `tel`. Pulsar un enlace no pulsa la fila.
+  - `{ type: 'actions', actions }`: un botón por acción, que actúa sobre la fila. Con `icon`, un botón solo con el icono, cuyo `label` es su nombre accesible y su tooltip; sin él, un botón con el texto. `disabled(fila)` desactiva una acción y `hidden(fila)` la quita en esa fila. Pulsar uno emite `row-action` con el `id` de la acción y la fila, sin pulsar ni seleccionar la fila. La columna no tiene valor: no entra en la búsqueda ni en el CSV. En las tarjetas, las acciones van al pie.
+  - Las celdas ricas también salen en las tarjetas. El slot `#cell-<id>` sigue teniendo prioridad sobre `cell`. Los tipos de celda (`TableCell`, `TableBarCell`, `TableActionsCell`, `TableRowAction`...) se exportan para tipar las columnas.
+- **Aspecto**: la cabecera queda fija al hacer scroll (`max-height`). Hay también `density="compact"`, y `theme`, que se hereda de `provideTheme`.
+
+### Barra, filtros y paginación
+
+`GBTableToolbar` y `GBTablePagination` van encima y debajo de la tabla. También son controladas, y `useTableState` guarda todo el estado en el cliente:
+
+```ts
+import { downloadCsv } from '@pedrocalasblasco/geoblocks'
+import { useTableState } from '@pedrocalasblasco/geoblocks/table'
+
+const columns: TableColumn<Estacion>[] = [
+  { id: 'nombre', label: 'Estación', field: 'nombre', sortable: true },
+  { id: 'rio', label: 'Río', field: 'rio', filter: 'select' },
+  { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, sortable: true },
+]
+
+const table = useTableState(() => estaciones.value, { columns, pageSize: 50 })
+const { rows, total, sort, search, filters, filterOptions, hiddenColumns, visibleColumns, page, pageSize } = table
+```
+
+```vue
+<GBTableToolbar
+  v-model:search="search"
+  v-model:filters="filters"
+  v-model:hidden-columns="hiddenColumns"
+  :columns="columns"
+  :filter-options="filterOptions"
+  :total="total"
+  exportable
+  @export="downloadCsv(table.toCsv(), 'estaciones')"
+/>
+<GBTable :columns="visibleColumns" :rows="rows" row-key="id" v-model:sort="sort" />
+<GBTablePagination v-model:page="page" v-model:page-size="pageSize" :total="total" />
+```
+
+- **Búsqueda**: mira el texto que muestra la celda (el valor formateado) de las columnas visibles, sin distinguir mayúsculas ni acentos ("avila" encuentra "Ávila"). Tienen que aparecer todas las palabras. `searchable: false` deja fuera una columna.
+- **Filtros**: una columna con `filter: 'select'` tiene un desplegable múltiple con sus valores distintos y cuántas filas tiene cada uno. Los recuentos tienen en cuenta la búsqueda y los demás filtros. `filters` es un `Record<idColumna, string[]>`.
+- **Barra**: tiene además el recuento de filas (anunciado al cambiar), "Quitar filtros", un menú para mostrar u ocultar columnas (la última visible no se puede ocultar) y, con `exportable`, un botón de exportar que emite `export`. El slot `#actions` añade botones propios.
+- **Paginación**: el rango visible ("1–50 de 12.500", anunciado), primera, anterior, siguiente y última página, y un selector de filas por página (`page-sizes`, `[25, 50, 100]` por defecto). `useTableState` vuelve a la página 1 al cambiar la búsqueda, los filtros, el orden o las filas por página, y mantiene la página dentro del rango cuando quedan menos filas. Sin `pageSize`, no pagina.
+- **Las columnas ocultas** quedan fuera de la búsqueda, los filtros y el CSV. Ordenar por una columna oculta sigue funcionando.
+- **CSV**: `tableToCsv(rows, columns, { locale })` y `toCsv()` de `useTableState` escriben los datos en bruto para que una hoja de cálculo los entienda: números sin separador de miles, fechas como `aaaa-mm-dd hh:mm` y la unidad en la cabecera ("Caudal (m³/s)"). En español, `;` entre columnas y coma decimal. Un texto que empieza como una fórmula (`=`, `+`, `-`, `@`) lleva delante `'`. `downloadCsv(csv, nombre)` (raíz) lo descarga con BOM para que Excel respete las tildes. Las gráficas usan las mismas piezas.
+- **Con un servidor**: no se usa `useTableState`. Atiende `update:search`, `update:filters`, `update:sort` y `update:page`, y pasa la página de filas, el `total` y las `filter-options` que devuelva el servidor.
+- Las funciones puras `filterRows`, `filterOptions`, `paginate`, `pageRange` y `tableToCsv` se exportan desde `/table`.
+
 ## Estructura
 
 ```
@@ -1719,7 +1897,7 @@ src/
 ├── index.ts          # Entry raíz: reexporta core
 ├── core/             # Tema, tokens (styles/tokens.css) y utilidades comunes. No depende de ningún dominio
 ├── map/              # Entry /map: components/, composables/, layers/, legend/, types/, utils/
-├── charts/  layout/  forms/  detail/   # Entries /charts, /layout, /forms y /detail, con la misma forma interna
+├── charts/  layout/  forms/  detail/  table/   # Entries /charts, /layout, /forms, /detail y /table, con la misma forma interna
 └── playground/       # App interactiva: galería de componentes + compositor de widgets sobre un mapa
     ├── registry.ts              # Registro único de componentes (galería + compositor)
     └── utils/widgetRegistry.ts  # Lista del compositor, derivada de registry.ts
@@ -1860,6 +2038,7 @@ formatNumber(12345.6) // "12.345,6"
 | `npm run test:watch`       | Tests en modo vigilancia.                                                                                     |
 | `npm run test:coverage`    | Tests con informe de cobertura en `coverage/`. Falla si `src/charts` baja del 80 %.                          |
 | `npm run perf:charts`      | Prueba de rendimiento de las gráficas en el navegador.                                                              |
+| `npm run perf:table`       | Prueba de rendimiento de las tablas en el navegador (10 000 filas).                                                 |
 
 ## Playground
 

@@ -63,6 +63,10 @@
       "types": "./dist/detail.d.ts",
       "default": "./dist/detail.js"
     },
+    "./table": {
+      "types": "./dist/table.d.ts",
+      "default": "./dist/table.js"
+    },
     "./style.css": "./dist/style.css"
   },
   "typesVersions": {
@@ -81,6 +85,9 @@
       ],
       "detail": [
         "./dist/detail.d.ts"
+      ],
+      "table": [
+        "./dist/table.d.ts"
       ]
     }
   },
@@ -102,6 +109,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "perf:charts": "vite --config vite.config.playground.ts --open /perf.html?engine=echarts",
+    "perf:table": "vite --config vite.config.playground.ts --open /table-perf.html",
     "test:coverage": "vitest run --coverage",
     "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts",
     "release": "node scripts/publish-staged.mjs"

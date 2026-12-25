@@ -69,6 +69,12 @@ const RULES = {
     domains: ['core', 'forms', 'detail'],
     packages: [],
   },
+  // Las tablas no dependen de ningún paquete: <table> nativa y lógica propia.
+  // De charts solo usan GBSparkline, que es SVG puro (sin motor).
+  './table': {
+    domains: ['core', 'forms', 'charts', 'table'],
+    packages: [],
+  },
 }
 
 const IMPORT_RE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g
