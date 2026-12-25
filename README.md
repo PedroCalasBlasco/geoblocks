@@ -1766,7 +1766,7 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
 />
 ```
 
-- **Controlled**: it paints the rows as they arrive and emits what the user asks for (`update:sort`, `update:selection`, `row-clicked`, `row-hovered`). In the client, `useTableState` sorts them. With data on a server, handle `update:sort` and pass the rows the server returns.
+- **Controlled**: it paints the rows as they arrive and emits what the user asks for (`update:sort`, `update:selection`, `row-clicked`, `row-hovered`, `row-action`). In the client, `useTableState` sorts them. With data on a server, handle `update:sort` and pass the rows the server returns.
 - **Typed rows**: `GBTable` is generic. `field` and `row-key` only accept properties of the row, and `row-clicked` gives the row with its type.
 - **Columns**:
   - The data comes from `field` (a property of the row) or `value(row)`.
@@ -1783,8 +1783,8 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
 - **Selection** (`v-model:selection`, with the keys from `row-key`):
   - `selection-mode="single"` selects the row on click.
   - `"multiple"` adds a checkbox per row and one in the header for all the visible rows. Selected rows that are not in view stay selected.
-- **Keyboard**: with selection or `clickable-rows`, the table becomes a `role="grid"` with a single tab stop.
-  - The arrows move between cells.
+- **Keyboard**: with selection, `clickable-rows` or an actions column, the table becomes a `role="grid"` with a single tab stop.
+  - The arrows move between cells. In an actions cell, left and right go through its buttons first.
   - Home and End go to the edges of the row, or of the table with Ctrl.
   - Page Up and Page Down jump 10 rows.
   - Enter clicks the row, and Space selects it.
@@ -1828,6 +1828,17 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
   { id: 'caudal', label: 'Caudal', field: 'caudal', format: { unit: 'm³/s' }, cell: 'bar' },
   { id: 'serie', label: 'Últimas 24 h', field: 'serie', format: { unit: 'm³/s' }, cell: 'sparkline' },
   { id: 'ficha', label: 'Ficha', field: 'nombre', cell: { type: 'link', href: (e) => e.url } },
+  {
+    id: 'acciones',
+    label: 'Acciones',
+    cell: {
+      type: 'actions',
+      actions: [
+        { id: 'centrar', label: 'Centrar en el mapa', icon: mdiCrosshairsGps },
+        { id: 'borrar', label: 'Borrar', icon: mdiDelete, disabled: (e) => e.bloqueada },
+      ],
+    },
+  },
   ```
 
   - `'badge'`: the formatted value in a neutral pill.
@@ -1835,7 +1846,8 @@ const { rows, sort } = useTableState(() => estaciones.value, { columns })
   - `'bar'`: the value next to a bar in the sequential data colour (`--gb-data-seq-*`). The scale goes from 0 (or the column minimum, if it is negative) to the column maximum over all the rows; `{ type: 'bar', min, max }` fixes it.
   - `'sparkline'`: the value is a series (`(number | null)[]`) shown as a `GBSparkline`. `{ type: 'sparkline', scale: 'column' }` gives every row the same scale; `min`, `max`, `color` and `area` too. Sparkline columns are left out of the search and the CSV.
   - `'link'`: the value is a URL. `{ type: 'link', href, external }` links the formatted value to `href(row)`; `external` opens a new tab and says so to screen readers. Only relative, `http(s)`, `mailto` and `tel` addresses are linked. Clicking a link does not click the row.
-  - Rich cells show in the cards too. The `#cell-<id>` slot still wins over `cell`.
+  - `{ type: 'actions', actions }`: a button per action that acts on the row. With `icon`, an icon-only button whose `label` is its accessible name and tooltip; without it, a button with the text. `disabled(row)` disables an action and `hidden(row)` leaves it out for that row. Clicking one emits `row-action` with the action `id` and the row, without clicking or selecting the row. The column has no value: it is left out of the search and the CSV. In the cards, the actions go at the foot.
+  - Rich cells show in the cards too. The `#cell-<id>` slot still wins over `cell`. The cell types (`TableCell`, `TableBarCell`, `TableActionsCell`, `TableRowAction`...) are exported for typing your columns.
 - **Look**: the header stays fixed when the table scrolls (`max-height`). There is also `density="compact"`, and `theme`, inherited from `provideTheme`.
 
 ### Toolbar, filters and pagination
