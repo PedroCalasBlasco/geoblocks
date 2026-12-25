@@ -2,8 +2,12 @@ import { nextTick, onMounted, onUpdated, type Ref } from 'vue'
 
 /** Filas que salta Re Pág / Av Pág. */
 const PAGE_ROWS = 10
-/** Controles que reciben el foco en lugar de su celda (patrón grid de WAI-ARIA). */
-const CONTROL_SELECTOR = 'input, button, a[href], select, textarea'
+/**
+ * Controles que reciben el foco en lugar de su celda (patrón grid de
+ * WAI-ARIA). Los desactivados no pueden recibirlo.
+ */
+const CONTROL_SELECTOR =
+  'input:not(:disabled), button:not(:disabled), a[href], select:not(:disabled), textarea:not(:disabled)'
 /** Fila que no cuenta (los huecos de una tabla virtualizada). */
 const NO_ROW = -1
 
@@ -70,6 +74,7 @@ export function useGridNavigation(options: GridNavigationOptions): GridNavigatio
     const table = options.table.value
     if (!table || !options.isEnabled()) return
     if (event.key === 'Enter' || event.key === ' ') return activate(event, table)
+    if (moveWithinCell(event)) return
     const target = targetOf(event, rowCount())
     if (!target) return
     event.preventDefault()
@@ -115,6 +120,29 @@ export function useGridNavigation(options: GridNavigationOptions): GridNavigatio
       default:
         return undefined
     }
+  }
+
+  /**
+   * Izquierda/derecha entre los controles de una misma celda (los botones de
+   * una celda de acciones), antes de pasar a la celda vecina.
+   * @returns `true` si el foco se quedó en la celda.
+   */
+  function moveWithinCell(event: KeyboardEvent): boolean {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return false
+    if (!(event.target instanceof HTMLElement)) return false
+    const cell = event.target.closest('td, th')
+    if (!cell) return false
+    const controls = Array.from(cell.querySelectorAll<HTMLElement>(CONTROL_SELECTOR))
+    const index = controls.indexOf(event.target)
+    if (index === -1) return false
+    // En un idioma de derecha a izquierda, la flecha derecha va hacia el inicio.
+    const isRtl = getComputedStyle(cell).direction === 'rtl'
+    const step = (event.key === 'ArrowRight') !== isRtl ? 1 : -1
+    const next = controls[index + step]
+    if (!next) return false
+    event.preventDefault()
+    next.focus()
+    return true
   }
 
   function activate(event: KeyboardEvent, table: HTMLTableElement): void {
@@ -202,17 +230,21 @@ export function useGridNavigation(options: GridNavigationOptions): GridNavigatio
   return { handleKeydown, handleFocusin }
 }
 
+/**
+ * La parada de tabulador de una celda: la propia celda o, si los tiene, sus
+ * controles (todos: con varios, el tabulador los recorre antes de salir).
+ */
 function setTabStop(cell: HTMLTableCellElement, isEnabled: boolean, isActive: boolean): void {
-  const control = cell.querySelector<HTMLElement>(CONTROL_SELECTOR)
+  const controls = Array.from(cell.querySelectorAll<HTMLElement>(CONTROL_SELECTOR))
   if (!isEnabled) {
     cell.removeAttribute('tabindex')
-    control?.removeAttribute('tabindex')
+    for (const control of controls) control.removeAttribute('tabindex')
     return
   }
   const tabIndex = isActive ? '0' : '-1'
-  if (control) {
+  if (controls.length) {
     cell.removeAttribute('tabindex')
-    control.setAttribute('tabindex', tabIndex)
+    for (const control of controls) control.setAttribute('tabindex', tabIndex)
   } else {
     cell.setAttribute('tabindex', tabIndex)
   }

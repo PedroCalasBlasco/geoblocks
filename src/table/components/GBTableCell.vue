@@ -1,6 +1,12 @@
 <template>
+  <GBTableActions
+    v-if="actionsCell"
+    :row="props.row"
+    :cell="actionsCell"
+    :label="props.column.label"
+  />
   <GBStatusBadge
-    v-if="alertLevel"
+    v-else-if="alertLevel"
     :level="alertLevel"
     :label="typeof props.column.cell === 'object' ? text : undefined"
     size="sm"
@@ -41,10 +47,11 @@
 import { computed } from 'vue'
 import GBSparkline from '@/charts/components/GBSparkline.vue'
 import GBStatusBadge from '@/core/components/GBStatusBadge.vue'
+import GBTableActions from './GBTableActions.vue'
 import { useLocale } from '@/core/composables/useLocale'
 import { useColumnExtent } from '@/table/composables/useColumnExtents'
 import type { AlertLevel } from '@/core/types/theme'
-import type { TableBarCell, TableSparklineCell } from '@/table/types/table'
+import type { TableActionsCell, TableBarCell, TableSparklineCell } from '@/table/types/table'
 import type { TableCellProps } from '@/table/types/TableCellProps'
 import { isAlertLevel } from '@/core/utils/alert'
 import { MISSING_VALUE } from '@/core/utils/format'
@@ -61,7 +68,8 @@ import {
 /**
  * Contenido de una celda rica de `GBTable` (una columna con `cell`) cuando
  * el proyecto no trae el slot `#cell-<id>`: el valor con el formato de su
- * columna, como píldora, aviso, barra, sparkline o enlace. Las celdas de
+ * columna, como píldora, aviso, barra, sparkline o enlace, o los botones
+ * de una columna de acciones. Las celdas de
  * texto se pintan en línea, sin este componente. Lo comparten las filas y
  * las tarjetas. Pieza interna de la tabla; no se exporta.
  *
@@ -86,6 +94,11 @@ const barOptions = computed<Omit<TableBarCell, 'type'>>(() => {
   return typeof cell === 'object' && cell.type === 'bar' ? cell : {}
 })
 
+/** Las opciones de una columna de acciones (que no tiene valor que formatear). */
+const actionsCell = computed<TableActionsCell<Row> | null>(() => {
+  const cell = props.column.cell
+  return typeof cell === 'object' && cell.type === 'actions' ? cell : null
+})
 const alertLevel = computed<AlertLevel | null>(() => {
   const cell = props.column.cell
   if (typeof cell === 'object' && cell.type === 'alert') return cell.level(props.row) ?? null

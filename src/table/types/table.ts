@@ -1,3 +1,4 @@
+import type { IconValue } from '@/core/types/icon'
 import type { AlertLevel } from '@/core/types/theme'
 import type { DateFormat, MeasureUnit } from '@/core/utils/format'
 
@@ -53,7 +54,7 @@ export interface TableColumn<Row extends object = object> {
   value?(row: Row): unknown
   /**
    * Cómo se pinta la celda: texto (por defecto), una píldora, un nivel de
-   * aviso, una barra, un sparkline o un enlace. Ver `TableCell`.
+   * aviso, una barra, un sparkline, un enlace o botones de acción. Ver `TableCell`.
    */
   cell?: TableCell<Row>
   /**
@@ -92,7 +93,7 @@ export interface TableColumn<Row extends object = object> {
   filter?: TableFilterType
   /**
    * La búsqueda de la barra mira esta columna (su texto ya formateado).
-   * @default true (false con `cell: 'sparkline'`)
+   * @default true (false con `cell: 'sparkline'` y con acciones)
    */
   searchable?: boolean
 }
@@ -110,7 +111,10 @@ export interface TableColumn<Row extends object = object> {
  * - `'sparkline'`: el valor es una serie (`(number | null)[]`) y sale como
  *   `GBSparkline` (ver `TableSparklineCell`). No entra en la búsqueda ni en el CSV;
  * - `'link'`: el valor es una URL y sale como enlace. Con `{ type: 'link', href }`,
- *   el valor formateado enlazado a `href(row)`.
+ *   el valor formateado enlazado a `href(row)`;
+ * - `{ type: 'actions', actions }`: botones que actúan sobre la fila (ver
+ *   `TableActionsCell`). La columna no tiene valor: no entra en la búsqueda
+ *   ni en el CSV, y no se ordena.
  *
  * @example
  * ```ts
@@ -120,13 +124,20 @@ export interface TableColumn<Row extends object = object> {
  * { id: 'llenado', label: 'Llenado', field: 'llenado', format: { unit: '%' },
  *   cell: { type: 'bar', max: 100 } }
  * { id: 'serie', label: 'Últimas 24 h', field: 'serie', cell: 'sparkline' }
+ * { id: 'acciones', label: 'Acciones',
+ *   cell: { type: 'actions', actions: [{ id: 'centrar', label: 'Centrar', icon: mdiCrosshairsGps }] } }
  * ```
  */
 export type TableCell<Row extends object = object> =
-  TableCellType | TableAlertCell<Row> | TableBarCell | TableSparklineCell | TableLinkCell<Row>
+  | Exclude<TableCellType, 'actions'>
+  | TableAlertCell<Row>
+  | TableBarCell
+  | TableSparklineCell
+  | TableLinkCell<Row>
+  | TableActionsCell<Row>
 
-/** Nombre de cada tipo de celda. */
-export type TableCellType = 'text' | 'badge' | 'alert' | 'bar' | 'sparkline' | 'link'
+/** Nombre de cada tipo de celda. `'actions'` solo existe con sus opciones (`TableActionsCell`). */
+export type TableCellType = 'text' | 'badge' | 'alert' | 'bar' | 'sparkline' | 'link' | 'actions'
 
 /** Celda de aviso: el valor formateado, en la píldora del nivel de la fila. */
 export interface TableAlertCell<Row extends object = object> {
@@ -175,6 +186,41 @@ export interface TableLinkCell<Row extends object = object> {
   href: (row: Row) => string | null | undefined
   /** Se abre en otra pestaña (`target="_blank"`, y se anuncia). @default false */
   external?: boolean
+}
+
+/**
+ * Celda de acciones: un botón por acción, que hace emitir a la tabla
+ * `row-action` con el `id` de la acción y la fila. Pulsar un botón no pulsa
+ * ni selecciona la fila. Con teclado, la celda es una parada más de la
+ * tabla, y las flechas izquierda y derecha pasan de un botón a otro.
+ */
+export interface TableActionsCell<Row extends object = object> {
+  type: 'actions'
+  /** Las acciones, en el orden en que salen. */
+  actions: readonly TableRowAction<Row>[]
+}
+
+/**
+ * Una acción de la celda de acciones. Con icono, sale un botón solo con el
+ * icono y `label` es su nombre accesible y su tooltip; sin icono, un botón
+ * con el texto.
+ *
+ * @example
+ * ```ts
+ * { id: 'borrar', label: 'Borrar estación', icon: mdiDelete, disabled: (e) => e.bloqueada }
+ * ```
+ */
+export interface TableRowAction<Row extends object = object> {
+  /** Identificador: lo que llega en `row-action`. */
+  id: string
+  /** Texto del botón, o su nombre accesible si tiene icono. */
+  label: string
+  /** Icono: trazado SVG (`@mdi/js`), componente o nombre (ver `IconValue`). */
+  icon?: IconValue
+  /** La acción no está disponible para esta fila (el botón sale desactivado). */
+  disabled?: (row: Row) => boolean
+  /** La acción no se ofrece para esta fila (el botón no sale). */
+  hidden?: (row: Row) => boolean
 }
 
 /** Tipo de filtro de una columna: por ahora, elegir entre sus valores. */

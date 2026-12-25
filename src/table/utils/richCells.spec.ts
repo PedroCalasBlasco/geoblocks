@@ -5,6 +5,7 @@ import {
   barScale,
   cellType,
   columnExtents,
+  hasTextValue,
   isRichCell,
   isSeries,
   safeHref,
@@ -33,9 +34,24 @@ describe('cellType and isRichCell', () => {
     ['badge', 'badge', true],
     [{ type: 'bar' }, 'bar', true],
     [{ type: 'link', href: () => '/' }, 'link', true],
+    [{ type: 'actions', actions: [] }, 'actions', true],
   ] as const)('reads %j as %s', (cell, type, isRich) => {
     expect(cellType(column(cell))).toBe(type)
     expect(isRichCell(column(cell))).toBe(isRich)
+  })
+})
+
+describe('hasTextValue', () => {
+  it.each([
+    [undefined, true],
+    ['badge', true],
+    ['alert', true],
+    [{ type: 'bar' }, true],
+    ['sparkline', false],
+    [{ type: 'sparkline', scale: 'column' }, false],
+    [{ type: 'actions', actions: [] }, false],
+  ] as const)('%j has a text value: %s', (cell, expected) => {
+    expect(hasTextValue(column(cell))).toBe(expected)
   })
 })
 

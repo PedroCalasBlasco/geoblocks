@@ -76,6 +76,17 @@ describe('tableToCsv', () => {
     expect(csv).toBe('Estación\r\nTajo')
   })
 
+  it('skips actions columns', () => {
+    const csv = tableToCsv(
+      [{ name: 'Tajo' }],
+      [
+        { id: 'name', label: 'Estación', field: 'name' },
+        { id: 'actions', label: 'Acciones', cell: { type: 'actions', actions: [] } },
+      ],
+    )
+    expect(csv).toBe('Estación\r\nTajo')
+  })
+
   it('writes only the header for no rows', () => {
     expect(tableToCsv([], columns.slice(0, 2))).toBe('Estación;Caudal (m³/s)')
   })

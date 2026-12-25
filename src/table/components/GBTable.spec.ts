@@ -663,6 +663,115 @@ describe('GBTable', () => {
     })
   })
 
+  describe('actions', () => {
+    const ICON = 'M0 0h24v24H0z'
+    const actions: TableColumn<Station> = {
+      id: 'actions',
+      label: 'Acciones',
+      cell: {
+        type: 'actions',
+        actions: [
+          { id: 'zoom', label: 'Centrar', icon: ICON },
+          { id: 'edit', label: 'Editar', disabled: (row) => row.flow === null },
+          { id: 'delete', label: 'Borrar', icon: ICON, hidden: (row) => row.id === 'b' },
+        ],
+      },
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    function actionsOf(wrapper: ReturnType<typeof mount>, rowIndex: number) {
+      return bodyRows(wrapper)[rowIndex]!.findAll('.gb-table-actions button')
+    }
+
+    it('renders an icon button named by its label, or a text button without icon', () => {
+      const wrapper = mountTable({ columns: [...columns, actions] })
+      const [zoom, edit, remove] = actionsOf(wrapper, 0)
+      expect(zoom!.attributes('aria-label')).toBe('Centrar')
+      expect(zoom!.attributes('title')).toBe('Centrar')
+      expect(zoom!.find('svg').exists()).toBe(true)
+      expect(edit!.text()).toBe('Editar')
+      expect(remove!.attributes('aria-label')).toBe('Borrar')
+      expect(wrapper.find('.gb-table-actions').attributes()).toMatchObject({
+        role: 'group',
+        'aria-label': 'Acciones',
+      })
+    })
+
+    it('hides and disables actions per row', () => {
+      const wrapper = mountTable({ columns: [...columns, actions] })
+      expect(
+        actionsOf(wrapper, 1).map((button) => button.attributes('aria-label') ?? button.text()),
+      ).toEqual(['Centrar', 'Editar'])
+      expect(actionsOf(wrapper, 2)[1]!.attributes('disabled')).toBeDefined()
+      expect(actionsOf(wrapper, 0)[1]!.attributes('disabled')).toBeUndefined()
+    })
+
+    it('emits row-action with the action and the row, without clicking or selecting the row', async () => {
+      const wrapper = mountTable({
+        columns: [...columns, actions],
+        clickableRows: true,
+        selectionMode: 'single',
+      })
+      await actionsOf(wrapper, 1)[0]!.trigger('click')
+      expect(wrapper.emitted('row-action')).toEqual([['zoom', rows[1]]])
+      expect(wrapper.emitted('row-clicked')).toBeUndefined()
+      expect(wrapper.emitted('update:selection')).toBeUndefined()
+    })
+
+    it('does not emit for a disabled action', async () => {
+      const wrapper = mountTable({ columns: [...columns, actions] })
+      await actionsOf(wrapper, 2)[1]!.trigger('click')
+      expect(wrapper.emitted('row-action')).toBeUndefined()
+    })
+
+    it('makes the table a grid whose arrows move between the buttons of a cell', async () => {
+      const wrapper = mountTable({ columns: [...columns, actions] })
+      const table = wrapper.find('table')
+      expect(table.attributes('role')).toBe('grid')
+      await table.trigger('keydown', { key: 'ArrowDown' })
+      await table.trigger('keydown', { key: 'End' })
+      const [zoom, edit, remove] = actionsOf(wrapper, 0)
+      expect(document.activeElement).toBe(zoom!.element)
+      // Toda la celda activa es una parada: sus tres botones.
+      expect(wrapper.findAll('[tabindex="0"]')).toHaveLength(3)
+      await zoom!.trigger('keydown', { key: 'ArrowRight' })
+      expect(document.activeElement).toBe(edit!.element)
+      await edit!.trigger('keydown', { key: 'ArrowRight' })
+      expect(document.activeElement).toBe(remove!.element)
+      await remove!.trigger('keydown', { key: 'ArrowLeft' })
+      expect(document.activeElement).toBe(edit!.element)
+      await edit!.trigger('keydown', { key: 'ArrowDown' })
+      expect(document.activeElement).toBe(actionsOf(wrapper, 1)[0]!.element)
+    })
+
+    it('puts the actions at the foot of each card', async () => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private callback: ResizeObserverCallback) {}
+          observe() {
+            this.callback([{ contentRect: { width: 300 } } as ResizeObserverEntry], this as never)
+          }
+          disconnect() {}
+        },
+      )
+      const wrapper = mountTable({ columns: [...columns, actions], cardsBelow: 480 })
+      await flushPromises()
+      const card = wrapper.find('.gb-table-cards__card')
+      expect(card.findAll('dt').map((label) => label.text())).toEqual(['Caudal'])
+      await card.find('.gb-table-cards__actions button').trigger('click')
+      expect(wrapper.emitted('row-action')).toEqual([['zoom', rows[0]]])
+    })
+
+    it('gives its buttons the theme of the table', () => {
+      const wrapper = mountTable({ columns: [...columns, actions], theme: 'light' })
+      expect(actionsOf(wrapper, 0)[0]!.classes()).toContain('gb-button--light')
+    })
+  })
+
   describe('theme', () => {
     it('is dark by default, inherits provideTheme and the prop wins', () => {
       expect(mountTable().classes()).toContain('gb-table--dark')

@@ -6,6 +6,9 @@ import type {
 } from '@/table/types/table'
 import { cellValue } from './cells'
 
+/** Tipos de celda que no pintan un texto: una serie o botones. */
+const NON_TEXT_CELLS: readonly TableCellType[] = ['sparkline', 'actions']
+
 /** Esquemas que puede llevar un enlace de una celda; el resto (`javascript:`...) no se enlaza. */
 const SAFE_SCHEMES = ['http:', 'https:', 'mailto:', 'tel:']
 /** Esquema al principio de una URL (`https:`, `javascript:`...). */
@@ -44,6 +47,17 @@ export function cellType<Row extends object>(column: TableColumn<Row>): TableCel
  */
 export function isRichCell<Row extends object>(column: TableColumn<Row>): boolean {
   return cellType(column) !== 'text'
+}
+
+/**
+ * La celda de la columna es un texto que se puede buscar o exportar: no lo
+ * son un sparkline (una serie) ni las acciones (no tienen valor).
+ *
+ * @param column - La columna.
+ * @returns `true` salvo con `'sparkline'` o `'actions'`.
+ */
+export function hasTextValue<Row extends object>(column: TableColumn<Row>): boolean {
+  return !NON_TEXT_CELLS.includes(cellType(column))
 }
 
 /**

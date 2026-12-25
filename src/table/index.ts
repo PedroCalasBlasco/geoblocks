@@ -14,7 +14,12 @@ export type {
 export type { TableToolbarEmits, TableToolbarProps } from './types/TableToolbarProps'
 export type { TablePaginationEmits, TablePaginationProps } from './types/TablePaginationProps'
 export type {
+  TableActionsCell,
+  TableAlertCell,
   TableAlign,
+  TableBarCell,
+  TableCell,
+  TableCellType,
   TableColumn,
   TableColumnFormat,
   TableDensity,
@@ -22,10 +27,13 @@ export type {
   TableFilterOption,
   TableFilters,
   TableFilterType,
+  TableLinkCell,
+  TableRowAction,
   TableRowKey,
   TableSelectionMode,
   TableSort,
   TableSortDirection,
+  TableSparklineCell,
 } from './types/table'
 export { useTableState, type TableState, type TableStateOptions } from './composables/useTableState'
 export { nextSort, sortRows, type SortRowsOptions } from './utils/sort'

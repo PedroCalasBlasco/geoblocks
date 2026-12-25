@@ -141,6 +141,7 @@ import { useColumnLayout } from '@/table/composables/useColumnLayout'
 import { useCardMode } from '@/table/composables/useCardMode'
 import { useTableSelection } from '@/table/composables/useTableSelection'
 import { provideColumnExtents } from '@/table/composables/useColumnExtents'
+import { provideRowActions } from '@/table/composables/useRowActions'
 import type { TableDensity, TableSort } from '@/table/types/table'
 import type {
   TableCellSlotProps,
@@ -149,6 +150,7 @@ import type {
   TableProps,
 } from '@/table/types/TableProps'
 import type { TableStatus } from '@/table/types/TableStatusProps'
+import { cellType } from '@/table/utils/richCells'
 import { nextSort } from '@/table/utils/sort'
 
 /**
@@ -158,13 +160,14 @@ import { nextSort } from '@/table/utils/sort'
  * `#cell-<id>` pinta una celda a medida.
  *
  * Es controlada: pinta las filas como llegan y emite lo que pide el usuario
- * (`update:sort`, `update:selection`, `row-clicked`). En el cliente,
+ * (`update:sort`, `update:selection`, `row-clicked`, `row-action`). En el cliente,
  * `useTableState` ordena las filas; con datos en un servidor, el proyecto
  * atiende los eventos y pasa las filas que le devuelva.
  *
- * Con selección o filas pulsables pasa a `role="grid"`: una sola parada de
- * tabulador, flechas para moverse por las celdas, Intro para pulsar la fila
- * y espacio para seleccionarla. Un aviso para lectores de pantalla anuncia el orden.
+ * Con selección, filas pulsables o una columna de acciones pasa a
+ * `role="grid"`: una sola parada de tabulador, flechas para moverse por las
+ * celdas (y entre los botones de una celda de acciones), Intro para pulsar
+ * la fila y espacio para seleccionarla. Un aviso para lectores de pantalla anuncia el orden.
  *
  * Con `virtual` solo pinta las filas visibles (más un margen), para miles de
  * filas: necesita un alto limitado (`max-height` o un contenedor con alto).
@@ -241,6 +244,10 @@ provideColumnExtents(
   () => props.rows,
   () => props.columns,
 )
+provideRowActions({
+  run: (action: string, row: Row) => emit('row-action', action, row),
+  theme: () => resolvedTheme.value,
+})
 
 const root = ref<HTMLElement | null>(null)
 const isCards = useCardMode({ container: root, below: () => props.cardsBelow })
@@ -274,7 +281,13 @@ const grid = useGridNavigation({
   },
 })
 
-const isGrid = computed(() => props.selectionMode !== 'none' || props.clickableRows)
+// Con acciones también: así sus botones son una sola parada de tabulador y no una por fila.
+const isGrid = computed(
+  () =>
+    props.selectionMode !== 'none' ||
+    props.clickableRows ||
+    props.columns.some((column) => cellType(column) === 'actions'),
+)
 const isVirtual = computed(() => props.virtual && !isCards.value && !status.value)
 const shownRows = computed(() =>
   props.virtual && !isCards.value
