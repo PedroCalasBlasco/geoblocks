@@ -1,5 +1,76 @@
 # @pedrocalasblasco/geoblocks
 
+## 1.3.0
+
+### Minor Changes
+
+- 146feb3: Columnas de acciones en `GBTable`:
+
+  - **`cell: { type: 'actions', actions }`**: un botón por acción en cada fila. Con `icon`, un botón solo con el icono (su `label` es el nombre accesible y el tooltip); sin icono, un botón con el texto. `disabled(row)` desactiva una acción y `hidden(row)` la quita en esa fila.
+  - **Evento `row-action`**: llega con el `id` de la acción y la fila. Pulsar un botón no pulsa ni selecciona la fila.
+  - **Teclado**: con una columna de acciones, la tabla pasa a `role="grid"` (una sola parada de tabulador), y las flechas izquierda y derecha recorren los botones de la celda antes de pasar a la vecina.
+  - La columna no tiene valor: no entra en la búsqueda ni en el CSV. En las tarjetas, las acciones van al pie.
+  - Se exportan los tipos de celda desde `/table`: `TableCell`, `TableCellType`, `TableAlertCell`, `TableBarCell`, `TableSparklineCell`, `TableLinkCell`, `TableActionsCell` y `TableRowAction`.
+
+- 2e74d92: Celdas ricas en `GBTable` y `GBSparkline`:
+
+  - **`TableColumn.cell`**: cómo se pinta una columna, sin escribir un slot.
+    - `'badge'`: una píldora neutra.
+    - `'alert'`: el nivel de aviso con su color, y ordena por gravedad. `{ type: 'alert', level }` tiñe el valor (p. ej. el caudal) con el nivel de la fila.
+    - `'bar'`: una barra con la escala de la columna o la que se fije.
+    - `'sparkline'`: la serie de la fila, con escala propia o común a la columna.
+    - `'link'`: un enlace, opcionalmente a otra pestaña; solo se enlazan direcciones seguras.
+
+    Salen también en las tarjetas. Las columnas de sparkline no entran en la búsqueda ni en el CSV.
+
+  - **`GBSparkline`** (`/charts`): una serie pequeña sin ejes, en SVG puro y sin motor, con un resumen accesible (último valor, mínimo, máximo y tendencia). Se exportan también `sparklineGeometry` y `sparklineTrend`.
+  - **`GBStatusBadge`** pasa a `core` y se exporta también desde la raíz; `/detail` lo sigue exportando como antes.
+
+- 53b963d: Nuevo dominio de tablas, `@pedrocalasblasco/geoblocks/table`, sin dependencias.
+
+  `GBTable` es una tabla de datos controlada sobre un `<table>` nativo. Pinta las filas tal como llegan y emite lo que pide el usuario.
+
+  - **Columnas** (`TableColumn`): el dato sale de `field` o de `value(fila)`, y `format` dice qué es (`'number'`, `'date'`, `'datetime'`, `{ unit, decimals? }`, `{ decimals }` o `{ date }`). La tabla lo formatea con el idioma activo, alinea los números al final y muestra "—" en los valores que faltan. El slot `#cell-<id>` pinta una celda propia.
+  - **Genérica**: `field`, `row-key` y `row-clicked` siguen el tipo de las filas.
+  - **Orden** (`v-model:sort`): ascendente, descendente y sin orden, con `aria-sort` y un anuncio para lectores de pantalla.
+  - **Selección** (`v-model:selection`): `selection-mode="single"` o `"multiple"`, con casillas y "seleccionar todas".
+  - **Filas pulsables** (`clickable-rows`, `row-clicked`) y `row-hovered`, p. ej. para resaltar la estación en el mapa.
+  - **Teclado**: con selección o filas pulsables pasa a `role="grid"`, con flechas, Inicio/Fin, Re Pág/Av Pág, Intro para pulsar y espacio para seleccionar.
+  - **Estados**: cargando, error y vacía, cada uno con su slot.
+  - **Aspecto**: cabecera fija (`max-height`), `density` y `theme`.
+
+  Para resolverla en el cliente, `useTableState` guarda el orden y devuelve las filas ordenadas. Usa las funciones puras que también se exportan:
+
+  - `sortRows`: los textos se comparan con el idioma y los vacíos van siempre al final;
+  - `nextSort`, `formatCell` y `cellValue`;
+  - `toggleRowSelection`, `toggleAllSelection` y `selectionState`.
+
+- 8d31168: Tablas: búsqueda, filtros, paginación y exportación a CSV.
+
+  - `GBTableToolbar`: búsqueda sin mayúsculas ni acentos, un filtro múltiple por cada columna con `filter: 'select'` (con el recuento de cada valor), recuento de filas, quitar filtros, menú de columnas visibles y botón de exportar.
+  - `GBTablePagination`: rango de filas ("1–50 de 12.500"), primera, anterior, siguiente y última página, y filas por página.
+  - `useTableState` guarda además la búsqueda, los filtros, las columnas ocultas y la página, y devuelve `filteredRows`, `total`, `filterOptions`, `visibleColumns` y `toCsv()`.
+  - Columnas con `filter: 'select'` y `searchable`.
+  - Funciones puras en `/table`: `filterRows`, `filterOptions`, `filterKey`, `paginate`, `pageCount`, `pageRange`, `clampPage` y `tableToCsv`.
+  - CSV común con las gráficas en la raíz: `downloadCsv`, `csvSeparators`, `csvText`, `csvNumber`, `csvDate` y `joinCsv`. El CSV de las gráficas sale igual que antes.
+  - `GBInput` y `GBSelect`: prop `hideLabel`, que oculta la etiqueta a la vista sin quitarla como nombre accesible.
+
+- cd47a9c: `GBTable` en espacios estrechos:
+
+  - **Scroll horizontal con columnas fijas**: la tabla es tan ancha como pide su contenido y, si no cabe, hace scroll horizontal con la primera columna a la vista. `TableColumn.pinned` (`'start'`, `'end'` o `false`) fija otras columnas o suelta la primera.
+  - **Columnas redimensionables**: `resizable` (en la tabla o en cada columna) añade un borde que se arrastra o se mueve con ←/→ desde el teclado; doble clic vuelve al ancho automático. Los anchos van en `v-model:column-widths`, y `useTableState` los guarda en `columnWidths`. `TableColumn.minWidth` fija el mínimo (64 px).
+  - **Tarjetas**: con `cards-below` (px), cuando el contenedor es más estrecho, cada fila pasa a ser una tarjeta (la primera columna como título y el resto como pares etiqueta–valor, en el orden de `TableColumn.priority`), con un selector para ordenar.
+  - La casilla de "seleccionar todas" es más rápida con muchas filas.
+
+  Antes, la tabla ocupaba el ancho de su contenedor y apretaba las celdas en varias líneas; ahora hace scroll horizontal en su lugar.
+
+- 0676f52: `GBTable`: prop `virtual` para miles de filas. Solo pinta las filas visibles (más un margen) y pone huecos del mismo alto en lugar del resto. Necesita un alto limitado (`maxHeight` o un contenedor con alto).
+
+  - Los lectores de pantalla reciben el total de filas (`aria-rowcount`) y la posición de cada una (`aria-rowindex`).
+  - El teclado llega a todas las filas: hace scroll hasta la fila de destino antes de darle el foco.
+  - Si la tabla no tiene un alto limitado, avisa una vez en consola.
+  - Con 10 000 filas, montar baja de 5,5 s a 0,15 s y la memoria de 262 MB a 21 MB (`npm run perf:table`).
+
 ## 1.2.0
 
 ### Minor Changes
