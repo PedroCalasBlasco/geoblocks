@@ -4,6 +4,7 @@
     v-model:sort="sort"
     v-model:selection="selection"
     v-model:column-widths="columnWidths"
+    :class="{ 'demo-table--cell-types': props.showCellTypes }"
     :columns="columns"
     :rows="shownRows"
     row-key="code"
@@ -12,6 +13,7 @@
     @update:column-widths="emit('update:columnWidths', $event)"
     @row-clicked="emit('row-clicked', $event)"
     @row-hovered="emit('row-hovered', $event)"
+    @row-action="(action, row) => emit('row-action', action, row)"
   />
 </template>
 
@@ -26,13 +28,20 @@ import type {
   TableSelectionMode,
 } from '@/table/types/table'
 import type { TableEmits } from '@/table/types/TableProps'
-import { DEMO_TABLE_COLUMNS, makeDemoStations, type DemoStation } from '../utils/tableExample'
+import { cellType } from '@/table/utils/richCells'
+import {
+  DEMO_ACTIONS_COLUMN,
+  DEMO_TABLE_COLUMNS,
+  makeDemoStations,
+  type DemoStation,
+} from '../utils/tableExample'
 
 /**
  * Ejemplo de `GBTable` para el playground: estaciones de ejemplo ordenadas en
  * el cliente con `useTableState` y la selección en un `ref`, como lo haría un
  * proyecto. Las props del editor pasan tal cual; `empty` vacía las filas para
- * ver el estado sin datos y `pinLast` fija la última columna al final.
+ * ver el estado sin datos, `pinLast` fija la última columna (las acciones)
+ * al final y `showCellTypes` pone bajo cada cabecera su tipo de celda.
  * Reemite los eventos para el registro.
  */
 /** Las estaciones de siempre, sin las sintéticas. */
@@ -57,23 +66,33 @@ const props = defineProps<{
   rowCount?: string
   /** Del playground: fija la última columna al final. */
   pinLast?: boolean
+  /** Del playground: el tipo de celda de cada columna bajo su cabecera. */
+  showCellTypes?: boolean
 }>()
 const emit = defineEmits<TableEmits<DemoStation>>()
 
 const stations = computed(() => makeDemoStations(Number(props.rowCount ?? DEFAULT_ROW_COUNT)))
+const allColumns = [...DEMO_TABLE_COLUMNS, DEMO_ACTIONS_COLUMN]
 const columns = computed<TableColumn<DemoStation>[]>(() =>
-  props.pinLast
-    ? DEMO_TABLE_COLUMNS.map((column, index, all) =>
-        index === all.length - 1 ? { ...column, pinned: 'end' } : column,
-      )
-    : DEMO_TABLE_COLUMNS,
+  allColumns.map((column, index) => ({
+    ...column,
+    // El salto de línea lo pinta el estilo de la demo (`white-space: pre-line`).
+    label: props.showCellTypes ? `${column.label}\n${cellType(column)}` : column.label,
+    pinned: props.pinLast && index === allColumns.length - 1 ? 'end' : column.pinned,
+  })),
 )
 const { rows, sort, columnWidths } = useTableState(stations, { columns: DEMO_TABLE_COLUMNS })
 const selection = ref<TableRowKey[]>([])
 
 const shownRows = computed(() => (props.empty ? [] : rows.value))
 const tableProps = computed(() => {
-  const { empty: _empty, rowCount: _rowCount, pinLast: _pinLast, ...rest } = props
+  const {
+    empty: _empty,
+    rowCount: _rowCount,
+    pinLast: _pinLast,
+    showCellTypes: _showCellTypes,
+    ...rest
+  } = props
   return rest
 })
 
@@ -83,3 +102,13 @@ watch(
   () => (selection.value = []),
 )
 </script>
+
+<style scoped lang="scss">
+/* El tipo de celda, en una segunda línea de la cabecera (y de la etiqueta de cada tarjeta). */
+.demo-table--cell-types {
+  & :deep(th),
+  & :deep(.gb-table-cards__label) {
+    white-space: pre-line;
+  }
+}
+</style>
