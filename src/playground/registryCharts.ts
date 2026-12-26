@@ -1,6 +1,6 @@
 import GBReservoirChart from '@/charts/components/GBReservoirChart.vue'
 import GBSparkline from '@/charts/components/GBSparkline.vue'
-import { hydroYearLabel, hydroYearOf } from '@/charts/core/reservoir'
+import { hydroYearLabel, hydroYearOf } from '@/charts/core/hydroYear'
 import {
   CHART_EVENTS,
   CHART_INTERACTION_FIELDS,

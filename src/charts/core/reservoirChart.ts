@@ -6,11 +6,10 @@ import {
   hydroYearPoints,
   hydroYearStartDate,
   placeStatistics,
-  reservoirStatistics,
   shiftYears,
   statisticsYears,
-  type ReservoirStatistic,
-} from './reservoir'
+} from './hydroYear'
+import { reservoirStatistics, type ReservoirStatistic } from './reservoir'
 import type {
   ChartPoint,
   ChartProps,
