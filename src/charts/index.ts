@@ -36,6 +36,9 @@ export { buildReservoir, type ReservoirLocale } from './core/reservoirChart'
 export { reservoirStatistics, type ReservoirStatisticsOptions } from './core/reservoir'
 export { default as GBSeasonalChart } from './components/GBSeasonalChart.vue'
 export { default as GBClimogramChart } from './components/GBClimogramChart.vue'
+export { default as GBAnomalyChart } from './components/GBAnomalyChart.vue'
+export { buildAnomaly, type AnomalyLocale } from './core/anomalyChart'
+export { anomalies, runningMean } from './core/anomaly'
 export { buildClimogram, type ClimogramLocale } from './core/climogramChart'
 export { climateNormals, type ClimateNormalsOptions, type ClimateSeries } from './core/climogram'
 export { buildSeasonal, DEFAULT_SEASONAL_BANDS, type SeasonalLocale } from './core/seasonalChart'
@@ -134,3 +137,11 @@ export type {
   SeasonalVariable,
 } from './types/SeasonalProps'
 export type { ClimogramEmits, ClimogramMonth, ClimogramProps } from './types/ClimogramProps'
+export type {
+  AnomalyEmits,
+  AnomalyMode,
+  AnomalyNormal,
+  AnomalyPolarity,
+  AnomalyProps,
+  AnomalyVariable,
+} from './types/AnomalyProps'

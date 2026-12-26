@@ -332,6 +332,24 @@ export const es = {
   'climogram.temperatureRangeName': 'Media de las máximas y de las mínimas',
   'climogram.dry': 'Periodo seco',
   'climogram.dryName': 'Periodo seco (P < 2T)',
+  'anomaly.temperature': 'Anomalía de temperatura',
+  'anomaly.precipitation': 'Anomalía de precipitación',
+  'anomaly.flow': 'Anomalía de caudal',
+  'anomaly.above': 'Por encima de la normal',
+  'anomaly.below': 'Por debajo de la normal',
+  'anomaly.normal': 'Normal',
+  'anomaly.runningMeanYears': {
+    one: 'Media móvil de {count} año',
+    other: 'Media móvil de {count} años',
+  },
+  'anomaly.runningMeanMonths': {
+    one: 'Media móvil de {count} mes',
+    other: 'Media móvil de {count} meses',
+  },
+  'anomaly.runningMean': {
+    one: 'Media móvil de {count} periodo',
+    other: 'Media móvil de {count} periodos',
+  },
 
   'forms.loading': 'Cargando…',
   'forms.clear': 'Borrar',
@@ -854,6 +872,24 @@ export const en: Messages = {
   'climogram.temperatureRangeName': 'Mean daily highs and lows',
   'climogram.dry': 'Dry period',
   'climogram.dryName': 'Dry period (P < 2T)',
+  'anomaly.temperature': 'Temperature anomaly',
+  'anomaly.precipitation': 'Precipitation anomaly',
+  'anomaly.flow': 'Flow anomaly',
+  'anomaly.above': 'Above normal',
+  'anomaly.below': 'Below normal',
+  'anomaly.normal': 'Normal',
+  'anomaly.runningMeanYears': {
+    one: '{count}-year running mean',
+    other: '{count}-year running mean',
+  },
+  'anomaly.runningMeanMonths': {
+    one: '{count}-month running mean',
+    other: '{count}-month running mean',
+  },
+  'anomaly.runningMean': {
+    one: 'Running mean of {count} period',
+    other: 'Running mean of {count} periods',
+  },
 
   'forms.loading': 'Loading…',
   'forms.clear': 'Clear',
