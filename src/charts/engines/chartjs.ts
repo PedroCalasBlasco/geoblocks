@@ -28,7 +28,7 @@ import {
 import { composeImage } from './exportImage'
 
 type Config = Record<string, unknown> & {
-  data: { datasets: Dataset[] }
+  data: { datasets: Dataset[]; labels?: string[] }
   options: Record<string, unknown>
 }
 type Dataset = Record<string, unknown> & { gbId: string; label: string }
@@ -159,6 +159,7 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
       ? timeTickUnit(spec.xAxis.min, spec.xAxis.max)
       : undefined
   const lastPanel = spec.panels.length - 1
+  const categories = spec.xAxis.type === 'category' ? categoriesOf(spec) : undefined
 
   return spec.panels.map((panel) => {
     const axes = spec.yAxes.filter((axis) => axis.panelIndex === panel.index)
@@ -171,7 +172,8 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
           spec.xAxis.type === 'time' ? 'time' : spec.xAxis.type === 'value' ? 'linear' : 'category',
         min: spec.xAxis.min,
         max: spec.xAxis.max,
-        offset: false,
+        // En categorías, medio hueco a cada lado (como ECharts): si no, las barras de los extremos se cortan.
+        offset: Boolean(categories),
         title: {
           display: panel.index === lastPanel && Boolean(spec.xAxis.label),
           text: spec.xAxis.label,
@@ -197,7 +199,9 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
           maxRotation: 0,
           autoSkip: true,
           autoSkipPadding: 16,
-          callback: (value: number | string) => spec.xAxis.formatTick(value),
+          // En categorías, Chart.js pasa el índice: se traduce a la categoría.
+          callback: (value: number | string) =>
+            spec.xAxis.formatTick(categories?.[Number(value)] ?? value),
         },
         grid: { display: false },
         border: { color: theme.axis },
@@ -227,7 +231,12 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
         ticks: {
           color: theme.textMuted,
           font,
-          maxTicksLimit: panelHeight !== undefined ? ticksForHeight(panelHeight) + 1 : undefined,
+          // Con paso fijo manda el paso: un límite de marcas lo ignoraría.
+          stepSize: axis.step,
+          maxTicksLimit:
+            panelHeight !== undefined && axis.step === undefined
+              ? ticksForHeight(panelHeight) + 1
+              : undefined,
           callback: (value: number) => axis.formatTick(value),
         },
         grid: { display: axis.grid, drawOnChartArea: axis.grid, color: theme.grid },
@@ -308,7 +317,7 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
 
     return {
       type: 'line',
-      data: { datasets },
+      data: categories ? { datasets, labels: categories } : { datasets },
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -626,4 +635,17 @@ export const chartjsEngine: ChartEngine = {
       },
     }
   },
+}
+
+/**
+ * Las categorías del eje X en el orden en que aparecen: Chart.js las
+ * necesita en `data.labels` para colocar los puntos y nombrar las marcas.
+ */
+function categoriesOf(spec: ResolvedChartSpec): string[] {
+  const seen = new Set<string>()
+  for (const series of spec.series) {
+    for (const [x] of series.points) seen.add(String(x))
+    for (const [x] of series.ranges) seen.add(String(x))
+  }
+  return Array.from(seen)
 }

@@ -349,3 +349,64 @@ describe('columnas (columns) en los dos motores: dibujan drawPoints sin escalón
     expect(dataset.stepped).toBe(false)
   })
 })
+
+describe('paso fijo de un eje Y (step) en los dos motores', () => {
+  const stepped = resolveSpec(
+    {
+      series: [{ id: 't', name: 'T', type: 'line', data: points(3, 27), yAxis: 'temperature' }],
+      yAxes: [{ id: 'temperature', min: 0, max: 40, step: 10 }],
+    },
+    fakeTokens(),
+    fakeLocale,
+  )
+
+  it('ECharts: interval con el paso', () => {
+    expect((toEChartsOption(stepped, 400) as Any).yAxis[0]).toMatchObject({
+      min: 0,
+      max: 40,
+      interval: 10,
+    })
+  })
+
+  it('Chart.js: stepSize con el paso y sin límite de marcas', () => {
+    const scale = (toChartJsConfigs(stepped, [400])[0] as Any).options.scales.temperature
+    expect(scale.ticks).toMatchObject({ stepSize: 10, maxTicksLimit: undefined })
+  })
+})
+
+describe('eje X de categorías en Chart.js', () => {
+  const months = resolveSpec(
+    {
+      xAxis: { type: 'category' },
+      series: [
+        {
+          id: 'p',
+          name: 'P',
+          type: 'bar',
+          data: [
+            ['ene', 40],
+            ['feb', 30],
+          ],
+        },
+        { id: 't', name: 'T', type: 'line', data: [['ene', 8]] },
+      ],
+    },
+    fakeTokens(),
+    fakeLocale,
+  )
+  const config = toChartJsConfigs(months)[0] as Any
+
+  it('pone las categorías en data.labels, en su orden', () => {
+    expect(config.data.labels).toEqual(['ene', 'feb'])
+  })
+
+  it('nombra las marcas por su categoría y deja medio hueco a cada lado', () => {
+    const x = config.options.scales.x
+    expect(x.offset).toBe(true)
+    expect(x.ticks.callback(1)).toBe('feb')
+  })
+
+  it('no toca los ejes de tiempo', () => {
+    expect((toChartJsConfigs(spec)[0] as Any).data.labels).toBeUndefined()
+  })
+})

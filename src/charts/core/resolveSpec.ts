@@ -81,6 +81,8 @@ export interface ResolvedYAxis {
   unit?: string
   min?: number
   max?: number
+  /** Distancia fija entre marcas; sin ella, la elige el motor. */
+  step?: number
   inverse: boolean
   scale: 'linear' | 'log'
   beginAtZero: boolean
@@ -321,6 +323,7 @@ export function resolveSpec(
       unit: axis.unit,
       min: axis.min,
       max: axis.max,
+      step: axis.step,
       inverse: axis.inverse ?? false,
       scale: axis.scale ?? 'linear',
       beginAtZero: axis.beginAtZero ?? true,

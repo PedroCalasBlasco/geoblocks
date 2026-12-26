@@ -82,7 +82,7 @@ Each domain is imported from its own subpath, so a project only loads what it us
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: theme and tokens (`provideTheme`, `readTokens`...), language (`provideLocale`, `useLocale`, `createTranslator`), formatters (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) and `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, the `GBMap*` widgets, layers (`useLayerManager`, `geoServerLayer`...), legends and their types |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart` and `GBSeasonalChart`, with ECharts or Chart.js (your choice) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart` and `GBClimogramChart`, with ECharts or Chart.js (your choice) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` and its `GBApp*` pieces (bar, brand, search, user menu, icon rail, panels): the structure of map applications |
 | `@pedrocalasblasco/geoblocks/forms`     | Form primitives: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, and for panels `GBCollapsible` and `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | A station sheet: `GBDetailHeader`, `GBCard`, `GBStatusBadge` and hydrological cards (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -121,6 +121,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Observed and forecast precipitation in mm/h or mm, with each series' accumulation | `GBChart`'s engine             |
 | [`GBReservoirChart`](src/charts/components/GBReservoirChart.vue)        | `/charts` | Reservoir: the current hydrological year against the historical min–max band and mean, with capacity | `GBChart`'s engine |
 | [`GBSeasonalChart`](src/charts/components/GBSeasonalChart.vue)          | `/charts` | Seasonal: the current hydrological year against historical percentile bands and the median, for any variable | `GBChart`'s engine |
+| [`GBClimogramChart`](src/charts/components/GBClimogramChart.vue)        | `/charts` | Climogram: monthly precipitation as bars and temperature as a line, with the optional Gaussen scale and dry period | `GBChart`'s engine |
 | [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Small series without axes for tables and cards (pure SVG, no engine)         | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Map application layout: bar, icons, section and detail panels; desktop and mobile | —                              |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Corporate top bar (brand, search, actions)                                   | —                                   |
@@ -1299,6 +1300,20 @@ The current hydrological year against percentile bands and the median of previou
 - **Data, year and previous year**: as in `GBReservoirChart`: `history` (daily or weekly, several readings of a day count as their mean), `current`, `statistics` (`{ month, day, percentiles: { 10: 2.1, 50: 4.8, 90: 12.3 } }`, with the percentiles of `bands` and, with `median`, the 50th), `year`, `year-start`, `statistics-years` and `previous-year`.
 - **Pure functions**: `seasonalStatistics` computes the percentiles per day of the year as the chart does, and `percentile` interpolates like NumPy's default (type 7). `dailyValuesByDay` gives the raw values of each day, for other statistics.
 - The generated series are one per band (`'band-10-90'`, `'band-25-75'`...), `'median'`, `'previous'` and `'current'` (for `series-overrides`), and the axis is `'value'`. Everything goes into the CSV, the accessible table and the description, and the bands take a `pattern` with `patterns`.
+
+### Climogram: `GBClimogramChart`
+
+Each month's precipitation as bars (left axis) and the mean temperature as a line (right axis), with the band of mean highs and lows when the months bring them.
+
+```vue
+<GBClimogramChart :months="normales" gaussen />
+```
+
+- **Data** (`months`): the 12 months already computed, a climate normal: `{ month, precipitation, temperature, temperatureMax?, temperatureMin? }` in mm and °C. A missing month leaves a gap. The legend gives the yearly total and the mean temperature when all twelve are there.
+- **Gaussen scale** (`gaussen`): the precipitation axis is worth twice the temperature one (10 °C level with 20 mm), with the ticks of both axes aligned, and the dry months, where the precipitation falls below the temperature curve (P < 2T), are shaded.
+- **First month** (`year-start`): January by default; 10 starts in October, the hydrological year.
+- **Pure function**: `climateNormals({ precipitation, temperature, temperatureMax?, temperatureMin? }, { from, to })` computes the 12 months from daily series: the mean over the years of each month's total precipitation and mean temperature. A month of a year only counts if it is complete: no day missing for the precipitation, at most 10 missing days for the temperature (WMO rule).
+- The generated series are `'precipitation'`, `'temperature'`, `'temperature-range'` and `'dry'` (for `series-overrides`), and the axes are `'precipitation'` and `'temperature'`. Everything goes into the CSV, the accessible table and the description, and the bars and bands take a `pattern` with `patterns`.
 
 ### Props, events and methods
 

@@ -52,6 +52,12 @@ export interface ChartYAxis {
   panel?: string
   min?: number
   max?: number
+  /**
+   * Distancia entre marcas del eje, en sus unidades (p. ej. 10). Por
+   * defecto, la elige el motor. Con `min` y `max` múltiplos de él, dos ejes
+   * con pasos proporcionales alinean sus marcas (como el climograma de Gaussen).
+   */
+  step?: number
   /** Eje invertido: el 0 arriba y los valores crecen hacia abajo (p. ej. precipitación). */
   inverse?: boolean
   /** @default 'linear' */
