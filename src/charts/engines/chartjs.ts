@@ -227,7 +227,12 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
         ticks: {
           color: theme.textMuted,
           font,
-          maxTicksLimit: panelHeight !== undefined ? ticksForHeight(panelHeight) + 1 : undefined,
+          // Con paso fijo manda el paso: un límite de marcas lo ignoraría.
+          stepSize: axis.step,
+          maxTicksLimit:
+            panelHeight !== undefined && axis.step === undefined
+              ? ticksForHeight(panelHeight) + 1
+              : undefined,
           callback: (value: number) => axis.formatTick(value),
         },
         grid: { display: axis.grid, drawOnChartArea: axis.grid, color: theme.grid },

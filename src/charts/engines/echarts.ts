@@ -149,7 +149,7 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
       inverse: axis.inverse,
       min: axis.min ?? scale?.min,
       max: axis.max ?? scale?.max,
-      interval,
+      interval: axis.step ?? interval,
       scale: !axis.beginAtZero,
       // En paneles bajos: menos marcas y sin título si no cabe entero.
       name: fittedAxisTitle(axis, layout.height),

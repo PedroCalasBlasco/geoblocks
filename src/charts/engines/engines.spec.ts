@@ -349,3 +349,27 @@ describe('columnas (columns) en los dos motores: dibujan drawPoints sin escalón
     expect(dataset.stepped).toBe(false)
   })
 })
+
+describe('paso fijo de un eje Y (step) en los dos motores', () => {
+  const stepped = resolveSpec(
+    {
+      series: [{ id: 't', name: 'T', type: 'line', data: points(3, 27), yAxis: 'temperature' }],
+      yAxes: [{ id: 'temperature', min: 0, max: 40, step: 10 }],
+    },
+    fakeTokens(),
+    fakeLocale,
+  )
+
+  it('ECharts: interval con el paso', () => {
+    expect((toEChartsOption(stepped, 400) as Any).yAxis[0]).toMatchObject({
+      min: 0,
+      max: 40,
+      interval: 10,
+    })
+  })
+
+  it('Chart.js: stepSize con el paso y sin límite de marcas', () => {
+    const scale = (toChartJsConfigs(stepped, [400])[0] as Any).options.scales.temperature
+    expect(scale.ticks).toMatchObject({ stepSize: 10, maxTicksLimit: undefined })
+  })
+})
