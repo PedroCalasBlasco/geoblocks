@@ -15,6 +15,7 @@ import {
   DEMO_RESERVOIR_HISTORY,
   DEMO_RESERVOIR_NAME,
 } from './utils/reservoirExample'
+import { anomalyEntry } from './registryAnomaly'
 import { climogramEntry } from './registryClimogram'
 import { seasonalEntry } from './registrySeasonal'
 import {
@@ -31,7 +32,8 @@ import {
 /**
  * Entradas de gráficas que van aparte de `registry.ts` por tamaño:
  * `GBSparkline` y las gráficas de dominio de la fase 4 (`GBReservoirChart` y,
- * desde sus propios archivos, `GBSeasonalChart` y `GBClimogramChart`).
+ * desde sus propios archivos, `GBSeasonalChart`, `GBClimogramChart` y
+ * `GBAnomalyChart`).
  * `registry` las incluye al final.
  */
 
@@ -359,6 +361,7 @@ export const chartEntries: RegistryEntry[] = [
   },
   seasonalEntry,
   climogramEntry,
+  anomalyEntry,
 ]
 
 function sparklineProps(values: Values): Record<string, unknown> {
