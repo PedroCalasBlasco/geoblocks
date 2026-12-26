@@ -54,7 +54,11 @@ describe('buildSeasonal', () => {
         legendLabel: 'P25–P75',
         legendGroup: 'Histórico 2020-21 a 2024-25',
       })
-      expect(byId(build({ bands: [[100, 0]] }), 'band-0-100')?.legendLabel).toBe('Mínimo–Máximo')
+      expect(byId(build({ bands: [[100, 0]] }), 'band-0-100')).toMatchObject({
+        name: 'Mínimo–máximo histórico',
+        legendLabel: 'Mínimo–máximo',
+      })
+      expect(byId(build({ bands: [[0, 90]] }), 'band-0-90')?.legendLabel).toBe('Mínimo–P90')
     })
 
     it('stacks the bands in the context grey', () => {

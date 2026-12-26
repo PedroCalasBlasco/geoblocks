@@ -152,7 +152,6 @@ function bandSeries(
   data: SeasonalData,
   t: SeasonalLocale['t'],
 ): ChartSeries {
-  const bounds = { low: boundLabel(low, t), high: boundLabel(high, t) }
   const points: ChartRangePoint[] = placed.map((s) => [
     s.date,
     data.toAxis(s.percentiles[low]),
@@ -160,14 +159,26 @@ function bandSeries(
   ])
   return {
     id: `band-${low}-${high}`,
-    name: t('seasonal.bandName', bounds),
-    legendLabel: t('seasonal.band', bounds),
+    ...bandNames(low, high, t),
     type: 'range',
     data: points,
     yAxis: VALUE_AXIS,
     color: CONTEXT_COLOR,
     opacity: BAND_OPACITY,
   }
+}
+
+/** Nombre de la banda: "Mínimo–máximo" o, si no, sus dos extremos ("P10–P90"). */
+function bandNames(
+  low: number,
+  high: number,
+  t: SeasonalLocale['t'],
+): Pick<ChartSeries, 'name' | 'legendLabel'> {
+  if (low === MIN_PERCENTILE && high === MAX_PERCENTILE) {
+    return { name: t('seasonal.rangeName'), legendLabel: t('seasonal.range') }
+  }
+  const bounds = { low: boundLabel(low, t), high: boundLabel(high, t) }
+  return { name: t('seasonal.bandName', bounds), legendLabel: t('seasonal.band', bounds) }
 }
 
 /** "P10", o "Mínimo" y "Máximo" en los extremos. */
