@@ -546,7 +546,7 @@ export function resolveSpec(
       min: props.xAxis?.min === undefined ? xMin : normalizeX(props.xAxis.min, xType),
       max: props.xAxis?.max === undefined ? xMax : normalizeX(props.xAxis.max, xType),
       formatTick: (x) => formatX(x, dateFormat),
-      formatTooltip: (x) => formatX(x, 'datetime'),
+      formatTooltip: (x) => formatX(x, props.xAxis?.tooltipFormat ?? 'datetime'),
     },
     panels,
     yAxes,

@@ -31,6 +31,14 @@ describe('resolveSpec', () => {
       expect(resolveColor('#123456', fakeTokens())).toBe('#123456')
     })
 
+    it('formats the tooltip date with xAxis.tooltipFormat', () => {
+      const props: ChartProps = { series: [line('a')] }
+      const x = new Date(2024, 0, 1).getTime()
+      expect(resolve(props).xAxis.formatTooltip(x)).toBe(fakeLocale.formatDate(x, 'datetime'))
+      const yearly = resolve({ ...props, xAxis: { tooltipFormat: { year: 'numeric' } } })
+      expect(yearly.xAxis.formatTooltip(x)).toBe('2024')
+    })
+
     it('resolves var(--gb-data-div-*) to the diverging palette of the theme', () => {
       const tokens = fakeTokens()
       tokens.data.diverging = ['#c3', '#c2', '#c1', '#mid', '#w1', '#w2', '#w3']
