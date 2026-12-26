@@ -20,6 +20,12 @@ const DAY = 24 * HOUR
 const OCT_18_0605 = new Date(2026, 9, 18, 6, 5)
 
 describe('formatNumber', () => {
+  it('writes a negative that rounds to zero as 0, without a minus sign', () => {
+    expect(formatNumber(-0.004, { maximumFractionDigits: 1 })).toBe('0')
+    expect(formatNumber(-0.04, { maximumFractionDigits: 1 })).toBe('0')
+    expect(formatNumber(-0.06, { maximumFractionDigits: 1 })).toBe('-0,1')
+  })
+
   it('usa coma decimal y punto de miles en español', () => {
     expect(formatNumber(12345.678)).toBe('12.345,68')
   })
@@ -138,6 +144,11 @@ describe('formatDuration', () => {
 })
 
 describe('formatUnit', () => {
+  it('never writes -0 in °C or %', () => {
+    expect(formatUnit(-0.04, '°C').replace(/\u00a0/g, ' ')).toBe('0 °C')
+    expect(formatUnit(-0.4, '%').replace(/\u00a0/g, ' ')).toBe('0 %')
+  })
+
   it.each([
     [12.345, 'm³/s', `12,35${NBSP}m³/s`],
     [3.25, 'mm', `3,3${NBSP}mm`],
