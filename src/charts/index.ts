@@ -35,6 +35,9 @@ export { default as GBReservoirChart } from './components/GBReservoirChart.vue'
 export { buildReservoir, type ReservoirLocale } from './core/reservoirChart'
 export { reservoirStatistics, type ReservoirStatisticsOptions } from './core/reservoir'
 export { default as GBSeasonalChart } from './components/GBSeasonalChart.vue'
+export { default as GBClimogramChart } from './components/GBClimogramChart.vue'
+export { buildClimogram, type ClimogramLocale } from './core/climogramChart'
+export { climateNormals, type ClimateNormalsOptions, type ClimateSeries } from './core/climogram'
 export { buildSeasonal, DEFAULT_SEASONAL_BANDS, type SeasonalLocale } from './core/seasonalChart'
 export {
   DEFAULT_PERCENTILES,
@@ -130,3 +133,4 @@ export type {
   SeasonalStatisticsYears,
   SeasonalVariable,
 } from './types/SeasonalProps'
+export type { ClimogramEmits, ClimogramMonth, ClimogramProps } from './types/ClimogramProps'
