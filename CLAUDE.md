@@ -18,7 +18,7 @@
 src/
 ├── index.ts          # Entry raíz `@pedrocalasblasco/geoblocks`: solo reexporta core
 ├── core/             # Tema (useTheme), styles/tokens.css, i18n, icons/ + GBIcon, GBStatusBadge (la comparten detail y table), useClickOutside, utils/ (formatos, contraste, tramas, CSV, niveles de aviso...)
-├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, useChart, sync, data, describe, patterns, sparkline), engines/ (echarts, chartjs), types/. `GBSparkline` es SVG puro, sin motor (lo usa table)
+├── charts/           # Entry `/charts`: components/, core/ (resolveSpec, tooltip, hydrograph, precipitation, reservoir, useChart, sync, data, describe, patterns, sparkline), engines/ (echarts, chartjs), types/. `GBSparkline` es SVG puro, sin motor (lo usa table)
 ├── forms/            # Entry `/forms`: primitivas (GBButton, GBInput, GBSelect, GBSlider...), fechas (GBDatePicker, GBDateRangePicker), GBSearchInput y piezas de panel (GBCollapsible, GBTreeList; lógica pura en utils/tree.ts); styles/ con los parciales SCSS compartidos (`_control-box`, `_listbox`, `_popover`), que cada componente carga con `@use`
 ├── detail/           # Entry `/detail`: ficha de estación (GBDetailHeader, GBCard, GBStatusBadge) y tarjetas hidrológicas; utils/hydro.ts (alertLevelOf, summarizeSeries...)
 ├── layout/           # Entry `/layout`: GBAppShell, que coordina sus piezas GBApp* (TopBar, Brand, Search, UserMenu, Rail, Drawer, DetailPanel, BottomPanel, BottomSheet, MobileMenu, PanelHeader); composables/ con useAppShellContext (público) y usePanelResize, useShellLayout, useSectionPanel y useMobileSheet (internos)

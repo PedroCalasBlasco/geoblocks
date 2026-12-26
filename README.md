@@ -82,7 +82,7 @@ Each domain is imported from its own subpath, so a project only loads what it us
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: theme and tokens (`provideTheme`, `readTokens`...), language (`provideLocale`, `useLocale`, `createTranslator`), formatters (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) and `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, the `GBMap*` widgets, layers (`useLayerManager`, `geoServerLayer`...), legends and their types |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart` and `GBPrecipitationChart`, with ECharts or Chart.js (your choice) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart` and `GBReservoirChart`, with ECharts or Chart.js (your choice) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` and its `GBApp*` pieces (bar, brand, search, user menu, icon rail, panels): the structure of map applications |
 | `@pedrocalasblasco/geoblocks/forms`     | Form primitives: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, and for panels `GBCollapsible` and `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | A station sheet: `GBDetailHeader`, `GBCard`, `GBStatusBadge` and hydrological cards (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -119,6 +119,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBChart`](src/charts/components/GBChart.vue)                          | `/charts` | Cartesian chart: lines, bars, areas, bands and scatter; 1–4 Y axes, panels   | `echarts` or `chart.js` (your choice) |
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hydrograph: precipitation, discharge (and inflow/outflow), volume and level, observed and forecast, thresholds | `GBChart`'s engine |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Observed and forecast precipitation in mm/h or mm, with each series' accumulation | `GBChart`'s engine             |
+| [`GBReservoirChart`](src/charts/components/GBReservoirChart.vue)        | `/charts` | Reservoir: the current hydrological year against the historical min–max band and mean, with capacity | `GBChart`'s engine |
 | [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Small series without axes for tables and cards (pure SVG, no engine)         | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Map application layout: bar, icons, section and detail panels; desktop and mobile | —                              |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Corporate top bar (brand, search, actions)                                   | —                                   |
@@ -1264,6 +1265,24 @@ Observed series are almost opaque (0.85) and forecasts semi-transparent (0.5), s
   @toolbar-change="({ value }) => (modelo = value)"
 />
 ```
+
+### Reservoir: `GBReservoirChart`
+
+The volume of the current hydrological year against the minimum–maximum band and the mean of previous years, with the capacity as a line. The history is grey context; the current year, the most visible line.
+
+```vue
+<GBReservoirChart :capacity="835" :history="volumenes" previous-year />
+```
+
+- **Data** (in hm³, `[date, value]` points):
+  - `history`: one long series of several years, daily or weekly. The band and the mean come from it (without the drawn year), and so do the previous year and, without `current`, the current one.
+  - `current`: the volumes of the drawn year, if they come apart.
+  - `statistics`: the minimum, maximum and mean per day of the year (`{ month, day, min, max, mean }`), if the server already gives them. They win over `history`.
+- **Year**: the hydrological year starts in October (`year-start` changes the month) and is named "2025-26". By default the chart draws the year of the last reading; `year` picks another (the year it starts). `statistics-years` (`{ from, to }`) narrows the years of the band, e.g. a 30-year normal.
+- **Unit**: `display="volume"` (hm³) or `"percent"` (% of capacity, to compare reservoirs of different sizes). The legend always gives the last volume and its fill: "2025-26: 319.6 hm³ (38%)".
+- **Previous year** (`previous-year`): a thin line with last year's volumes on this year's dates. `true` takes it from `history`; or pass its points.
+- **Pure functions**: `reservoirStatistics` computes the band and the mean as the chart does: it turns the series into daily values (interpolating weekly readings, without filling gaps of more than a month) and compares each day with the same day of the other years. Also `hydroYearOf`, `hydroYearLabel`, `hydroYearPoints`, `placeStatistics`, `shiftYears` and `statisticsYears`.
+- The generated series are `'range'`, `'mean'`, `'previous'` and `'current'` (for `series-overrides`), and the axis is `'volume'`. Everything goes into the CSV, the accessible table and the description, and the band takes a `pattern` with `patterns`.
 
 ### Props, events and methods
 

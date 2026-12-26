@@ -57,6 +57,7 @@ const SAME_IN_BOTH: readonly MessageKey[] = [
   'layout.sectionBadge',
   'hydrograph.band',
   'hydrograph.variableForecast',
+  'reservoir.currentLegend',
   'dates.rangeValue',
   'detail.level.normal',
   'detail.referenceValue',

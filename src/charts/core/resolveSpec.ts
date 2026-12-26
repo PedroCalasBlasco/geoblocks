@@ -172,13 +172,19 @@ const MAX_Y_AXES = 4
 
 export { withAlpha }
 
+/** Gris de contexto del tema (p. ej. el histórico de un embalse, detrás del año actual). */
+const MUTED_COLOR_VAR = 'var(--gb-color-text-muted)'
+
 /**
- * Sustituye las referencias a la paleta de los tokens por su color real en
- * el tema actual: `var(--gb-data-cat-N)` (N de 1 a 8). Los motores dibujan
- * en canvas y necesitan colores concretos, no variables CSS.
+ * Sustituye las referencias a los tokens por su color real en el tema
+ * actual: la paleta, `var(--gb-data-cat-N)` (N de 1 a 8), y el gris de
+ * contexto, `var(--gb-color-text-muted)`. Los motores dibujan en canvas y
+ * necesitan colores concretos, no variables CSS.
  */
 export function resolveColor(color: string, tokens: ThemeTokens): string {
-  const match = /^var\(--gb-data-cat-(\d)\)$/.exec(color.trim())
+  const trimmed = color.trim()
+  if (trimmed === MUTED_COLOR_VAR) return tokens.colorTextMuted
+  const match = /^var\(--gb-data-cat-(\d)\)$/.exec(trimmed)
   return match ? (tokens.data.categorical[Number(match[1]) - 1] ?? color) : color
 }
 
