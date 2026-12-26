@@ -31,6 +31,19 @@ export type {
   PrecipitationIntervalOptions,
   PrecipitationUnit,
 } from './core/precipitation'
+export { default as GBReservoirChart } from './components/GBReservoirChart.vue'
+export { buildReservoir, type ReservoirLocale } from './core/reservoirChart'
+export {
+  hydroYearLabel,
+  hydroYearOf,
+  hydroYearPoints,
+  hydroYearStartDate,
+  placeStatistics,
+  reservoirStatistics,
+  shiftYears,
+  statisticsYears,
+  type ReservoirStatisticsOptions,
+} from './core/reservoir'
 
 export type {
   ChartLibrary,
@@ -91,3 +104,10 @@ export type {
   PrecipitationThreshold,
   PrecipitationToolbarConfig,
 } from './types/PrecipitationProps'
+export type {
+  ReservoirDisplay,
+  ReservoirEmits,
+  ReservoirProps,
+  ReservoirStatistic,
+  ReservoirStatisticsYears,
+} from './types/ReservoirProps'
