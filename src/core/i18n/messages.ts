@@ -307,6 +307,21 @@ export const es = {
   'reservoir.mean': 'Media',
   'reservoir.meanName': 'Media histórica',
   'reservoir.currentLegend': '{year}: {volume} ({percent})',
+  'seasonal.flow': 'Caudal',
+  'seasonal.level': 'Nivel',
+  'seasonal.volume': 'Volumen',
+  'seasonal.snow': 'Equivalente en agua de nieve',
+  'seasonal.precipitation': 'Precipitación',
+  'seasonal.history': 'Histórico',
+  'seasonal.historyPeriod': 'Histórico {from} a {to}',
+  'seasonal.percentile': 'P{p}',
+  'seasonal.min': 'Mínimo',
+  'seasonal.max': 'Máximo',
+  'seasonal.band': '{low}–{high}',
+  'seasonal.bandName': 'Histórico {low}–{high}',
+  'seasonal.median': 'Mediana',
+  'seasonal.medianName': 'Mediana histórica',
+  'seasonal.currentLegend': '{year}: {value}',
 
   'forms.loading': 'Cargando…',
   'forms.clear': 'Borrar',
@@ -433,6 +448,8 @@ export const es = {
 
   // Avisos en consola para el desarrollador (`warnOnce`), no para el usuario final.
   'warn.chartMaxYAxes': 'GBChart: se admiten hasta {max} ejes Y; se dibujan los {max} primeros.',
+  'warn.seasonalMissingPercentile':
+    'GBSeasonalChart: `statistics` no trae el percentil {p}; se omite lo que lo usa.',
   'warn.tableVirtualHeight':
     'GBTable: `virtual` necesita un alto limitado (`max-height` o un contenedor con alto); sin él se pintan todas las filas.',
   'warn.iconUnresolved':
@@ -802,6 +819,21 @@ export const en: Messages = {
   'reservoir.mean': 'Mean',
   'reservoir.meanName': 'Historical mean',
   'reservoir.currentLegend': '{year}: {volume} ({percent})',
+  'seasonal.flow': 'Flow',
+  'seasonal.level': 'Level',
+  'seasonal.volume': 'Volume',
+  'seasonal.snow': 'Snow water equivalent',
+  'seasonal.precipitation': 'Precipitation',
+  'seasonal.history': 'Historical',
+  'seasonal.historyPeriod': 'Historical {from} to {to}',
+  'seasonal.percentile': 'P{p}',
+  'seasonal.min': 'Minimum',
+  'seasonal.max': 'Maximum',
+  'seasonal.band': '{low}–{high}',
+  'seasonal.bandName': 'Historical {low}–{high}',
+  'seasonal.median': 'Median',
+  'seasonal.medianName': 'Historical median',
+  'seasonal.currentLegend': '{year}: {value}',
 
   'forms.loading': 'Loading…',
   'forms.clear': 'Clear',
@@ -924,6 +956,8 @@ export const en: Messages = {
   'detail.highlightThreshold': 'Highlight the {level} threshold ({value})',
 
   'warn.chartMaxYAxes': 'GBChart: up to {max} Y axes are supported; the first {max} are drawn.',
+  'warn.seasonalMissingPercentile':
+    'GBSeasonalChart: `statistics` lacks percentile {p}; whatever uses it is skipped.',
   'warn.tableVirtualHeight':
     'GBTable: `virtual` needs a limited height (`max-height` or a container with a height); without it every row is painted.',
   'warn.iconUnresolved':
