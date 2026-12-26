@@ -85,7 +85,8 @@ export interface ChartSeries {
   yAxis?: string
   /**
    * Color CSS, o `'var(--gb-data-cat-N)'` para fijar un color de la paleta
-   * del tema (se resuelve al color real en claro u oscuro). Por defecto, la
+   * del tema (se resuelve al color real en claro u oscuro), o
+   * `'var(--gb-color-text-muted)'` para el gris de contexto. Por defecto, la
    * paleta categórica en orden.
    */
   color?: string

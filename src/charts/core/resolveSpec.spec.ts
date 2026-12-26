@@ -31,6 +31,10 @@ describe('resolveSpec', () => {
       expect(resolveColor('#123456', fakeTokens())).toBe('#123456')
     })
 
+    it('resolves var(--gb-color-text-muted) to the context grey of the theme', () => {
+      expect(resolveColor('var(--gb-color-text-muted)', fakeTokens())).toBe('#64748b')
+    })
+
     it('refuerza la opacidad de los rellenos sobre una superficie oscura', () => {
       const props: ChartProps = { series: [line('a', { type: 'area' })] }
       expect(resolve(props).series[0]!.opacity).toBeCloseTo(0.25)
