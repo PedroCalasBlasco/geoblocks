@@ -1,6 +1,5 @@
 import GBReservoirChart from '@/charts/components/GBReservoirChart.vue'
 import GBSparkline from '@/charts/components/GBSparkline.vue'
-import { hydroYearLabel, hydroYearOf } from '@/charts/core/hydroYear'
 import {
   CHART_EVENTS,
   CHART_INTERACTION_FIELDS,
@@ -8,20 +7,30 @@ import {
   CHART_THEME_FIELD,
   chartBindings,
 } from './chartFields'
-import type { LocalizedText } from './types'
 import type { PropField, TypeDoc } from './propTypes'
 import type { CodeExample, RegistryEntry } from './registry'
-import { EXAMPLE_NOW } from './utils/chartExamples'
 import { formsToSnippet } from './utils/formsExample'
 import {
   DEMO_RESERVOIR_CAPACITY,
   DEMO_RESERVOIR_HISTORY,
   DEMO_RESERVOIR_NAME,
 } from './utils/reservoirExample'
+import { seasonalEntry } from './registrySeasonal'
+import {
+  docField,
+  HEIGHT_FIELD,
+  HYDRO_YEAR_FIELD,
+  NOW_FIELD,
+  previousYearField,
+  statisticsYearsField,
+  yearChartAttributes,
+  yearChartProps,
+} from './yearChartFields'
 
 /**
  * Entradas de gráficas que van aparte de `registry.ts` por tamaño:
- * `GBSparkline` y las gráficas de dominio de la fase 4 (`GBReservoirChart`).
+ * `GBSparkline` y las gráficas de dominio de la fase 4 (`GBReservoirChart` y,
+ * desde `registrySeasonal.ts`, `GBSeasonalChart`).
  * `registry` las incluye al final.
  */
 
@@ -145,35 +154,6 @@ const tagSnippet = formsToSnippet('GBSparkline', SPARKLINE_SCHEMA, {
   extra: [':values="caudales"', ':format="(v) => formatUnit(v, \'m³/s\')"'],
 })
 
-/** Año hidrológico en curso del ejemplo, y los dos anteriores para el selector. */
-const CURRENT_HYDRO_YEAR = hydroYearOf(EXAMPLE_NOW)
-const YEAR_OPTIONS = [0, 1, 2].map((back) => String(CURRENT_HYDRO_YEAR - back))
-/** Periodos de la banda en el ejemplo: dos tramos de 15 años. */
-const STATISTICS_PERIODS: Record<string, { from: number; to: number }> = {
-  '2000-2014': { from: 2000, to: 2014 },
-  '2010-2024': { from: 2010, to: 2024 },
-}
-/** Alto por defecto de `GBReservoirChart`. */
-const RESERVOIR_HEIGHT = 400
-
-/** Prop que solo se documenta (datos que enlaza el ejemplo). */
-function docField(
-  key: string,
-  docType: string,
-  defaultText: string,
-  description: LocalizedText,
-): PropField {
-  return {
-    key,
-    label: { es: key, en: key },
-    type: 'string',
-    default: defaultText,
-    docType,
-    description,
-    docOnly: true,
-  }
-}
-
 const RESERVOIR_SCHEMA: PropField[] = [
   CHART_LIBRARY_FIELD,
   {
@@ -188,65 +168,20 @@ const RESERVOIR_SCHEMA: PropField[] = [
       en: 'hm³ or % of capacity (to compare reservoirs of different sizes). The legend gives both.',
     },
   },
-  {
-    key: 'previousYear',
-    label: { es: 'Año anterior', en: 'Previous year' },
-    type: 'boolean',
-    default: false,
-    docType: 'boolean | HydroPoint[]',
-    description: {
-      es: 'Línea fina con el año hidrológico anterior sobre las fechas del actual: true lo saca de history; o sus volúmenes aparte.',
-      en: "Thin line with the previous hydrological year on the current one's dates: true takes it from history; or pass its volumes apart.",
-    },
-  },
-  {
-    key: 'year',
-    label: { es: 'Año hidrológico (year)', en: 'Hydrological year (year)' },
-    type: 'select',
-    options: ['', ...YEAR_OPTIONS],
-    optionLabels: Object.fromEntries(
-      YEAR_OPTIONS.map((year) => {
-        const label = hydroYearLabel(Number(year))
-        return [year, { es: label, en: label }]
-      }),
-    ),
-    default: '',
-    docType: 'number',
-    description: {
-      es: 'El año en que empieza (2025 para 2025-26). Vacío: el de la última lectura.',
-      en: 'The year it starts (2025 for 2025-26). Empty: that of the last reading.',
-    },
-  },
-  {
-    key: 'statisticsYears',
-    label: { es: 'Periodo de la banda', en: 'Band period' },
-    type: 'select',
-    options: ['', ...Object.keys(STATISTICS_PERIODS)],
-    default: '',
-    docType: 'ReservoirStatisticsYears',
-    description: {
-      es: '{ from, to }: los años de history que entran en la banda y la media. Vacío: todos menos el que se dibuja.',
-      en: '{ from, to }: the years of history in the band and the mean. Empty: all but the drawn one.',
-    },
-  },
-  {
-    key: 'now',
-    label: { es: 'Línea de hoy', en: 'Today line' },
-    type: 'boolean',
-    default: false,
-  },
+  previousYearField({
+    es: 'Línea fina con el año hidrológico anterior sobre las fechas del actual: true lo saca de history; o sus volúmenes aparte.',
+    en: "Thin line with the previous hydrological year on the current one's dates: true takes it from history; or pass its volumes apart.",
+  }),
+  HYDRO_YEAR_FIELD,
+  statisticsYearsField('ReservoirStatisticsYears', {
+    es: '{ from, to }: los años de history que entran en la banda y la media. Vacío: todos menos el que se dibuja.',
+    en: '{ from, to }: the years of history in the band and the mean. Empty: all but the drawn one.',
+  }),
+  NOW_FIELD,
   ...CHART_INTERACTION_FIELDS.map((field) =>
     field.key === 'legend' ? { ...field, default: 'bottom' } : field,
   ),
-  {
-    key: 'height',
-    label: { es: 'Alto (px)', en: 'Height (px)' },
-    type: 'number',
-    default: RESERVOIR_HEIGHT,
-    min: 260,
-    max: 800,
-    step: 20,
-  },
+  HEIGHT_FIELD,
   CHART_THEME_FIELD,
   docField('capacity', 'number', '—', {
     es: 'Obligatoria. Capacidad en hm³: la línea de arriba y la base del %. En el ejemplo, 835.',
@@ -363,25 +298,14 @@ function reservoirSnippet(values: Values): string {
 
 /** Los atributos del snippet que cambian algo respecto a los valores por defecto del componente. */
 function reservoirAttributes(values: Values): string[] {
-  const period = STATISTICS_PERIODS[String(values.statisticsYears)]
-  const flags: [unknown, string][] = [
+  const own: [unknown, string][] = [
     [values.chartLibrary === 'chartjs', 'chart-library="chartjs"'],
     [values.display === 'percent', 'display="percent"'],
-    [values.previousYear, 'previous-year'],
-    [values.year, `:year="${String(values.year)}"`],
-    [period, `:statistics-years="{ from: ${period?.from}, to: ${period?.to} }"`],
-    [values.now, 'now'],
-    [values.toolbar, 'toolbar'],
-    [values.zoom, 'zoom'],
-    [values.legend !== 'bottom', `legend="${String(values.legend)}"`],
-    [values.tooltip === 'time', 'tooltip="time"'],
-    [values.tooltip === 'false', ':tooltip="false"'],
-    [values.legendValues, 'legend-values'],
-    [values.patterns, 'patterns'],
-    [values.height !== RESERVOIR_HEIGHT, `:height="${String(values.height)}"`],
-    [values.theme, `theme="${String(values.theme)}"`],
   ]
-  return flags.filter(([isOn]) => Boolean(isOn)).map(([, attribute]) => attribute)
+  return [
+    ...own.filter(([isOn]) => Boolean(isOn)).map(([, attribute]) => attribute),
+    ...yearChartAttributes(values),
+  ]
 }
 
 export const chartEntries: RegistryEntry[] = [
@@ -419,27 +343,10 @@ export const chartEntries: RegistryEntry[] = [
     types: [RESERVOIR_STATISTIC_DOC],
     examples: RESERVOIR_EXAMPLES,
     toProps: (values) => ({
-      chartLibrary: values.chartLibrary,
+      ...yearChartProps(values),
       capacity: DEMO_RESERVOIR_CAPACITY,
       history: DEMO_RESERVOIR_HISTORY,
       display: values.display,
-      previousYear: values.previousYear,
-      year: values.year ? Number(values.year) : undefined,
-      statisticsYears: STATISTICS_PERIODS[String(values.statisticsYears)],
-      now: values.now,
-      tooltip: values.tooltip === 'time' ? 'time' : values.tooltip !== 'false',
-      legend: values.legend,
-      legendValues: values.legendValues,
-      zoom: values.zoom,
-      toolbar: values.toolbar,
-      fileName: values.fileName || undefined,
-      patterns: values.patterns,
-      dataTable: values.dataTable,
-      ariaLabel: values.ariaLabel || undefined,
-      description: values.description || undefined,
-      animation: values.animation,
-      height: values.height,
-      theme: values.theme || undefined,
     }),
     toSnippet: reservoirSnippet,
     notes: {
@@ -449,6 +356,7 @@ export const chartEntries: RegistryEntry[] = [
     component: GBReservoirChart,
     bindings: chartBindings,
   },
+  seasonalEntry,
 ]
 
 function sparklineProps(values: Values): Record<string, unknown> {
