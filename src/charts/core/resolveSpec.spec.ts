@@ -31,6 +31,15 @@ describe('resolveSpec', () => {
       expect(resolveColor('#123456', fakeTokens())).toBe('#123456')
     })
 
+    it('resolves var(--gb-data-div-*) to the diverging palette of the theme', () => {
+      const tokens = fakeTokens()
+      tokens.data.diverging = ['#c3', '#c2', '#c1', '#mid', '#w1', '#w2', '#w3']
+      expect(resolveColor('var(--gb-data-div-cool-2)', tokens)).toBe('#c2')
+      expect(resolveColor('var(--gb-data-div-mid)', tokens)).toBe('#mid')
+      expect(resolveColor('var(--gb-data-div-warm-3)', tokens)).toBe('#w3')
+      expect(resolveColor('var(--gb-data-div-hot)', tokens)).toBe('var(--gb-data-div-hot)')
+    })
+
     it('resolves var(--gb-color-text-muted) to the context grey of the theme', () => {
       expect(resolveColor('var(--gb-color-text-muted)', fakeTokens())).toBe('#64748b')
     })
