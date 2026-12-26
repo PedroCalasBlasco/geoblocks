@@ -80,7 +80,7 @@ Cada dominio se importa desde su propio subpath, así que un proyecto solo carga
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`, `createTranslator`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) y `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, widgets `GBMap*`, capas (`useLayerManager`, `geoServerLayer`...), leyendas y sus tipos |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart` y `GBReservoirChart`, con ECharts o Chart.js (a elegir) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart` y `GBSeasonalChart`, con ECharts o Chart.js (a elegir) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` y sus piezas `GBApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
 | `@pedrocalasblasco/geoblocks/forms`     | Primitivas de formulario: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, y para paneles `GBCollapsible` y `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | Ficha de una estación: `GBDetailHeader`, `GBCard`, `GBStatusBadge` y tarjetas hidrológicas (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -118,6 +118,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)      | `/charts` | Hidrograma: precipitación, caudal (y entrada/salida), volumen y nivel, observado y previsto, umbrales | el motor de `GBChart`               |
 | [`GBPrecipitationChart`](src/charts/components/GBPrecipitationChart.vue) | `/charts` | Precipitación observada y prevista en mm/h o mm, con el acumulado de cada serie | el motor de `GBChart`               |
 | [`GBReservoirChart`](src/charts/components/GBReservoirChart.vue)        | `/charts` | Embalse: el año hidrológico en curso frente a la banda mín–máx y la media históricas, con la capacidad | el motor de `GBChart` |
+| [`GBSeasonalChart`](src/charts/components/GBSeasonalChart.vue)          | `/charts` | Estacional: el año hidrológico en curso frente a bandas de percentiles y la mediana históricas, de cualquier variable | el motor de `GBChart` |
 | [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Serie pequeña sin ejes para tablas y tarjetas (SVG puro, sin motor)          | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Layout de aplicación de mapa: barra, iconos, panel de sección y de detalle; escritorio y móvil | —                  |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Barra superior corporativa (marca, buscador, acciones)                       | —                                   |
@@ -1279,8 +1280,23 @@ El volumen del año hidrológico en curso frente a la banda mínimo–máximo y 
 - **Año**: el año hidrológico empieza en octubre (`year-start` cambia el mes) y se nombra "2025-26". Por defecto se dibuja el de la última lectura; `year` elige otro (el año en que empieza). `statistics-years` (`{ from, to }`) acota los años de la banda, p. ej. una normal de 30 años.
 - **Unidad**: `display="volume"` (hm³) o `"percent"` (% de la capacidad, para comparar embalses de tamaños distintos). La leyenda da siempre el último volumen y su llenado: "2025-26: 319,6 hm³ (38 %)".
 - **Año anterior** (`previous-year`): una línea fina con los volúmenes del año pasado sobre las fechas de este. `true` lo saca de `history`; o se pasan sus puntos.
-- **Funciones puras**: `reservoirStatistics` calcula la banda y la media como la gráfica: pasa la serie a diaria (interpolando las lecturas semanales, sin rellenar huecos de más de un mes) y compara cada día con el mismo día de los demás años. También `hydroYearOf`, `hydroYearLabel`, `hydroYearPoints`, `placeStatistics`, `shiftYears` y `statisticsYears`.
+- **Funciones puras**: `reservoirStatistics` calcula la banda y la media como la gráfica: pasa la serie a diaria (la media de cada día, interpolando las lecturas semanales, sin rellenar huecos de más de un mes) y compara cada día con el mismo día de los demás años. También `hydroYearOf`, `hydroYearLabel`, `hydroYearPoints`, `placeStatistics`, `shiftYears` y `statisticsYears`.
 - Las series generadas son `'range'`, `'mean'`, `'previous'` y `'current'` (para `series-overrides`), y el eje, `'volume'`. Todo sale en el CSV, la tabla accesible y la descripción, y la banda admite trama con `patterns`.
+
+### Estacional: `GBSeasonalChart`
+
+El año hidrológico en curso frente a bandas de percentiles y la mediana de los años anteriores, día a día: ¿va el caudal, el nivel o la nieve por encima o por debajo de lo normal? El histórico va en gris de contexto, con las bandas anchas más claras, y el año actual, en la línea más marcada.
+
+```vue
+<GBSeasonalChart :history="caudales" log-scale previous-year />
+```
+
+- **Variable**: `variable` da el título del eje y la unidad: `'flow'` (m³/s, la de por defecto), `'level'` (m), `'volume'` (hm³), `'snow'` (equivalente en agua de nieve, mm) o `'precipitation'` (mm). Para cualquier otra, `label` y `unit`.
+- **Bandas** (`bands`): pares de percentiles, `[[10, 90], [25, 75]]` por defecto; 0 es el mínimo y 100 el máximo (`[[0, 100]]` es el mínimo–máximo). `median` (activada por defecto) añade la mediana como línea discontinua.
+- **Escala logarítmica** (`log-scale`): del estiaje a una avenida hay varios órdenes de magnitud. Los valores ≤ 0 no se dibujan.
+- **Datos, año y año anterior**: como en `GBReservoirChart`: `history` (diaria o semanal; varias lecturas de un día cuentan como su media), `current`, `statistics` (`{ month, day, percentiles: { 10: 2.1, 50: 4.8, 90: 12.3 } }`, con los percentiles de `bands` y, con `median`, el 50), `year`, `year-start`, `statistics-years` y `previous-year`.
+- **Funciones puras**: `seasonalStatistics` calcula los percentiles por día del año como la gráfica, y `percentile` interpola como NumPy por defecto (tipo 7). `dailyValuesByDay` da los valores de cada día tal cual, para otras estadísticas.
+- Las series generadas son una por banda (`'band-10-90'`, `'band-25-75'`...), `'median'`, `'previous'` y `'current'` (para `series-overrides`), y el eje, `'value'`. Todo sale en el CSV, la tabla accesible y la descripción, y las bandas admiten trama con `patterns`.
 
 ### Props, eventos y métodos
 

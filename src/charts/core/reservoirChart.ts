@@ -1,16 +1,14 @@
 import type { LocaleContext } from '@/core/composables/useLocale'
+import { hydroYearLabel, placeStatistics, statisticsYears } from './hydroYear'
+import { reservoirStatistics, type ReservoirStatistic } from './reservoir'
 import {
-  DEFAULT_YEAR_START,
-  hydroYearLabel,
-  hydroYearOf,
-  hydroYearPoints,
-  hydroYearStartDate,
-  placeStatistics,
-  reservoirStatistics,
-  shiftYears,
-  statisticsYears,
-  type ReservoirStatistic,
-} from './reservoir'
+  lastValue,
+  resolveYear,
+  withOverrides,
+  yearChartPassThrough,
+  yearXAxis,
+  type YearData,
+} from './yearChart'
 import type {
   ChartPoint,
   ChartProps,
@@ -29,18 +27,12 @@ const CONTEXT_COLOR = 'var(--gb-color-text-muted)'
 const RANGE_OPACITY = 0.18
 const CURRENT_WIDTH = 3
 const SECONDARY_WIDTH = 1.5
-/** Las fechas del eje, como meses: el año hidrológico se lee de mes en mes. */
-const MONTH_TICKS = { month: 'short' } as const
 
 /** Lo que el constructor necesita del idioma activo. */
 export type ReservoirLocale = Pick<LocaleContext, 't' | 'formatUnit'>
 
 /** Datos ya resueltos de la gráfica: el año, sus puntos y el histórico. */
-interface ReservoirData {
-  year: number
-  yearStart: number
-  current: HydroPoint[]
-  previous: HydroPoint[]
+interface ReservoirData extends YearData {
   statistics: ReservoirStatistic[]
   /** Años de las estadísticas, si salen de `history` (para nombrar el periodo). */
   period: number[]
@@ -64,25 +56,14 @@ interface ReservoirData {
 export function buildReservoir(props: ReservoirProps, locale: ReservoirLocale): ChartProps {
   const data = resolveData(props)
   const toAxis = axisScale(props)
-  const series = [
-    ...historySeries(data, toAxis, locale),
-    ...yearSeries(props, data, toAxis, locale),
-  ].map((generated) => ({
-    ...generated,
-    ...props.seriesOverrides?.[generated.id],
-    id: generated.id,
-    data: generated.data,
-  }))
+  const series = withOverrides(
+    [...historySeries(data, toAxis, locale), ...yearSeries(props, data, toAxis, locale)],
+    props.seriesOverrides,
+  )
   return {
-    ...passThrough(props),
+    ...yearChartPassThrough(props),
     series,
-    xAxis: {
-      min: hydroYearStartDate(data.year, data.yearStart),
-      max: hydroYearStartDate(data.year + 1, data.yearStart),
-      format: MONTH_TICKS,
-      ...props.xAxis,
-      type: 'time',
-    },
+    xAxis: yearXAxis(data, props.xAxis),
     yAxes: [volumeAxis(props, locale)],
     annotations: {
       x: props.annotations?.x,
@@ -92,42 +73,14 @@ export function buildReservoir(props: ReservoirProps, locale: ReservoirLocale): 
 }
 
 function resolveData(props: ReservoirProps): ReservoirData {
-  const yearStart = props.yearStart ?? DEFAULT_YEAR_START
+  const year = resolveYear(props)
   const history = props.history ?? []
-  const year = props.year ?? defaultYear(props, yearStart)
-  const options = { yearStart, ...props.statisticsYears, exclude: [year] }
+  const options = { yearStart: year.yearStart, ...props.statisticsYears, exclude: [year.year] }
   return {
-    year,
-    yearStart,
-    current: props.current
-      ? [...props.current].sort((a, b) => a[0].getTime() - b[0].getTime())
-      : hydroYearPoints(history, year, yearStart),
-    previous: previousPoints(props, history, year, yearStart),
+    ...year,
     statistics: props.statistics ?? reservoirStatistics(history, options),
     period: props.statistics ? [] : statisticsYears(history, options),
   }
-}
-
-/** El año de la última lectura (de `current` o de `history`) o, sin datos, el de hoy. */
-function defaultYear(props: ReservoirProps, yearStart: number): number {
-  const points = props.current?.length ? props.current : (props.history ?? [])
-  const last = points.reduce<Date | undefined>(
-    (latest, [date]) => (!latest || date > latest ? date : latest),
-    undefined,
-  )
-  return hydroYearOf(last ?? new Date(), yearStart)
-}
-
-function previousPoints(
-  props: ReservoirProps,
-  history: readonly HydroPoint[],
-  year: number,
-  yearStart: number,
-): HydroPoint[] {
-  if (!props.previousYear) return []
-  const points =
-    props.previousYear === true ? hydroYearPoints(history, year - 1, yearStart) : props.previousYear
-  return shiftYears(points)
 }
 
 /** Pasa un volumen a la unidad del eje. */
@@ -225,8 +178,8 @@ function currentLegend(
   capacity: number,
   { t, formatUnit }: ReservoirLocale,
 ): string {
-  const last = [...points].reverse().find(([, value]) => value !== null)?.[1]
-  if (last === undefined || last === null) return name
+  const last = lastValue(points)
+  if (last === undefined) return name
   return t('reservoir.currentLegend', {
     year: name,
     volume: formatUnit(last, 'hm³'),
@@ -260,32 +213,5 @@ function capacityLine(props: ReservoirProps, { t, formatUnit }: ReservoirLocale)
     value: props.display === 'percent' ? PERCENT : props.capacity,
     label: t('reservoir.capacity', { value: formatUnit(props.capacity, 'hm³') }),
     lineStyle: 'solid',
-  }
-}
-
-/** Lo que pasa tal cual a `GBChart`, con los valores por defecto de esta gráfica. */
-function passThrough(props: ReservoirProps): Omit<ChartProps, 'series'> {
-  return {
-    chartLibrary: props.chartLibrary,
-    now: props.now ?? false,
-    tooltip: props.tooltip ?? true,
-    legend: props.legend ?? 'bottom',
-    legendValues: props.legendValues ?? false,
-    zoom: props.zoom,
-    toolbar: props.toolbar,
-    fileName: props.fileName,
-    patterns: props.patterns,
-    description: props.description,
-    dataTable: props.dataTable,
-    currentTime: props.currentTime,
-    syncGroup: props.syncGroup,
-    height: props.height,
-    animation: props.animation,
-    loading: props.loading,
-    emptyText: props.emptyText,
-    error: props.error,
-    theme: props.theme,
-    ariaLabel: props.ariaLabel,
-    nativeOptions: props.nativeOptions,
   }
 }

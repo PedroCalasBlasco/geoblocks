@@ -63,7 +63,7 @@ function volumeAt(week: number, wetness: number, random: () => number): number {
 }
 
 /** Generador pseudoaleatorio con semilla (mulberry32): da siempre la misma secuencia. */
-function seededRandom(seed: number): () => number {
+export function seededRandom(seed: number): () => number {
   let state = seed
   return () => {
     state = (state + 0x6d2b79f5) | 0

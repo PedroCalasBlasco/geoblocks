@@ -33,17 +33,28 @@ export type {
 } from './core/precipitation'
 export { default as GBReservoirChart } from './components/GBReservoirChart.vue'
 export { buildReservoir, type ReservoirLocale } from './core/reservoirChart'
+export { reservoirStatistics, type ReservoirStatisticsOptions } from './core/reservoir'
+export { default as GBSeasonalChart } from './components/GBSeasonalChart.vue'
+export { buildSeasonal, DEFAULT_SEASONAL_BANDS, type SeasonalLocale } from './core/seasonalChart'
 export {
+  DEFAULT_PERCENTILES,
+  percentile,
+  seasonalStatistics,
+  type SeasonalStatisticsOptions,
+} from './core/seasonal'
+export {
+  dailyValuesByDay,
   hydroYearLabel,
   hydroYearOf,
   hydroYearPoints,
   hydroYearStartDate,
   placeStatistics,
-  reservoirStatistics,
   shiftYears,
   statisticsYears,
-  type ReservoirStatisticsOptions,
-} from './core/reservoir'
+  type DayOfYear,
+  type DayValues,
+  type HydroYearSelection,
+} from './core/hydroYear'
 
 export type {
   ChartLibrary,
@@ -111,3 +122,11 @@ export type {
   ReservoirStatistic,
   ReservoirStatisticsYears,
 } from './types/ReservoirProps'
+export type {
+  SeasonalBand,
+  SeasonalEmits,
+  SeasonalProps,
+  SeasonalStatistic,
+  SeasonalStatisticsYears,
+  SeasonalVariable,
+} from './types/SeasonalProps'
