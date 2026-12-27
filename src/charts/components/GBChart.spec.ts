@@ -101,6 +101,23 @@ describe('GBChart', () => {
     expect(engine.mount).toHaveBeenCalledTimes(2)
   })
 
+  it('remounts when polar is turned on or off, but only updates when its options change', async () => {
+    const wrapper = mount(GBChart, { props: { series } })
+    await flushPromises()
+    await wrapper.setProps({ polar: true })
+    await flushPromises()
+    expect(engine.mount).toHaveBeenCalledTimes(2)
+    expect((engine.mount.mock.calls[1]![0] as ResolvedChartSpec).polar).toEqual({ hole: 0 })
+    await wrapper.setProps({ polar: { hole: 0.2 } })
+    await flushPromises()
+    expect(engine.mount).toHaveBeenCalledTimes(2)
+    expect(engine.update).toHaveBeenCalled()
+    await wrapper.setProps({ polar: false })
+    await flushPromises()
+    expect(engine.mount).toHaveBeenCalledTimes(3)
+    expect(engine.dispose).toHaveBeenCalledTimes(2)
+  })
+
   it('reenvía los eventos del motor', async () => {
     const wrapper = mount(GBChart, { props: { series } })
     await flushPromises()

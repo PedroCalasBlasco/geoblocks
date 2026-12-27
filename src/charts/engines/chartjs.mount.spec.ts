@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chartjsEngine } from './chartjs'
-import { at, mockCanvas, sampleSpec, spyHandlers } from './engines.fixtures'
+import { at, mockCanvas, polarExtra, sampleSpec, spyHandlers } from './engines.fixtures'
 
 /**
  * Chart.js necesita canvas: se simula la clase `Chart` para comprobar cómo
@@ -181,5 +181,85 @@ describe('chartjsEngine.mount', () => {
     const svg = decodeURIComponent(await instance.exportImage('svg'))
     expect(svg).toContain('<image x="0"')
     expect(svg).toContain('href="data:image/png;base64,AAA"')
+  })
+})
+
+describe('chartjsEngine.mount in polar', () => {
+  // El Chart simulado mide 600 × 150: centro en (300, 75) y radio exterior de 41 px.
+  it('mounts an empty canvas that the gbPolar plugin draws', async () => {
+    const { chart, instance } = await mount(polarExtra())
+    expect(chart.config.plugins.map((p: { id: string }) => p.id)).toEqual(['gbPolar'])
+    expect(chart.config.data.datasets).toEqual([])
+    expect(instance.native).toBe(chart)
+  })
+
+  it('hovering a sector shades it, emits its category and opens the tooltip', async () => {
+    const { chart, handlers, tooltip, element } = await mount(polarExtra())
+    chart.config.options.onHover({ x: 300, y: 55 }, [], chart)
+    expect(handlers.onHover).toHaveBeenLastCalledWith('N')
+    expect(chart.draw).toHaveBeenCalled()
+    expect(tooltip().style.display).toBe('block')
+    expect(tooltip().innerHTML).toContain('A')
+    chart.config.options.onHover({ x: 0, y: 0 }, [], chart)
+    expect(handlers.onHover).toHaveBeenLastCalledWith(null)
+    expect(tooltip().style.display).toBe('none')
+    chart.config.options.onHover({ x: 300, y: 55 }, [], chart)
+    element.querySelector('canvas')!.dispatchEvent(new MouseEvent('mouseleave'))
+    expect(handlers.onHover).toHaveBeenLastCalledWith(null)
+  })
+
+  it('in item mode, the tooltip only opens over a bar', async () => {
+    const { chart, tooltip } = await mount({ ...polarExtra(), tooltip: { mode: 'item' } })
+    chart.config.options.onHover({ x: 300, y: 60 }, [], chart)
+    expect(tooltip().style.display).toBe('block')
+    chart.config.options.onHover({ x: 300, y: 35 }, [], chart)
+    expect(tooltip().style.display).toBe('none')
+  })
+
+  it('a click on a bar gives its point and category; on the circle, the category', async () => {
+    const { chart, handlers } = await mount(polarExtra())
+    chart.config.options.onClick({ x: 300, y: 60 }, [], chart)
+    expect(handlers.onPointClick).toHaveBeenLastCalledWith({ seriesId: 'a', x: 'N', y: 2 })
+    expect(handlers.onXClick).toHaveBeenLastCalledWith('N')
+    chart.config.options.onClick({ x: 300, y: 35 }, [], chart)
+    expect(handlers.onPointClick).toHaveBeenCalledOnce()
+    expect(handlers.onXClick).toHaveBeenCalledTimes(2)
+    chart.config.options.onClick({ x: 0, y: 0 }, [], chart)
+    chart.config.options.onClick({ x: null, y: null }, [], chart)
+    expect(handlers.onXClick).toHaveBeenCalledTimes(2)
+  })
+
+  it('the legend hides a series and redraws', async () => {
+    const { element, chart } = await mount(polarExtra())
+    const button = element.querySelector<HTMLButtonElement>('[data-gb-legend] button')!
+    button.click()
+    expect(chart.draw).toHaveBeenCalled()
+    expect(element.querySelector('[data-gb-legend] button')!.getAttribute('aria-pressed')).toBe(
+      'false',
+    )
+  })
+
+  it('showCursor opens the tooltip on a category; with null it closes it', async () => {
+    const { instance, tooltip } = await mount(polarExtra())
+    instance.showCursor('E')
+    expect(tooltip().style.display).toBe('block')
+    instance.showCursor(null)
+    expect(tooltip().style.display).toBe('none')
+  })
+
+  it('update, resize, export and dispose', async () => {
+    const { element, instance, chart } = await mount(polarExtra())
+    instance.zoomTo({ start: 1, end: 2 })
+    instance.resetZoom()
+    instance.update(sampleSpec({ ...polarExtra(), tooltip: false }))
+    expect(chart.destroy).toHaveBeenCalled()
+    expect(fake.charts).toHaveLength(2)
+    instance.resize()
+    expect(fake.charts[1]!.resize).toHaveBeenCalled()
+    const svg = decodeURIComponent(await instance.exportImage('svg'))
+    expect(svg).toContain('href="data:image/png;base64,AAA"')
+    instance.dispose()
+    expect(element.children).toHaveLength(0)
+    expect(await instance.exportImage('png')).toBe('')
   })
 })

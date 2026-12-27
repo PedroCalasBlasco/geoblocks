@@ -112,4 +112,20 @@ export function sampleSpec(extra: Partial<ChartProps> = {}) {
   return resolveSpec(props, fakeTokens(), fakeLocale, () => T0)
 }
 
+/** Props de una rosa polar de dos clases apiladas en cuatro rumbos, para `sampleSpec`. */
+export function polarExtra(): Partial<ChartProps> {
+  const rose = (id: string, name: string, values: number[]): ChartProps['series'][number] => ({
+    id,
+    name,
+    type: 'bar',
+    stack: 'rosa',
+    data: ['N', 'E', 'S', 'O'].map((category, i) => [category, values[i] ?? 0]),
+  })
+  return {
+    polar: { centerLabel: 'Calmas' },
+    xAxis: { type: 'category' },
+    series: [rose('a', 'A', [2, 4, 1, 3]), rose('b', 'B', [1, 2, 0, 1])],
+  }
+}
+
 export { at }

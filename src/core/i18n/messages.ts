@@ -496,6 +496,8 @@ export const es = {
 
   // Avisos en consola para el desarrollador (`warnOnce`), no para el usuario final.
   'warn.chartMaxYAxes': 'GBChart: se admiten hasta {max} ejes Y; se dibujan los {max} primeros.',
+  'warn.chartPolarBars':
+    'GBChart: en coordenadas polares solo se dibujan las series de barras; las demás se omiten.',
   'warn.seasonalMissingPercentile':
     'GBSeasonalChart: `statistics` no trae el percentil {p}; se omite lo que lo usa.',
   'warn.tableVirtualHeight':
@@ -1052,6 +1054,8 @@ export const en: Messages = {
   'detail.highlightThreshold': 'Highlight the {level} threshold ({value})',
 
   'warn.chartMaxYAxes': 'GBChart: up to {max} Y axes are supported; the first {max} are drawn.',
+  'warn.chartPolarBars':
+    'GBChart: in polar coordinates only bar series are drawn; the rest are skipped.',
   'warn.seasonalMissingPercentile':
     'GBSeasonalChart: `statistics` lacks percentile {p}; whatever uses it is skipped.',
   'warn.tableVirtualHeight':

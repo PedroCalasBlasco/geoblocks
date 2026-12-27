@@ -19,6 +19,17 @@ import {
   type ChartEngine,
 } from './types'
 import { createFrame, renderLegend } from './panels'
+import {
+  POLAR_BAR_FILL,
+  polarCategories,
+  polarAngle,
+  polarHit,
+  polarLayout,
+  polarPoint,
+  polarSeries,
+  polarValue,
+  type PolarLayout,
+} from './polar'
 import { composeImage } from './exportImage'
 
 type Option = Record<string, unknown>
@@ -63,6 +74,15 @@ const LINE_TYPE = {
 /** Sufijos de las series auxiliares que no son series del usuario. */
 const BAND_LOW = '__low'
 const ANNOTATION_PREFIX = '__annotations'
+/** Grados de una vuelta y de un cuarto de vuelta (el 90 de ECharts es arriba). */
+const FULL_TURN = 360
+const QUARTER_TURN = 90
+/** Opacidad de la sombra del sector bajo el cursor (polar). */
+const POLAR_SHADOW_OPACITY = 0.12
+/** Halo del color de la superficie que separa los textos de las barras (como en Chart.js). */
+const POLAR_HALO_WIDTH = 3
+/** El texto del centro, por encima de las barras. */
+const POLAR_LABEL_Z = 100
 
 /**
  * Traduce la especificación a la opción de ECharts. Pura (sin DOM), para
@@ -351,28 +371,7 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
       // Un nombre puede repetirse en varios paneles (p. ej. "Observado"): una sola entrada.
       data: [...new Set(spec.series.filter((s) => s.legend).map((s) => s.name))],
     },
-    tooltip: spec.tooltip
-      ? {
-          show: true,
-          trigger: spec.tooltip.mode === 'shared' ? 'axis' : 'item',
-          axisPointer: { type: 'line', lineStyle: { color: theme.axis } },
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-          textStyle: { color: theme.text, fontFamily: theme.fontFamily, fontSize: theme.fontSize },
-          confine: true,
-          formatter: (params: unknown) => {
-            const list = Array.isArray(params) ? params : [params]
-            const first = list[0] as
-              { axisValue?: number | string; value?: unknown[]; seriesId?: string } | undefined
-            if (!first) return ''
-            if (spec.tooltip && spec.tooltip.mode === 'item') {
-              const x = (first.value as [number | string])[0]
-              return tooltipHtml(spec, x, originalSeriesId(first.seriesId ?? ''))
-            }
-            return tooltipHtml(spec, first.axisValue as number | string)
-          },
-        }
-      : { show: false },
+    tooltip: tooltipOption(spec),
     dataZoom: spec.zoom
       ? [
           { type: 'inside', xAxisIndex: allXAxes, filterMode: 'none' },
@@ -398,6 +397,146 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
     toolbox: { show: false },
   }
   return option
+}
+
+/**
+ * Opción de ECharts en coordenadas polares (`spec.polar`): el eje angular
+ * son las categorías (la primera arriba, en sentido horario) y el radial, el
+ * primer eje Y. Centro, radios y escala salen de `polarLayout`, la misma
+ * geometría con la que Chart.js dibuja la suya. Pura, como `toEChartsOption`.
+ */
+export function toEChartsPolarOption(
+  spec: ResolvedChartSpec,
+  width: number,
+  height: number,
+): Option {
+  const { theme } = spec
+  const layout = polarLayout(spec, width, height)
+  const categories = polarCategories(spec)
+  const sector = FULL_TURN / Math.max(categories.length, 1)
+  const textStyle = {
+    color: theme.textMuted,
+    fontFamily: theme.fontFamily,
+    fontSize: theme.fontSize,
+  }
+  return {
+    backgroundColor: 'transparent',
+    animation: spec.animation,
+    textStyle: { fontFamily: theme.fontFamily, color: theme.text },
+    polar: { center: [layout.cx, layout.cy], radius: [layout.inner, layout.outer] },
+    angleAxis: {
+      type: 'category',
+      data: categories,
+      // El eje empieza en el borde del primer sector: así su centro queda arriba.
+      startAngle: QUARTER_TURN + sector / 2,
+      clockwise: true,
+      axisLabel: { ...textStyle, formatter: (value: string) => spec.xAxis.formatTick(value) },
+      axisLine: { lineStyle: { color: theme.axis } },
+      axisTick: { show: false },
+      splitLine: { show: true, lineStyle: { color: theme.grid } },
+    },
+    radiusAxis: polarRadiusAxis(spec, layout, textStyle),
+    series: polarSeries(spec).map((s) => ({
+      id: s.id,
+      name: s.name,
+      type: 'bar',
+      coordinateSystem: 'polar',
+      stack: s.stack,
+      data: categories.map((category) => polarValue(s, category)),
+      barCategoryGap: `${Math.round((1 - POLAR_BAR_FILL) * 100)}%`,
+      barGap: '0%',
+      itemStyle: fill(s),
+      animation: spec.animation,
+    })),
+    graphic: polarCenterLabel(spec, layout),
+    legend: {
+      show: false,
+      data: [...new Set(spec.series.filter((s) => s.legend).map((s) => s.name))],
+    },
+    tooltip: tooltipOption(spec),
+    toolbox: { show: false },
+  }
+}
+
+function polarRadiusAxis(
+  spec: ResolvedChartSpec,
+  layout: PolarLayout,
+  textStyle: Record<string, unknown>,
+): Record<string, unknown> {
+  const axis = spec.yAxes[0]
+  return {
+    min: 0,
+    max: layout.max,
+    interval: layout.ticks[0],
+    axisLabel: {
+      ...textStyle,
+      textBorderColor: spec.theme.surface,
+      textBorderWidth: POLAR_HALO_WIDTH,
+      // Sin la etiqueta del anillo exterior, que chocaría con la de la primera categoría
+      showMaxLabel: false,
+      formatter: (value: number) =>
+        value === 0 ? '' : (axis?.formatValue(value) ?? String(value)),
+    },
+    axisLine: { show: false },
+    axisTick: { show: false },
+    splitLine: { show: true, lineStyle: { color: spec.theme.grid } },
+  }
+}
+
+/** El texto del centro (p. ej. las calmas de una rosa de vientos). */
+function polarCenterLabel(spec: ResolvedChartSpec, layout: PolarLayout): Record<string, unknown>[] {
+  const text = spec.polar ? spec.polar.centerLabel : undefined
+  if (!text) return []
+  return [
+    {
+      type: 'text',
+      x: layout.cx,
+      y: layout.cy,
+      z: POLAR_LABEL_Z,
+      silent: true,
+      style: {
+        text,
+        fill: spec.theme.textMuted,
+        stroke: spec.theme.surface,
+        lineWidth: POLAR_HALO_WIDTH,
+        font: `${spec.theme.fontSize}px ${spec.theme.fontFamily}`,
+        textAlign: 'center',
+        textVerticalAlign: 'middle',
+      },
+    },
+  ]
+}
+
+/** Tooltip HTML común; en polar, la cruceta es la sombra del sector. */
+function tooltipOption(spec: ResolvedChartSpec): Record<string, unknown> {
+  if (!spec.tooltip) return { show: false }
+  const { theme } = spec
+  return {
+    show: true,
+    trigger: spec.tooltip.mode === 'shared' ? 'axis' : 'item',
+    axisPointer: spec.polar
+      ? { type: 'shadow', shadowStyle: { color: withAlpha(theme.axis, POLAR_SHADOW_OPACITY) } }
+      : { type: 'line', lineStyle: { color: theme.axis } },
+    backgroundColor: theme.surface,
+    borderColor: theme.border,
+    textStyle: { color: theme.text, fontFamily: theme.fontFamily, fontSize: theme.fontSize },
+    confine: true,
+    formatter: (params: unknown) => tooltipContent(spec, params),
+  }
+}
+
+/** El HTML del tooltip para los parámetros que pasa ECharts (un punto o los de un instante). */
+function tooltipContent(spec: ResolvedChartSpec, params: unknown): string {
+  const list = Array.isArray(params) ? params : [params]
+  const first = list[0] as
+    { axisValue?: number | string; value?: unknown; name?: string; seriesId?: string } | undefined
+  if (!first) return ''
+  if (spec.tooltip && spec.tooltip.mode === 'item') {
+    // En polar, los datos son solo valores: la categoría va en `name`.
+    const x = spec.polar ? (first.name ?? '') : (first.value as [number | string])[0]
+    return tooltipHtml(spec, x, originalSeriesId(first.seriesId ?? ''))
+  }
+  return tooltipHtml(spec, first.axisValue as number | string)
 }
 
 /**
@@ -501,6 +640,8 @@ export const echartsEngine: ChartEngine = {
       components.MarkAreaComponent,
       components.AxisPointerComponent,
       components.ToolboxComponent,
+      components.PolarComponent,
+      components.GraphicComponent,
       renderers.CanvasRenderer,
       // Solo para exportar a SVG (con una instancia aparte, en modo SSR).
       renderers.SVGRenderer,
@@ -528,8 +669,10 @@ export const echartsEngine: ChartEngine = {
     function render(): void {
       drawLegend()
       chart.resize()
-      const option = toEChartsOption(spec, chart.getHeight())
-      firstGrid = (option.grid as { top: number; height: number }[])[0] ?? firstGrid
+      const option = spec.polar
+        ? toEChartsPolarOption(spec, chart.getWidth(), chart.getHeight())
+        : toEChartsOption(spec, chart.getHeight())
+      firstGrid = (option.grid as { top: number; height: number }[] | undefined)?.[0] ?? firstGrid
       chart.setOption(
         (nativeOptions ? nativeOptions(option, 'echarts') : option) as Parameters<
           EChartsInstance['setOption']
@@ -542,8 +685,13 @@ export const echartsEngine: ChartEngine = {
 
     chart.on('updateAxisPointer', (event) => {
       const info = (event as { axesInfo?: { value: number | string }[] }).axesInfo?.[0]
-      setLegendValues(info ? info.value : null)
-      handlers.onHover(info ? toChartX(info.value, spec) : null)
+      // En el eje angular (polar), ECharts da el índice de la categoría.
+      const value =
+        info && spec.polar && typeof info.value === 'number'
+          ? (polarCategories(spec)[info.value] ?? null)
+          : (info?.value ?? null)
+      setLegendValues(value)
+      handlers.onHover(value === null ? null : toChartX(value, spec))
     })
     chart.getZr().on('globalout', () => {
       setLegendValues(null)
@@ -554,6 +702,11 @@ export const echartsEngine: ChartEngine = {
       const id = String(params.seriesId ?? '')
       if (!id || id.startsWith(ANNOTATION_PREFIX)) return
       const seriesId = originalSeriesId(id)
+      if (spec.polar) {
+        const y = typeof params.value === 'number' ? params.value : null
+        handlers.onPointClick({ seriesId, x: String(params.name), y })
+        return
+      }
       const source = spec.series.find((s) => s.id === seriesId)
       // En columnas, el clic cae en la geometría de dibujo: se devuelve el punto real.
       const value = (
@@ -569,6 +722,12 @@ export const echartsEngine: ChartEngine = {
       })
     })
     chart.getZr().on('click', (event) => {
+      if (spec.polar) {
+        const layout = polarLayout(spec, chart.getWidth(), chart.getHeight())
+        const category = polarHit(spec, layout, event.offsetX, event.offsetY)
+        if (category !== null) handlers.onXClick(category)
+        return
+      }
       const pixel = [event.offsetX, event.offsetY]
       const panel = spec.panels.find((p) => chart.containPixel({ gridIndex: p.index }, pixel))
       if (!panel) return
@@ -591,6 +750,15 @@ export const echartsEngine: ChartEngine = {
       handlers.onRangeChange({ start: toChartX(start, spec), end: toChartX(end, spec) })
     })
 
+    /** Tooltip en el sector de una categoría (a media altura de su barra): para el teclado y la sincronización. */
+    function showPolarTip(category: number | string): void {
+      const layout = polarLayout(spec, chart.getWidth(), chart.getHeight())
+      const angle = polarAngle(spec, String(category))
+      if (angle === null) return
+      const point = polarPoint(layout, (layout.inner + layout.outer) / 2, angle)
+      chart.dispatchAction({ type: 'showTip', x: point.x, y: point.y })
+    }
+
     return {
       native: chart,
       update(next) {
@@ -609,6 +777,10 @@ export const echartsEngine: ChartEngine = {
         if (x === null) {
           chart.dispatchAction({ type: 'hideTip' })
           chart.dispatchAction({ type: 'updateAxisPointer', currTrigger: 'leave' })
+          return
+        }
+        if (spec.polar) {
+          showPolarTip(x)
           return
         }
         // Como si el cursor estuviera en ese instante, a media altura del primer panel.
