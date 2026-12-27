@@ -143,9 +143,9 @@ describe('buildRatingCurve', () => {
   describe('current level', () => {
     it('marks the level on the active curve with its flow', () => {
       const chart = build({ current: 1.2 })
-      const [[flow, level]] = points(chart, 'current') ?? [[0, 0]]
-      expect(flow).toBeCloseTo(10)
-      expect(level).toBe(1.2)
+      const point = points(chart, 'current')?.[0]
+      expect(point?.[0]).toBeCloseTo(10)
+      expect(point?.[1]).toBe(1.2)
       expect(chart.annotations?.y).toEqual([
         { yAxis: 'level', value: 1.2, label: 'Ahora: 1,2 m · 10 m³/s' },
       ])
