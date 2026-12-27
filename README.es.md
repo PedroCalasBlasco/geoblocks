@@ -1076,7 +1076,7 @@ formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '
 
 ## Gráficas (`@pedrocalasblasco/geoblocks/charts`)
 
-- **[`GBChart`](src/charts/components/GBChart.vue)**: gráfica cartesiana genérica (líneas, barras, áreas, bandas y dispersión sobre un eje temporal, numérico o de categorías).
+- **[`GBChart`](src/charts/components/GBChart.vue)**: gráfica cartesiana genérica (líneas, barras, áreas, bandas y dispersión sobre un eje temporal, numérico o de categorías), o de barras polares con `polar`.
 - **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hidrograma, con la precipitación arriba (barras, eje invertido) y el caudal o nivel abajo. La precipitación puede ir alineada en su propio panel (`precipitation-layout="panel"`, por defecto) o superpuesta al caudal con su eje a la derecha (`"overlay"`), colgando desde arriba o no (`precipitation-inverted`). Nombre y estilo de cada serie (observada o prevista) con su `name` y su `style` (ver abajo). Cualquier serie generada (eje, estilo, leyenda…) se retoca con `seriesOverrides` por su id, y los ejes con `yAxisOverrides`. Distingue observado y previsto, admite varias fuentes de previsión con bandas de percentiles p10–p90 y p25–p75, y marca los umbrales de aviso y la línea "ahora".
 
 **Dos motores con los mismos props**, igual que `GBMap` con Leaflet y MapLibre. Se elige con `chart-library` y se instala solo el que se use:
@@ -1096,6 +1096,7 @@ Todo se ajusta por props:
 - tramas en los rellenos (`patterns`) para no depender del color;
 - leyenda arriba, abajo o a un lado (`legend="bottom"`), con los valores bajo el cursor si se activa `legend-values` (con `:tooltip="false"`, en vez del tooltip);
 - `tooltip`, `legend`, `zoom`, `height` y `animation`;
+- coordenadas polares (`polar`), para rosas de vientos y otras barras alrededor de un círculo;
 - `nativeOptions`, como vía de escape a las opciones propias del motor.
 
 Colores, textos y formatos salen de los tokens y del idioma activo: claro/oscuro y español de España por defecto.
@@ -1115,6 +1116,20 @@ Colores, textos y formatos salen de los tokens y del idioma activo: claro/oscuro
   }"
   :precipitation="{ observed: [{ id: 'saih', name: 'Lluvia', values: lluvia }] }"
   :thresholds="[{ value: 90, level: 'amarillo' }, { value: 130, level: 'naranja' }]"
+/>
+```
+
+**Coordenadas polares.** Con `polar`, las categorías del eje X van alrededor del círculo (la primera arriba, en el sentido de las agujas del reloj) y el primer eje Y es el radio, como en una rosa de vientos. Solo se dibujan barras (las series con el mismo `stack` se apilan hacia fuera; sin él, cada una ocupa su parte del sector), en un único panel y sin zoom ni anotaciones. `polar: { centerLabel }` escribe un texto en el centro (cada `\n` empieza una línea) y deja un hueco para él (`hole`, en fracción del radio: 0,26 por defecto con texto). El tooltip, la leyenda, las tramas, la exportación, la tabla y el CSV son los mismos que en cartesianas. Los dos motores la dibujan igual: ECharts con su sistema polar y Chart.js con un plugin de la librería, a partir de la misma geometría.
+
+```vue
+<GBChart
+  polar
+  :x-axis="{ type: 'category' }"
+  :y-axes="[{ id: 'frecuencia', unit: '%' }]"
+  :series="[
+    { id: 'flojo', name: '0–4 m/s', type: 'bar', stack: 'viento', data: [['N', 3], ['NE', 4] /* ... */] },
+    { id: 'fuerte', name: '> 4 m/s', type: 'bar', stack: 'viento', data: [['N', 1], ['NE', 2] /* ... */] },
+  ]"
 />
 ```
 
