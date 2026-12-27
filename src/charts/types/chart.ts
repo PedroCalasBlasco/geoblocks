@@ -141,6 +141,12 @@ export interface ChartSeries {
   legendLabel?: string
   /** Mostrar en el tooltip. @default true */
   tooltip?: boolean
+  /**
+   * Texto extra de cada punto, en el orden de `data`, que el tooltip añade
+   * tras su valor (p. ej. el desvío de un aforo respecto a la curva:
+   * "+4,2 %"). `null` en los puntos sin nota.
+   */
+  notes?: (string | null)[]
 }
 
 interface AnnotationStyle {
@@ -191,6 +197,13 @@ export interface ChartXAxisConfig {
    * cabecera del CSV. En los demás ejes no se aplica.
    */
   unit?: MeasureUnit | (string & {})
+  /**
+   * Escala de un eje numérico (`type: 'value'`): `'log'` para datos de
+   * varios órdenes de magnitud (p. ej. caudales). En ella, los valores ≤ 0 no
+   * cuentan para el rango y el proyecto debe dejarlos fuera de los datos.
+   * @default 'linear'
+   */
+  scale?: 'linear' | 'log'
   /** Formato de las fechas del eje temporal. @default 'datetimeShort' */
   format?: DateFormat
   /**

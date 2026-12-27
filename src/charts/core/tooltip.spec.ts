@@ -51,6 +51,32 @@ describe('tooltipRows', () => {
   })
 })
 
+describe('tooltipRows · notes', () => {
+  it('adds the note of the point after its value', () => {
+    const withNotes = resolveSpec(
+      {
+        series: [
+          {
+            id: 'g',
+            name: 'Aforos',
+            type: 'scatter',
+            data: [
+              [at(0), 1],
+              [at(1), 2],
+            ],
+            notes: ['+4,2 %', null],
+          },
+        ],
+        yAxes: [{ id: 'h', unit: 'm' }],
+      },
+      fakeTokens(),
+      fakeLocale,
+    )
+    expect(tooltipRows(withNotes, at(0).getTime())[0]?.text).toBe('1\u00a0m · +4,2 %')
+    expect(tooltipRows(withNotes, at(1).getTime())[0]?.text).toBe('2\u00a0m')
+  })
+})
+
 describe('tooltipHtml', () => {
   it('lleva la fecha en es-ES como cabecera y escapa el texto', () => {
     const html = tooltipHtml(

@@ -29,6 +29,8 @@ export interface ResolvedChartSpec {
     label?: string
     /** Unidad de un eje numérico (ya formateada en `formatTick` y `formatTooltip`). */
     unit?: string
+    /** Escala del eje: `'log'` solo en ejes numéricos. */
+    scale: 'linear' | 'log'
     min?: number | string
     max?: number | string
     /** Etiqueta del eje X. */
@@ -119,6 +121,8 @@ export interface ResolvedSeries {
   yAxis: string
   yAxisIndex: number
   panelIndex: number
+  /** Nota de cada punto para el tooltip, en el orden de `points`. */
+  notes?: (string | null)[]
   /**
    * Trama del relleno (con `patterns`, solo en barras, áreas y bandas): tipo
    * y colores de la tesela, comunes a los dos motores y a la leyenda.
@@ -424,6 +428,7 @@ export function resolveSpec(
       yAxis: axis.id,
       yAxisIndex,
       panelIndex: axis.panelIndex,
+      notes: input.notes,
       points: isRange
         ? []
         : (input.data as [ChartX, number | null][]).map(([x, y]) => [normalizeX(x, xType), y]),
@@ -517,6 +522,7 @@ export function resolveSpec(
   // mismo instante (p. ej. "ahora") caería en sitios distintos de cada panel.
   let xMin: number | undefined
   let xMax: number | undefined
+  const xScale = xType === 'value' && props.xAxis?.scale === 'log' ? 'log' : 'linear'
   if (xType !== 'category') {
     function* xs(): Generator<number, void, undefined> {
       for (const s of series) {
@@ -526,7 +532,9 @@ export function resolveSpec(
       for (const a of xAnnotations)
         yield* (a.kind === 'range' ? [a.from, a.to] : [a.value]) as number[]
     }
-    ;[xMin, xMax] = extent(xs()) ?? []
+    // En logarítmica no hay cero: el rango empieza en el menor valor positivo.
+    const xValues = xScale === 'log' ? [...xs()].filter((x) => x > 0) : xs()
+    ;[xMin, xMax] = extent(xValues) ?? []
   }
 
   const legendSeries = series.filter((s) => s.legend)
@@ -546,6 +554,7 @@ export function resolveSpec(
       type: xType,
       label: props.xAxis?.label,
       unit: xUnit,
+      scale: xScale,
       min: props.xAxis?.min === undefined ? xMin : normalizeX(props.xAxis.min, xType),
       max: props.xAxis?.max === undefined ? xMax : normalizeX(props.xAxis.max, xType),
       formatTick: (x) => formatX(x, dateFormat),

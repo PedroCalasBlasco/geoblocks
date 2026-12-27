@@ -379,6 +379,54 @@ describe('paso fijo de un eje Y (step) en los dos motores', () => {
   })
 })
 
+describe('log scale on a numeric X axis in both engines', () => {
+  const logX = resolveSpec(
+    {
+      xAxis: { type: 'value', scale: 'log' },
+      series: [
+        {
+          id: 'h',
+          name: 'H',
+          type: 'line',
+          data: [
+            [0, 0.1],
+            [2, 1],
+            [200, 3],
+          ],
+        },
+      ],
+    },
+    fakeTokens(),
+    fakeLocale,
+  )
+
+  it('leaves the values ≤ 0 out of the range', () => {
+    expect(logX.xAxis).toMatchObject({ scale: 'log', min: 2, max: 200 })
+  })
+
+  it('ECharts: a log axis', () => {
+    expect((toEChartsOption(logX, 400) as Any).xAxis[0]).toMatchObject({ type: 'log', min: 2 })
+  })
+
+  it('Chart.js: a logarithmic scale', () => {
+    expect((toChartJsConfigs(logX, [400])[0] as Any).options.scales.x.type).toBe('logarithmic')
+  })
+
+  it('stays linear by default and on other axis types', () => {
+    const linear = resolveSpec(
+      { xAxis: { type: 'value' }, series: [{ id: 'h', name: 'H', type: 'line', data: [[1, 1]] }] },
+      fakeTokens(),
+      fakeLocale,
+    )
+    expect(linear.xAxis.scale).toBe('linear')
+    expect((toChartJsConfigs(linear, [400])[0] as Any).options.scales.x.type).toBe('linear')
+    expect((toEChartsOption(linear, 400) as Any).xAxis[0].type).toBe('value')
+    expect(
+      resolveSpec({ xAxis: { scale: 'log' }, series: [] }, fakeTokens(), fakeLocale).xAxis.scale,
+    ).toBe('linear')
+  })
+})
+
 describe('eje X de categorías en Chart.js', () => {
   const months = resolveSpec(
     {

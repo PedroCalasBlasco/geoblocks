@@ -168,8 +168,7 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
     }
     const scales: Record<string, unknown> = {
       x: {
-        type:
-          spec.xAxis.type === 'time' ? 'time' : spec.xAxis.type === 'value' ? 'linear' : 'category',
+        type: chartJsXType(spec.xAxis),
         min: spec.xAxis.min,
         max: spec.xAxis.max,
         // En categorías, medio hueco a cada lado (como ECharts): si no, las barras de los extremos se cortan.
@@ -649,4 +648,11 @@ function categoriesOf(spec: ResolvedChartSpec): string[] {
     for (const [x] of series.ranges) seen.add(String(x))
   }
   return Array.from(seen)
+}
+
+/** Tipo de escala X de Chart.js para el eje resuelto. */
+function chartJsXType(axis: ResolvedChartSpec['xAxis']): string {
+  if (axis.type === 'time') return 'time'
+  if (axis.type === 'category') return 'category'
+  return axis.scale === 'log' ? 'logarithmic' : 'linear'
 }

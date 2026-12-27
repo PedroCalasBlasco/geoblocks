@@ -99,7 +99,7 @@ export function toEChartsOption(spec: ResolvedChartSpec, height: number): Option
   const grid = layouts.map((layout) => ({ left, right, top: layout.top, height: layout.height }))
 
   const xAxis = spec.panels.map((panel) => ({
-    type: spec.xAxis.type,
+    type: spec.xAxis.scale === 'log' ? 'log' : spec.xAxis.type,
     gridIndex: panel.index,
     min: spec.xAxis.min,
     max: spec.xAxis.max,
