@@ -44,6 +44,20 @@ function numberFormat(locale: string, options: Intl.NumberFormatOptions): Intl.N
   return cached('number', locale, options, () => new Intl.NumberFormat(locale, options))
 }
 
+/**
+ * Formatea sin "-0": un negativo que al redondear queda en cero (-0,004 con
+ * un decimal) sale como 0. `signDisplay: 'negative'` lo haría, pero lanza
+ * un error en navegadores que no lo conocen.
+ */
+function formatWithoutNegativeZero(formatter: Intl.NumberFormat, value: number): string {
+  if (value >= 0) return formatter.format(value)
+  const parts = formatter.formatToParts(value)
+  const isZero = parts.every(
+    (part) => (part.type !== 'integer' && part.type !== 'fraction') || /^0*$/.test(part.value),
+  )
+  return isZero ? formatter.format(0) : formatter.format(value)
+}
+
 export interface FormatNumberOptions extends Intl.NumberFormatOptions {
   /** Etiqueta BCP 47 (p. ej. `'es-ES'`). @default 'es-ES' */
   locale?: string
@@ -60,7 +74,10 @@ export function formatNumber(
   { locale = 'es-ES', ...options }: FormatNumberOptions = {},
 ): string {
   if (isMissing(value)) return MISSING_VALUE
-  return numberFormat(locale, { maximumFractionDigits: 2, ...options }).format(value)
+  return formatWithoutNegativeZero(
+    numberFormat(locale, { maximumFractionDigits: 2, ...options }),
+    value,
+  )
 }
 
 /** Formatos de fecha predefinidos (Intl). */
@@ -278,14 +295,18 @@ export function formatUnit(
   const numberOptions = { maximumFractionDigits: decimals, ...options }
 
   if (unit === '%') {
-    return numberFormat(locale, { ...numberOptions, style: 'percent' }).format(value / 100)
+    return formatWithoutNegativeZero(
+      numberFormat(locale, { ...numberOptions, style: 'percent' }),
+      value / 100,
+    )
   }
   if (unit === '°C') {
     // Intl separa con un espacio normal en algunos locales: se cambia por uno
     // duro para que número y unidad no se partan en dos líneas.
-    return numberFormat(locale, { ...numberOptions, style: 'unit', unit: 'celsius' })
-      .format(value)
-      .replace(/ /g, NBSP)
+    return formatWithoutNegativeZero(
+      numberFormat(locale, { ...numberOptions, style: 'unit', unit: 'celsius' }),
+      value,
+    ).replace(/ /g, NBSP)
   }
   return `${formatNumber(value, { locale, ...numberOptions })}${NBSP}${unit}`
 }

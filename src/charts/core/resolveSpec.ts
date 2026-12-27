@@ -176,16 +176,23 @@ export { withAlpha }
 
 /** Gris de contexto del tema (p. ej. el histórico de un embalse, detrás del año actual). */
 const MUTED_COLOR_VAR = 'var(--gb-color-text-muted)'
+/** Pasos de la paleta divergente, en el orden de `tokens.data.diverging`. */
+const DIVERGING_STEPS = ['cool-3', 'cool-2', 'cool-1', 'mid', 'warm-1', 'warm-2', 'warm-3']
 
 /**
  * Sustituye las referencias a los tokens por su color real en el tema
- * actual: la paleta, `var(--gb-data-cat-N)` (N de 1 a 8), y el gris de
- * contexto, `var(--gb-color-text-muted)`. Los motores dibujan en canvas y
+ * actual: la paleta, `var(--gb-data-cat-N)` (N de 1 a 8), la divergente,
+ * `var(--gb-data-div-*)` (`cool-3` a `warm-3`), y el gris de contexto,
+ * `var(--gb-color-text-muted)`. Los motores dibujan en canvas y
  * necesitan colores concretos, no variables CSS.
  */
 export function resolveColor(color: string, tokens: ThemeTokens): string {
   const trimmed = color.trim()
   if (trimmed === MUTED_COLOR_VAR) return tokens.colorTextMuted
+  const diverging = /^var\(--gb-data-div-([a-z]+(?:-\d)?)\)$/.exec(trimmed)
+  if (diverging) {
+    return tokens.data.diverging[DIVERGING_STEPS.indexOf(diverging[1] ?? '')] ?? color
+  }
   const match = /^var\(--gb-data-cat-(\d)\)$/.exec(trimmed)
   return match ? (tokens.data.categorical[Number(match[1]) - 1] ?? color) : color
 }
@@ -539,7 +546,7 @@ export function resolveSpec(
       min: props.xAxis?.min === undefined ? xMin : normalizeX(props.xAxis.min, xType),
       max: props.xAxis?.max === undefined ? xMax : normalizeX(props.xAxis.max, xType),
       formatTick: (x) => formatX(x, dateFormat),
-      formatTooltip: (x) => formatX(x, 'datetime'),
+      formatTooltip: (x) => formatX(x, props.xAxis?.tooltipFormat ?? 'datetime'),
     },
     panels,
     yAxes,

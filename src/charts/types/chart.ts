@@ -187,6 +187,12 @@ export interface ChartXAxisConfig {
   max?: ChartX
   /** Formato de las fechas del eje temporal. @default 'datetimeShort' */
   format?: DateFormat
+  /**
+   * Formato de la fecha en el tooltip, la descripción accesible y los
+   * anuncios del teclado (p. ej. `{ year: 'numeric' }` en una serie anual).
+   * @default 'datetime'
+   */
+  tooltipFormat?: DateFormat
 }
 
 export interface ChartTooltipConfig {
