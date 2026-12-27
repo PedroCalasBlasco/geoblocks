@@ -171,6 +171,14 @@ describe('buildRatingCurve', () => {
       expect(chart.yAxes?.[0]?.scale).toBe('log')
       expect(points(chart, 'curve-current')?.every(([q]) => (q as number) > 0)).toBe(true)
     })
+
+    it('cuts the curves at a tenth of the lowest gauged flow', () => {
+      const flows = (points(build({ logScale: true }), 'curve-current') ?? []).map(
+        ([q]) => q as number,
+      )
+      expect(Math.min(...flows)).toBeGreaterThanOrEqual(0.7)
+      expect(Math.min(...flows)).toBeLessThan(1.5)
+    })
   })
 
   describe('pass-through', () => {

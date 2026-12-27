@@ -25,6 +25,8 @@ const TOLERANCE_OPACITY = 0.15
 /** Más allá, el límite inferior de la banda (caudal / (1 − t)) se dispara. */
 const MAX_TOLERANCE = 90
 const PERCENT = 100
+/** En logarítmica, la curva se dibuja desde el menor caudal aforado entre este número. */
+const LOG_FLOOR_RATIO = 10
 const DATE_FORMAT = { month: 'short', year: 'numeric' } as const
 
 /** Lo que el constructor necesita del idioma activo. */
@@ -137,7 +139,18 @@ function curvePoints(
     const discharge = ratingDischarge(segments, level)
     if (discharge !== null && isDrawable(props, discharge, level)) points.push([discharge, level])
   }
-  return points.sort((a, b) => a[0] - b[0])
+  const floor = logFloor(props)
+  return points.filter(([discharge]) => discharge >= floor).sort((a, b) => a[0] - b[0])
+}
+
+/**
+ * En logarítmica, junto a h0 la curva cae a caudales minúsculos (0,01, 0,001...)
+ * y su cola aplasta los aforos: se corta a una décima del menor caudal aforado.
+ */
+function logFloor(props: RatingCurveProps): number {
+  if (!props.logScale) return Number.NEGATIVE_INFINITY
+  const flows = (props.gaugings ?? []).map(({ discharge }) => discharge).filter((q) => q > 0)
+  return flows.length ? Math.min(...flows) / LOG_FLOOR_RATIO : 0
 }
 
 function curveSeries(
