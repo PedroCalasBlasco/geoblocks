@@ -26,6 +26,7 @@ import {
   styleTooltip,
 } from './panels'
 import { composeImage } from './exportImage'
+import { mountChartJsPolar, type PolarChartConstructor } from './chartjsPolar'
 
 type Config = Record<string, unknown> & {
   data: { datasets: Dataset[]; labels?: string[] }
@@ -378,6 +379,16 @@ export const chartjsEngine: ChartEngine = {
       import('chartjs-adapter-date-fns'),
     ])
     Chart.register(...registerables, annotationPlugin.default, zoomPlugin.default)
+    // Chart.js no apila barras en polar: lo dibuja un plugin propio (ver chartjsPolar.ts).
+    if (initialSpec.polar) {
+      return mountChartJsPolar(
+        Chart as unknown as PolarChartConstructor,
+        element,
+        initialSpec,
+        handlers,
+        nativeOptions,
+      )
+    }
 
     type ChartInstance = InstanceType<typeof Chart>
     let spec = initialSpec

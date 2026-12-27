@@ -190,10 +190,8 @@ export function useChart(
     instance.value = null
   })
 
-  watch(
-    () => props.chartLibrary,
-    () => void mount(),
-  )
+  // Otro motor, o pasar de cartesianas a polares (cada motor monta un lienzo distinto): se monta de nuevo.
+  watch([() => props.chartLibrary, () => Boolean(props.polar)], () => void mount())
   watch(
     () => props.syncGroup,
     (group) => joinGroup(group),

@@ -398,6 +398,21 @@ export interface ChartExposed {
   refresh: () => void
 }
 
+/** Coordenadas polares (`polar` de `GBChart`), p. ej. para una rosa de vientos. */
+export interface ChartPolarConfig {
+  /**
+   * Texto en el centro (p. ej. las calmas de una rosa de vientos). Deja un hueco para él;
+   * cada `\n` empieza una línea.
+   * @example 'Calmas\n4 %'
+   */
+  centerLabel?: string
+  /**
+   * Hueco central, en fracción del radio (de 0 a 0,5).
+   * @default 0.26 con `centerLabel`; si no, 0
+   */
+  hole?: number
+}
+
 export interface ChartZoomConfig {
   /** Barra de zoom bajo la gráfica, además de la rueda / el arrastre. @default true */
   slider?: boolean
@@ -412,6 +427,15 @@ export interface ChartProps {
   xAxis?: ChartXAxisConfig
   /** De 1 a 4 ejes Y. Sin indicar, uno automático. */
   yAxes?: ChartYAxis[]
+  /**
+   * Coordenadas polares: las categorías del eje X se reparten alrededor del
+   * círculo (la primera arriba y en el sentido de las agujas del reloj, como
+   * los rumbos) y el primer eje Y es el radio. Las series son barras (las que
+   * comparten `stack`, apiladas); un solo panel, sin zoom ni anotaciones.
+   * `true` usa los valores por defecto.
+   * @default false
+   */
+  polar?: boolean | ChartPolarConfig
   /** Paneles apilados con el eje X compartido. Sin indicar, uno. */
   panels?: ChartPanel[]
   /** Umbrales (Y) e instantes o intervalos (X) marcados sobre la gráfica. */

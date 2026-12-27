@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { echartsEngine, toEChartsOption } from './echarts'
-import { at, noCanvas, sampleSpec, spyHandlers } from './engines.fixtures'
+import { at, noCanvas, polarExtra, sampleSpec, spyHandlers } from './engines.fixtures'
 
 /**
  * ECharts necesita canvas: se simula su API para comprobar cómo el motor
@@ -58,6 +58,8 @@ vi.mock('echarts/components', () => ({
   MarkAreaComponent: {},
   AxisPointerComponent: {},
   ToolboxComponent: {},
+  PolarComponent: {},
+  GraphicComponent: {},
 }))
 vi.mock('echarts/renderers', () => ({ CanvasRenderer: {}, SVGRenderer: {} }))
 
@@ -182,5 +184,44 @@ describe('echartsEngine.mount', () => {
     expect(ssr.options).toMatchObject({ renderer: 'svg', ssr: true, width: 600, height: 300 })
     expect(ssr.dispose).toHaveBeenCalled()
     expect(decodeURIComponent(url)).toContain('<svg width="600" height="300"></svg>')
+  })
+})
+
+describe('echartsEngine.mount in polar', () => {
+  // El lienzo simulado mide 600 × 300: centro en (300, 150).
+  it('draws the polar option, with the categories around the circle', async () => {
+    const { chart } = await mount(polarExtra())
+    const option = chart.setOption.mock.calls[0]![0] as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(option.polar.center).toEqual([300, 150])
+    expect(option.angleAxis.data).toEqual(['N', 'E', 'S', 'O'])
+  })
+
+  it('turns the index of the angle axis into its category', async () => {
+    const { handlers } = await mount(polarExtra())
+    fake.state.handlers.get('updateAxisPointer')!({ axesInfo: [{ value: 1 }] })
+    expect(handlers.onHover).toHaveBeenLastCalledWith('E')
+  })
+
+  it('a click on a bar gives its category and value; on the circle, the category', async () => {
+    const { handlers } = await mount(polarExtra())
+    fake.state.handlers.get('click')!({ seriesId: 'a', name: 'E', value: 4, dataIndex: 1 })
+    expect(handlers.onPointClick).toHaveBeenLastCalledWith({ seriesId: 'a', x: 'E', y: 4 })
+    const zrClick = fake.state.zrHandlers.get('click')!
+    zrClick({ offsetX: 300, offsetY: 100 })
+    expect(handlers.onXClick).toHaveBeenLastCalledWith('N')
+    zrClick({ offsetX: 0, offsetY: 0 })
+    expect(handlers.onXClick).toHaveBeenCalledOnce()
+  })
+
+  it('showCursor opens the tooltip in the sector of the category', async () => {
+    const { instance, chart } = await mount(polarExtra())
+    instance.showCursor('E')
+    const [action] = chart.dispatchAction.mock.calls.at(-1)! as [Record<string, number>]
+    expect(action).toMatchObject({ type: 'showTip' })
+    expect(action.x).toBeGreaterThan(300)
+    expect(action.y).toBeCloseTo(150)
+    chart.dispatchAction.mockClear()
+    instance.showCursor('X')
+    expect(chart.dispatchAction).not.toHaveBeenCalled()
   })
 })

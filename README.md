@@ -1078,7 +1078,7 @@ formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '
 
 ## Charts (`@pedrocalasblasco/geoblocks/charts`)
 
-- **[`GBChart`](src/charts/components/GBChart.vue)**: generic cartesian chart (lines, bars, areas, bands and scatter on a time, numeric or category axis).
+- **[`GBChart`](src/charts/components/GBChart.vue)**: generic cartesian chart (lines, bars, areas, bands and scatter on a time, numeric or category axis), or polar bars with `polar`.
 - **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hydrograph, with precipitation at the top (bars, inverted axis) and discharge or level below. Precipitation can go aligned in its own panel (`precipitation-layout="panel"`, the default) or overlaid on the discharge with its axis on the right (`"overlay"`), hanging from the top or not (`precipitation-inverted`). Each series' name and style (observed or forecast) come from its `name` and its `style` (see below). Any generated series (axis, style, legend…) is tweaked with `seriesOverrides` by its id, and the axes with `yAxisOverrides`. It tells observed and forecast apart, accepts several forecast sources with p10–p90 and p25–p75 percentile bands, and marks the alert thresholds and the "now" line.
 
 **Two engines with the same props**, just like `GBMap` with Leaflet and MapLibre. You choose with `chart-library` and install only the one you use:
@@ -1098,6 +1098,7 @@ Everything is set through props:
 - patterns in the fills (`patterns`) so as not to rely on color;
 - a legend at the top, bottom or side (`legend="bottom"`), with the values under the cursor if `legend-values` is on (with `:tooltip="false"`, instead of the tooltip);
 - `tooltip`, `legend`, `zoom`, `height` and `animation`;
+- polar coordinates (`polar`), for wind roses and other bars around a circle;
 - `nativeOptions`, as an escape hatch to the engine's own options.
 
 Colors, texts and formats come from the tokens and the active language: light/dark, and Spanish (Spain) by default.
@@ -1117,6 +1118,20 @@ Colors, texts and formats come from the tokens and the active language: light/da
   }"
   :precipitation="{ observed: [{ id: 'saih', name: 'Lluvia', values: lluvia }] }"
   :thresholds="[{ value: 90, level: 'amarillo' }, { value: 130, level: 'naranja' }]"
+/>
+```
+
+**Polar coordinates.** With `polar`, the categories of the X axis go around the circle (the first one at the top, clockwise) and the first Y axis is the radius, as in a wind rose. Only bars are drawn (series with the same `stack` pile outwards; without it, each one takes its share of the sector), in a single panel and without zoom or annotations. `polar: { centerLabel }` writes a text in the centre (each `\n` starts a line) and leaves a hole for it (`hole`, as a fraction of the radius: 0.26 by default with a label). The tooltip, legend, patterns, export, table and CSV are the same as in cartesian charts. Both engines draw it alike: ECharts with its polar system and Chart.js with a plugin of the library, from the same geometry.
+
+```vue
+<GBChart
+  polar
+  :x-axis="{ type: 'category' }"
+  :y-axes="[{ id: 'frecuencia', unit: '%' }]"
+  :series="[
+    { id: 'flojo', name: '0–4 m/s', type: 'bar', stack: 'viento', data: [['N', 3], ['NE', 4] /* ... */] },
+    { id: 'fuerte', name: '> 4 m/s', type: 'bar', stack: 'viento', data: [['N', 1], ['NE', 2] /* ... */] },
+  ]"
 />
 ```
 

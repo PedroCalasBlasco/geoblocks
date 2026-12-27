@@ -42,6 +42,11 @@ export interface ResolvedChartSpec {
   yAxes: ResolvedYAxis[]
   series: ResolvedSeries[]
   annotations: { x: ResolvedXAnnotation[]; y: ResolvedYAnnotation[] }
+  /**
+   * Coordenadas polares: el eje X (de categorías) es el ángulo y el primer
+   * eje Y, el radio. `hole` es el hueco central en fracción del radio.
+   */
+  polar: false | { centerLabel?: string; hole: number }
   tooltip: false | { mode: 'shared' | 'item'; content: 'values' | 'time' }
   legend: false | { position: 'top' | 'bottom' | 'left' | 'right'; values: boolean }
   zoom: false | { slider: boolean }
@@ -291,7 +296,9 @@ export function resolveSpec(
   locale: SpecLocale,
   now: () => Date = () => new Date(),
 ): ResolvedChartSpec {
-  const xType = props.xAxis?.type ?? 'time'
+  const polar = resolvePolar(props)
+  // En polar, el ángulo son las categorías del eje X: un rumbo por categoría.
+  const xType = polar ? 'category' : (props.xAxis?.type ?? 'time')
   const dateFormat = props.xAxis?.format ?? 'datetimeShort'
 
   // ── Paneles ──
@@ -563,7 +570,8 @@ export function resolveSpec(
     panels,
     yAxes,
     series,
-    annotations: { x: xAnnotations, y: yAnnotations },
+    annotations: polar ? { x: [], y: [] } : { x: xAnnotations, y: yAnnotations },
+    polar,
     tooltip:
       props.tooltip === false
         ? false
@@ -585,7 +593,7 @@ export function resolveSpec(
             values: props.legendValues ?? false,
           },
     zoom:
-      props.zoom === undefined || props.zoom === false
+      polar || props.zoom === undefined || props.zoom === false
         ? false
         : { slider: typeof props.zoom === 'object' ? (props.zoom.slider ?? true) : true },
     animation: props.animation ?? true,
@@ -602,6 +610,22 @@ export function resolveSpec(
     },
     texts: { resetZoom: locale.t('chart.resetZoom') },
     intlLocale: locale.intlLocale.value,
+  }
+}
+
+/** Hueco central por defecto con texto en el centro, en fracción del radio. */
+const POLAR_HOLE_WITH_LABEL = 0.26
+const MAX_POLAR_HOLE = 0.5
+
+/** Las coordenadas polares, si se piden: el hueco central y su texto. */
+function resolvePolar(props: ChartProps): ResolvedChartSpec['polar'] {
+  if (!props.polar) return false
+  const config = props.polar === true ? {} : props.polar
+  if (props.series.some((series) => series.type !== 'bar')) warnOnce('warn.chartPolarBars')
+  const hole = config.hole ?? (config.centerLabel ? POLAR_HOLE_WITH_LABEL : 0)
+  return {
+    centerLabel: config.centerLabel,
+    hole: Math.min(Math.max(hole, 0), MAX_POLAR_HOLE),
   }
 }
 
