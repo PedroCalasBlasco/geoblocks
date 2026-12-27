@@ -6,6 +6,7 @@ import { provideTheme } from '@/core/composables/useTheme'
 import type { ResolvedChartSpec } from '@/charts/core/resolveSpec'
 import type { AnomalyProps } from '@/charts/types/AnomalyProps'
 import GBAnomalyChart from './GBAnomalyChart.vue'
+import { expectForwardsChart } from './domainChart.fixtures'
 
 /** El motor se simula (como en GBChart.spec.ts): aquí importa lo que la gráfica le pasa. */
 const engine = vi.hoisted(() => ({ mount: vi.fn(), update: vi.fn() }))
@@ -58,6 +59,10 @@ async function mountChart(extra: Partial<AnomalyProps> = {}) {
 }
 
 describe('GBAnomalyChart', () => {
+  it('forwards the GBChart events and exposes its methods', async () => {
+    await expectForwardsChart(await mountChart())
+  })
+
   it('draws the bars above and below the normal with the chosen engine', async () => {
     const wrapper = await mountChart({ chartLibrary: 'chartjs' })
     const spec = lastSpec()

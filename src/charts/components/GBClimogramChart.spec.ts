@@ -6,6 +6,7 @@ import { provideTheme } from '@/core/composables/useTheme'
 import type { ResolvedChartSpec } from '@/charts/core/resolveSpec'
 import type { ClimogramProps } from '@/charts/types/ClimogramProps'
 import GBClimogramChart from './GBClimogramChart.vue'
+import { expectForwardsChart } from './domainChart.fixtures'
 
 /** El motor se simula (como en GBChart.spec.ts): aquí importa lo que la gráfica le pasa. */
 const engine = vi.hoisted(() => ({ mount: vi.fn(), update: vi.fn() }))
@@ -57,6 +58,10 @@ async function mountChart(extra: Partial<ClimogramProps> = {}) {
 }
 
 describe('GBClimogramChart', () => {
+  it('forwards the GBChart events and exposes its methods', async () => {
+    await expectForwardsChart(await mountChart())
+  })
+
   it('draws the precipitation bars and the temperature line with the chosen engine', async () => {
     const wrapper = await mountChart({ chartLibrary: 'chartjs' })
     const spec = lastSpec()

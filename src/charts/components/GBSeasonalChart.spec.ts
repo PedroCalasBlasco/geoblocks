@@ -7,6 +7,7 @@ import type { ResolvedChartSpec } from '@/charts/core/resolveSpec'
 import type { HydroPoint } from '@/charts/types/HydrographProps'
 import type { SeasonalProps } from '@/charts/types/SeasonalProps'
 import GBSeasonalChart from './GBSeasonalChart.vue'
+import { expectForwardsChart } from './domainChart.fixtures'
 
 /** El motor se simula (como en GBChart.spec.ts): aquí importa lo que la gráfica le pasa. */
 const engine = vi.hoisted(() => ({ mount: vi.fn(), update: vi.fn() }))
@@ -61,6 +62,10 @@ async function mountChart(extra: Partial<SeasonalProps> = {}) {
 }
 
 describe('GBSeasonalChart', () => {
+  it('forwards the GBChart events and exposes its methods', async () => {
+    await expectForwardsChart(await mountChart())
+  })
+
   it('draws the bands, the median and the current year with the chosen engine', async () => {
     const wrapper = await mountChart({ chartLibrary: 'chartjs' })
     const spec = lastSpec()
