@@ -47,6 +47,17 @@ export {
   flowQuantile,
   type FlowDurationPoint,
 } from './core/flowDuration'
+export { default as GBRatingCurveChart } from './components/GBRatingCurveChart.vue'
+export { buildRatingCurve, type RatingCurveLocale } from './core/ratingCurveChart'
+export {
+  curveAt,
+  fitRatingCurve,
+  gaugingDeviation,
+  ratingDischarge,
+  ratingLevel,
+  type FitRatingCurveOptions,
+  type Validity,
+} from './core/ratingCurve'
 export { buildClimogram, type ClimogramLocale } from './core/climogramChart'
 export { climateNormals, type ClimateNormalsOptions, type ClimateSeries } from './core/climogram'
 export { buildSeasonal, DEFAULT_SEASONAL_BANDS, type SeasonalLocale } from './core/seasonalChart'
@@ -158,3 +169,10 @@ export type {
   FlowDurationEmits,
   FlowDurationProps,
 } from './types/FlowDurationProps'
+export type {
+  Gauging,
+  RatingCurve,
+  RatingCurveEmits,
+  RatingCurveProps,
+  RatingSegment,
+} from './types/RatingCurveProps'
