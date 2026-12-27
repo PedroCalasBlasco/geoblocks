@@ -80,7 +80,7 @@ Cada dominio se importa desde su propio subpath, así que un proyecto solo carga
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: tema y tokens (`provideTheme`, `readTokens`...), idioma (`provideLocale`, `useLocale`, `createTranslator`), formateadores (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) y `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, widgets `GBMap*`, capas (`useLayerManager`, `geoServerLayer`...), leyendas y sus tipos |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart`, `GBAnomalyChart` y `GBFlowDurationChart`, con ECharts o Chart.js (a elegir) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart`, `GBAnomalyChart`, `GBFlowDurationChart` y `GBRatingCurveChart`, con ECharts o Chart.js (a elegir) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` y sus piezas `GBApp*` (barra, marca, buscador, menú de usuario, barra de iconos, paneles): la estructura de las aplicaciones de mapa |
 | `@pedrocalasblasco/geoblocks/forms`     | Primitivas de formulario: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, y para paneles `GBCollapsible` y `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | Ficha de una estación: `GBDetailHeader`, `GBCard`, `GBStatusBadge` y tarjetas hidrológicas (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -122,6 +122,7 @@ Importar solo la raíz no carga nada de mapas: ni código ni tipos de Leaflet o 
 | [`GBClimogramChart`](src/charts/components/GBClimogramChart.vue)        | `/charts` | Climograma: precipitación mensual en barras y temperatura en línea, con la escala de Gaussen y el periodo seco opcionales | el motor de `GBChart` |
 | [`GBAnomalyChart`](src/charts/components/GBAnomalyChart.vue)            | `/charts` | Anomalía: barras divergentes frente a la normal (diferencia o %), con media móvil opcional | el motor de `GBChart` |
 | [`GBFlowDurationChart`](src/charts/components/GBFlowDurationChart.vue) | `/charts` | Caudales clasificados: el caudal que se supera cada % del tiempo, en eje logarítmico, con Q10/Q50/Q90 y curvas para comparar | el motor de `GBChart` |
+| [`GBRatingCurveChart`](src/charts/components/GBRatingCurveChart.vue) | `/charts` | Curva de gasto: curvas nivel–caudal con su vigencia, aforos con su desvío, banda de tolerancia y nivel actual | el motor de `GBChart` |
 | [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Serie pequeña sin ejes para tablas y tarjetas (SVG puro, sin motor)          | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Layout de aplicación de mapa: barra, iconos, panel de sección y de detalle; escritorio y móvil | —                  |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Barra superior corporativa (marca, buscador, acciones)                       | —                                   |
@@ -1349,6 +1350,23 @@ Para cada % del tiempo, el caudal que se supera durante ese tiempo, con los caud
 - **Funciones puras**: `flowDurationCurve(values)` (los puntos `[% del tiempo, caudal]`) y `flowQuantile(values, p)`.
 - Las series generadas son `'curve'`, `'compare-<id>'` y `'quantiles'` (para `series-overrides`), y el eje, `'flow'`. Todo sale en el CSV, la tabla accesible y la descripción.
 - `GBChart` gana `x-axis.unit` para los ejes X numéricos: formatea las marcas, el tooltip y la tabla con `formatUnit` ("50 %") y va en la cabecera del CSV.
+
+### Curva de gasto: `GBRatingCurveChart`
+
+El caudal en X y el nivel en Y, con las curvas de gasto de una estación, su vigencia y los aforos.
+
+```vue
+<GBRatingCurveChart :curves="curvas" :gaugings="aforos" :current="1.32" :tolerance="10" />
+```
+
+- **Curvas** (`curves`): cada una con sus tramos `{ a, h0, b, from?, to? }` (Q = a·(h − h0)^b entre los niveles `from` y `to`, la forma habitual de los organismos de cuenca) y su vigencia (`validFrom`, incluida; `validTo`, excluida). La más reciente (o `active-curve`) va continua y más gruesa; las demás, discontinuas. Una curva sin `name` se llama por su vigencia ("Desde mar 2021").
+- **Aforos** (`gaugings`): `{ date, level, discharge }`. Cada uno toma el color de la curva vigente en su fecha, y el tooltip da su desvío respecto a ella ("desvío +4,2 %"). Los de fuera de toda vigencia, en gris.
+- **Tolerancia** (`tolerance`): una banda de ±N % del caudal alrededor de la curva resaltada (hasta 90), para ver qué aforos se salen.
+- **Nivel actual** (`current`): un punto sobre la curva resaltada y una línea con el nivel y su caudal ("Ahora: 1,32 m · 18,4 m³/s").
+- **Ejes**: lineales por defecto; `log-scale` pone los dos en logarítmica (cada tramo se acerca a una recta), con las curvas desde una décima del menor caudal aforado. `discharge-unit`/`discharge-label` y `level-unit`/`level-label` para otras unidades. El tooltip muestra por defecto el elemento señalado (`{ mode: 'item' }`).
+- **Funciones puras**: `ratingDischarge(segments, level)`, `ratingLevel(segments, discharge)`, `gaugingDeviation(gauging, segments)`, `curveAt(curves, date)` y `fitRatingCurve(gaugings, { h0? })`, que ajusta un tramo por mínimos cuadrados en logaritmos (buscando h0 si no se da).
+- Las series generadas son `'curve-<id>'`, `'gaugings-<id>'`, `'gaugings-other'`, `'tolerance'` y `'current'` (para `series-overrides`), y el eje Y, `'level'`. Todo sale en el CSV, la tabla accesible y la descripción, y la banda admite trama con `patterns`.
+- `GBChart` gana `x-axis.scale: 'log'` para los ejes X numéricos y `notes` en una serie: un texto por punto que el tooltip añade tras su valor. En Chart.js, un tooltip de modo item muestra ya el punto señalado aunque el cursor no esté justo en su X.
 
 ### Props, eventos y métodos
 
