@@ -82,7 +82,7 @@ Each domain is imported from its own subpath, so a project only loads what it us
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: theme and tokens (`provideTheme`, `readTokens`...), language (`provideLocale`, `useLocale`, `createTranslator`), formatters (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) and `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, the `GBMap*` widgets, layers (`useLayerManager`, `geoServerLayer`...), legends and their types |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart`, `GBAnomalyChart` and `GBFlowDurationChart`, with ECharts or Chart.js (your choice) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart`, `GBAnomalyChart`, `GBFlowDurationChart` and `GBRatingCurveChart`, with ECharts or Chart.js (your choice) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` and its `GBApp*` pieces (bar, brand, search, user menu, icon rail, panels): the structure of map applications |
 | `@pedrocalasblasco/geoblocks/forms`     | Form primitives: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, and for panels `GBCollapsible` and `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | A station sheet: `GBDetailHeader`, `GBCard`, `GBStatusBadge` and hydrological cards (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -124,6 +124,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBClimogramChart`](src/charts/components/GBClimogramChart.vue)        | `/charts` | Climogram: monthly precipitation as bars and temperature as a line, with the optional Gaussen scale and dry period | `GBChart`'s engine |
 | [`GBAnomalyChart`](src/charts/components/GBAnomalyChart.vue)            | `/charts` | Anomaly: diverging bars against the normal (difference or %), with an optional running mean | `GBChart`'s engine |
 | [`GBFlowDurationChart`](src/charts/components/GBFlowDurationChart.vue) | `/charts` | Flow duration curve: the flow exceeded for each % of the time, on a log axis, with Q10/Q50/Q90 and curves to compare | `GBChart`'s engine |
+| [`GBRatingCurveChart`](src/charts/components/GBRatingCurveChart.vue) | `/charts` | Rating curve: stage–discharge curves with their validity, gaugings with their deviation, tolerance band and current stage | `GBChart`'s engine |
 | [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Small series without axes for tables and cards (pure SVG, no engine)         | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Map application layout: bar, icons, section and detail panels; desktop and mobile | —                              |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Corporate top bar (brand, search, actions)                                   | —                                   |
@@ -1351,6 +1352,23 @@ For each % of the time, the flow exceeded during that time, with the characteris
 - **Pure functions**: `flowDurationCurve(values)` (the `[% of time, flow]` points) and `flowQuantile(values, p)`.
 - The generated series are `'curve'`, `'compare-<id>'` and `'quantiles'` (for `series-overrides`), and the axis is `'flow'`. Everything goes into the CSV, the accessible table and the description.
 - `GBChart` gains `x-axis.unit` for numeric X axes: it formats the ticks, the tooltip and the table with `formatUnit` ("50 %") and goes into the CSV header.
+
+### Rating curve: `GBRatingCurveChart`
+
+Discharge on X and stage on Y, with the rating curves of a station, their validity and the gaugings.
+
+```vue
+<GBRatingCurveChart :curves="curvas" :gaugings="aforos" :current="1.32" :tolerance="10" />
+```
+
+- **Curves** (`curves`): each one with its segments `{ a, h0, b, from?, to? }` (Q = a·(h − h0)^b between the levels `from` and `to`, the usual form of river basin authorities) and its validity (`validFrom`, included; `validTo`, excluded). The latest one (or `active-curve`) is drawn solid and thicker; the others, dashed. A curve without `name` is named after its validity ("From Mar 2021").
+- **Gaugings** (`gaugings`): `{ date, level, discharge }`. Each takes the colour of the curve in force on its date, and the tooltip gives its deviation from it ("deviation +4.2%"). Those outside every validity, in grey.
+- **Tolerance** (`tolerance`): a band of ±N % of the flow around the highlighted curve (up to 90), to see which gaugings fall outside.
+- **Current stage** (`current`): a point on the highlighted curve and a line with the stage and its flow ("Now: 1.32 m · 18.4 m³/s").
+- **Axes**: linear by default; `log-scale` puts both on a log scale (each segment gets close to a straight line), with the curves starting at a tenth of the lowest gauged flow. `discharge-unit`/`discharge-label` and `level-unit`/`level-label` for other units. The tooltip shows the pointed item by default (`{ mode: 'item' }`).
+- **Pure functions**: `ratingDischarge(segments, level)`, `ratingLevel(segments, discharge)`, `gaugingDeviation(gauging, segments)`, `curveAt(curves, date)` and `fitRatingCurve(gaugings, { h0? })`, which fits a segment by least squares on logarithms (searching for h0 if it is not given).
+- The generated series are `'curve-<id>'`, `'gaugings-<id>'`, `'gaugings-other'`, `'tolerance'` and `'current'` (for `series-overrides`), and the Y axis is `'level'`. Everything goes into the CSV, the accessible table and the description, and the band takes a `pattern` with `patterns`.
+- `GBChart` gains `x-axis.scale: 'log'` for numeric X axes and `notes` on a series: one text per point that the tooltip adds after its value. In Chart.js, an item tooltip now shows the pointed point even when the cursor is not exactly on its X.
 
 ### Props, events and methods
 

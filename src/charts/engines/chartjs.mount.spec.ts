@@ -87,6 +87,15 @@ describe('chartjsEngine.mount', () => {
     expect(tooltip().style.display).toBe('none')
   })
 
+  it('in item mode, the tooltip shows the pointed point even if the cursor is not on its x', async () => {
+    const { chart, tooltip } = await mount({ tooltip: { mode: 'item' } })
+    chart.nearest = [{ datasetIndex: 0, index: 1 }]
+    chart.config.options.onHover({ x: 100, y: 50 }, [], chart)
+    expect(tooltip().style.display).toBe('block')
+    expect(tooltip().innerHTML).toContain('Caudal')
+    expect(tooltip().innerHTML).toContain('20&nbsp;m³/s')
+  })
+
   it('la cruceta se pinta en el instante del cursor, solo dentro del área', async () => {
     const { instance, chart } = await mount()
     const crosshair = chart.config.plugins[0]

@@ -168,8 +168,7 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
     }
     const scales: Record<string, unknown> = {
       x: {
-        type:
-          spec.xAxis.type === 'time' ? 'time' : spec.xAxis.type === 'value' ? 'linear' : 'category',
+        type: chartJsXType(spec.xAxis),
         min: spec.xAxis.min,
         max: spec.xAxis.max,
         // En categorías, medio hueco a cada lado (como ECharts): si no, las barras de los extremos se cortan.
@@ -490,13 +489,18 @@ export const chartjsEngine: ChartEngine = {
             { intersect: true },
             false,
           )[0]
-          const datasetId = nearest
-            ? (chart.data.datasets[nearest.datasetIndex] as unknown as Dataset).gbId
+          const dataset = nearest
+            ? (chart.data.datasets[nearest.datasetIndex] as unknown as Dataset | undefined)
             : undefined
+          const datasetId = dataset?.gbId
+          const isItem = spec.tooltip.mode === 'item'
+          // En modo item, la X del punto señalado (como en ECharts), no la del
+          // cursor: en puntos sueltos (aforos) la del cursor no casa con ninguno.
+          const itemX = nearest ? pointX(dataset, nearest.index) : undefined
           tooltip.innerHTML = tooltipHtml(
             spec,
-            hover.x,
-            spec.tooltip.mode === 'item' ? datasetId?.replace(BAND_LOW, '') : undefined,
+            isItem && itemX !== undefined ? itemX : hover.x,
+            isItem ? datasetId?.replace(BAND_LOW, '') : undefined,
           )
           if (!tooltip.innerHTML || (spec.tooltip.mode === 'item' && !datasetId)) {
             tooltip.style.display = 'none'
@@ -649,4 +653,20 @@ function categoriesOf(spec: ResolvedChartSpec): string[] {
     for (const [x] of series.ranges) seen.add(String(x))
   }
   return Array.from(seen)
+}
+
+/** Tipo de escala X de Chart.js para el eje resuelto. */
+function chartJsXType(axis: ResolvedChartSpec['xAxis']): string {
+  if (axis.type === 'time') return 'time'
+  if (axis.type === 'category') return 'category'
+  return axis.scale === 'log' ? 'logarithmic' : 'linear'
+}
+
+/** La X de un punto de un dataset (sus datos van como `{ x, y }`). */
+function pointX(dataset: Dataset | undefined, index: number): number | string | undefined {
+  const data = dataset?.data
+  if (!Array.isArray(data)) return undefined
+  const point: unknown = data[index]
+  if (typeof point !== 'object' || point === null || !('x' in point)) return undefined
+  return typeof point.x === 'number' || typeof point.x === 'string' ? point.x : undefined
 }

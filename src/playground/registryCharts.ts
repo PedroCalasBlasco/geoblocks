@@ -17,6 +17,7 @@ import {
 } from './utils/reservoirExample'
 import { anomalyEntry } from './registryAnomaly'
 import { flowDurationEntry } from './registryFlowDuration'
+import { ratingCurveEntry } from './registryRatingCurve'
 import { climogramEntry } from './registryClimogram'
 import { seasonalEntry } from './registrySeasonal'
 import {
@@ -364,6 +365,7 @@ export const chartEntries: RegistryEntry[] = [
   climogramEntry,
   anomalyEntry,
   flowDurationEntry,
+  ratingCurveEntry,
 ]
 
 function sparklineProps(values: Values): Record<string, unknown> {

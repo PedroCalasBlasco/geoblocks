@@ -64,6 +64,7 @@ const SAME_IN_BOTH: readonly MessageKey[] = [
   'anomaly.normal',
   'flowDuration.period',
   'flowDuration.quantileLabel',
+  'rating.validRange',
   'dates.rangeValue',
   'detail.level.normal',
   'detail.referenceValue',

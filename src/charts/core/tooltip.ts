@@ -73,11 +73,12 @@ function rowFor(
   const index = nearestIndex(series.points, x, series.step)
   const value = series.points[index]?.[1]
   if (value === undefined || value === null) return null
+  const note = series.notes?.[index]
   return {
     seriesId: series.id,
     name: series.name,
     color: series.color,
-    text: axis.formatValue(value),
+    text: note ? `${axis.formatValue(value)} · ${note}` : axis.formatValue(value),
   }
 }
 
