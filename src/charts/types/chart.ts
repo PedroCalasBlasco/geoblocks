@@ -185,6 +185,12 @@ export interface ChartXAxisConfig {
   label?: string
   min?: ChartX
   max?: ChartX
+  /**
+   * Unidad de un eje numérico (`type: 'value'`): formatea sus marcas, el
+   * tooltip y la tabla con `formatUnit` (p. ej. `'%'` → "50 %") y va en la
+   * cabecera del CSV. En los demás ejes no se aplica.
+   */
+  unit?: MeasureUnit | (string & {})
   /** Formato de las fechas del eje temporal. @default 'datetimeShort' */
   format?: DateFormat
   /**

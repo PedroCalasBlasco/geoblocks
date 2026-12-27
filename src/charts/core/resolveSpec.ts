@@ -27,6 +27,8 @@ export interface ResolvedChartSpec {
   xAxis: {
     type: 'time' | 'category' | 'value'
     label?: string
+    /** Unidad de un eje numérico (ya formateada en `formatTick` y `formatTooltip`). */
+    unit?: string
     min?: number | string
     max?: number | string
     /** Etiqueta del eje X. */
@@ -530,12 +532,12 @@ export function resolveSpec(
   const legendSeries = series.filter((s) => s.legend)
   // Con valores en la leyenda, la leyenda se muestra aunque haya una sola serie.
   const legendOption = props.legend ?? (legendSeries.length >= 2 || Boolean(props.legendValues))
+  const xUnit = xType === 'value' ? props.xAxis?.unit : undefined
   function formatX(x: number | string, format: Parameters<SpecLocale['formatDate']>[1]): string {
-    return xType === 'time' && typeof x === 'number'
-      ? locale.formatDate(x, format)
-      : xType === 'value' && typeof x === 'number'
-        ? locale.formatNumber(x)
-        : String(x)
+    if (typeof x !== 'number') return String(x)
+    if (xType === 'time') return locale.formatDate(x, format)
+    if (xType !== 'value') return String(x)
+    return xUnit ? locale.formatUnit(x, xUnit) : locale.formatNumber(x)
   }
 
   return {
@@ -543,6 +545,7 @@ export function resolveSpec(
     xAxis: {
       type: xType,
       label: props.xAxis?.label,
+      unit: xUnit,
       min: props.xAxis?.min === undefined ? xMin : normalizeX(props.xAxis.min, xType),
       max: props.xAxis?.max === undefined ? xMax : normalizeX(props.xAxis.max, xType),
       formatTick: (x) => formatX(x, dateFormat),

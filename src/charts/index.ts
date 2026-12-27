@@ -39,6 +39,14 @@ export { default as GBClimogramChart } from './components/GBClimogramChart.vue'
 export { default as GBAnomalyChart } from './components/GBAnomalyChart.vue'
 export { buildAnomaly, type AnomalyLocale } from './core/anomalyChart'
 export { anomalies, runningMean } from './core/anomaly'
+export { default as GBFlowDurationChart } from './components/GBFlowDurationChart.vue'
+export { buildFlowDuration, type FlowDurationLocale } from './core/flowDurationChart'
+export {
+  EXCEEDANCE_STEPS,
+  flowDurationCurve,
+  flowQuantile,
+  type FlowDurationPoint,
+} from './core/flowDuration'
 export { buildClimogram, type ClimogramLocale } from './core/climogramChart'
 export { climateNormals, type ClimateNormalsOptions, type ClimateSeries } from './core/climogram'
 export { buildSeasonal, DEFAULT_SEASONAL_BANDS, type SeasonalLocale } from './core/seasonalChart'
@@ -145,3 +153,8 @@ export type {
   AnomalyProps,
   AnomalyVariable,
 } from './types/AnomalyProps'
+export type {
+  FlowDurationCompare,
+  FlowDurationEmits,
+  FlowDurationProps,
+} from './types/FlowDurationProps'

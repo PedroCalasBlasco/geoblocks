@@ -82,7 +82,7 @@ Each domain is imported from its own subpath, so a project only loads what it us
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: theme and tokens (`provideTheme`, `readTokens`...), language (`provideLocale`, `useLocale`, `createTranslator`), formatters (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) and `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, the `GBMap*` widgets, layers (`useLayerManager`, `geoServerLayer`...), legends and their types |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart` and `GBAnomalyChart`, with ECharts or Chart.js (your choice) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart`, `GBAnomalyChart` and `GBFlowDurationChart`, with ECharts or Chart.js (your choice) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` and its `GBApp*` pieces (bar, brand, search, user menu, icon rail, panels): the structure of map applications |
 | `@pedrocalasblasco/geoblocks/forms`     | Form primitives: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, and for panels `GBCollapsible` and `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | A station sheet: `GBDetailHeader`, `GBCard`, `GBStatusBadge` and hydrological cards (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -123,6 +123,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBSeasonalChart`](src/charts/components/GBSeasonalChart.vue)          | `/charts` | Seasonal: the current hydrological year against historical percentile bands and the median, for any variable | `GBChart`'s engine |
 | [`GBClimogramChart`](src/charts/components/GBClimogramChart.vue)        | `/charts` | Climogram: monthly precipitation as bars and temperature as a line, with the optional Gaussen scale and dry period | `GBChart`'s engine |
 | [`GBAnomalyChart`](src/charts/components/GBAnomalyChart.vue)            | `/charts` | Anomaly: diverging bars against the normal (difference or %), with an optional running mean | `GBChart`'s engine |
+| [`GBFlowDurationChart`](src/charts/components/GBFlowDurationChart.vue) | `/charts` | Flow duration curve: the flow exceeded for each % of the time, on a log axis, with Q10/Q50/Q90 and curves to compare | `GBChart`'s engine |
 | [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Small series without axes for tables and cards (pure SVG, no engine)         | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Map application layout: bar, icons, section and detail panels; desktop and mobile | —                              |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Corporate top bar (brand, search, actions)                                   | —                                   |
@@ -1331,6 +1332,25 @@ Each period (month or year) as a bar that rises or falls from the normal, warm o
 - The dates are written as years in a yearly series and as months in a monthly one, also in the tooltip. A line marks the normal at zero.
 - **Pure functions**: `anomalies(values, normal, mode)` and `runningMean(points, window)`.
 - The generated series are `'above'`, `'below'` and `'running-mean'` (for `series-overrides`), and the axis is `'anomaly'`. Everything goes into the CSV, the accessible table and the description, and the bars take a `pattern` with `patterns`.
+
+### Flow duration curve: `GBFlowDurationChart`
+
+For each % of the time, the flow exceeded during that time, with the characteristic flows marked and other curves to compare.
+
+```vue
+<GBFlowDurationChart
+  :values="caudalesDiarios"
+  :compare="[{ id: 'seco', name: '2023', values: caudales2023 }]"
+/>
+```
+
+- **Data**: `values`, a flow series (`[date, m³/s]`). Every value weighs the same, so a regular series such as the daily mean works best; nulls do not count. The curve goes from 0 to 100% of the time, with finer steps at both ends.
+- **Compare** (`compare`): other curves (`{ id, name?, values, color? }`): another period, a dry year, another station. Each takes the next colour of the categorical palette. A curve without `name` is named after the years it spans ("2023", "1991–2020").
+- **Characteristic flows** (`quantiles`): `[10, 50, 90]` by default, as % of the time each one is exceeded (Q10 is a high flow, Q90 a low flow). They are marked on the main curve with a point and a vertical line labelled with the value ("Q90: 1.2 m³/s"); `[]` marks none.
+- **Flow axis**: logarithmic by default, so floods and low flows read at once; `:log-scale="false"` makes it linear. Flows ≤ 0 are not drawn on the log axis. `label` and `unit` (`'m³/s'` by default) for other variables.
+- **Pure functions**: `flowDurationCurve(values)` (the `[% of time, flow]` points) and `flowQuantile(values, p)`.
+- The generated series are `'curve'`, `'compare-<id>'` and `'quantiles'` (for `series-overrides`), and the axis is `'flow'`. Everything goes into the CSV, the accessible table and the description.
+- `GBChart` gains `x-axis.unit` for numeric X axes: it formats the ticks, the tooltip and the table with `formatUnit` ("50 %") and goes into the CSV header.
 
 ### Props, events and methods
 

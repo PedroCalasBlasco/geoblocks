@@ -274,7 +274,8 @@ export function toChartJsConfigs(spec: ResolvedChartSpec, heights?: number[]): C
               borderColor: a.color,
               borderWidth: 1.5,
               borderDash: [...DASH[a.lineStyle]],
-              label: { ...label, position: 'start' },
+              // Centrada sobre la línea: el fondo de la superficie evita que la cruce.
+              label: { ...label, position: 'start', backgroundColor: spec.theme.surface },
             }
     })
     spec.annotations.y

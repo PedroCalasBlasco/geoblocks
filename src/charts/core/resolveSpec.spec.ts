@@ -39,6 +39,18 @@ describe('resolveSpec', () => {
       expect(yearly.xAxis.formatTooltip(x)).toBe('2024')
     })
 
+    it('formats a numeric X axis with xAxis.unit, and ignores it on other axes', () => {
+      const series = [line('a')]
+      const percent = resolve({ series, xAxis: { type: 'value', unit: '%' } })
+      expect(percent.xAxis.unit).toBe('%')
+      expect(percent.xAxis.formatTick(50)).toBe(fakeLocale.formatUnit(50, '%'))
+      expect(percent.xAxis.formatTooltip(50)).toBe(fakeLocale.formatUnit(50, '%'))
+      expect(resolve({ series, xAxis: { type: 'value' } }).xAxis.formatTick(50)).toBe(
+        fakeLocale.formatNumber(50),
+      )
+      expect(resolve({ series, xAxis: { unit: '%' } }).xAxis.unit).toBeUndefined()
+    })
+
     it('resolves var(--gb-data-div-*) to the diverging palette of the theme', () => {
       const tokens = fakeTokens()
       tokens.data.diverging = ['#c3', '#c2', '#c1', '#mid', '#w1', '#w2', '#w3']

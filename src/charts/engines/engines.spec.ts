@@ -130,6 +130,11 @@ describe('toChartJsConfigs', () => {
     expect(annotations.map((a) => a.x0.label.display)).toEqual([true, false])
   })
 
+  it('draws the label of a vertical line over the surface, so the line does not cross it', () => {
+    const label = configs[0].options.plugins.annotation.annotations.x0.label
+    expect(label.backgroundColor).toBe('#ffffff')
+  })
+
   it('usa la leyenda HTML común (la nativa, desactivada)', () => {
     expect(configs.every((c) => c.options.plugins.legend.display === false)).toBe(true)
   })

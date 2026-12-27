@@ -62,6 +62,8 @@ const SAME_IN_BOTH: readonly MessageKey[] = [
   'seasonal.band',
   'seasonal.currentLegend',
   'anomaly.normal',
+  'flowDuration.period',
+  'flowDuration.quantileLabel',
   'dates.rangeValue',
   'detail.level.normal',
   'detail.referenceValue',
