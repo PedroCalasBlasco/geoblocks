@@ -11,6 +11,8 @@ import type { ResolvedChartSpec, SpecLocale } from './resolveSpec'
 export interface ChartDataTable {
   /** Cabecera de la columna X (título del eje, o "Fecha y hora" en ejes temporales). */
   xLabel: string
+  /** Unidad de un eje X numérico (p. ej. `'%'`), para la cabecera del CSV. */
+  xUnit?: string
   columns: ChartDataColumn[]
   /** Ordenadas por X (en categorías, en el orden en que aparecen). */
   rows: { x: number | string; values: (number | null)[] }[]
@@ -68,6 +70,7 @@ export function chartDataTable(spec: ResolvedChartSpec, t: Translate): ChartData
 
   return {
     xLabel: spec.xAxis.label ?? t(spec.xAxis.type === 'time' ? 'chart.dataTime' : 'chart.dataX'),
+    xUnit: spec.xAxis.unit,
     columns,
     rows: xs.map((x) => ({ x, values: lookups.map((lookup) => lookup.get(x) ?? null) })),
   }
@@ -101,7 +104,7 @@ export function chartToCsv(
   }
 
   const header = [
-    csvText(table.xLabel, separator),
+    csvText(table.xUnit ? `${table.xLabel} (${table.xUnit})` : table.xLabel, separator),
     ...table.columns.map((column) =>
       csvText(column.unit ? `${column.label} (${column.unit})` : column.label, separator),
     ),

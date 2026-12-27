@@ -172,6 +172,18 @@ describe('chartToCsv', () => {
     expect(lines(csv)).toEqual(['Cota;A', '-1,5;2'])
   })
 
+  it('puts the unit of a numeric X axis in the CSV header', () => {
+    const csv = chartToCsv(
+      spec({
+        xAxis: { type: 'value', label: 'Tiempo superado', unit: '%' },
+        yAxes: undefined,
+        series: [{ id: 'a', name: 'A', type: 'line', data: [[50, 2]] }],
+      }),
+      t,
+    )
+    expect(lines(csv)).toEqual(['Tiempo superado (%);A', '50;2'])
+  })
+
   it('sin series, solo la cabecera', () => {
     expect(chartToCsv(spec({ series: [] }), t)).toBe('Fecha y hora')
   })
