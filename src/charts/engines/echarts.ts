@@ -31,6 +31,17 @@ import {
   type PolarLayout,
 } from './polar'
 import { composeImage } from './exportImage'
+import {
+  CALENDAR_CELL_GAP,
+  calendarDayNames,
+  calendarMonthNames,
+  calendarHit,
+  calendarEntries,
+  calendarLayout,
+  dayCell,
+  type CalendarLayout,
+} from './calendar'
+import { startOfDay } from '@/charts/core/calendar'
 
 type Option = Record<string, unknown>
 
@@ -85,6 +96,12 @@ const POLAR_HALO_WIDTH = 3
 const POLAR_SEPARATOR = 1
 /** El texto del centro, por encima de las barras. */
 const POLAR_LABEL_Z = 100
+/** Sufijo de la serie de cada año de un calendario (`id__p0`, `id__p1`...). */
+const PERIOD_SUFFIX = '__p'
+/** Separación entre el calendario y sus textos (px), como en Chart.js. */
+const CALENDAR_LABEL_GAP = 4
+/** Borde de la casilla bajo el cursor (px), como en Chart.js. */
+const CALENDAR_HOVER_WIDTH = 2
 
 /**
  * Traduce la especificación a la opción de ECharts. Pura (sin DOM), para
@@ -510,6 +527,106 @@ function polarCenterLabel(spec: ResolvedChartSpec, layout: PolarLayout): Record<
   ]
 }
 
+/**
+ * Opción de ECharts para un calendario de calor (`spec.calendar`): un
+ * calendario nativo por año, colocado y con el tamaño de casilla de
+ * `calendarLayout` (la geometría con la que Chart.js dibuja el suyo), y
+ * cada serie como cuadrados de su color en las casillas de sus días (un
+ * `scatter` por año: el `heatmap` de ECharts exige un `visualMap`).
+ */
+export function toEChartsCalendarOption(
+  spec: ResolvedChartSpec,
+  width: number,
+  height: number,
+): Option {
+  const { theme } = spec
+  const layout = calendarLayout(spec, width, height)
+  return {
+    backgroundColor: 'transparent',
+    animation: spec.animation,
+    textStyle: { fontFamily: theme.fontFamily, color: theme.text },
+    calendar: calendarComponents(spec, layout),
+    series: calendarSeries(spec, layout),
+    legend: {
+      show: false,
+      data: [...new Set(spec.series.filter((s) => s.legend).map((s) => s.name))],
+    },
+    tooltip: tooltipOption(spec),
+    toolbox: { show: false },
+  }
+}
+
+/** Un calendario nativo por año, con los nombres del idioma y los colores del tema. */
+function calendarComponents(spec: ResolvedChartSpec, layout: CalendarLayout): Option[] {
+  const { theme } = spec
+  const calendar = spec.calendar
+  if (!calendar) return []
+  const textStyle = {
+    color: theme.textMuted,
+    fontFamily: theme.fontFamily,
+    fontSize: theme.fontSize,
+  }
+  const isHorizontal = layout.orient === 'horizontal'
+  return layout.periods.map((period) => ({
+    orient: layout.orient,
+    left: period.x,
+    top: period.y,
+    cellSize: [layout.cell, layout.cell],
+    range: [isoDay(period.start), isoDay(period.end)],
+    itemStyle: { color: theme.grid, borderColor: theme.surface, borderWidth: CALENDAR_CELL_GAP },
+    splitLine: { show: true, lineStyle: { color: theme.axis, width: 1 } },
+    dayLabel: {
+      ...textStyle,
+      firstDay: calendar.firstDay,
+      nameMap: calendarDayNames(calendar, layout, theme.fontSize),
+      margin: CALENDAR_LABEL_GAP,
+    },
+    monthLabel: {
+      ...textStyle,
+      nameMap: calendarMonthNames(calendar, layout, theme.fontSize),
+      margin: CALENDAR_LABEL_GAP,
+      align: isHorizontal ? 'left' : 'right',
+    },
+    yearLabel: { ...textStyle, fontWeight: 'normal', formatter: () => period.label },
+  }))
+}
+
+/** Cada serie, como cuadrados de su color: una serie de ECharts por año (`id__pN`). */
+function calendarSeries(spec: ResolvedChartSpec, layout: CalendarLayout): Option[] {
+  const size = Math.max(layout.cell - CALENDAR_CELL_GAP, 1)
+  return spec.series
+    .filter((s) => s.type !== 'range')
+    .flatMap((s) =>
+      layout.periods.map((period) => ({
+        id: `${s.id}${PERIOD_SUFFIX}${period.index}`,
+        name: s.name,
+        type: 'scatter',
+        coordinateSystem: 'calendar',
+        calendarIndex: period.index,
+        symbol: 'rect',
+        symbolSize: size,
+        data: s.points.filter(
+          ([x, y]) =>
+            y !== null && typeof x === 'number' && x >= period.start && startOfDay(x) <= period.end,
+        ),
+        itemStyle: fill(s),
+        emphasis: {
+          scale: false,
+          itemStyle: { borderColor: spec.theme.text, borderWidth: CALENDAR_HOVER_WIDTH },
+        },
+        animation: spec.animation,
+      })),
+    )
+}
+
+/** Fecha local `aaaa-mm-dd` de un instante (el formato de `range` de ECharts, no un texto visible). */
+function isoDay(ms: number): string {
+  const date = new Date(ms)
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
 /** Tooltip HTML común; en polar, la cruceta es la sombra del sector. */
 function tooltipOption(spec: ResolvedChartSpec): Record<string, unknown> {
   if (!spec.tooltip) return { show: false }
@@ -612,9 +729,13 @@ function annotationSeries(
   }
 }
 
-/** Id de la serie del usuario a la que pertenece una serie interna (bandas). */
+/** Id de la serie del usuario a la que pertenece una serie interna (bandas, años de un calendario). */
 function originalSeriesId(id: string): string {
-  return id.endsWith(BAND_LOW) ? id.slice(0, -BAND_LOW.length) : id
+  if (id.endsWith(BAND_LOW)) return id.slice(0, -BAND_LOW.length)
+  const period = id.lastIndexOf(PERIOD_SUFFIX)
+  return period >= 0 && /^\d+$/.test(id.slice(period + PERIOD_SUFFIX.length))
+    ? id.slice(0, period)
+    : id
 }
 
 function toChartX(value: number | string, spec: ResolvedChartSpec): ChartX {
@@ -644,6 +765,7 @@ export const echartsEngine: ChartEngine = {
       components.AxisPointerComponent,
       components.ToolboxComponent,
       components.PolarComponent,
+      components.CalendarComponent,
       components.GraphicComponent,
       renderers.CanvasRenderer,
       // Solo para exportar a SVG (con una instancia aparte, en modo SSR).
@@ -674,7 +796,9 @@ export const echartsEngine: ChartEngine = {
       chart.resize()
       const option = spec.polar
         ? toEChartsPolarOption(spec, chart.getWidth(), chart.getHeight())
-        : toEChartsOption(spec, chart.getHeight())
+        : spec.calendar
+          ? toEChartsCalendarOption(spec, chart.getWidth(), chart.getHeight())
+          : toEChartsOption(spec, chart.getHeight())
       firstGrid = (option.grid as { top: number; height: number }[] | undefined)?.[0] ?? firstGrid
       chart.setOption(
         (nativeOptions ? nativeOptions(option, 'echarts') : option) as Parameters<
@@ -696,9 +820,20 @@ export const echartsEngine: ChartEngine = {
       setLegendValues(value)
       handlers.onHover(value === null ? null : toChartX(value, spec))
     })
+    // En un calendario no hay cruceta (`updateAxisPointer`): el día sale de la casilla bajo el cursor.
+    let hoveredDay: number | null = null
     chart.getZr().on('globalout', () => {
+      hoveredDay = null
       setLegendValues(null)
       handlers.onHover(null)
+    })
+    chart.getZr().on('mousemove', (event) => {
+      if (!spec.calendar) return
+      const day = calendarHit(currentCalendar(), event.offsetX, event.offsetY)
+      if (day === hoveredDay) return
+      hoveredDay = day
+      setLegendValues(day === null ? null : (calendarEntries(spec, hidden).get(day)?.x ?? day))
+      handlers.onHover(day === null ? null : new Date(day))
     })
 
     chart.on('click', (params) => {
@@ -725,6 +860,11 @@ export const echartsEngine: ChartEngine = {
       })
     })
     chart.getZr().on('click', (event) => {
+      if (spec.calendar) {
+        const day = calendarHit(currentCalendar(), event.offsetX, event.offsetY)
+        if (day !== null) handlers.onXClick(new Date(day))
+        return
+      }
       if (spec.polar) {
         const layout = polarLayout(spec, chart.getWidth(), chart.getHeight())
         const category = polarHit(spec, layout, event.offsetX, event.offsetY)
@@ -752,6 +892,19 @@ export const echartsEngine: ChartEngine = {
       const [start, end] = model.getComponent('xAxis', 0).axis.scale.getExtent()
       handlers.onRangeChange({ start: toChartX(start, spec), end: toChartX(end, spec) })
     })
+
+    function currentCalendar(): CalendarLayout {
+      return calendarLayout(spec, chart.getWidth(), chart.getHeight())
+    }
+
+    /** Tooltip en la casilla de un día: para el teclado y la sincronización. */
+    function showCalendarTip(x: number | string): void {
+      const layout = currentCalendar()
+      const cell = dayCell(layout, startOfDay(Number(x)))
+      if (!cell) return
+      const middle = layout.cell / 2
+      chart.dispatchAction({ type: 'showTip', x: cell.x + middle, y: cell.y + middle })
+    }
 
     /** Tooltip en el sector de una categoría (a media altura de su barra): para el teclado y la sincronización. */
     function showPolarTip(category: number | string): void {
@@ -784,6 +937,10 @@ export const echartsEngine: ChartEngine = {
         }
         if (spec.polar) {
           showPolarTip(x)
+          return
+        }
+        if (spec.calendar) {
+          showCalendarTip(x)
           return
         }
         // Como si el cursor estuviera en ese instante, a media altura del primer panel.

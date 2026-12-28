@@ -27,6 +27,7 @@ import {
 } from './panels'
 import { composeImage } from './exportImage'
 import { mountChartJsPolar, type PolarChartConstructor } from './chartjsPolar'
+import { mountChartJsCalendar } from './chartjsCalendar'
 
 type Config = Record<string, unknown> & {
   data: { datasets: Dataset[]; labels?: string[] }
@@ -382,6 +383,16 @@ export const chartjsEngine: ChartEngine = {
     // Chart.js no apila barras en polar: lo dibuja un plugin propio (ver chartjsPolar.ts).
     if (initialSpec.polar) {
       return mountChartJsPolar(
+        Chart as unknown as PolarChartConstructor,
+        element,
+        initialSpec,
+        handlers,
+        nativeOptions,
+      )
+    }
+    // Ni calendario: lo dibuja otro plugin propio (ver chartjsCalendar.ts).
+    if (initialSpec.calendar) {
+      return mountChartJsCalendar(
         Chart as unknown as PolarChartConstructor,
         element,
         initialSpec,

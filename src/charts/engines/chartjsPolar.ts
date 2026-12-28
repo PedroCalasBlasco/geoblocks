@@ -1,8 +1,6 @@
-import type { ResolvedChartSpec, ResolvedSeries } from '@/charts/core/resolveSpec'
+import type { ResolvedChartSpec } from '@/charts/core/resolveSpec'
 import { withAlpha } from '@/charts/core/color'
-import { tooltipHtml } from '@/charts/core/tooltip'
 import type { ChartLibrary } from '@/charts/types/chart'
-import { patternTile } from '@/core/utils/patterns'
 import {
   canvasAngle,
   POLAR_LABEL_SPACE,
@@ -17,48 +15,29 @@ import {
   type PolarWedge,
 } from './polar'
 import {
-  createFrame,
-  createTooltipElement,
-  panelContainers,
-  placeTooltip,
-  renderLegend,
-  styleTooltip,
-} from './panels'
-import { composeImage } from './exportImage'
+  mountChartJsCanvas,
+  seriesFill,
+  toChartJsCanvasConfig,
+  type CanvasChartConstructor,
+  type CanvasDrawing,
+  type CanvasState,
+} from './chartjsCanvas'
 import type { ChartEngineHandlers, ChartEngineInstance } from './types'
 
 /**
  * Coordenadas polares en Chart.js. Chart.js no apila barras en polar, así
- * que aquí solo pone el lienzo (tamaño, densidad de píxeles, redimensión) y
- * un plugin dibuja los anillos, los radios, los sectores y los textos con la
- * geometría común de `polar.ts`: la misma con la que ECharts coloca los suyos.
- * El cursor y los clics se resuelven por ángulo y distancia al centro.
+ * que un plugin dibuja los anillos, los radios, los sectores y los textos
+ * con la geometría común de `polar.ts`: la misma con la que ECharts coloca
+ * los suyos. El cursor y los clics se resuelven por ángulo y distancia al
+ * centro; el resto (lienzo, leyenda, tooltip) es el común de `chartjsCanvas.ts`.
  */
 
-/** Lo que se usa de una instancia de Chart.js (así no se importa su tipo). */
-interface PolarChart {
-  width: number
-  height: number
-  ctx: CanvasRenderingContext2D
-  canvas: HTMLCanvasElement
-  draw: () => void
-  resize: () => void
-  destroy: () => void
-}
-
 /** La clase `Chart` de Chart.js, ya registrada. */
-export type PolarChartConstructor = new (canvas: HTMLCanvasElement, config: unknown) => PolarChart
+export type PolarChartConstructor = CanvasChartConstructor
 
-/** Lo que el plugin necesita en cada dibujo (cambia sin rehacer el gráfico). */
-interface PolarState {
-  spec: ResolvedChartSpec
-  hidden: Set<string>
-  /** Categoría bajo el cursor: su sector se sombrea. */
-  hovered: string | null
-}
+/** Lo que el plugin necesita en cada dibujo: lo resaltado es una categoría. */
+type PolarState = CanvasState<string>
 
-/** Alto del lienzo si el contenedor aún no lo tiene (px). */
-const FALLBACK_HEIGHT = 320
 const SHADOW_OPACITY = 0.12
 const RING_LABEL_OFFSET = 4
 const CATEGORY_LABEL_GAP = 12
@@ -71,27 +50,32 @@ const HALO_WIDTH = 3
 /** Interlineado del texto del centro, en múltiplos del tamaño de letra. */
 const LINE_HEIGHT = 1.2
 
+/** La rosa, para el lienzo común de Chart.js (`chartjsCanvas.ts`). */
+const POLAR_DRAWING: CanvasDrawing<string> = {
+  id: 'gbPolar',
+  draw: drawPolar,
+  target(state, size, x, y) {
+    const target = polarTarget(state, size, x, y)
+    if (!target) return null
+    const { category, wedge } = target
+    return { key: category, x: category, seriesId: wedge?.series.id, value: wedge?.value }
+  },
+  anchor(state, size, x) {
+    const category = String(x)
+    const layout = polarLayout(state.spec, size.width, size.height)
+    const angle = polarAngle(state.spec, category) ?? 0
+    const point = polarPoint(layout, (layout.inner + layout.outer) / HALF, angle)
+    return { target: { key: category, x: category }, ...point }
+  },
+  toChartX: (x) => x,
+}
+
 /**
  * Configuración de Chart.js para el lienzo polar: sin datos ni ejes propios
  * (lo dibuja el plugin `gbPolar`) y sin animación. Pura, para poder testearla.
  */
 export function toChartJsPolarConfig(state: PolarState): Record<string, unknown> {
-  return {
-    type: 'scatter',
-    data: { datasets: [] },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      events: ['mousemove', 'mouseout', 'click'],
-      layout: { padding: 0 },
-      scales: { x: { display: false }, y: { display: false } },
-      plugins: { legend: { display: false }, tooltip: { enabled: false } },
-    },
-    plugins: [
-      { id: 'gbPolar', afterDraw: (chart: PolarChart) => drawPolar(chart.ctx, state, chart) },
-    ],
-  }
+  return toChartJsCanvasConfig(state, POLAR_DRAWING)
 }
 
 /** Dibuja la rosa entera en el contexto, con el tamaño (CSS px) del lienzo. */
@@ -141,146 +125,7 @@ export function mountChartJsPolar(
   handlers: ChartEngineHandlers,
   nativeOptions?: (options: unknown, library: ChartLibrary) => unknown,
 ): ChartEngineInstance {
-  const state: PolarState = { spec: initialSpec, hidden: new Set(), hovered: null }
-  const frame = createFrame(element)
-  const tooltip = createTooltipElement(element, state.spec)
-  let setLegendValues: (x: number | string | null) => void = () => {}
-  let chart: PolarChart | null = null
-
-  function drawLegend(): void {
-    setLegendValues = renderLegend(element, frame.legend, state.spec, state.hidden, (name) => {
-      if (state.hidden.has(name)) state.hidden.delete(name)
-      else state.hidden.add(name)
-      drawLegend()
-      chart?.draw()
-    })
-  }
-
-  function build(): void {
-    chart?.destroy()
-    drawLegend()
-    const [container] = panelContainers(frame.host, [frame.host.clientHeight || FALLBACK_HEIGHT])
-    if (!container) return
-    container.replaceChildren()
-    const canvas = document.createElement('canvas')
-    container.appendChild(canvas)
-    const config = withHandlers(toChartJsPolarConfig(state), container)
-    chart = new Chart(canvas, nativeOptions ? nativeOptions(config, 'chartjs') : config)
-    canvas.addEventListener('mouseleave', leave)
-  }
-
-  /** Engancha el cursor y los clics a la configuración pura. */
-  function withHandlers(
-    config: Record<string, unknown>,
-    container: HTMLElement,
-  ): Record<string, unknown> {
-    const options = config.options as Record<string, unknown>
-    options.onHover = (event: { x: number | null; y: number | null }, _: unknown, c: PolarChart) =>
-      hover(event, c, container)
-    options.onClick = (event: { x: number | null; y: number | null }, _: unknown, c: PolarChart) =>
-      click(event, c)
-    return config
-  }
-
-  function hover(
-    event: { x: number | null; y: number | null },
-    c: PolarChart,
-    container: HTMLElement,
-  ): void {
-    if (event.x === null || event.y === null) return
-    const target = polarTarget(state, c, event.x, event.y)
-    showCategory(target?.category ?? null, target?.wedge?.series.id)
-    if (!target || tooltip.style.display === 'none') return
-    placeTooltip(
-      tooltip,
-      element,
-      frame.host.offsetLeft + event.x,
-      frame.host.offsetTop + container.offsetTop + event.y,
-    )
-  }
-
-  function click(event: { x: number | null; y: number | null }, c: PolarChart): void {
-    if (event.x === null || event.y === null) return
-    const target = polarTarget(state, c, event.x, event.y)
-    if (!target) return
-    if (target.wedge) {
-      handlers.onPointClick({
-        seriesId: target.wedge.series.id,
-        x: target.category,
-        y: target.wedge.value,
-      })
-    }
-    handlers.onXClick(target.category)
-  }
-
-  /** Sombrea la categoría, muestra sus valores y el tooltip (o lo quita todo con `null`). */
-  function showCategory(category: string | null, seriesId?: string): void {
-    if (category !== state.hovered) {
-      state.hovered = category
-      chart?.draw()
-      handlers.onHover(category)
-    }
-    setLegendValues(category)
-    const isItem = state.spec.tooltip && state.spec.tooltip.mode === 'item'
-    if (category === null || !state.spec.tooltip || (isItem && !seriesId)) {
-      tooltip.style.display = 'none'
-      return
-    }
-    tooltip.innerHTML = tooltipHtml(state.spec, category, isItem ? seriesId : undefined)
-    tooltip.style.display = tooltip.innerHTML ? 'block' : 'none'
-  }
-
-  function leave(): void {
-    showCategory(null)
-  }
-
-  build()
-
-  return {
-    get native() {
-      return chart
-    },
-    update(next) {
-      state.spec = next
-      styleTooltip(tooltip, next)
-      build()
-    },
-    resize() {
-      panelContainers(frame.host, [frame.host.clientHeight || FALLBACK_HEIGHT])
-      chart?.resize()
-    },
-    dispose() {
-      chart?.destroy()
-      chart = null
-      element.replaceChildren()
-    },
-    resetZoom() {},
-    zoomTo() {},
-    showCursor(x) {
-      const category = x === null ? null : String(x)
-      showCategory(category)
-      if (category === null || !chart || tooltip.style.display === 'none') return
-      const layout = polarLayout(state.spec, chart.width, chart.height)
-      const angle = polarAngle(state.spec, category) ?? 0
-      const point = polarPoint(layout, (layout.inner + layout.outer) / HALF, angle)
-      placeTooltip(
-        tooltip,
-        element,
-        frame.host.offsetLeft + point.x,
-        frame.host.offsetTop + point.y,
-      )
-    },
-    async exportImage(format) {
-      if (!chart) return ''
-      const part = {
-        kind: 'png' as const,
-        src: chart.canvas.toDataURL('image/png'),
-        width: chart.width,
-        height: chart.height,
-      }
-      return composeImage([part], format, state.spec, state.hidden)
-    },
-  }
+  return mountChartJsCanvas(Chart, element, initialSpec, handlers, POLAR_DRAWING, nativeOptions)
 }
 
 /** Sombra del sector de una categoría, de dentro afuera. */
@@ -334,21 +179,12 @@ function drawWedge(
   wedge: PolarWedge,
   separator: string,
 ): void {
-  ctx.fillStyle = wedgeFill(ctx, wedge.series)
+  ctx.fillStyle = seriesFill(ctx, wedge.series)
   sectorPath(ctx, layout, wedge.start, wedge.end, wedge.r0, wedge.r1)
   ctx.fill()
   ctx.strokeStyle = separator
   ctx.lineWidth = LINE_WIDTH
   ctx.stroke()
-}
-
-/** El color de la serie con su opacidad, o su trama con `patterns`. */
-function wedgeFill(ctx: CanvasRenderingContext2D, series: ResolvedSeries): string | CanvasPattern {
-  const tile = series.pattern ? patternTile(series.pattern.kind, series.pattern, HALF) : null
-  const pattern = tile ? ctx.createPattern(tile, 'repeat') : null
-  if (!pattern) return withAlpha(series.color, series.opacity)
-  pattern.setTransform(new DOMMatrix().scale(1 / HALF))
-  return pattern
 }
 
 /** Nombres de las categorías alrededor, valores de los anillos y texto del centro. */

@@ -128,4 +128,35 @@ export function polarExtra(): Partial<ChartProps> {
   }
 }
 
+/**
+ * Props de un calendario de enero de 2026 (el 1 es jueves) con dos series:
+ * A el 5 y el 6 (lunes y martes) y B el 7 (y un hueco el 8), para `sampleSpec`.
+ */
+export function calendarExtra(): Partial<ChartProps> {
+  const day = (date: number): Date => new Date(2026, 0, date)
+  return {
+    calendar: { orient: 'horizontal' },
+    series: [
+      {
+        id: 'a',
+        name: 'A',
+        type: 'bar',
+        data: [
+          [day(5), 2],
+          [day(6), 3],
+        ],
+      },
+      {
+        id: 'b',
+        name: 'B',
+        type: 'bar',
+        data: [
+          [day(7), 12],
+          [day(8), null],
+        ],
+      },
+    ],
+  }
+}
+
 export { at }

@@ -118,6 +118,23 @@ describe('GBChart', () => {
     expect(engine.dispose).toHaveBeenCalledTimes(2)
   })
 
+  it('remounts when the calendar is turned on or off, but only updates when its options change', async () => {
+    const wrapper = mount(GBChart, { props: { series } })
+    await flushPromises()
+    await wrapper.setProps({ calendar: true })
+    await flushPromises()
+    expect(engine.mount).toHaveBeenCalledTimes(2)
+    expect((engine.mount.mock.calls[1]![0] as ResolvedChartSpec).calendar).toMatchObject({
+      orient: 'auto',
+    })
+    await wrapper.setProps({ calendar: { orient: 'vertical' } })
+    await flushPromises()
+    expect(engine.mount).toHaveBeenCalledTimes(2)
+    await wrapper.setProps({ calendar: false })
+    await flushPromises()
+    expect(engine.mount).toHaveBeenCalledTimes(3)
+  })
+
   it('reenvía los eventos del motor', async () => {
     const wrapper = mount(GBChart, { props: { series } })
     await flushPromises()
