@@ -58,6 +58,17 @@ export {
   type FitRatingCurveOptions,
   type Validity,
 } from './core/ratingCurve'
+export { default as GBWindRoseChart } from './components/GBWindRoseChart.vue'
+export { buildWindRose, type WindRoseLocale } from './core/windRoseChart'
+export {
+  speedClassIndex,
+  WIND_CALM,
+  WIND_SPEED_CLASSES,
+  windRoseTable,
+  windSector,
+  type WindRoseOptions,
+  type WindRoseResult,
+} from './core/windRose'
 export { buildClimogram, type ClimogramLocale } from './core/climogramChart'
 export { climateNormals, type ClimateNormalsOptions, type ClimateSeries } from './core/climogram'
 export { buildSeasonal, DEFAULT_SEASONAL_BANDS, type SeasonalLocale } from './core/seasonalChart'
@@ -114,6 +125,8 @@ export type {
   ChartCsvOptions,
   ChartExposed,
   ChartZoomConfig,
+  ChartPolarCenter,
+  ChartPolarConfig,
   ChartProps,
   ChartPointClickEvent,
   ChartRangeChangeEvent,
@@ -176,3 +189,11 @@ export type {
   RatingCurveProps,
   RatingSegment,
 } from './types/RatingCurveProps'
+export type {
+  WindObservation,
+  WindRoseEmits,
+  WindRoseProps,
+  WindRoseSectors,
+  WindRoseTable,
+  WindSpeedUnit,
+} from './types/WindRoseProps'
