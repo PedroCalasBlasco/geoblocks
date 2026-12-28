@@ -111,6 +111,15 @@ export function chartDescription(spec: ResolvedChartSpec, t: Translate): string 
       }),
     )
   }
+  const center = spec.polar ? spec.polar.center : undefined
+  if (center) {
+    sentences.push(
+      t('chart.describeCenter', {
+        label: center.label,
+        value: spec.yAxes[0]?.formatValue(center.value) ?? String(center.value),
+      }),
+    )
+  }
   return sentences.join(' ')
 }
 

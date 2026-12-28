@@ -10,6 +10,7 @@ import { patternColors, type ChartPatternKind } from './patterns'
 import type {
   ChartLibrary,
   ChartLineStyle,
+  ChartPolarCenter,
   ChartProps,
   ChartRangePoint,
   ChartSeriesType,
@@ -46,7 +47,7 @@ export interface ResolvedChartSpec {
    * Coordenadas polares: el eje X (de categorías) es el ángulo y el primer
    * eje Y, el radio. `hole` es el hueco central en fracción del radio.
    */
-  polar: false | { centerLabel?: string; hole: number }
+  polar: false | { centerLabel?: string; center?: ChartPolarCenter; hole: number }
   tooltip: false | { mode: 'shared' | 'item'; content: 'values' | 'time' }
   legend: false | { position: 'top' | 'bottom' | 'left' | 'right'; values: boolean }
   zoom: false | { slider: boolean }
@@ -187,13 +188,17 @@ export { withAlpha }
 
 /** Gris de contexto del tema (p. ej. el histórico de un embalse, detrás del año actual). */
 const MUTED_COLOR_VAR = 'var(--gb-color-text-muted)'
+/** Primer paso de la paleta secuencial y distancia entre pasos (`--gb-data-seq-100`, `-150`… `-700`). */
+const SEQUENTIAL_FIRST = 100
+const SEQUENTIAL_STEP = 50
 /** Pasos de la paleta divergente, en el orden de `tokens.data.diverging`. */
 const DIVERGING_STEPS = ['cool-3', 'cool-2', 'cool-1', 'mid', 'warm-1', 'warm-2', 'warm-3']
 
 /**
  * Sustituye las referencias a los tokens por su color real en el tema
  * actual: la paleta, `var(--gb-data-cat-N)` (N de 1 a 8), la divergente,
- * `var(--gb-data-div-*)` (`cool-3` a `warm-3`), y el gris de contexto,
+ * `var(--gb-data-div-*)` (`cool-3` a `warm-3`), la secuencial,
+ * `var(--gb-data-seq-N)` (N de 100 a 700, de 50 en 50), y el gris de contexto,
  * `var(--gb-color-text-muted)`. Los motores dibujan en canvas y
  * necesitan colores concretos, no variables CSS.
  */
@@ -203,6 +208,11 @@ export function resolveColor(color: string, tokens: ThemeTokens): string {
   const diverging = /^var\(--gb-data-div-([a-z]+(?:-\d)?)\)$/.exec(trimmed)
   if (diverging) {
     return tokens.data.diverging[DIVERGING_STEPS.indexOf(diverging[1] ?? '')] ?? color
+  }
+  const sequential = /^var\(--gb-data-seq-(\d{3})\)$/.exec(trimmed)
+  if (sequential) {
+    const step = (Number(sequential[1]) - SEQUENTIAL_FIRST) / SEQUENTIAL_STEP
+    return (Number.isInteger(step) && tokens.data.sequential[step]) || color
   }
   const match = /^var\(--gb-data-cat-(\d)\)$/.exec(trimmed)
   return match ? (tokens.data.categorical[Number(match[1]) - 1] ?? color) : color
@@ -571,7 +581,7 @@ export function resolveSpec(
     yAxes,
     series,
     annotations: polar ? { x: [], y: [] } : { x: xAnnotations, y: yAnnotations },
-    polar,
+    polar: polar && withCenterText(polar, yAxes[0]),
     tooltip:
       props.tooltip === false
         ? false
@@ -622,11 +632,22 @@ function resolvePolar(props: ChartProps): ResolvedChartSpec['polar'] {
   if (!props.polar) return false
   const config = props.polar === true ? {} : props.polar
   if (props.series.some((series) => series.type !== 'bar')) warnOnce('warn.chartPolarBars')
-  const hole = config.hole ?? (config.centerLabel ? POLAR_HOLE_WITH_LABEL : 0)
+  const hole = config.hole ?? (config.centerLabel || config.center ? POLAR_HOLE_WITH_LABEL : 0)
   return {
     centerLabel: config.centerLabel,
+    center: config.center,
     hole: Math.min(Math.max(hole, 0), MAX_POLAR_HOLE),
   }
+}
+
+/** El texto del centro: `centerLabel` o, si no lo hay, `center` con el formato del primer eje Y. */
+function withCenterText(
+  polar: Exclude<ResolvedChartSpec['polar'], false>,
+  axis: ResolvedYAxis | undefined,
+): Exclude<ResolvedChartSpec['polar'], false> {
+  if (polar.centerLabel || !polar.center) return polar
+  const value = axis ? axis.formatValue(polar.center.value) : String(polar.center.value)
+  return { ...polar, centerLabel: `${polar.center.label}\n${value}` }
 }
 
 /** Valor de una serie en un X dado (para tooltips construidos a mano). */

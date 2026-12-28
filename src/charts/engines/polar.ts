@@ -1,5 +1,5 @@
 import type { ResolvedChartSpec, ResolvedSeries } from '@/charts/core/resolveSpec'
-import { niceRound, niceTickCount } from './types'
+import { niceTickCount } from './types'
 
 /**
  * Geometría común de las gráficas polares (`polar` de `GBChart`): la usan
@@ -47,7 +47,10 @@ const MIN_RADIUS = 10
 /** Parte de cada sector que ocupan las barras (el resto, hueco entre sectores). */
 export const POLAR_BAR_FILL = 0.8
 /** Anillos como mucho. */
-const MAX_RINGS = 4
+const MAX_RINGS = 5
+/** Pasos "redondos" de los anillos, por cada potencia de 10. */
+const NICE_STEPS = [1, 2, 2.5, 5, 10]
+const PRECISION = 12
 const FULL_TURN = 360
 const HALF = 2
 
@@ -68,18 +71,13 @@ export function polarSeries(spec: ResolvedChartSpec): ResolvedSeries[] {
 /**
  * Centro, radios y escala de la rosa en un lienzo de `width` × `height` px.
  * El máximo es el del primer eje Y si lo fija, o la mayor barra (apilada)
- * redondeada a un valor "bonito".
+ * redondeada al siguiente anillo, con anillos de un paso "redondo" (1, 2,
+ * 2,5 o 5 por una potencia de 10).
  */
 export function polarLayout(spec: ResolvedChartSpec, width: number, height: number): PolarLayout {
   const outer = Math.max(Math.min(width, height) / HALF - POLAR_LABEL_SPACE - EDGE, MIN_RADIUS)
   const hole = spec.polar ? spec.polar.hole : 0
-  const axis = spec.yAxes[0]
-  const top = axis?.max ?? niceRound(largestStack(spec), 'up')
-  const max = top > 0 ? top : 1
-  const count = niceTickCount(0, max, MAX_RINGS)
-  const ticks = Array.from({ length: count }, (_, i) =>
-    Number((((i + 1) * max) / count).toPrecision(12)),
-  )
+  const { max, ticks } = polarScale(spec)
   const categories = polarCategories(spec).length
   return {
     cx: width / HALF,
@@ -90,6 +88,31 @@ export function polarLayout(spec: ResolvedChartSpec, width: number, height: numb
     ticks,
     labelAngle: categories ? -FULL_TURN / categories / HALF : 0,
   }
+}
+
+/** Valor del borde y de los anillos: los del primer eje Y si fija el máximo; si no, de paso "redondo". */
+function polarScale(spec: ResolvedChartSpec): { max: number; ticks: number[] } {
+  const fixed = spec.yAxes[0]?.max
+  if (fixed !== undefined && fixed > 0) {
+    const count = niceTickCount(0, fixed, MAX_RINGS)
+    return { max: fixed, ticks: rings(fixed / count, count) }
+  }
+  const largest = largestStack(spec)
+  if (!(largest > 0)) return { max: 1, ticks: [1] }
+  const step = niceStep(largest / MAX_RINGS)
+  const count = Math.ceil(Number((largest / step).toPrecision(PRECISION)))
+  return { max: Number((step * count).toPrecision(PRECISION)), ticks: rings(step, count) }
+}
+
+/** El paso "redondo" más pequeño que no baja de `raw`. */
+function niceStep(raw: number): number {
+  const magnitude = 10 ** Math.floor(Math.log10(raw))
+  const nice = NICE_STEPS.find((step) => step * magnitude >= raw * (1 - 1e-9)) ?? 1
+  return nice * magnitude
+}
+
+function rings(step: number, count: number): number[] {
+  return Array.from({ length: count }, (_, i) => Number(((i + 1) * step).toPrecision(PRECISION)))
 }
 
 /** Radio (px) de un valor. */

@@ -16,6 +16,8 @@ export interface ChartDataTable {
   columns: ChartDataColumn[]
   /** Ordenadas por X (en categorías, en el orden en que aparecen). */
   rows: { x: number | string; values: (number | null)[] }[]
+  /** Un valor aparte, tras las filas: el del centro de una gráfica polar (`polar.center`, p. ej. las calmas). */
+  footer?: { label: string; value: number }
 }
 
 export interface ChartDataColumn {
@@ -73,6 +75,7 @@ export function chartDataTable(spec: ResolvedChartSpec, t: Translate): ChartData
     xUnit: spec.xAxis.unit,
     columns,
     rows: xs.map((x) => ({ x, values: lookups.map((lookup) => lookup.get(x) ?? null) })),
+    footer: spec.polar ? spec.polar.center : undefined,
   }
 }
 
@@ -113,5 +116,9 @@ export function chartToCsv(
     xCell(x),
     ...values.map((value) => csvNumber(value, decimal)),
   ])
-  return joinCsv([header, ...rows], separator)
+  // El valor del centro (p. ej. las calmas), en una fila propia con su nombre.
+  const footer = table.footer
+    ? [[csvText(table.footer.label, separator), csvNumber(table.footer.value, decimal)]]
+    : []
+  return joinCsv([header, ...rows, ...footer], separator)
 }

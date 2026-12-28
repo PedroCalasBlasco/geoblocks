@@ -82,7 +82,7 @@ Each domain is imported from its own subpath, so a project only loads what it us
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: theme and tokens (`provideTheme`, `readTokens`...), language (`provideLocale`, `useLocale`, `createTranslator`), formatters (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) and `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, the `GBMap*` widgets, layers (`useLayerManager`, `geoServerLayer`...), legends and their types |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart`, `GBAnomalyChart`, `GBFlowDurationChart` and `GBRatingCurveChart`, with ECharts or Chart.js (your choice) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart`, `GBAnomalyChart`, `GBFlowDurationChart`, `GBRatingCurveChart` and `GBWindRoseChart`, with ECharts or Chart.js (your choice) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` and its `GBApp*` pieces (bar, brand, search, user menu, icon rail, panels): the structure of map applications |
 | `@pedrocalasblasco/geoblocks/forms`     | Form primitives: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, and for panels `GBCollapsible` and `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | A station sheet: `GBDetailHeader`, `GBCard`, `GBStatusBadge` and hydrological cards (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -125,6 +125,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBAnomalyChart`](src/charts/components/GBAnomalyChart.vue)            | `/charts` | Anomaly: diverging bars against the normal (difference or %), with an optional running mean | `GBChart`'s engine |
 | [`GBFlowDurationChart`](src/charts/components/GBFlowDurationChart.vue) | `/charts` | Flow duration curve: the flow exceeded for each % of the time, on a log axis, with Q10/Q50/Q90 and curves to compare | `GBChart`'s engine |
 | [`GBRatingCurveChart`](src/charts/components/GBRatingCurveChart.vue) | `/charts` | Rating curve: stage–discharge curves with their validity, gaugings with their deviation, tolerance band and current stage | `GBChart`'s engine |
+| [`GBWindRoseChart`](src/charts/components/GBWindRoseChart.vue) | `/charts` | Wind rose: frequency by direction and speed class, with the calms in the centre | `GBChart`'s engine |
 | [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Small series without axes for tables and cards (pure SVG, no engine)         | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Map application layout: bar, icons, section and detail panels; desktop and mobile | —                              |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Corporate top bar (brand, search, actions)                                   | —                                   |
@@ -1384,6 +1385,24 @@ Discharge on X and stage on Y, with the rating curves of a station, their validi
 - **Pure functions**: `ratingDischarge(segments, level)`, `ratingLevel(segments, discharge)`, `gaugingDeviation(gauging, segments)`, `curveAt(curves, date)` and `fitRatingCurve(gaugings, { h0? })`, which fits a segment by least squares on logarithms (searching for h0 if it is not given).
 - The generated series are `'curve-<id>'`, `'gaugings-<id>'`, `'gaugings-other'`, `'tolerance'` and `'current'` (for `series-overrides`), and the Y axis is `'level'`. Everything goes into the CSV, the accessible table and the description, and the band takes a `pattern` with `patterns`.
 - `GBChart` gains `x-axis.scale: 'log'` for numeric X axes and `notes` on a series: one text per point that the tooltip adds after its value. In Chart.js, an item tooltip now shows the pointed point even when the cursor is not exactly on its X.
+
+### Wind rose: `GBWindRoseChart`
+
+For each direction (N, NNE…; north at the top), a bar with the % of the time the wind comes from there, split into speed classes stacked outwards, and the % of calms in the centre. It is `GBChart` in polar coordinates (`polar`), so it works with both engines.
+
+```vue
+<GBWindRoseChart :observations="viento" />
+<GBWindRoseChart :observations="viento" :sectors="8" unit="km/h" :speed-classes="[0, 10, 20, 40]" />
+```
+
+- **Data**: `observations`, `{ direction, speed }` (the direction the wind comes from, in degrees from north, and the speed in `unit`), from which the rose is computed; or `table`, the rose already computed (`{ frequencies, calm? }`: % of each class in rows and of each direction in columns, from north clockwise), which wins over the observations and whose columns set the directions.
+- **Directions** (`sectors`): 16 by default, or 8. In Spanish, W is O (ONO, OSO…).
+- **Speed classes** (`speed-classes`): the lower bound of each one; the last has no top ("10 m/s or more"). By default 0, 2, 4, 6, 8 and 10 m/s, or 0, 10… 50 km/h with `unit="km/h"`. Each class takes a step of the sequential palette: darker, faster.
+- **Calms** (`calm`): below this speed (0.5 m/s or 2 km/h by default) the wind counts in no direction. Their % goes in the centre, the data table, the CSV and the description.
+- **Scale**: rings at round steps (5, 10, 15… %). To compare several roses on the same scale, `:y-axis-overrides="{ frequency: { max: 20 } }"`.
+- **Pure functions**: `windRoseTable(observations, { sectors, speedClasses, calm })`, which returns `{ frequencies, calm, count }`, plus `windSector(direction, sectors)` and `speedClassIndex(speed, classes)`.
+- The generated series are `'class-<i>'`, one per class from 0 (for `series-overrides`), and the axis is `'frequency'`. `x-click` and `point-click` give the direction's name in `x`.
+- `GBChart` gains `polar.center` (`{ label, value }`): a value in the centre that is written in the hole with the format of the first Y axis and goes into the data table, the CSV and the description. Polar rings now use round steps, and stacked sectors are separated by a thin line. `var(--gb-data-seq-N)` (N from 100 to 700, in steps of 50) can now be used as a series colour.
 
 ### Props, events and methods
 

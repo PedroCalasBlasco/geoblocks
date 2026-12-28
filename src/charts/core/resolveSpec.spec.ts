@@ -60,6 +60,16 @@ describe('resolveSpec', () => {
       expect(resolveColor('var(--gb-data-div-hot)', tokens)).toBe('var(--gb-data-div-hot)')
     })
 
+    it('resolves var(--gb-data-seq-N) to the sequential palette of the theme', () => {
+      const tokens = fakeTokens()
+      tokens.data.sequential = Array.from({ length: 13 }, (_, i) => `#s${100 + i * 50}`)
+      expect(resolveColor('var(--gb-data-seq-100)', tokens)).toBe('#s100')
+      expect(resolveColor('var(--gb-data-seq-450)', tokens)).toBe('#s450')
+      expect(resolveColor('var(--gb-data-seq-700)', tokens)).toBe('#s700')
+      expect(resolveColor('var(--gb-data-seq-125)', tokens)).toBe('var(--gb-data-seq-125)')
+      expect(resolveColor('var(--gb-data-seq-900)', tokens)).toBe('var(--gb-data-seq-900)')
+    })
+
     it('resolves var(--gb-color-text-muted) to the context grey of the theme', () => {
       expect(resolveColor('var(--gb-color-text-muted)', fakeTokens())).toBe('#64748b')
     })

@@ -105,7 +105,9 @@ export function drawPolar(
   ctx.save()
   if (state.hovered !== null) drawShadow(ctx, spec, layout, state.hovered)
   drawGrid(ctx, spec, layout)
-  for (const wedge of polarWedges(spec, layout, state.hidden)) drawWedge(ctx, layout, wedge)
+  for (const wedge of polarWedges(spec, layout, state.hidden)) {
+    drawWedge(ctx, layout, wedge, spec.theme.surface)
+  }
   drawLabels(ctx, spec, layout)
   ctx.restore()
 }
@@ -325,10 +327,19 @@ function drawGrid(
   ctx.stroke()
 }
 
-function drawWedge(ctx: CanvasRenderingContext2D, layout: PolarLayout, wedge: PolarWedge): void {
+/** Un sector, con una línea del color del fondo que lo separa de los vecinos (como en ECharts). */
+function drawWedge(
+  ctx: CanvasRenderingContext2D,
+  layout: PolarLayout,
+  wedge: PolarWedge,
+  separator: string,
+): void {
   ctx.fillStyle = wedgeFill(ctx, wedge.series)
   sectorPath(ctx, layout, wedge.start, wedge.end, wedge.r0, wedge.r1)
   ctx.fill()
+  ctx.strokeStyle = separator
+  ctx.lineWidth = LINE_WIDTH
+  ctx.stroke()
 }
 
 /** El color de la serie con su opacidad, o su trama con `patterns`. */
