@@ -81,6 +81,8 @@ const QUARTER_TURN = 90
 const POLAR_SHADOW_OPACITY = 0.12
 /** Halo del color de la superficie que separa los textos de las barras (como en Chart.js). */
 const POLAR_HALO_WIDTH = 3
+/** Grosor (px) de la línea que separa los sectores (como en Chart.js). */
+const POLAR_SEPARATOR = 1
 /** El texto del centro, por encima de las barras. */
 const POLAR_LABEL_Z = 100
 
@@ -445,7 +447,8 @@ export function toEChartsPolarOption(
       data: categories.map((category) => polarValue(s, category)),
       barCategoryGap: `${Math.round((1 - POLAR_BAR_FILL) * 100)}%`,
       barGap: '0%',
-      itemStyle: fill(s),
+      // Una línea del color del fondo separa las series apiladas (p. ej. clases de una paleta secuencial).
+      itemStyle: { ...fill(s), borderColor: spec.theme.surface, borderWidth: POLAR_SEPARATOR },
       animation: spec.animation,
     })),
     graphic: polarCenterLabel(spec, layout),

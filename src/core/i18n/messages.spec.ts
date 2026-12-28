@@ -43,6 +43,16 @@ function pluralKeys(messages: Record<MessageKey, Message>): MessageKey[] {
  */
 const SAME_IN_BOTH: readonly MessageKey[] = [
   'dayInterval.intervalLabel',
+  'chart.describeCenter',
+  'windRose.n',
+  'windRose.nne',
+  'windRose.ne',
+  'windRose.ene',
+  'windRose.e',
+  'windRose.ese',
+  'windRose.se',
+  'windRose.sse',
+  'windRose.s',
   'legend.classRange',
   'coordinates.north',
   'coordinates.south',

@@ -398,17 +398,33 @@ export interface ChartExposed {
   refresh: () => void
 }
 
+/** Un valor en el centro de una gráfica polar (`polar.center`), p. ej. las calmas de una rosa de vientos. */
+export interface ChartPolarCenter {
+  /** Qué es (p. ej. "Calmas"). */
+  label: string
+  /** El valor, en las unidades del primer eje Y. */
+  value: number
+}
+
 /** Coordenadas polares (`polar` de `GBChart`), p. ej. para una rosa de vientos. */
 export interface ChartPolarConfig {
   /**
-   * Texto en el centro (p. ej. las calmas de una rosa de vientos). Deja un hueco para él;
-   * cada `\n` empieza una línea.
+   * Texto en el centro. Deja un hueco para él; cada `\n` empieza una línea.
+   * Solo se dibuja: para un dato que deba salir también en la tabla, el CSV
+   * y la descripción, usa `center`.
    * @example 'Calmas\n4 %'
    */
   centerLabel?: string
   /**
+   * Un valor en el centro (p. ej. las calmas de una rosa de vientos): se
+   * escribe en el hueco con el formato del primer eje Y ("Calmas", "4 %"),
+   * salvo que haya `centerLabel`, y sale en la tabla de datos, el CSV y la descripción.
+   * @example { label: 'Calmas', value: 4 }
+   */
+  center?: ChartPolarCenter
+  /**
    * Hueco central, en fracción del radio (de 0 a 0,5).
-   * @default 0.26 con `centerLabel`; si no, 0
+   * @default 0.26 con `centerLabel` o `center`; si no, 0
    */
   hole?: number
 }

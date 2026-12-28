@@ -110,6 +110,10 @@
             <th scope="row">{{ row.x }}</th>
             <td v-for="(value, index) in row.values" :key="index">{{ value }}</td>
           </tr>
+          <tr v-if="table.footer">
+            <th scope="row">{{ table.footer.label }}</th>
+            <td :colspan="table.footer.span">{{ table.footer.value }}</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -342,6 +346,11 @@ const table = computed(() => {
         ).formatValue(value),
       ),
     })),
+    footer: model.footer && {
+      label: model.footer.label,
+      value: current.yAxes[0]?.formatValue(model.footer.value) ?? String(model.footer.value),
+      span: model.columns.length,
+    },
   }
 })
 

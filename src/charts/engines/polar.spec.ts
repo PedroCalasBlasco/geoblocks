@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveSpec } from '@/charts/core/resolveSpec'
+import { chartDataTable, chartToCsv } from '@/charts/core/data'
+import { chartDescription } from '@/charts/core/describe'
 import { fakeLocale, fakeTokens } from '@/charts/core/chart.fixtures'
 import type { ChartProps, ChartSeries } from '@/charts/types/chart'
 import {
@@ -93,6 +95,29 @@ describe('resolveSpec with polar', () => {
     })
   })
 
+  it('writes the centre value with the format of the first Y axis, unless there is a label', () => {
+    const yAxes = [{ id: 'f', unit: '%' }]
+    expect(polarSpec({ yAxes, polar: { center: { label: 'Calmas', value: 6 } } }).polar).toEqual({
+      centerLabel: 'Calmas\n6\u00a0%',
+      center: { label: 'Calmas', value: 6 },
+      hole: 0.26,
+    })
+    const labelled = polarSpec({ polar: { centerLabel: 'Otro', center: { label: 'C', value: 1 } } })
+    expect(labelled.polar).toMatchObject({ centerLabel: 'Otro' })
+  })
+
+  it('puts the centre value after the rows of the data table, the CSV and the description', () => {
+    const spec = polarSpec({
+      yAxes: [{ id: 'f', unit: '%' }],
+      polar: { center: { label: 'Calmas', value: 6 } },
+    })
+    expect(chartDataTable(spec, fakeLocale.t).footer).toEqual({ label: 'Calmas', value: 6 })
+    expect(chartToCsv(spec, fakeLocale.t).split('\r\n').at(-1)).toBe('Calmas;6')
+    expect(chartDescription(spec, fakeLocale.t)).toContain('Calmas: 6\u00a0%.')
+    expect(chartDataTable(polarSpec(), fakeLocale.t).footer).toBeUndefined()
+    expect(chartToCsv(polarSpec(), fakeLocale.t)).not.toContain('Calmas')
+  })
+
   it('warns once when there are series that are not bars', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const series: ChartSeries[] = [...bars(), { id: 'l', name: 'L', type: 'line', data: [] }]
@@ -121,9 +146,26 @@ describe('polar geometry', () => {
     expect(layout.ticks).not.toContain(0)
   })
 
+  it.each([
+    [6, 6, [2, 4, 6]],
+    [24, 25, [5, 10, 15, 20, 25]],
+    [0.7, 0.8, [0.2, 0.4, 0.6, 0.8]],
+    [130, 150, [50, 100, 150]],
+  ])('rounds a largest bar of %d up to %d, with round rings', (largest, max, ticks) => {
+    const single = polarSpec({
+      series: [{ id: 'a', name: 'A', type: 'bar', data: [['N', largest]] }],
+    })
+    expect(polarLayout(single, SIZE, SIZE)).toMatchObject({ max, ticks })
+  })
+
+  it('has one ring at 1 without values', () => {
+    const empty = polarSpec({ series: [{ id: 'a', name: 'A', type: 'bar', data: [['N', 0]] }] })
+    expect(polarLayout(empty, SIZE, SIZE)).toMatchObject({ max: 1, ticks: [1] })
+  })
+
   it('takes the maximum of the first Y axis when it is fixed', () => {
     const fixed = polarSpec({ yAxes: [{ id: 'f', max: 20 }] })
-    expect(polarLayout(fixed, SIZE, SIZE).max).toBe(20)
+    expect(polarLayout(fixed, SIZE, SIZE)).toMatchObject({ max: 20, ticks: [5, 10, 15, 20] })
   })
 
   it('puts the ring labels on the border between the last category and the first', () => {
