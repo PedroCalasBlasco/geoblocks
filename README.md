@@ -1079,7 +1079,7 @@ formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '
 
 ## Charts (`@pedrocalasblasco/geoblocks/charts`)
 
-- **[`GBChart`](src/charts/components/GBChart.vue)**: generic cartesian chart (lines, bars, areas, bands and scatter on a time, numeric or category axis), or polar bars with `polar`.
+- **[`GBChart`](src/charts/components/GBChart.vue)**: generic cartesian chart (lines, bars, areas, bands and scatter on a time, numeric or category axis), polar bars with `polar` or a heat calendar with `calendar`.
 - **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hydrograph, with precipitation at the top (bars, inverted axis) and discharge or level below. Precipitation can go aligned in its own panel (`precipitation-layout="panel"`, the default) or overlaid on the discharge with its axis on the right (`"overlay"`), hanging from the top or not (`precipitation-inverted`). Each series' name and style (observed or forecast) come from its `name` and its `style` (see below). Any generated series (axis, style, legend…) is tweaked with `seriesOverrides` by its id, and the axes with `yAxisOverrides`. It tells observed and forecast apart, accepts several forecast sources with p10–p90 and p25–p75 percentile bands, and marks the alert thresholds and the "now" line.
 
 **Two engines with the same props**, just like `GBMap` with Leaflet and MapLibre. You choose with `chart-library` and install only the one you use:
@@ -1100,6 +1100,7 @@ Everything is set through props:
 - a legend at the top, bottom or side (`legend="bottom"`), with the values under the cursor if `legend-values` is on (with `:tooltip="false"`, instead of the tooltip);
 - `tooltip`, `legend`, `zoom`, `height` and `animation`;
 - polar coordinates (`polar`), for wind roses and other bars around a circle;
+- a heat calendar (`calendar`), one cell per day;
 - `nativeOptions`, as an escape hatch to the engine's own options.
 
 Colors, texts and formats come from the tokens and the active language: light/dark, and Spanish (Spain) by default.
@@ -1132,6 +1133,19 @@ Colors, texts and formats come from the tokens and the active language: light/da
   :series="[
     { id: 'flojo', name: '0–4 m/s', type: 'bar', stack: 'viento', data: [['N', 3], ['NE', 4] /* ... */] },
     { id: 'fuerte', name: '> 4 m/s', type: 'bar', stack: 'viento', data: [['N', 1], ['NE', 2] /* ... */] },
+  ]"
+/>
+```
+
+**Heat calendar.** With `calendar`, each point is a day and its cell takes the colour of its series: to colour by value bands, one series per band. Each year is a row, with the weeks in columns, the days of the week downwards and a line between months (`orient: 'vertical'` puts each year in a column, for narrow screens; `'auto'`, the default, picks the one with the largest cells). `calendar: { startMonth: 10 }` starts each row in October (hydrological years), and `firstDay` sets the first day of the week (by default, the locale one: Monday in `es` and `en`, Sunday in `en-US`). A single panel, without zoom or annotations, and the tooltip of each cell. The legend (which hides a series), patterns, export, table, CSV and keyboard are the same as in the other charts. Both engines draw it alike: ECharts with its native calendar and Chart.js with a plugin of the library, from the same geometry.
+
+```vue
+<GBChart
+  :calendar="{ startMonth: 10 }"
+  :y-axes="[{ id: 'lluvia', label: 'Lluvia', unit: 'mm' }]"
+  :series="[
+    { id: 'debil', name: '0,1–5 mm', type: 'bar', color: 'var(--gb-data-seq-300)', data: [[new Date(2025, 9, 3), 2.4] /* ... */] },
+    { id: 'fuerte', name: '≥ 5 mm', type: 'bar', color: 'var(--gb-data-seq-600)', data: [[new Date(2025, 9, 8), 12.5] /* ... */] },
   ]"
 />
 ```
