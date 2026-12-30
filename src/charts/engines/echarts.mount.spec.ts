@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { echartsEngine, toEChartsOption } from './echarts'
-import { at, noCanvas, polarExtra, sampleSpec, spyHandlers } from './engines.fixtures'
+import {
+  at,
+  calendarExtra,
+  noCanvas,
+  polarExtra,
+  sampleSpec,
+  spyHandlers,
+} from './engines.fixtures'
+import { calendarLayout, dayCell } from './calendar'
 
 /**
  * ECharts necesita canvas: se simula su API para comprobar cómo el motor
@@ -59,6 +67,7 @@ vi.mock('echarts/components', () => ({
   AxisPointerComponent: {},
   ToolboxComponent: {},
   PolarComponent: {},
+  CalendarComponent: {},
   GraphicComponent: {},
 }))
 vi.mock('echarts/renderers', () => ({ CanvasRenderer: {}, SVGRenderer: {} }))
@@ -223,5 +232,68 @@ describe('echartsEngine.mount in polar', () => {
     chart.dispatchAction.mockClear()
     instance.showCursor('X')
     expect(chart.dispatchAction).not.toHaveBeenCalled()
+  })
+})
+
+describe('echartsEngine.mount in a calendar', () => {
+  // El lienzo simulado mide 600 × 300.
+  const spec = sampleSpec(calendarExtra())
+  const layout = calendarLayout(spec, 600, 300)
+  function centre(date: number): { offsetX: number; offsetY: number } {
+    const cell = dayCell(layout, new Date(2026, 0, date).getTime())!
+    return { offsetX: cell.x + layout.cell / 2, offsetY: cell.y + layout.cell / 2 }
+  }
+
+  it('draws the calendar option, with a native calendar per year', async () => {
+    const { chart } = await mount(calendarExtra())
+    const option = chart.setOption.mock.calls[0]![0] as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(option.calendar).toHaveLength(1)
+    expect(option.series.map((s: { id: string }) => s.id)).toEqual(['a__p0', 'b__p0'])
+  })
+
+  it('emits the day under the cursor once per day, and null when it leaves', async () => {
+    const { handlers } = await mount(calendarExtra())
+    const move = fake.state.zrHandlers.get('mousemove')!
+    move(centre(7))
+    move(centre(7))
+    expect(handlers.onHover).toHaveBeenCalledOnce()
+    expect(handlers.onHover).toHaveBeenLastCalledWith(new Date(2026, 0, 7))
+    move({ offsetX: 0, offsetY: 0 })
+    expect(handlers.onHover).toHaveBeenLastCalledWith(null)
+    move(centre(9))
+    fake.state.zrHandlers.get('globalout')!({})
+    expect(handlers.onHover).toHaveBeenLastCalledWith(null)
+  })
+
+  it('a click on a cell gives its point and its day', async () => {
+    const { handlers } = await mount(calendarExtra())
+    const x = new Date(2026, 0, 7).getTime()
+    fake.state.handlers.get('click')!({ seriesId: 'b__p0', value: [x, 12], dataIndex: 0 })
+    expect(handlers.onPointClick).toHaveBeenLastCalledWith({ seriesId: 'b', x: new Date(x), y: 12 })
+    const zrClick = fake.state.zrHandlers.get('click')!
+    zrClick(centre(9))
+    expect(handlers.onXClick).toHaveBeenLastCalledWith(new Date(2026, 0, 9))
+    zrClick({ offsetX: 0, offsetY: 0 })
+    expect(handlers.onXClick).toHaveBeenCalledOnce()
+  })
+
+  it('showCursor opens the tooltip on the cell of the day', async () => {
+    const { instance, chart } = await mount(calendarExtra())
+    instance.showCursor(new Date(2026, 0, 7, 12).getTime())
+    const { offsetX, offsetY } = centre(7)
+    expect(chart.dispatchAction).toHaveBeenLastCalledWith({
+      type: 'showTip',
+      x: offsetX,
+      y: offsetY,
+    })
+    chart.dispatchAction.mockClear()
+    instance.showCursor(new Date(2030, 0, 1).getTime())
+    expect(chart.dispatchAction).not.toHaveBeenCalled()
+  })
+
+  it('mousemove does nothing outside a calendar', async () => {
+    const { handlers } = await mount()
+    fake.state.zrHandlers.get('mousemove')!({ offsetX: 10, offsetY: 10 })
+    expect(handlers.onHover).not.toHaveBeenCalled()
   })
 })

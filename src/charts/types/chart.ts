@@ -429,6 +429,32 @@ export interface ChartPolarConfig {
   hole?: number
 }
 
+/** Orientación de un calendario (`calendar.orient` de `GBChart`). */
+export type ChartCalendarOrient = 'auto' | 'horizontal' | 'vertical'
+
+/** Calendario de calor (`calendar` de `GBChart`), p. ej. la lluvia de cada día del año. */
+export interface ChartCalendarConfig {
+  /**
+   * Mes (1–12) con el que empieza cada año del calendario: 1 para años
+   * naturales, 10 para años hidrológicos (octubre a septiembre).
+   * @default 1
+   */
+  startMonth?: number
+  /**
+   * Primer día de la semana: 0 domingo, 1 lunes.
+   * @default el del idioma (lunes en `es` y `en`, domingo en `en-US`)
+   */
+  firstDay?: 0 | 1
+  /**
+   * `'horizontal'`: cada año en una fila, con las semanas en columnas y los
+   * días de la semana en vertical. `'vertical'`: cada año en una columna,
+   * con las semanas hacia abajo (para pantallas estrechas). `'auto'` elige
+   * la que deja las casillas más grandes.
+   * @default 'auto'
+   */
+  orient?: ChartCalendarOrient
+}
+
 export interface ChartZoomConfig {
   /** Barra de zoom bajo la gráfica, además de la rueda / el arrastre. @default true */
   slider?: boolean
@@ -452,6 +478,16 @@ export interface ChartProps {
    * @default false
    */
   polar?: boolean | ChartPolarConfig
+  /**
+   * Calendario de calor: cada punto es un día (X temporal) y su casilla toma
+   * el color de su serie; para colorear por tramos de valor, una serie por
+   * tramo (como hace `GBCalendarChart`). Un año por fila, con las semanas en
+   * columnas; un solo panel, sin zoom ni anotaciones, y el tooltip, de cada
+   * casilla. No se combina con `polar` (si llegan los dos, manda `polar`).
+   * `true` usa los valores por defecto.
+   * @default false
+   */
+  calendar?: boolean | ChartCalendarConfig
   /** Paneles apilados con el eje X compartido. Sin indicar, uno. */
   panels?: ChartPanel[]
   /** Umbrales (Y) e instantes o intervalos (X) marcados sobre la gráfica. */

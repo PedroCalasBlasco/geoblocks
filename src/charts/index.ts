@@ -125,6 +125,8 @@ export type {
   ChartCsvOptions,
   ChartExposed,
   ChartZoomConfig,
+  ChartCalendarConfig,
+  ChartCalendarOrient,
   ChartPolarCenter,
   ChartPolarConfig,
   ChartProps,

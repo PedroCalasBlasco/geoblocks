@@ -3,6 +3,7 @@ import type { LocaleContext } from '@/core/composables/useLocale'
 import { parseColor } from '@/core/utils/contrast'
 import { defined } from '@/core/utils/defined'
 import { warnOnce } from '@/core/utils/warn'
+import { resolveCalendar, type ResolvedCalendar } from './calendar'
 import { withAlpha } from './color'
 import { extent } from './extent'
 import { PATTERN_KINDS } from '@/core/utils/patterns'
@@ -48,6 +49,11 @@ export interface ResolvedChartSpec {
    * eje Y, el radio. `hole` es el hueco central en fracción del radio.
    */
   polar: false | { centerLabel?: string; center?: ChartPolarCenter; hole: number }
+  /**
+   * Calendario de calor: cada punto es un día y su casilla toma el color de
+   * su serie. Ver `core/calendar.ts` y la geometría en `engines/calendar.ts`.
+   */
+  calendar: false | ResolvedCalendar
   tooltip: false | { mode: 'shared' | 'item'; content: 'values' | 'time' }
   legend: false | { position: 'top' | 'bottom' | 'left' | 'right'; values: boolean }
   zoom: false | { slider: boolean }
@@ -307,9 +313,12 @@ export function resolveSpec(
   now: () => Date = () => new Date(),
 ): ResolvedChartSpec {
   const polar = resolvePolar(props)
+  // Cada casilla de un calendario es un día: sin hora en las fechas.
+  const isCalendar = Boolean(props.calendar) && !polar
   // En polar, el ángulo son las categorías del eje X: un rumbo por categoría.
-  const xType = polar ? 'category' : (props.xAxis?.type ?? 'time')
-  const dateFormat = props.xAxis?.format ?? 'datetimeShort'
+  const xType = polar ? 'category' : isCalendar ? 'time' : (props.xAxis?.type ?? 'time')
+  const dateFormat = props.xAxis?.format ?? (isCalendar ? 'date' : 'datetimeShort')
+  const tooltipFormat = props.xAxis?.tooltipFormat ?? (isCalendar ? 'dateMedium' : 'datetime')
 
   // ── Paneles ──
   const panelInputs = props.panels?.length ? props.panels : [{ id: 'main' }]
@@ -554,6 +563,8 @@ export function resolveSpec(
     ;[xMin, xMax] = extent(xValues) ?? []
   }
 
+  const calendar = isCalendar && resolveCalendar(props, calendarXs(series), locale)
+
   const legendSeries = series.filter((s) => s.legend)
   // Con valores en la leyenda, la leyenda se muestra aunque haya una sola serie.
   const legendOption = props.legend ?? (legendSeries.length >= 2 || Boolean(props.legendValues))
@@ -575,18 +586,22 @@ export function resolveSpec(
       min: props.xAxis?.min === undefined ? xMin : normalizeX(props.xAxis.min, xType),
       max: props.xAxis?.max === undefined ? xMax : normalizeX(props.xAxis.max, xType),
       formatTick: (x) => formatX(x, dateFormat),
-      formatTooltip: (x) => formatX(x, props.xAxis?.tooltipFormat ?? 'datetime'),
+      formatTooltip: (x) => formatX(x, tooltipFormat),
     },
     panels,
     yAxes,
     series,
-    annotations: polar ? { x: [], y: [] } : { x: xAnnotations, y: yAnnotations },
+    annotations: polar || calendar ? { x: [], y: [] } : { x: xAnnotations, y: yAnnotations },
     polar: polar && withCenterText(polar, yAxes[0]),
+    calendar,
     tooltip:
       props.tooltip === false
         ? false
         : {
-            mode: (typeof props.tooltip === 'object' && props.tooltip.mode) || 'shared',
+            // En un calendario, el tooltip es el de la casilla: no hay instante compartido.
+            mode: calendar
+              ? 'item'
+              : (typeof props.tooltip === 'object' && props.tooltip.mode) || 'shared',
             content:
               props.tooltip === 'time'
                 ? 'time'
@@ -603,7 +618,7 @@ export function resolveSpec(
             values: props.legendValues ?? false,
           },
     zoom:
-      polar || props.zoom === undefined || props.zoom === false
+      polar || calendar || props.zoom === undefined || props.zoom === false
         ? false
         : { slider: typeof props.zoom === 'object' ? (props.zoom.slider ?? true) : true },
     animation: props.animation ?? true,
@@ -648,6 +663,11 @@ function withCenterText(
   if (polar.centerLabel || !polar.center) return polar
   const value = axis ? axis.formatValue(polar.center.value) : String(polar.center.value)
   return { ...polar, centerLabel: `${polar.center.label}\n${value}` }
+}
+
+/** Los X (ms) de los puntos con valor: los días que cubre un calendario. */
+function calendarXs(series: readonly ResolvedSeries[]): number[] {
+  return series.flatMap((s) => s.points.filter(([, y]) => y !== null).map(([x]) => x as number))
 }
 
 /** Valor de una serie en un X dado (para tooltips construidos a mano). */

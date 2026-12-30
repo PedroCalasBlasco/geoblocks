@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chartjsEngine } from './chartjs'
-import { at, mockCanvas, polarExtra, sampleSpec, spyHandlers } from './engines.fixtures'
+import {
+  at,
+  calendarExtra,
+  mockCanvas,
+  polarExtra,
+  sampleSpec,
+  spyHandlers,
+} from './engines.fixtures'
+import { calendarLayout, dayCell } from './calendar'
 
 /**
  * Chart.js necesita canvas: se simula la clase `Chart` para comprobar cómo
@@ -261,5 +269,49 @@ describe('chartjsEngine.mount in polar', () => {
     instance.dispose()
     expect(element.children).toHaveLength(0)
     expect(await instance.exportImage('png')).toBe('')
+  })
+})
+
+describe('chartjsEngine.mount in a calendar', () => {
+  // El Chart simulado mide 600 × 150.
+  const layout = calendarLayout(sampleSpec(calendarExtra()), 600, 150)
+  function centre(date: number): { x: number; y: number } {
+    const cell = dayCell(layout, new Date(2026, 0, date).getTime())!
+    return { x: cell.x + layout.cell / 2, y: cell.y + layout.cell / 2 }
+  }
+
+  it('mounts an empty canvas that the gbCalendar plugin draws', async () => {
+    const { chart } = await mount(calendarExtra())
+    expect(chart.config.plugins.map((p: { id: string }) => p.id)).toEqual(['gbCalendar'])
+  })
+
+  it('hovering a cell emits its day and opens the tooltip of its series; an empty day, no tooltip', async () => {
+    const { chart, handlers, tooltip } = await mount(calendarExtra())
+    chart.config.options.onHover(centre(7), [], chart)
+    expect(handlers.onHover).toHaveBeenLastCalledWith(new Date(2026, 0, 7))
+    expect(tooltip().style.display).toBe('block')
+    expect(tooltip().innerHTML).toContain('B')
+    chart.config.options.onHover(centre(9), [], chart)
+    expect(handlers.onHover).toHaveBeenLastCalledWith(new Date(2026, 0, 9))
+    expect(tooltip().style.display).toBe('none')
+  })
+
+  it('a click on a cell gives its point and its day', async () => {
+    const { chart, handlers } = await mount(calendarExtra())
+    chart.config.options.onClick(centre(7), [], chart)
+    const day = new Date(2026, 0, 7)
+    expect(handlers.onPointClick).toHaveBeenLastCalledWith({ seriesId: 'b', x: day, y: 12 })
+    expect(handlers.onXClick).toHaveBeenLastCalledWith(day)
+    chart.config.options.onClick(centre(9), [], chart)
+    expect(handlers.onPointClick).toHaveBeenCalledOnce()
+    expect(handlers.onXClick).toHaveBeenCalledTimes(2)
+  })
+
+  it('showCursor opens the tooltip on the cell of a day; outside the calendar it closes it', async () => {
+    const { instance, tooltip } = await mount(calendarExtra())
+    instance.showCursor(new Date(2026, 0, 5).getTime())
+    expect(tooltip().style.display).toBe('block')
+    instance.showCursor(new Date(2030, 0, 1).getTime())
+    expect(tooltip().style.display).toBe('none')
   })
 })
