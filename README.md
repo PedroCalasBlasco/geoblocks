@@ -82,7 +82,7 @@ Each domain is imported from its own subpath, so a project only loads what it us
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `@pedrocalasblasco/geoblocks`           | `core`: theme and tokens (`provideTheme`, `readTokens`...), language (`provideLocale`, `useLocale`, `createTranslator`), formatters (`formatNumber`, `formatDate`, `formatDuration`, `formatUnit`), CSV (`downloadCsv`...) and `GBIcon` |
 | `@pedrocalasblasco/geoblocks/map`       | `GBMap`, the `GBMap*` widgets, layers (`useLayerManager`, `geoServerLayer`...), legends and their types |
-| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart`, `GBAnomalyChart`, `GBFlowDurationChart`, `GBRatingCurveChart` and `GBWindRoseChart`, with ECharts or Chart.js (your choice) |
+| `@pedrocalasblasco/geoblocks/charts`    | `GBChart`, `GBHydrographChart`, `GBPrecipitationChart`, `GBReservoirChart`, `GBSeasonalChart`, `GBClimogramChart`, `GBAnomalyChart`, `GBFlowDurationChart`, `GBRatingCurveChart`, `GBWindRoseChart` and `GBCalendarChart`, with ECharts or Chart.js (your choice) |
 | `@pedrocalasblasco/geoblocks/layout`    | `GBAppShell` and its `GBApp*` pieces (bar, brand, search, user menu, icon rail, panels): the structure of map applications |
 | `@pedrocalasblasco/geoblocks/forms`     | Form primitives: `GBButton`, `GBIconButton`, `GBInput`, `GBSelect`, `GBCheckbox`, `GBSwitch`, `GBRadioGroup`, `GBDatePicker`, `GBDateRangePicker`, `GBSearchInput`, `GBSlider`, `GBFormField`, and for panels `GBCollapsible` and `GBTreeList` |
 | `@pedrocalasblasco/geoblocks/detail`    | A station sheet: `GBDetailHeader`, `GBCard`, `GBStatusBadge` and hydrological cards (`GBAlertStatus`, `GBObservedSummary`, `GBThresholdSummary`, `GBValueMatrix`, `GBThresholdLegend`) |
@@ -126,6 +126,7 @@ Importing only the root loads nothing map-related: neither Leaflet or MapLibre c
 | [`GBFlowDurationChart`](src/charts/components/GBFlowDurationChart.vue) | `/charts` | Flow duration curve: the flow exceeded for each % of the time, on a log axis, with Q10/Q50/Q90 and curves to compare | `GBChart`'s engine |
 | [`GBRatingCurveChart`](src/charts/components/GBRatingCurveChart.vue) | `/charts` | Rating curve: stage–discharge curves with their validity, gaugings with their deviation, tolerance band and current stage | `GBChart`'s engine |
 | [`GBWindRoseChart`](src/charts/components/GBWindRoseChart.vue) | `/charts` | Wind rose: frequency by direction and speed class, with the calms in the centre | `GBChart`'s engine |
+| [`GBCalendarChart`](src/charts/components/GBCalendarChart.vue) | `/charts` | Heat calendar: one cell per day in the colour of its class (round thresholds, fixed ones or alert levels) | `GBChart`'s engine |
 | [`GBSparkline`](src/charts/components/GBSparkline.vue)                  | `/charts` | Small series without axes for tables and cards (pure SVG, no engine)         | —                                   |
 | [`GBAppShell`](src/layout/components/GBAppShell.vue)                    | `/layout` | Map application layout: bar, icons, section and detail panels; desktop and mobile | —                              |
 | [`GBAppTopBar`](src/layout/components/GBAppTopBar.vue)                  | `/layout` | Corporate top bar (brand, search, actions)                                   | —                                   |
@@ -1137,7 +1138,7 @@ Colors, texts and formats come from the tokens and the active language: light/da
 />
 ```
 
-**Heat calendar.** With `calendar`, each point is a day and its cell takes the colour of its series: to colour by value bands, one series per band. Each year is a row, with the weeks in columns, the days of the week downwards and a line between months (`orient: 'vertical'` puts each year in a column, for narrow screens; `'auto'`, the default, picks the one with the largest cells). `calendar: { startMonth: 10 }` starts each row in October (hydrological years), and `firstDay` sets the first day of the week (by default, the locale one: Monday in `es` and `en`, Sunday in `en-US`). A single panel, without zoom or annotations, and the tooltip of each cell. The legend (which hides a series), patterns, export, table, CSV and keyboard are the same as in the other charts. Both engines draw it alike: ECharts with its native calendar and Chart.js with a plugin of the library, from the same geometry.
+**Heat calendar.** With `calendar`, each point is a day and its cell takes the colour of its series: to colour by value bands, one series per band (`GBCalendarChart` does it for you). Each year is a row, with the weeks in columns, the days of the week downwards and a line between months (`orient: 'vertical'` puts each year in a column, for narrow screens; `'auto'`, the default, picks the one with the largest cells). `calendar: { startMonth: 10 }` starts each row in October (hydrological years), and `firstDay` sets the first day of the week (by default, the locale one: Monday in `es` and `en`, Sunday in `en-US`). A single panel, without zoom or annotations, and the tooltip of each cell. The legend (which hides a series), patterns, export, table, CSV and keyboard are the same as in the other charts. Both engines draw it alike: ECharts with its native calendar and Chart.js with a plugin of the library, from the same geometry.
 
 ```vue
 <GBChart
@@ -1417,6 +1418,29 @@ For each direction (N, NNE…; north at the top), a bar with the % of the time t
 - **Pure functions**: `windRoseTable(observations, { sectors, speedClasses, calm })`, which returns `{ frequencies, calm, count }`, plus `windSector(direction, sectors)` and `speedClassIndex(speed, classes)`.
 - The generated series are `'class-<i>'`, one per class from 0 (for `series-overrides`), and the axis is `'frequency'`. `x-click` and `point-click` give the direction's name in `x`.
 - `GBChart` gains `polar.center` (`{ label, value }`): a value in the centre that is written in the hole with the format of the first Y axis and goes into the data table, the CSV and the description. Polar rings now use round steps, and stacked sectors are separated by a thin line. `var(--gb-data-seq-N)` (N from 100 to 700, in steps of 50) can now be used as a series colour.
+
+### Heat calendar: `GBCalendarChart`
+
+One year per row (or per column), with the weeks in columns and one cell per day in the colour of its class. It is `GBChart` with `calendar`, so it works with both engines.
+
+```vue
+<GBCalendarChart :values="lluvia" unit="mm" :start-month="10" />
+<GBCalendarChart :values="lluvia" unit="mm" :thresholds="[1, 10, 30]" />
+<GBCalendarChart
+  :values="caudal"
+  aggregate="max"
+  unit="m³/s"
+  :classes="[{ from: 0, level: 'normal' }, { from: 120, level: 'amarillo' }, { from: 250, level: 'rojo' }]"
+/>
+```
+
+- **Data**: `values`, points `[instant, value]`. If a day has several (hourly or 10-minute data), `aggregate` combines them: `'sum'` (the default, for rainfall), `'mean'`, `'max'` or `'min'`. Days are local calendar days, and `null` does not count.
+- **Classes by thresholds**: `thresholds` are the limits between classes (`[1, 10]` gives "Below 1", "1 – 10" and "10 or more"). By default they are round thresholds (1, 2 or 5 times a power of 10) taken from the quantiles of the positive values, so every class has days even with skewed data such as rainfall. Each class takes a step of the sequential palette: darker, more.
+- **Classes with their own name and colour**: `classes`, `{ from, level?, name?, color? }`, each from `from` up to the next one (the first also takes what is below it). `level` gives the class the name and the colour of an alert level (`var(--gb-alert-<level>)`). They win over `thresholds`.
+- **Calendar**: `start-month` (1 by default; 10 for hydrological years), `first-day` (the locale one by default) and `orient` (`'auto'`, `'horizontal'` or `'vertical'`), as in `GBChart`'s `calendar`.
+- **Pure functions**: `dailyValues(values, aggregate)`, `calendarThresholds(values, count?)` and `roundThreshold(value)`, plus `buildCalendar`.
+- The generated series are `'class-<i>'`, one per class from 0 (for `series-overrides`), and the axis is `'value'`. Every day goes into the CSV and the accessible table, and the cells take a `pattern` with `patterns`. `x-click` and `point-click` give the day in `x`.
+- `GBChart` now resolves `var(--gb-alert-<level>)` (and its `-text` and `-strong` variants) as a series colour, in light and dark.
 
 ### Props, events and methods
 
