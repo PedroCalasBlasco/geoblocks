@@ -59,6 +59,14 @@ export {
   type Validity,
 } from './core/ratingCurve'
 export { default as GBWindRoseChart } from './components/GBWindRoseChart.vue'
+export { default as GBCalendarChart } from './components/GBCalendarChart.vue'
+export { buildCalendar, type CalendarLocale } from './core/calendarChart'
+export {
+  calendarThresholds,
+  dailyValues,
+  roundThreshold,
+  type DailyValue,
+} from './core/calendarClasses'
 export { buildWindRose, type WindRoseLocale } from './core/windRoseChart'
 export {
   speedClassIndex,
@@ -199,3 +207,9 @@ export type {
   WindRoseTable,
   WindSpeedUnit,
 } from './types/WindRoseProps'
+export type {
+  CalendarAggregate,
+  CalendarChartEmits,
+  CalendarChartProps,
+  CalendarClass,
+} from './types/CalendarChartProps'

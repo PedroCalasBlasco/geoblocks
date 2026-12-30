@@ -1,6 +1,7 @@
-import type { ThemeTokens } from '@/core/types/theme'
+import type { AlertTokens, ThemeTokens } from '@/core/types/theme'
 import type { LocaleContext } from '@/core/composables/useLocale'
 import { parseColor } from '@/core/utils/contrast'
+import { isAlertLevel } from '@/core/utils/alert'
 import { defined } from '@/core/utils/defined'
 import { warnOnce } from '@/core/utils/warn'
 import { resolveCalendar, type ResolvedCalendar } from './calendar'
@@ -204,8 +205,9 @@ const DIVERGING_STEPS = ['cool-3', 'cool-2', 'cool-1', 'mid', 'warm-1', 'warm-2'
  * Sustituye las referencias a los tokens por su color real en el tema
  * actual: la paleta, `var(--gb-data-cat-N)` (N de 1 a 8), la divergente,
  * `var(--gb-data-div-*)` (`cool-3` a `warm-3`), la secuencial,
- * `var(--gb-data-seq-N)` (N de 100 a 700, de 50 en 50), y el gris de contexto,
- * `var(--gb-color-text-muted)`. Los motores dibujan en canvas y
+ * `var(--gb-data-seq-N)` (N de 100 a 700, de 50 en 50), los niveles de aviso,
+ * `var(--gb-alert-<nivel>)` (y sus variantes `-text` y `-strong`), y el gris
+ * de contexto, `var(--gb-color-text-muted)`. Los motores dibujan en canvas y
  * necesitan colores concretos, no variables CSS.
  */
 export function resolveColor(color: string, tokens: ThemeTokens): string {
@@ -215,6 +217,11 @@ export function resolveColor(color: string, tokens: ThemeTokens): string {
   if (diverging) {
     return tokens.data.diverging[DIVERGING_STEPS.indexOf(diverging[1] ?? '')] ?? color
   }
+  const alert = /^var\(--gb-alert-([a-z]+)(?:-(text|strong))?\)$/.exec(trimmed)
+  if (alert) {
+    const level = alert[1]
+    return isAlertLevel(level) ? tokens.alert[level][alertVariant(alert[2])] : color
+  }
   const sequential = /^var\(--gb-data-seq-(\d{3})\)$/.exec(trimmed)
   if (sequential) {
     const step = (Number(sequential[1]) - SEQUENTIAL_FIRST) / SEQUENTIAL_STEP
@@ -222,6 +229,11 @@ export function resolveColor(color: string, tokens: ThemeTokens): string {
   }
   const match = /^var\(--gb-data-cat-(\d)\)$/.exec(trimmed)
   return match ? (tokens.data.categorical[Number(match[1]) - 1] ?? color) : color
+}
+
+/** La variante de un token de aviso: el relleno sin sufijo, o `text` / `strong`. */
+function alertVariant(suffix: string | undefined): keyof AlertTokens {
+  return suffix === 'text' || suffix === 'strong' ? suffix : 'fill'
 }
 
 /** ¿Es oscuro el color? (luminancia percibida por debajo de la mitad). */

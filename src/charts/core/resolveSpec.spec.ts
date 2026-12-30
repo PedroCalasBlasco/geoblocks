@@ -31,6 +31,13 @@ describe('resolveSpec', () => {
       expect(resolveColor('#123456', fakeTokens())).toBe('#123456')
     })
 
+    it('resolves the alert level tokens and their variants to the theme colours', () => {
+      expect(resolveColor('var(--gb-alert-amarillo)', fakeTokens())).toBe('#fill-amarillo')
+      expect(resolveColor('var(--gb-alert-rojo-strong)', fakeTokens())).toBe('#strong-rojo')
+      expect(resolveColor('var(--gb-alert-normal-text)', fakeTokens())).toBe('#text-normal')
+      expect(resolveColor('var(--gb-alert-verde)', fakeTokens())).toBe('var(--gb-alert-verde)')
+    })
+
     it('formats the tooltip date with xAxis.tooltipFormat', () => {
       const props: ChartProps = { series: [line('a')] }
       const x = new Date(2024, 0, 1).getTime()
