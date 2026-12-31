@@ -117,6 +117,7 @@ import {
   providerToolbar,
 } from './utils/precipitationExample'
 import { DEMO_GEOCODER_SOURCES, simulatedGeocoder } from './utils/demoGeocoder'
+import { HYDROGRAPH_GUIDE, PRECIPITATION_GUIDE } from './chartGuides'
 
 /** Handlers de eventos que sincronizan el estado del preview y registran el evento en el log. */
 export type LiveBindings = Record<string, (...args: unknown[]) => void>
@@ -3810,6 +3811,7 @@ export const registry: RegistryEntry[] = [
     ],
     toProps: hydrographToProps,
     toSnippet: hydrographToSnippet,
+    guide: HYDROGRAPH_GUIDE,
     notes: {
       es: 'Datos sintéticos de un episodio de crecida: 48 h observadas y 72 h de previsión (Harmonie determinista; EPS con mediana y percentiles). Desde el formulario se cambian el nombre y el estilo (color, grosor y trazo) de cada serie: `name`/`style` de cada observado y `name`/`style`/`bandStyle` de cada previsión. Cualquier otra serie o eje se retoca con `seriesOverrides` y `yAxisOverrides`.',
       en: 'Synthetic data of a flood event: 48 h observed and 72 h of forecast (deterministic Harmonie; EPS with median and percentiles). The form changes the name and style (color, width and dash) of each series: `name`/`style` of each observed one and `name`/`style`/`bandStyle` of each forecast. Any other series or axis is tweaked with `seriesOverrides` and `yAxisOverrides`.',
@@ -3876,6 +3878,7 @@ export const registry: RegistryEntry[] = [
       now: EXAMPLE_NOW,
     }),
     toSnippet: precipitationSnippet,
+    guide: PRECIPITATION_GUIDE,
     notes: {
       es: 'Datos sintéticos: dos observados (P. TR en mm/h cada 10 min y P. Areal en mm por hora) y dos previsiones a la vez (WRF horaria a 3 días y ECMWF cada 3 h a 7 días), en columnas. Elige las previsiones desde la barra, pasa el eje a mm por intervalo (rate) y activa o quita acumulados: cada previsión continúa el acumulado observado.',
       en: 'Synthetic data: two observed series (P. TR in mm/h every 10 min and P. Areal in mm per hour) and two forecasts at once (hourly WRF for 3 days and ECMWF every 3 h for 7 days), as columns. Pick the forecasts from the toolbar, switch the axis to mm per interval (rate) and turn accumulations on or off: each forecast continues the observed accumulation.',

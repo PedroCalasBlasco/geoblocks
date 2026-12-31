@@ -34,6 +34,7 @@ import {
   yearChartAttributes,
   yearChartProps,
 } from './yearChartFields'
+import { RESERVOIR_GUIDE } from './chartGuides'
 
 /**
  * Entradas de gráficas que van aparte de `registry.ts` por tamaño:
@@ -358,6 +359,7 @@ export const chartEntries: RegistryEntry[] = [
       display: values.display,
     }),
     toSnippet: reservoirSnippet,
+    guide: RESERVOIR_GUIDE,
     notes: {
       es: `Datos sintéticos: el ${DEMO_RESERVOIR_NAME} (inventado, ${DEMO_RESERVOIR_CAPACITY} hm³) con lecturas semanales desde octubre de 2000, años secos y húmedos y el año en curso hasta hoy. Pasa el eje a %, añade el año anterior, elige otro año o acota el periodo de la banda.`,
       en: `Synthetic data: the ${DEMO_RESERVOIR_NAME} (made up, ${DEMO_RESERVOIR_CAPACITY} hm³) with weekly readings since October 2000, dry and wet years and the current year up to today. Switch the axis to %, add the previous year, pick another year or narrow the band period.`,
