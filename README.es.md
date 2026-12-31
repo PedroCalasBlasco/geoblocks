@@ -1079,7 +1079,7 @@ formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '
 ## Gráficas (`@pedrocalasblasco/geoblocks/charts`)
 
 - **[`GBChart`](src/charts/components/GBChart.vue)**: gráfica cartesiana genérica (líneas, barras, áreas, bandas y dispersión sobre un eje temporal, numérico o de categorías), de barras polares con `polar` o un calendario de calor con `calendar`.
-- **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hidrograma, con la precipitación arriba (barras, eje invertido) y el caudal o nivel abajo. La precipitación puede ir alineada en su propio panel (`precipitation-layout="panel"`, por defecto) o superpuesta al caudal con su eje a la derecha (`"overlay"`), colgando desde arriba o no (`precipitation-inverted`). Nombre y estilo de cada serie (observada o prevista) con su `name` y su `style` (ver abajo). Cualquier serie generada (eje, estilo, leyenda…) se retoca con `seriesOverrides` por su id, y los ejes con `yAxisOverrides`. Distingue observado y previsto, admite varias fuentes de previsión con bandas de percentiles p10–p90 y p25–p75, y marca los umbrales de aviso y la línea "ahora".
+- **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hidrograma, con la precipitación arriba (barras, eje invertido) y el caudal o nivel abajo. La precipitación puede ir alineada en su propio panel (`precipitation-layout="panel"`, por defecto) o superpuesta al caudal con su eje a la derecha (`"overlay"`), colgando desde arriba o no (`precipitation-inverted`). Nombre y estilo de cada serie (observada o prevista) con su `name` y su `style` (ver abajo). Cualquier serie generada (eje, estilo, leyenda…) se retoca con `seriesOverrides` por su id, y los ejes con `yAxisOverrides`. Distingue observado y previsto, admite varias fuentes de previsión con bandas de percentiles p10–p90 y p25–p75, y marca los umbrales de aviso y la línea "ahora". **Para qué sirve**: ¿cuánto lleva el río ahora, cómo ha respondido a la lluvia y qué va a pasar en las próximas horas? Es la gráfica de trabajo de la vigilancia de avenidas y de la explotación de embalses en crecida.
 
 **Dos motores con los mismos props**, igual que `GBMap` con Leaflet y MapLibre. Se elige con `chart-library` y se instala solo el que se use:
 
@@ -1252,6 +1252,8 @@ Con precipitación, caudal, volumen y nivel se llega a los 4 ejes Y que admite `
 
 Precipitación observada (telemetría, precipitación areal...) y prevista (WRF, ECMWF...) en el eje izquierdo, y el **acumulado** de cada serie que lo pida en el derecho (mm). Por defecto, el tooltip solo da la fecha y los valores van en la leyenda, con los acumulados en su propia línea.
 
+**Para qué sirve.** ¿Cuánto ha llovido, con qué intensidad y cuánto más va a caer? Sigue un episodio de lluvia antes de que llegue al río: intensidades frente a umbrales de lluvia intensa, acumulados del episodio (observado y previsto en una sola curva) y el pluviómetro frente a la precipitación areal de la cuenca y varios modelos.
+
 ```vue
 <GBPrecipitationChart
   v-model:show-cumulative="verAcumulados"
@@ -1304,6 +1306,8 @@ Precipitación observada (telemetría, precipitación areal...) y prevista (WRF,
 
 El volumen del año hidrológico en curso frente a la banda mínimo–máximo y la media de los años anteriores, con la capacidad como línea. El histórico va en gris de contexto y el año actual, en la línea más marcada.
 
+**Para qué sirve.** ¿Cómo está el embalse comparado con otros años en esta misma fecha? Es la gráfica de la reserva de agua de organismos de cuenca y juntas de explotación, de los indicadores de escasez y sequía, y del «estamos al X % frente al Y % de media» de los boletines.
+
 ```vue
 <GBReservoirChart :capacity="835" :history="volumenes" previous-year />
 ```
@@ -1321,6 +1325,8 @@ El volumen del año hidrológico en curso frente a la banda mínimo–máximo y 
 ### Estacional: `GBSeasonalChart`
 
 El año hidrológico en curso frente a bandas de percentiles y la mediana de los años anteriores, día a día: ¿va el caudal, el nivel o la nieve por encima o por debajo de lo normal? El histórico va en gris de contexto, con las bandas anchas más claras, y el año actual, en la línea más marcada.
+
+**Para qué sirve.** ¿Va este año por encima o por debajo de lo normal para la época? Sitúa el valor de hoy dentro de la climatología del día: seguimiento de la sequía hidrológica («el caudal está en el percentil 25 para la época»), nieve, acuíferos o temperatura.
 
 ```vue
 <GBSeasonalChart :history="caudales" log-scale previous-year />
@@ -1351,6 +1357,8 @@ La precipitación de cada mes en barras (eje izquierdo) y la temperatura media e
 
 Cada periodo (mes o año) como una barra que sube o baja desde la normal, en color cálido o frío según el signo, con media móvil opcional.
 
+**Para qué sirve.** ¿Cuánto se separa cada mes o cada año de su normal? Es la gráfica de los balances climáticos mensuales y anuales («noviembre, un 90 % más seco de lo normal») y, con una media móvil, de tendencias como el calentamiento o una racha seca.
+
 ```vue
 <GBAnomalyChart :values="temperaturasAnuales" :normal="15.2" :running-mean="10" />
 ```
@@ -1366,6 +1374,8 @@ Cada periodo (mes o año) como una barra que sube o baja desde la normal, en col
 ### Caudales clasificados: `GBFlowDurationChart`
 
 Para cada % del tiempo, el caudal que se supera durante ese tiempo, con los caudales característicos marcados y otras curvas para comparar.
+
+**Para qué sirve.** ¿Qué caudal se puede esperar durante qué parte del tiempo? Resume el régimen de un río en una curva: caudales ecológicos y concesiones (Q90, Q95), el caudal de diseño de una central hidroeléctrica y la comparación de periodos (antes y después de una presa), años secos y húmedos o estaciones.
 
 ```vue
 <GBFlowDurationChart
