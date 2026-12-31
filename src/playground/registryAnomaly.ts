@@ -15,6 +15,7 @@ import {
   DEMO_TEMPERATURE_NORMAL,
 } from './utils/anomalyExample'
 import { docField } from './yearChartFields'
+import { ANOMALY_GUIDE } from './chartGuides'
 
 /** Entrada de `GBAnomalyChart` en el playground (la incluye `registryCharts.ts`). */
 
@@ -252,6 +253,7 @@ export const anomalyEntry: RegistryEntry = {
     }
   },
   toSnippet: anomalySnippet,
+  guide: ANOMALY_GUIDE,
   notes: {
     es: 'Datos sintéticos de una estación inventada: la temperatura media de cada año desde 1961, con un calentamiento suave, y la precipitación de cada mes desde 2016 frente a sus normales mensuales. Prueba la precipitación en % de la normal con una media móvil de 12 meses.',
     en: 'Synthetic data from a made-up station: the mean temperature of each year since 1961, with mild warming, and the precipitation of each month since 2016 against its monthly normals. Try the precipitation as % of normal with a 12-month running mean.',

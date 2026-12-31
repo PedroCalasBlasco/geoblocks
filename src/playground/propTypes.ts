@@ -161,6 +161,24 @@ export interface ComponentDoc {
   /** Tipos auxiliares de sus props complejas (sección "Tipos" de la documentación). */
   types?: TypeDoc[]
   notes?: LocalizedText
+  /** Para qué sirve, con el caso del ejemplo contado como un caso real (gráficas de dominio). */
+  guide?: EntryGuide
+}
+
+/**
+ * Guía de uso de una entrada, para quien la va a usar (hidrólogos y técnicos
+ * de clima): qué pregunta responde, en qué trabajo se usa, qué cuenta el
+ * ejemplo y cómo leerla. Se pinta encima de la vista previa.
+ */
+export interface EntryGuide {
+  /** La pregunta que responde, en una o dos frases. */
+  purpose: LocalizedText
+  /** Trabajos en que se usa (seguimiento de avenidas, planificación...). */
+  uses: LocalizedText[]
+  /** El caso del ejemplo: qué está pasando en los datos de la vista previa. */
+  scenario: LocalizedText
+  /** Claves para leerla. */
+  reading: LocalizedText[]
 }
 
 function kebabCase(value: string): string {

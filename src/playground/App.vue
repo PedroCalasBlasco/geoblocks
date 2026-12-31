@@ -72,6 +72,7 @@
                   {{ tx(TEXT.drawnWith) }} {{ engineLabel(renderedWith) }}
                 </span>
               </h2>
+              <EntryGuidePanel v-if="entry.guide" :guide="entry.guide" />
               <PreviewCanvas v-if="category.preview === 'canvas'" :key="activeId">
                 <component :is="entry.component" v-bind="previewProps">
                   <template v-if="entry.slotDefault !== undefined" #default>{{
@@ -157,6 +158,7 @@ import PlaygroundSidebar from './components/PlaygroundSidebar.vue'
 import PropsEditor from './components/PropsEditor.vue'
 import CodePreview from './components/CodePreview.vue'
 import DocsPanel from './components/DocsPanel.vue'
+import EntryGuidePanel from './components/EntryGuidePanel.vue'
 import EventLog, { type LogEntry } from './components/EventLog.vue'
 import WidgetPlayground from './components/WidgetPlayground.vue'
 import TokensPage from './components/TokensPage.vue'

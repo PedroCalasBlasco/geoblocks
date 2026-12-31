@@ -11,6 +11,7 @@ import type { CodeExample, RegistryEntry } from './registry'
 import type { FlowDurationCompare } from '@/charts/types/FlowDurationProps'
 import { DEMO_DRY_YEAR, DEMO_FLOW_SERIES, DEMO_WET_YEAR } from './utils/flowDurationExample'
 import { docField } from './yearChartFields'
+import { FLOW_DURATION_GUIDE } from './chartGuides'
 
 /** Entrada de `GBFlowDurationChart` en el playground (la incluye `registryCharts.ts`). */
 
@@ -222,6 +223,7 @@ export const flowDurationEntry: RegistryEntry = {
     theme: values.theme || undefined,
   }),
   toSnippet: flowDurationSnippet,
+  guide: FLOW_DURATION_GUIDE,
   notes: {
     es: 'Datos sintéticos: los caudales diarios de la estación inventada de GBSeasonalChart desde octubre de 2000, y su año hidrológico más seco y el más húmedo para comparar. Quita el eje logarítmico para ver cómo las avenidas aplastan el resto de la curva.',
     en: 'Synthetic data: the daily flows of the made-up GBSeasonalChart station since October 2000, and its driest and wettest hydrological years to compare. Turn the log axis off to see how floods flatten the rest of the curve.',

@@ -1081,7 +1081,7 @@ formatCoordinates({ lat: 40.4168, lng: -3.7038 }, { format: 'dms' }) // { lat: '
 ## Charts (`@pedrocalasblasco/geoblocks/charts`)
 
 - **[`GBChart`](src/charts/components/GBChart.vue)**: generic cartesian chart (lines, bars, areas, bands and scatter on a time, numeric or category axis), polar bars with `polar` or a heat calendar with `calendar`.
-- **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hydrograph, with precipitation at the top (bars, inverted axis) and discharge or level below. Precipitation can go aligned in its own panel (`precipitation-layout="panel"`, the default) or overlaid on the discharge with its axis on the right (`"overlay"`), hanging from the top or not (`precipitation-inverted`). Each series' name and style (observed or forecast) come from its `name` and its `style` (see below). Any generated series (axis, style, legend…) is tweaked with `seriesOverrides` by its id, and the axes with `yAxisOverrides`. It tells observed and forecast apart, accepts several forecast sources with p10–p90 and p25–p75 percentile bands, and marks the alert thresholds and the "now" line.
+- **[`GBHydrographChart`](src/charts/components/GBHydrographChart.vue)**: hydrograph, with precipitation at the top (bars, inverted axis) and discharge or level below. Precipitation can go aligned in its own panel (`precipitation-layout="panel"`, the default) or overlaid on the discharge with its axis on the right (`"overlay"`), hanging from the top or not (`precipitation-inverted`). Each series' name and style (observed or forecast) come from its `name` and its `style` (see below). Any generated series (axis, style, legend…) is tweaked with `seriesOverrides` by its id, and the axes with `yAxisOverrides`. It tells observed and forecast apart, accepts several forecast sources with p10–p90 and p25–p75 percentile bands, and marks the alert thresholds and the "now" line. **What it is for**: how much is the river carrying now, how did it respond to the rain and what will happen in the next hours? It is the working chart of flood monitoring and of reservoir operation during floods.
 
 **Two engines with the same props**, just like `GBMap` with Leaflet and MapLibre. You choose with `chart-library` and install only the one you use:
 
@@ -1254,6 +1254,8 @@ With precipitation, discharge, volume and level you reach the 4 Y axes `GBChart`
 
 Observed precipitation (telemetry, areal precipitation...) and forecast precipitation (WRF, ECMWF...) on the left axis, and the **cumulative** total of each series that asks for it on the right one (mm). By default, the tooltip only gives the date and the values go in the legend, with the cumulative totals on their own row.
 
+**What it is for.** How much has it rained, how intensely, and how much more will fall? It follows a rainfall event before it reaches the river: intensities against heavy rain thresholds, event totals (observed and forecast in a single curve) and the rain gauge against the catchment areal precipitation and several models.
+
 ```vue
 <GBPrecipitationChart
   v-model:show-cumulative="verAcumulados"
@@ -1306,6 +1308,8 @@ Observed series are almost opaque (0.85) and forecasts semi-transparent (0.5), s
 
 The volume of the current hydrological year against the minimum–maximum band and the mean of previous years, with the capacity as a line. The history is grey context; the current year, the most visible line.
 
+**What it is for.** How is the reservoir compared with other years on this same date? It is the chart of water reserves for basin authorities and operation boards, of scarcity and drought indicators, and of the "we are at X % against a Y % average" of bulletins.
+
 ```vue
 <GBReservoirChart :capacity="835" :history="volumenes" previous-year />
 ```
@@ -1323,6 +1327,8 @@ The volume of the current hydrological year against the minimum–maximum band a
 ### Seasonal: `GBSeasonalChart`
 
 The current hydrological year against percentile bands and the median of previous years, day by day: is the flow, the level or the snow above or below normal? The history is grey context, with the wide bands lighter; the current year, the most visible line.
+
+**What it is for.** Is this year above or below normal for the season? It places today's value within the climatology of the day: hydrological drought monitoring ("flow is at the 25th percentile for the season"), snow, aquifers or temperature.
 
 ```vue
 <GBSeasonalChart :history="caudales" log-scale previous-year />
@@ -1353,6 +1359,8 @@ Each month's precipitation as bars (left axis) and the mean temperature as a lin
 
 Each period (month or year) as a bar that rises or falls from the normal, warm or cool by its sign, with an optional running mean.
 
+**What it is for.** How far is each month or year from its normal? It is the chart of monthly and annual climate balances ("November, 90 % drier than normal") and, with a running mean, of trends such as warming or a dry spell.
+
 ```vue
 <GBAnomalyChart :values="temperaturasAnuales" :normal="15.2" :running-mean="10" />
 ```
@@ -1368,6 +1376,8 @@ Each period (month or year) as a bar that rises or falls from the normal, warm o
 ### Flow duration curve: `GBFlowDurationChart`
 
 For each % of the time, the flow exceeded during that time, with the characteristic flows marked and other curves to compare.
+
+**What it is for.** What flow can be expected for what part of the time? It sums up a river's regime in one curve: environmental flows and water rights (Q90, Q95), the design flow of a hydropower plant, and comparing periods (before and after a dam), dry and wet years or stations.
 
 ```vue
 <GBFlowDurationChart

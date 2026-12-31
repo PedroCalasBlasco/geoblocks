@@ -20,6 +20,7 @@ import {
   yearChartAttributes,
   yearChartProps,
 } from './yearChartFields'
+import { SEASONAL_GUIDE } from './chartGuides'
 
 /** Entrada de `GBSeasonalChart` en el playground (la incluye `registryCharts.ts`). */
 
@@ -262,6 +263,7 @@ export const seasonalEntry: RegistryEntry = {
     label: values.label || undefined,
   }),
   toSnippet: seasonalSnippet,
+  guide: SEASONAL_GUIDE,
   notes: {
     es: `Datos sintéticos: caudales diarios del ${DEMO_FLOW_STATION} (inventado) desde octubre de 2000, con estiajes, avenidas y años secos y húmedos, y el año en curso hasta hoy. Prueba la escala logarítmica, otras bandas o el año anterior.`,
     en: `Synthetic data: daily flows of the ${DEMO_FLOW_STATION} (made up) since October 2000, with low water, floods and dry and wet years, and the current year up to today. Try the log scale, other bands or the previous year.`,

@@ -188,7 +188,7 @@ export const PRECIPITATION_FIELDS: PropField[] = [
       en: 'Thresholds (intensity and accumulation)',
     },
     type: 'boolean',
-    default: false,
+    default: true,
     playgroundOnly: true,
   },
 ]
