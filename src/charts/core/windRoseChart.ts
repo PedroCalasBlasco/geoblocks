@@ -1,6 +1,7 @@
 import type { LocaleContext } from '@/core/composables/useLocale'
 import type { MessageKey } from '@/core/i18n/messages'
 import { WIND_CALM, WIND_SPEED_CLASSES, windRoseTable, type WindRoseTable } from './windRose'
+import { sequentialClassColor } from './color'
 import type { ChartProps, ChartSeries, ChartYAxis } from '@/charts/types/chart'
 import type { WindRoseProps } from '@/charts/types/WindRoseProps'
 
@@ -17,14 +18,6 @@ const DIRECTION_KEYS = [
   'windRose.s', 'windRose.ssw', 'windRose.sw', 'windRose.wsw',
   'windRose.w', 'windRose.wnw', 'windRose.nw', 'windRose.nnw',
 ] as const satisfies readonly MessageKey[] // prettier-ignore
-/**
- * Tramo de la paleta secuencial para las clases (`--gb-data-seq-300` a
- * `-700`): los pasos más claros no contrastan con la superficie.
- */
-const SEQUENTIAL_FROM = 4
-const SEQUENTIAL_TO = 12
-const SEQUENTIAL_FIRST = 100
-const SEQUENTIAL_STEP = 50
 
 /** Lo que el constructor necesita del idioma activo. */
 export type WindRoseLocale = Pick<LocaleContext, 't' | 'formatNumber' | 'formatUnit'>
@@ -91,7 +84,7 @@ function classSeries(
     type: 'bar',
     stack: STACK,
     yAxis: FREQUENCY_AXIS,
-    color: classColor(index, count),
+    color: sequentialClassColor(index, count),
     data: directions.map((direction, sector) => [direction, row[sector] ?? 0]),
   }
 }
@@ -117,13 +110,6 @@ function className(
   const to = classes[index + 1]
   if (to === undefined) return t('legend.classAbove', { value: formatUnit(from, unit) })
   return t('legend.classRange', { from: formatNumber(from), to: formatUnit(to, unit) })
-}
-
-/** El color de una clase: pasos de la paleta secuencial repartidos de la más clara a la más oscura. */
-function classColor(index: number, count: number): string {
-  const share = count > 1 ? index / (count - 1) : 1
-  const step = Math.round(SEQUENTIAL_FROM + share * (SEQUENTIAL_TO - SEQUENTIAL_FROM))
-  return `var(--gb-data-seq-${SEQUENTIAL_FIRST + step * SEQUENTIAL_STEP})`
 }
 
 function frequencyAxis(props: WindRoseProps, t: WindRoseLocale['t']): ChartYAxis {

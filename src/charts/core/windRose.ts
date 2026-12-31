@@ -4,6 +4,8 @@
  * Funciones puras, sin dependencias de la gráfica.
  */
 
+import { classOf } from './calendarClasses'
+
 /** Unidad de las velocidades. */
 export type WindSpeedUnit = 'm/s' | 'km/h'
 
@@ -80,11 +82,7 @@ export function windSector(direction: number, sectors: number): number {
  * @returns El índice de la clase (0 si queda por debajo de todas).
  */
 export function speedClassIndex(speed: number, classes: readonly number[]): number {
-  let index = 0
-  classes.forEach((lower, i) => {
-    if (speed >= lower) index = i
-  })
-  return index
+  return classOf(speed, classes)
 }
 
 /**

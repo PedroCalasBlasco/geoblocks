@@ -21,6 +21,7 @@ import { ratingCurveEntry } from './registryRatingCurve'
 import { chartPolarEntry } from './registryChartPolar'
 import { chartCalendarEntry } from './registryChartCalendar'
 import { windRoseEntry } from './registryWindRose'
+import { calendarChartEntry } from './registryCalendarChart'
 import { climogramEntry } from './registryClimogram'
 import { seasonalEntry } from './registrySeasonal'
 import {
@@ -370,6 +371,7 @@ export const chartEntries: RegistryEntry[] = [
   flowDurationEntry,
   ratingCurveEntry,
   windRoseEntry,
+  calendarChartEntry,
   chartPolarEntry,
   chartCalendarEntry,
 ]
